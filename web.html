@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaChile · Reclutamiento y Selección</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<style>
+:root{
+  --ink:#211F1D; --paper:#FBFAF8; --surface:#F3F1ED; --line:#E4E1DA; --muted:#716E68; --muted2:#A8A49C;
+  --bg:#F3F1ED; --card:#FBFAF8; --bd:#E4E1DA; --bd-dark:#211F1D; --tx:#211F1D; --tx2:#2A2825;
+  --mut:#716E68; --mut2:#A8A49C; --ok:#211F1D; --wn:#716E68; --er:#211F1D;
+  --purple:#211F1D; --purple2:#211F1D; --lila:#F3F1ED; --salmon:#211F1D;
+  --blue:#211F1D; --blue-dark:#383633; --blue-tint:#F3F1ED;
+  --paper2:#FBFAF8; --ink2:#211F1D; --fog:#E4E1DA; --line2:#E4E1DA; --canvas:#ECEAE6;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,-apple-system,sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+body{background:var(--canvas);color:var(--ink);font-size:14px;display:flex;height:117.65vh;overflow:hidden;zoom:.85}
+.material-symbols-rounded{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24}
+/* ===== Header principal ( Showcase header ) ===== */
+.ms-suite{background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:56px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
+/* ===== Sidebar ===== */
+aside{width:248px;background:#FBFAF8;color:var(--ink);flex-shrink:0;display:flex;flex-direction:column;height:100%;border-right:1px solid var(--line)}
+.brand{padding:16px 16px 6px}
+.brand small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.nav{padding:6px 10px;display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto}
+.navsep{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:600;padding:12px 12px 4px}
+.nav button{background:none;border:0;color:var(--ink);text-align:left;padding:8px 12px;border-radius:9999px;cursor:pointer;font-size:13px;font-weight:500;display:flex;gap:10px;align-items:center}
+.nav button:hover{background:var(--surface)}
+.nav button.on{background:#211F1D;color:#FBFAF8;font-weight:600}
+.nav button .n{margin-left:auto;font-size:11px;background:var(--surface);border:1px solid var(--line);color:var(--muted);border-radius:9999px;padding:1px 8px}
+.nav button.on .n{background:#FBFAF8;color:#211F1D;border-color:#FBFAF8}
+/* ===== Main / topbar ===== */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;overflow-y:auto}
+.topbar{background:#FBFAF8;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:10px;align-items:center;position:sticky;top:57px;z-index:20;flex-wrap:wrap}
+.crumbline{font-size:13px;color:var(--muted)}
+.crumbline b{color:var(--ink);font-weight:600}
+.search{flex:1;max-width:440px;position:relative;min-width:180px}
+.search .sicon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px;pointer-events:none}
+.search input{width:100%;border:1px solid var(--line);border-radius:9999px;height:40px;padding:0 14px 0 38px;font-size:13px;background:#FBFAF8;color:var(--ink)}
+.search input::placeholder{color:var(--muted2)}
+.bell{position:relative;border:0;background:none;border-radius:9999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.bell:hover{background:var(--surface)}
+.bell .bdg{position:absolute;top:2px;right:2px;background:#211F1D;color:#FBFAF8;font-size:10px;font-weight:600;border-radius:9999px;padding:0 6px;line-height:16px}
+/* ===== Botones showcase ===== */
+.btn{background:#211F1D;color:#FBFAF8;border:none;border-radius:10px;height:40px;padding:0 20px;font-weight:500;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;transition:all 100ms ease-out}
+.btn:hover{background:#383633}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#FBFAF8;color:#211F1D;border:1.5px solid #211F1D}
+.btn.ghost:hover{background:#f5f5f5}
+.btn.sm{height:32px;padding:0 12px;font-size:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.content{padding:28px 32px;max-width:1440px;width:100%;margin:0 auto}
+section{display:none}section.show{display:block}
+h2{font-size:24px;font-weight:600;letter-spacing:-.01em}h3{font-size:16px;font-weight:600}
+:focus-visible{outline:2px solid #211F1D;outline-offset:2px}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 20px;max-width:78ch;line-height:1.5}
+.eyebrow{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:600}
+/* ===== Cards / KPIs ===== */
+.card{background:#FBFAF8;border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 24px}
+.kpi small{color:var(--muted);font-size:12px}.kpi b{font-size:26px;font-weight:600;display:block;color:var(--ink);margin-top:4px}
+.cols2{grid-template-columns:1.2fr .8fr}@media(max-width:960px){.cols2{grid-template-columns:1fr}}
+.alert{border-radius:12px;border:1px solid var(--line);border-left:4px solid #211F1D;padding:12px 16px;font-size:13px;margin-bottom:12px;background:#FBFAF8}
+.a-warn{border-left-style:dashed}.a-err{background:#211F1D;color:#FBFAF8;border-color:#211F1D}.a-info{background:var(--surface)}
+/* ===== Forms ===== */
+.form12{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form12 .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:12px;font-weight:500;color:var(--ink)}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:8px;padding:0 14px;height:48px;font-size:14px;background:#FBFAF8;color:var(--ink);width:100%}
+.fld textarea{height:auto;padding:12px 14px}
+.fld input::placeholder,.fld textarea::placeholder{color:var(--muted2)}
+.fld input[type="file"]{height:auto;min-height:48px;padding:10px 14px;cursor:pointer}
+.fld input[type="file"]::file-selector-button{background:#211F1D;color:#FBFAF8;border:none;border-radius:8px;height:32px;padding:0 14px;font-size:12px;font-weight:500;margin-right:12px;cursor:pointer}
+#v-form .fld label{text-transform:uppercase;letter-spacing:.05em;font-size:11px}
+#v-form select{text-transform:uppercase}
+#f_nombre,#f_cargo,#f_ceco,#f_aspectos{text-transform:uppercase}
+.fld .filename{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.fld input:hover,.fld select:hover,.fld textarea:hover{border-color:#211F1D}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:#211F1D!important;border-width:2px!important}
+.req{color:var(--ink);font-weight:700}
+.toolbar .fld input,.toolbar .fld select{height:36px}
+.missing{border-color:#211F1D!important;border-width:2px!important;background:var(--surface)!important}
+/* ===== Toolbar tabla ===== */
+.toolbar{background:#FBFAF8;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#FBFAF8}
+th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:var(--surface)}
+tbody tr{cursor:default}
+td input,td select{border:1px solid transparent;border-radius:8px;height:36px;padding:0 8px;font-size:13px;width:100%;background:transparent;color:var(--ink)}
+td input:hover,td select:hover{border-color:var(--line);background:#FBFAF8}
+td input:focus,td select:focus{outline:none;border-color:#211F1D!important;border-width:2px!important;background:#FBFAF8}
+td input[data-f="ceco"],td input[data-f="fechaEntrev"]{font-family:'JetBrains Mono',monospace;font-size:12px}
+.pager{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.chip{font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:9999px;height:32px;padding:0 14px;background:#FBFAF8;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted)}
+.chip.solid{background:#211F1D;color:#FBFAF8;border-color:#211F1D}
+.dot{width:8px;height:8px;border-radius:9999px;display:inline-block;background:#211F1D}
+.dot.hollow{background:#FBFAF8;border:1.5px solid #211F1D}
+/* ===== Planner ===== */
+.board{display:grid;grid-template-columns:repeat(4,minmax(300px,1fr));gap:20px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.collist{min-height:140px;border-radius:12px;transition:background 100ms,box-shadow 100ms}
+.collist.droptarget{background:var(--surface);box-shadow:inset 0 0 0 2px #211F1D}
+.colh2{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.colh2 .cnt{font-size:11px;font-weight:500;background:var(--surface);border:1px solid var(--line);border-radius:9999px;padding:1px 8px;color:var(--ink);letter-spacing:0}
+.addtask{background:none;border:0;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;padding:8px 0;display:flex;gap:6px;align-items:center}
+.addtask:hover{background:var(--surface);border-radius:8px}
+.task{background:#FBFAF8;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;cursor:grab;transition:background 80ms ease-out,opacity 100ms;box-shadow:0 1px 2px rgba(33,31,29,.06)}
+.task:hover{background:var(--surface)}
+.task:active{cursor:grabbing}
+.task.dragging{opacity:.4}
+.task.st0{border-left:3px solid #211F1D}.task.st1{border-left:3px solid #211F1D;border-left-style:dashed}
+.task.st2{border-left:3px solid #716E68}.task.st3{opacity:.8}
+.ck{width:18px;height:18px;border:1.5px solid #211F1D;border-radius:9999px;flex-shrink:0;margin-top:2px;background:#FBFAF8}
+.ck.done{background:#211F1D;border-color:#211F1D;color:#FBFAF8;display:flex;align-items:center;justify-content:center}
+.task .tt{font-size:14px;font-weight:600;line-height:1.35}
+.task.done .tt{color:var(--muted);text-decoration:line-through;font-weight:400}
+.task .nn{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:5px}
+.task .nn .material-symbols-rounded{font-size:14px}
+.task .ft{display:flex;align-items:center;gap:6px;margin-top:8px}
+.task .chip{height:24px;padding:0 10px;font-size:11px}
+.task .who{display:none}
+.colfoot{padding:10px 0 4px}
+.accbody{padding:0 8px 8px}
+.avs{display:flex;align-items:center}
+.avx{width:28px;height:28px;border-radius:9999px;font-size:10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:2px solid #FBFAF8;margin-left:-8px;color:#FBFAF8;box-shadow:0 0 0 1px var(--line)}
+.avx:first-child{margin-left:0}
+tbody td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px}
+.acc{border:1px solid var(--line);border-radius:12px;background:#FBFAF8;margin-top:8px}
+.acc summary{padding:10px 14px;font-size:12px;color:var(--muted);cursor:pointer;list-style:none;display:flex;gap:6px;align-items:center;font-weight:500}
+.acc summary:hover{background:var(--surface);border-radius:12px}
+.audit{font-size:11px;color:var(--muted);margin-top:6px}
+/* ===== Explorer ===== */
+.exp{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:start}
+@media(max-width:1100px){.exp{grid-template-columns:1fr}}
+.crumbs{display:flex;gap:2px;align-items:center;font-size:13px;margin-bottom:16px;flex-wrap:wrap}
+.crumbs .csep{color:var(--muted2)}
+.crumbs button{border:0;background:none;border-radius:9999px;padding:6px 10px;cursor:pointer;color:var(--ink);font-size:13px;font-weight:500}
+.crumbs button:hover{background:var(--surface)}
+.folder{display:flex;gap:12px;align-items:center;background:#FBFAF8;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.folder:hover{background:var(--surface)}
+.folder.sel{border-color:#211F1D;background:var(--surface)}
+.file{display:flex;gap:12px;align-items:center;background:#FBFAF8;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.file:hover{background:var(--surface)}
+.file.sel{border-color:#211F1D;background:var(--surface)}
+.file .ic{font-size:20px;color:var(--ink)}
+/* ===== Drawer sheet / modal / toast ===== */
+.scrim{position:fixed;inset:0;background:rgba(33,31,29,.4);opacity:0;pointer-events:none;transition:opacity 150ms;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;width:min(620px,96vw);height:100vh;background:#FBFAF8;z-index:50;transform:translateX(20px);opacity:0;pointer-events:none;transition:all 150ms ease-out;padding:28px;overflow-y:auto;border-left:1px solid var(--line);border-radius:16px 0 0 0}
+.drawer.open{transform:none;opacity:1;pointer-events:auto}
+.dmeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:16px 0 4px}
+.dmeta div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.dmeta small{display:block;font-size:11px;color:var(--muted)}
+.dmeta b{font-size:13px;font-weight:600}
+.dtabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.dtabs button{border:1px solid var(--line);background:#FBFAF8;border-radius:9999px;height:32px;padding:0 14px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted)}
+.dtabs button:hover{border-color:#211F1D;color:#211F1D}
+.dtabs button.on{background:#211F1D;color:#FBFAF8;border-color:#211F1D;font-weight:600}
+.sticky{position:sticky;bottom:0;background:#FBFAF8;padding:14px 0 4px;display:flex;gap:8px;border-top:1px solid var(--line);margin-top:14px}
+.sticky .btn{flex:1;height:48px}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;padding:20px;background:rgba(33,31,29,.4)}
+.modal.open{display:flex}
+.modal .box{background:#FBFAF8;border-radius:16px;max-width:480px;width:100%;padding:24px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,16px);background:#211F1D;color:#FBFAF8;padding:12px 24px;border-radius:10px;font-weight:500;font-size:14px;opacity:0;transition:all 150ms;z-index:99;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.notif{position:fixed;top:64px;right:16px;width:340px;max-width:90vw;background:#FBFAF8;border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 60px rgba(33,31,29,.15);z-index:70;display:none;max-height:60vh;overflow-y:auto}
+.notif.open{display:block}
+.notif .ni{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.notif .ni:hover{background:var(--surface)}
+.notif .ni.unread{border-left:4px solid #211F1D}
+/* ===== Métricas ===== */
+.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.track{height:6px;background:var(--line);border-radius:9999px;overflow:hidden;display:flex}
+.seg-e{background:#211F1D}.seg-i{background:#A8A49C}
+.legend{font-size:13px;display:flex;flex-direction:column;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:7px}
+.donut-wrap{display:flex;gap:28px;align-items:center;padding:8px 0}
+.age-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.age-row:last-child{border-bottom:0}
+.empty{text-align:center;padding:32px;color:var(--muted)}
+.sla{font-size:11px;font-weight:600;color:var(--ink);border:1px solid #211F1D;border-radius:9999px;padding:1px 8px}
+.scale{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.scale label{border:1px solid var(--line);border-radius:9999px;height:32px;padding:0 14px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.scale label:hover{border-color:#211F1D}
+.scale input{accent-color:#211F1D}
+.ms-persona{width:36px;height:36px;border-radius:9999px;background:#211F1D;color:#FBFAF8;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+@media(max-width:900px){aside{display:none}.board{grid-template-columns:repeat(4,270px)}.form12{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div style="display:flex;width:100%;height:100%">
+<aside>
+  <div class="brand"><div style="font-size:16px;font-weight:600;color:var(--ink)">AquaChile</div><small>Reclutamiento y Selección</small></div>
+  <div class="nav" id="nav">
+    <div class="navsep">Trabajo</div>
+    <button data-v="home" class="on"><span class="material-symbols-rounded">home</span>Inicio<span class="n" id="nHome"></span></button>
+    <button data-v="form"><span class="material-symbols-rounded">description</span>Nuevo Form<span class="n">12</span></button>
+    <button data-v="bandeja"><span class="material-symbols-rounded">assignment</span>Bandeja<span class="n" id="nBand"></span></button>
+    <div class="navsep">Seguimiento</div>
+    <button data-v="planner"><span class="material-symbols-rounded">dashboard</span>Planner<span class="n" id="nPlan"></span></button>
+    <button data-v="files"><span class="material-symbols-rounded">folder</span>Archivos<span class="n" id="nFiles"></span></button>
+    <button data-v="met"><span class="material-symbols-rounded">monitoring</span>Métricas</button>
+    <div class="navsep">Sistema</div>
+    <button data-v="admin" id="navAdmin"><span class="material-symbols-rounded">settings</span>Admin</button>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="ms-suite">
+    <div class="search" style="margin:0 auto"><span class="sicon material-symbols-rounded">search</span><input id="q" placeholder="Buscar (Ctrl+K)" autocomplete="off"></div>
+    <button class="bell" id="bellBtn" title="Notificaciones"><span class="material-symbols-rounded">notifications</span><span class="bdg" id="bellN" style="display:none">0</span></button>
+    <span class="ms-persona" id="msPersona" title="Cuenta demo">AD</span>
+  </div>
+  <div class="topbar">
+    <span class="crumbline">Selección · <b id="crumbHere">Inicio</b></span>
+    <div style="flex:1"></div>
+    <button class="btn ghost sm" id="btnShareTop">Compartir</button>
+    <button class="btn sm" id="btnNuevoTop">+ Nueva solicitud</button>
+  </div>
+  <div class="notif" id="notifBox"></div>
+
+  <div class="content">
+    <!-- HOME -->
+    <section id="v-home" class="show">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div><h2 id="helloTitle">Bandeja de evaluación</h2>
+        <p class="sub" id="homeSub" style="margin-bottom:0"></p></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost sm" data-go="bandeja">Ver bandeja</button><button class="btn sm" data-go="form">+ Nueva solicitud</button></div>
+      </div>
+      <div class="grid kpis" id="kpis" style="margin-top:20px"></div>
+      <div class="a-warn alert" id="wip" style="display:none;align-items:center;gap:10px;margin-top:20px"></div>
+      <div class="grid cols2" style="margin-top:20px">
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3>Categoría evaluados</h3><span class="chip">PowerBI · 755</span></div>
+          <div class="donut-wrap"><svg id="donut" width="160" height="160" viewBox="0 0 140 140"></svg><div class="legend" id="legCat"></div></div></div>
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>Próximas entrevistas</h3><button class="btn ghost sm" data-go="planner">Ver Planner</button></div><div id="homeAge"></div></div>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <section id="v-form">
+      <h2>Nueva solicitud de evaluación</h2>
+      <p class="sub" style="margin-bottom:20px">Completa los 12 campos. Los marcados con * son obligatorios.</p>
+      <div class="card" style="margin-bottom:16px"><h3>Candidato</h3>
+        <div class="form12" style="margin-top:12px">
+          <div class="fld"><label>1 · Reclutador <span class="req">*</span></label><select id="f_reclutador"></select></div>
+          <div class="fld"><label>2 · Nombre candidato/a <span class="req">*</span></label><input id="f_nombre" placeholder="Ej: Felipe Andrade"></div>
+          <div class="fld"><label>3 · Origen <span class="req">*</span></label><select id="f_origen"><option value="">Seleccionar…</option><option value="EXTERNO">EXTERNO</option><option value="INTERNO">INTERNO</option></select></div>
+          <div class="fld"><label>12 · ¿Es referido? (solo externos)</label><select id="f_referido"><option value="">Seleccionar…</option><option value="NO">NO</option><option value="SÍ">SÍ</option></select></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px"><h3>Puesto</h3>
+        <div class="form12" style="margin-top:12px">
+          <div class="fld"><label>4 · Familia cargo (14) <span class="req">*</span></label><select id="f_familia"></select></div>
+          <div class="fld"><label>5 · Nombre del cargo <span class="req">*</span></label><input id="f_cargo" placeholder="Ej: Operador de Máquina"></div>
+          <div class="fld"><label>6 · Ubicación <span class="req">*</span></label><select id="f_ubi"><option value="">Seleccionar…</option><option>OFICINA CENTRAL</option><option>PLANTA MAGALLANES</option><option>PLANTA CALBUCO</option><option>PLANTA PUERTO NATALES</option></select></div>
+          <div class="fld"><label>7 · ¿Requiere referencias? <span class="req">*</span></label><select id="f_ref"><option value="">Seleccionar…</option><option value="SÍ">SÍ</option><option value="NO">NO</option></select></div>
+          <div class="fld"><label>8 · CECO <span class="req">*</span></label><input id="f_ceco" placeholder="Ej: 40210"></div>
+          <div class="fld"><label>Carpeta destino (auto)</label><input id="f_preview" disabled value="—"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px"><h3>Documentos</h3>
+        <div class="form12" style="margin-top:12px">
+          <div class="fld"><label>9 · Adjuntar CV (pdf) <span class="req">*</span></label><input id="f_cv" type="file" accept=".pdf,.doc,.docx"><span class="filename" id="f_cvName">Ningún archivo seleccionado</span></div>
+          <div class="fld"><label>10 · Adjuntar descriptor (no anónimo) <span class="req">*</span></label><input id="f_desc" type="file" accept=".pdf,.doc,.docx"><span class="filename" id="f_descName">Ningún archivo seleccionado</span></div>
+          <div class="fld full"><label>11 · Aspectos a indagar</label><textarea id="f_aspectos" rows="2" placeholder="funciones, confidencialidad, énfasis competencia, liderazgo…"></textarea></div>
+        </div>
+      </div>
+      <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btnCrear">Crear expediente</button>
+          <button class="btn ghost" id="btnLimpiar">Limpiar</button>
+        </div>
+        <p class="sub" id="formMsg" style="margin:10px 0 0"></p>
+      </div>
+    </section>
+
+    <!-- BANDEJA -->
+    <section id="v-bandeja">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+        <div><h2 id="bandTitle">Bandeja</h2>
+        <p class="sub" id="bandSub" style="margin-bottom:0">Edición directa en cada celda. Las celdas marcadas están incompletas.</p></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost sm" id="btnCSV">Exportar CSV</button>
+        <button class="btn ghost sm" id="btnExcel">Abrir en Excel ↗</button></div>
+      </div>
+      <div class="toolbar">
+        <div class="fld"><label>Familia</label><select id="tFam"><option value="">Todas</option></select></div>
+        <div class="fld"><label>Estado</label><select id="tEst"><option value="">Todos</option><option>Evaluación Recibida</option><option>Entrevista Agendada</option><option>Entrevista Realizada</option><option>Informe enviado</option></select></div>
+        <div class="fld"><label>Reclutador</label><select id="tRec"><option value="">Todos</option></select></div>
+        <div class="fld"><label>Categoría</label><select id="tCat"><option value="">Todas</option><option>Recomendado</option><option>Recomendado con observaciones</option><option>No recomendado</option><option value="__empty">Sin categoría (faltante)</option></select></div>
+        <button class="btn ghost sm" id="btnClearF" style="align-self:end">Limpiar filtros</button>
+      </div>
+      <div class="card" style="padding:10px 14px;overflow-x:auto">
+        <table><thead><tr>
+          <th>ID</th><th>Candidato</th><th>Cargo</th><th>Familia</th><th>Ubicación</th><th>Reclutador</th><th>Analista</th><th>CECO</th><th>Origen</th><th>Referencias</th><th>Fecha entrevista</th><th>Fecha envío</th><th>Categoría</th><th>Estado</th><th>Acciones</th>
+        </tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div class="pager"><button class="btn ghost sm" id="prev">Anterior</button><span id="pginfo"></span><button class="btn ghost sm" id="next">Siguiente</button><span style="flex:1"></span><label>Filas <select id="pp"><option>10</option><option selected>25</option><option>50</option></select></label></div>
+    </section>
+
+    <!-- PLANNER -->
+    <section id="v-planner">
+      <h2>Planner</h2>
+      <p class="sub">Arrastra las cards entre columnas para cambiar de estado. <button class="btn ghost sm" id="btnSync">Sincronizar con Planner</button></p>
+      <div class="board" id="board"></div>
+    </section>
+
+    <!-- ARCHIVOS -->
+    <section id="v-files">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="exp">
+        <div class="card"><h3 id="expTitle">Carpetas</h3><div id="expList" style="margin-top:10px"></div></div>
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="fileTitle">Archivos</h3><button class="btn ghost sm" id="btnSP">Abrir en SharePoint ↗</button></div><div id="fileList" style="margin-top:10px"></div></div>
+      </div>
+    </section>
+
+    <!-- METRICAS -->
+    <section id="v-met">
+      <h2>Métricas</h2>
+      <p class="sub">755 evaluados · mar–ago 2026 · timing promedio 2 días solicitud → envío</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+        <div class="card"><h3>Categoría</h3><div class="donut-wrap"><svg id="donut2" width="150" height="150" viewBox="0 0 140 140"></svg><div class="legend" id="legCat2"></div></div></div>
+        <div class="card"><h3>Embudo del flujo</h3><p class="sub" style="margin-bottom:6px">De recibida a informe enviado</p><div id="funnel"></div></div>
+        <div class="card"><h3>Timing promedio</h3><div id="gauge"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3>Tendencia mensual mar–ago 2026</h3><span style="font-size:12px;color:var(--muted)"><span style="display:inline-block;width:18px;height:3px;background:#211F1D;vertical-align:middle"></span> externa &nbsp;<span style="display:inline-block;width:18px;height:3px;background:#A8A49C;vertical-align:middle"></span> interna</span></div><svg id="trend" viewBox="0 0 640 240" style="width:100%;height:auto;margin-top:8px"></svg></div>
+      <div class="card" style="margin-top:14px"><h3>Por familia de cargo</h3><p class="sub" style="margin-bottom:6px">Externa en negro, interna en gris · top completo</p><div id="metFam"></div></div>
+      <div class="grid cols2" style="margin-top:14px">
+        <div class="card"><h3>Por reclutador</h3><table><thead><tr><th>Reclutador</th><th style="text-align:right">Evaluaciones</th><th style="width:40%">Carga</th></tr></thead><tbody id="metRec"></tbody></table></div>
+        <div class="card"><h3>Por mes (detalle)</h3><div id="metMes"></div></div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="v-admin">
+      <h2>Administración</h2>
+      <p class="sub">Gestión de plantilla genérica + auditoría. Solo rol Admin.</p>
+      <div class="grid cols2">
+        <div class="card"><h3>Plantilla genérica “Informe selección”</h3>
+          <p class="sub">Un template para las 14 familias (empresa no entrega el archivo). Escala 1-5 + evidencia citada.</p>
+          <ol style="font-size:13px;padding-left:18px;display:grid;gap:6px">
+            <li>Datos postulante + cargo + analista + fechas</li>
+            <li>5 competencias: Adaptación · Comunicación · Trabajo en equipo · Responsabilidad · Ajuste técnico (1-5 + cita)</li>
+            <li>Síntesis / Fortalezas / Brechas / Ajuste ALTO-MEDIO-BAJO</li>
+            <li>Categoría final + firma evaluador</li>
+          </ol></div>
+        <div class="card"><h3>Auditoría (eventos)</h3><div id="auditList" style="font-size:13px;max-height:300px;overflow-y:auto"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Paleta del sistema</h3>
+        <p class="sub">Monocromo cálido: un solo subtono en toda la escala para que nada choque. El fondo general es gris (canvas) para no saturar de blanco; las cards usan blanco pastel.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;font-size:12px">
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#211F1D;border:1px solid var(--line)"></span><span><b>#211F1D</b><br><span style="color:var(--mut)">Ink · negro suavizado</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#FBFAF8;border:1px solid var(--line)"></span><span><b>#FBFAF8</b><br><span style="color:var(--mut)">Paper · blanco pastel</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#ECEAE6;border:1px solid var(--line)"></span><span><b>#ECEAE6</b><br><span style="color:var(--mut)">Canvas · fondo app</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#F3F1ED;border:1px solid var(--line)"></span><span><b>#F3F1ED</b><br><span style="color:var(--mut)">Surface · tiles, KPIs</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#E4E1DA;border:1px solid var(--line)"></span><span><b>#E4E1DA</b><br><span style="color:var(--mut)">Line · bordes</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#716E68;border:1px solid var(--line)"></span><span><b>#716E68</b><br><span style="color:var(--mut)">Muted · secundario</span></span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:8px;background:#A8A49C;border:1px solid var(--line)"></span><span><b>#A8A49C</b><br><span style="color:var(--mut)">Muted 2 · placeholders</span></span></div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer">
+  <div style="display:flex;gap:12px;align-items:flex-start">
+    <span class="ms-persona" id="dAv" style="width:48px;height:48px;font-size:15px;flex-shrink:0">–</span>
+    <div style="flex:1;min-width:0"><h2 id="dTitle"></h2><div id="dChips" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"></div></div>
+    <button class="btn ghost sm" id="dClose" title="Cerrar"><span class="material-symbols-rounded" style="font-size:18px">close</span></button>
+  </div>
+  <div class="dmeta" id="dMeta"></div>
+  <div class="dtabs" id="dTabs">
+    <button data-dt="cv" class="on">CV</button>
+    <button data-dt="ent">Entrevista - Nombre</button>
+    <button data-dt="inf">Informe selección</button>
+    <button data-dt="age">Agendar / Enviar</button>
+  </div>
+  <div id="dBody"></div>
+  <div class="sticky">
+    <button class="btn ghost" id="dDraft">Guardar borrador</button>
+    <button class="btn" id="dApprove">Aprobar y Enviar al analista</button>
+  </div>
+  <p class="sub" id="dMsg" style="margin-top:8px"></p>
+</div>
+
+<div class="modal" id="modal"><div class="box"><h2>Notificación</h2><p class="sub" id="modalMsg"></p>
+<div style="display:flex;justify-content:flex-end"><button class="btn" id="mOk">Entendido</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ DATA ============
+const FAMS=["OPERATIVO","OPERATIVO CALIFICADO","OPERATIVO CALIFICADO AM","ADMINISTRATIVO","TÉCNICO B C","TÉCNICO A","PROFESIONAL B C","PROFESIONAL A","PROFESIONAL B","SUPERVISOR A","JEFATURA","SUBGERENTE","GERENTE","GERENTE DE UNIDAD"];
+const CARGOS={"OPERATIVO":"OPERARIO","OPERATIVO CALIFICADO":"OPERARIO CALIFICADO","OPERATIVO CALIFICADO AM":"OPERADOR DE MÁQUINA","ADMINISTRATIVO":"ADMINISTRATIVO","TÉCNICO B C":"TÉCNICO B C","TÉCNICO A":"TÉCNICO A","PROFESIONAL B C":"PROFESIONAL B C","PROFESIONAL A":"PROFESIONAL A","PROFESIONAL B":"PROFESIONAL B","SUPERVISOR A":"SUPERVISOR A","JEFATURA":"JEFE DE TURNO","SUBGERENTE":"SUBGERENTE","GERENTE":"GERENTE","GERENTE DE UNIDAD":"GERENTE DE UNIDAD"};
+const RECS=["SOFÍA LEÓN","ANTONIA DÍAZ","FRANCISCA MORA","JAVIERA CONTRERAS","DANIELA CAMPOS","PAULA REYES"];
+const ANALISTAS=["VALENTINA PAREDES","DIEGO FUENTES","FERNANDA SOTO","MARTÍN BRAVO"];
+const UBIS=["OFICINA CENTRAL","PLANTA MAGALLANES","PLANTA CALBUCO","PLANTA PUERTO NATALES"];
+const ESTS=["Evaluación Recibida","Entrevista Agendada","Entrevista Realizada","Informe enviado"];
+const MESES=["septiembre","octubre"];
+const COMPS=["Adaptación","Comunicación","Trabajo en equipo","Responsabilidad","Ajuste técnico"];
+let SEQ=1000, DB=[], NOTIFS=[], EVENTS=[], dId=null, dTab="cv", page=0, perPage=25, expPath=[], expFile=null;
+let s=7; const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
+const $=id=>document.getElementById(id);
+const MESESLBL=d=>d.mes;
+function logEv(texto){EVENTS.unshift({t:new Date().toLocaleString("es-CL"),texto});renderAudit();}
+function notify(texto,para){NOTIFS.unshift({id:Date.now()+Math.random(),texto,para,t:new Date().toLocaleTimeString("es-CL",{hour:'2-digit',minute:'2-digit'}),read:false});renderBell();}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
+function go(v){document.querySelector('[data-v="'+v+'"]').click()}
+function role(){return "admin"} function analyst(){return ANALISTAS[0]}
+function ini(name){return name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(" ").map(x=>x[0]).join("").substring(0,2).toUpperCase()}
+function avColor(n){const c=["#211F1D","#3A3835","#6E6B65","#8A8781","#383633"];let h=0;for(const ch of n)h+=ch.charCodeAt(0);return c[h%c.length]}
+
+function mk(o){
+  const id=SEQ++;
+  const fam=o.f||FAMS[Math.floor(rnd()*FAMS.length)];
+  const r={id,analista:o.analista||ANALISTAS[Math.floor(rnd()*ANALISTAS.length)],
+    reclutador:o.reclutador||RECS[Math.floor(rnd()*RECS.length)],
+    nombre:o.nombre||("Candidato "+id),origen:o.origen||(rnd()<.7?"EXTERNO":"INTERNO"),
+    familia:fam,cargo:o.cargo||CARGOS[fam],ubicacion:o.ubicacion||UBIS[Math.floor(rnd()*4)],
+    ceco:o.ceco||("40"+(100+Math.floor(rnd()*800))),ref:o.ref||(rnd()<.3?"SÍ":"NO"),
+    cv:o.cv||("CV_"+id+".pdf"),desc:o.desc||"descriptor.pdf",aspectos:o.aspectos||"",
+    referido:o.referido||"NO",mes:o.mes||MESES[Math.floor(rnd()*2)],
+    fechaSol:o.fechaSol||"12/09/2026",fechaEntrev:o.fechaEntrev||"",fechaEnvio:"",
+    categoria:o.categoria||"",ajuste:o.ajuste||"",estado:o.estado||ESTS[Math.floor(rnd()*3)],
+    notas:o.notas||"",inf:o.inf||null};
+  r.folder=`Reclutamiento / ${r.analista} / ${r.mes} / ${r.nombre} - ${r.cargo}`;
+  r.files=[{n:r.cv,t:"cv"},{n:`Entrevista ${r.nombre}.docx`,t:"ent"},{n:`Informe selección - ${r.nombre}.xlsx`,t:"inf"}];
+  return r;
+}
+// Seed demo (nombres ficticios) + lote
+DB.push(mk({nombre:"FELIPE ANDRADE",familia:"OPERATIVO CALIFICADO AM",cargo:"OPERADOR DE MÁQUINA",reclutador:"JAVIERA CONTRERAS",analista:"FERNANDA SOTO",mes:"septiembre",origen:"EXTERNO",ubicacion:"PLANTA PUERTO NATALES",estado:"Evaluación Recibida",aspectos:"FUNCIONES, CONFIDENCIALIDAD",cv:"CV Felipe Andrade.pdf"}));
+DB.push(mk({nombre:"TOMÁS HERRERA",familia:"SUPERVISOR A",cargo:"SUPERVISOR A",reclutador:"FERNANDA SOTO",analista:"VALENTINA PAREDES",mes:"septiembre",estado:"Entrevista Agendada",fechaEntrev:"09/09 12:30"}));
+DB.push(mk({nombre:"PABLO ARAYA",familia:"PROFESIONAL B",cargo:"PROFESIONAL B",reclutador:"JAVIERA CONTRERAS",analista:"DIEGO FUENTES",mes:"septiembre",estado:"Entrevista Realizada"}));
+DB.push(mk({nombre:"CAROLINA MÉNDEZ",familia:"TÉCNICO B C",cargo:"TÉCNICO B C",reclutador:"FERNANDA SOTO",analista:"VALENTINA PAREDES",mes:"octubre",estado:"Informe enviado",categoria:"Recomendado",fechaEnvio:"20/09/2026"}));
+for(let i=0;i<70;i++)DB.push(mk({}));
+logEv("Seed cargado: 74 solicitudes demo.");
+notify("Nueva solicitud ingresada: FELIPE ANDRADE (FERNANDA SOTO / septiembre)","evaluador");
+
+// ============ INIT SELECTS ============
+FAMS.forEach(f=>{["f_familia","tFam"].forEach(id=>{const o=document.createElement("option");o.value=f;o.textContent=f;$(id).appendChild(o)})});
+RECS.forEach(r=>{["f_reclutador","tRec"].forEach(id=>{const o=document.createElement("option");o.textContent=r;$(id).appendChild(o)})});
+["f_familia","f_reclutador"].forEach(id=>{const p=document.createElement("option");p.value="";p.textContent="Seleccionar…";$(id).prepend(p);$(id).value=""});
+function updPreview(){$("f_preview").value=`Reclutamiento / ${analyst()} / septiembre / ${$("f_nombre").value||"Nombre"} - ${$("f_cargo").value||"Cargo"}`}
+["f_nombre","f_cargo"].forEach(id=>$(id).addEventListener("input",updPreview));updPreview();
+$("f_cv").addEventListener("change",e=>{$("f_cvName").textContent=e.target.files[0]?e.target.files[0].name:"Ningún archivo seleccionado";$("f_cv").classList.remove("missing")});
+$("f_desc").addEventListener("change",e=>{$("f_descName").textContent=e.target.files[0]?e.target.files[0].name:"Ningún archivo seleccionado";$("f_desc").classList.remove("missing")});
+
+// ============ NAV ============
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.v==="admin"&&role()!=="admin"){toast("Solo Admin ve esta pantalla");return}
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  const names={home:"Inicio",form:"Nuevo Form",bandeja:"Bandeja",planner:"Planner",files:"Archivos",met:"Métricas",admin:"Admin"};
+  $("crumbHere").textContent=names[b.dataset.v]||"Inicio";
+  ["home","form","bandeja","planner","files","met","admin"].forEach(v=>$("v-"+v).classList.toggle("show",v===b.dataset.v));
+});
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>document.querySelector(`[data-v="${b.dataset.go}"]`).click());
+$("btnNuevoTop").onclick=()=>document.querySelector('[data-v="form"]').click();
+$("btnShareTop").onclick=$("btnExcel").onclick=()=>{toast("Atajo al origen M365 (mock): se abriría Excel/SharePoint real vía webUrl")};
+$("btnCSV").onclick=()=>{const rows=[["ID","Candidato","Cargo","Familia","Estado","Categoria"]].concat(vis().map(d=>[d.id,d.nombre,d.cargo,d.familia,d.estado,d.categoria]));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(";")).join("\n")],{type:"text/csv"}));a.download="postulantes.csv";a.click();toast("CSV exportado")};
+$("btnSync").onclick=()=>toast("Sincronizado con Planner (mock): 4 buckets al día");
+$("btnSP").onclick=()=>toast("Abrir en SharePoint (mock): "+(expPath.join(" / ")||"Reclutamiento"));
+$("q").addEventListener("input",()=>{renderBandeja();renderPlanner();});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("q").focus()}});
+
+// ============ FORM crear ============
+$("btnLimpiar").onclick=()=>{["f_nombre","f_cargo","f_ceco","f_aspectos"].forEach(id=>$(id).value="");["f_reclutador","f_origen","f_familia","f_ubi","f_ref","f_referido"].forEach(id=>$(id).value="");document.querySelectorAll("#v-form .missing").forEach(el=>el.classList.remove("missing"));$("f_cvName").textContent="Ningún archivo seleccionado";$("f_descName").textContent="Ningún archivo seleccionado";$("formMsg").textContent="";updPreview()};
+$("btnCrear").onclick=()=>{
+  const nombre=$("f_nombre").value.trim().toUpperCase(),cargo=$("f_cargo").value.trim().toUpperCase(),ceco=$("f_ceco").value.trim().toUpperCase();
+  const cv=$("f_cv").files[0],desc=$("f_desc").files[0];
+  let ok=true;
+  [["f_nombre",nombre],["f_cargo",cargo],["f_ceco",ceco],["f_reclutador",$("f_reclutador").value],["f_origen",$("f_origen").value],["f_familia",$("f_familia").value],["f_ubi",$("f_ubi").value],["f_ref",$("f_ref").value]].forEach(([id,v])=>{$(id).classList.toggle("missing",!v);if(!v)ok=false});
+  if(!cv){$("f_cv").classList.add("missing");ok=false}else $("f_cv").classList.remove("missing");
+  if(!desc){$("f_desc").classList.add("missing");ok=false}else $("f_desc").classList.remove("missing");
+  if($("f_origen").value==="INTERNO"&&$("f_referido").value==="SÍ"){$("formMsg").textContent="Referido solo aplica a externos.";return}
+  if(!ok){$("formMsg").textContent="Completa los faltantes marcados (puedes guardar igual y completar en Enviados)."; }
+  const r=mk({nombre:nombre||"SIN NOMBRE",cargo:cargo||CARGOS[$("f_familia").value]||"—",familia:$("f_familia").value||"—",
+    reclutador:$("f_reclutador").value,origen:$("f_origen").value,ubicacion:$("f_ubi").value,ref:$("f_ref").value,
+    ceco:ceco||"—",cv:cv?cv.name:"CV.pdf",desc:desc?desc.name:"descriptor.pdf",
+    aspectos:$("f_aspectos").value.toUpperCase(),referido:$("f_referido").value,analista:analyst(),mes:"septiembre",
+    estado:"Evaluación Recibida",fechaSol:new Date().toLocaleDateString("es-CL")});
+  DB.unshift(r);
+  logEv(`${analyst()} creó expediente #${r.id} ${r.nombre} (${r.folder})`);
+  notify(`Nueva solicitud: ${r.nombre} — ${r.cargo} [${r.analista}/septiembre]`,"evaluador");
+  $("formMsg").textContent=`Expediente #${r.id} creado: ${r.folder} + 3 archivos. Evaluador notificado.`;
+  toast("Expediente creado + carpetas + notificación");
+  renderAll();
+};
+
+// ============ FILTROS / VIS ============
+function vis(){
+  const q=$("q").value.toLowerCase(),ff=$("tFam").value,fe=$("tEst").value,fr=$("tRec").value,fc=$("tCat").value;
+  let L=DB.filter(d=>(!q||(d.nombre+d.cargo+d.reclutador).toLowerCase().includes(q))&&(!ff||d.familia===ff)&&(!fe||d.estado===fe)&&(!fr||d.reclutador===fr)&&(!fc||(fc==="__empty"?!d.categoria:d.categoria===fc)));
+  if(role()==="analista")L=L.filter(d=>d.analista===analyst());
+  return L;
+}
+$("btnClearF").onclick=()=>{["tFam","tEst","tRec","tCat"].forEach(id=>$(id).value="");$("q").value="";page=0;renderBandeja()};
+["tFam","tEst","tRec","tCat"].forEach(id=>$(id).addEventListener("change",()=>{page=0;renderBandeja()}));
+$("prev").onclick=()=>{page=Math.max(0,page-1);renderBandeja()};$("next").onclick=()=>{page++;renderBandeja()};
+
+// ============ BANDEJA inline ============
+function canEdit(d){return true}
+const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function renderBandeja(){
+  const L=vis(),pages=Math.max(1,Math.ceil(L.length/perPage));page=Math.min(page,pages-1);
+  const slice=L.slice(page*perPage,page*perPage+perPage);
+  $("bandTitle").textContent=`Bandeja (${L.length})`;
+  $("rows").innerHTML=slice.map(d=>{
+    const e=canEdit(d),miss=v=>!v?"missing":"";
+    return `<tr>
+    <td>${d.id}</td>
+    <td><input data-id="${d.id}" data-f="nombre" value="${esc(d.nombre)}" ${e?"":"disabled"} class="${miss(d.nombre)}"></td>
+    <td><input data-id="${d.id}" data-f="cargo" value="${esc(d.cargo)}" ${e?"":"disabled"}></td>
+    <td><select data-id="${d.id}" data-f="familia" ${e?"":"disabled"}>${FAMS.map(f=>`<option ${f===d.familia?"selected":""}>${f}</option>`).join("")}</select></td>
+    <td style="white-space:nowrap">${esc(d.ubicacion)}</td><td>${esc(d.reclutador)}</td><td>${esc(d.analista)}</td>
+    <td><input data-id="${d.id}" data-f="ceco" value="${esc(d.ceco)}" ${e?"":"disabled"} class="${miss(d.ceco!=="—"?d.ceco:"")}"></td>
+    <td><span class="chip${d.origen==="INTERNO"?" solid":""}">${esc(d.origen)}</span></td>
+    <td>${esc(d.ref)}</td>
+    <td><input data-id="${d.id}" data-f="fechaEntrev" value="${esc(d.fechaEntrev)}" placeholder="—" ${e?"":"disabled"} class="${d.estado!=="Evaluación Recibida"&&!d.fechaEntrev?"missing":""}"></td>
+    <td>${esc(d.fechaEnvio)||"—"}</td>
+    <td><select data-id="${d.id}" data-f="categoria" ${e?"":"disabled"} class="${!d.categoria?"missing":""}"><option value="">—</option><option ${d.categoria==="Recomendado"?"selected":""}>Recomendado</option><option ${d.categoria==="Recomendado con observaciones"?"selected":""}>Recomendado con observaciones</option><option ${d.categoria==="No recomendado"?"selected":""}>No recomendado</option></select></td>
+    <td><select data-id="${d.id}" data-f="estado" ${e?"":"disabled"}>${ESTS.map(s2=>`<option ${s2===d.estado?"selected":""}>${s2}</option>`).join("")}</select></td>
+    <td style="white-space:nowrap"><button class="btn ghost sm" onclick="openD(${d.id})">Ver</button>${e?` <button class="btn ghost sm" onclick="delSol(${d.id})" title="Enviar a papelera"><span class="material-symbols-rounded" style="font-size:16px">delete</span></button>`:""}</td></tr>`;
+  }).join("")||`<tr><td colspan="15"><div class="empty">Sin resultados para este filtro.<br><br><button class="btn sm" onclick="go('form')">Crear solicitud</button></div></td></tr>`;
+  $("pginfo").textContent=`Página ${page+1} de ${pages} · ${L.length} resultados`;
+  $("prev").disabled=page===0;$("next").disabled=page>=pages-1;
+  $("rows").querySelectorAll("input,select").forEach(el=>el.onchange=()=>{
+    const d=DB.find(x=>x.id==el.dataset.id);if(!d)return;
+    d[el.dataset.f]=el.value;el.classList.remove("missing");
+    logEv(`Edición #${d.id} ${el.dataset.f} → ${el.value}`);
+    if(["estado","categoria","familia","nombre"].includes(el.dataset.f))renderAll(false);
+  });
+}
+function delSol(id){
+  const d=DB.find(x=>x.id===id);if(!d)return;
+  if(!confirm(`Enviar a papelera #${id} ${d.nombre}? (93 días, no borrado duro)`))return;
+  DB=DB.filter(x=>x.id!==id);logEv(`#${id} ${d.nombre} a papelera por ${role()}`);toast("Enviado a papelera");renderAll();
+}
+
+// ============ PLANNER ============
+let planShown={};ESTS.forEach(e=>planShown[e]=5);
+function renderPlanner(){
+  const L=vis();
+  $("nPlan").textContent=L.length;
+  const b=$("board");b.innerHTML="";
+  ESTS.forEach(est=>{
+    const items=L.filter(x=>x.estado===est), shown=planShown[est]||5;
+    const col=document.createElement("div");col.innerHTML=`<div class="colh2">${est}<span class="cnt">${items.length}</span></div><button class="addtask" data-e="${est}">+ Agregar tarea</button><div class="collist" data-est="${est}"></div><div class="colfoot"></div>`;
+    const list=col.querySelector(".collist"), foot=col.querySelector(".colfoot");
+    const cards=arr=>arr.slice(0,shown).map(d=>taskHTML(d,est==="Informe enviado")).join("")||'<div class="empty">Vacía.</div>';
+    const more=items.length>shown
+      ?`<button class="btn ghost sm" style="width:100%" onclick="planMore('${est}',5)">Mostrar 5 más (${items.length-shown} restantes)</button>`
+      :items.length>5?`<button class="btn ghost sm" style="width:100%" onclick="planMore('${est}',-5)">Mostrar menos</button>`:"";
+    if(est==="Informe enviado"){
+      list.innerHTML=`<div class="acc"><summary>Tareas completadas <span style="margin-left:auto">${items.length}</span></summary><div class="accbody"></div></div>`;
+      list.querySelector(".accbody").innerHTML=cards(items);
+      foot.innerHTML=more;
+    }else{list.innerHTML=cards(items);foot.innerHTML=more}
+    b.appendChild(col);
+  });
+  b.querySelectorAll(".task").forEach(t=>{
+    t.onclick=()=>openD(+t.dataset.id);
+    t.draggable=true;
+    t.ondragstart=e=>{e.dataTransfer.setData("text/plain",t.dataset.id);e.dataTransfer.effectAllowed="move";setTimeout(()=>t.classList.add("dragging"),0)};
+    t.ondragend=()=>t.classList.remove("dragging");
+  });
+  b.querySelectorAll(".collist").forEach(list=>{
+    list.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect="move";list.classList.add("droptarget")};
+    list.ondragleave=()=>list.classList.remove("droptarget");
+    list.ondrop=e=>{e.preventDefault();list.classList.remove("droptarget");planDrop(list.dataset.est,+e.dataTransfer.getData("text/plain"))};
+  });
+  b.querySelectorAll(".addtask").forEach(x=>x.onclick=()=>{document.querySelector('[data-v="form"]').click()});
+}
+function planDrop(est,id){
+  const d=DB.find(x=>x.id===id);if(!d||d.estado===est)return;
+  const from=d.estado;d.estado=est;
+  if(est==="Informe enviado"&&!d.fechaEnvio)d.fechaEnvio=new Date().toLocaleDateString("es-CL");
+  logEv(`#${d.id} ${d.nombre} movida en Planner: ${from} → ${est} (arrastre)`);
+  toast(`Movida a ${est}`);renderAll(false);
+}
+function planMore(est,n){planShown[est]=Math.max(5,(planShown[est]||5)+n);renderPlanner()}
+function taskHTML(d,done){
+  const psi=d.reclutador, si=ESTS.indexOf(d.estado);
+  const nota=d.fechaEntrev?`Entrevista coordinada para ${d.fechaEntrev}`:"Entrevista será coordinada";
+  return `<div class="task st${si} ${done?"done":""}" data-id="${d.id}">
+    <div class="ck ${done?"done":""}">${done?'<span class="material-symbols-rounded" style="font-size:12px">check</span>':""}</div>
+    <div style="flex:1;min-width:0"><div class="tt">${d.nombre}</div>
+    <div class="nn"><span class="material-symbols-rounded">work</span>${d.cargo}</div>
+    ${d.fechaEntrev?`<div class="nn"><span class="material-symbols-rounded">event</span>${d.fechaEntrev}</div>`:""}
+    <div class="ft">${d.categoria?`<span class="chip solid">${d.categoria}</span>`:`<span class="chip">${d.familia}</span>`}<span class="avs" style="margin-left:auto"><span class="avx" style="background:${avColor(psi)}" title="${psi} · analista ${d.analista}">${ini(psi)}</span></span></div>
+    ${done?`<div class="audit">Completada · ${d.fechaEnvio||""}</div>`:""}</div></div>`;
+}
+
+// ============ EXPLORER SP ============
+function renderExplorer(){
+  const groups={};
+  vis().forEach(d=>{const k1=d.analista,k2=d.mes;groups[k1]=groups[k1]||{};groups[k1][k2]=groups[k1][k2]||[];groups[k1][k2].push(d)});
+  const crumb=["Reclutamiento",...expPath];
+  $("crumbs").innerHTML=crumb.map((c,i)=>`${i?'<span class="csep">›</span>':""} <button data-i="${i}">${c}</button>`).join(" ")+(expFile?`<span class="csep">›</span><span style="font-weight:600">${expFileName()}</span>`:"");
+  $("crumbs").querySelectorAll("button").forEach(bt=>bt.onclick=()=>{expPath=expPath.slice(0,+bt.dataset.i);expFile=null;renderExplorer()});
+  let folders=[],files=null,title="Carpetas",cur=null;
+  if(expPath.length===0){folders=Object.keys(groups).map(a=>({n:a,t:"analista"}));title="Analistas"}
+  else if(expPath.length===1){const a=expPath[0];folders=Object.keys(groups[a]||{}).map(m=>({n:m,t:"mes"}));title=`${a} — meses`}
+  else if(expPath.length===2){const[a,m]=expPath;folders=(groups[a]?.[m]||[]).map(d=>({n:`${d.nombre} - ${d.cargo}`,t:"cand",id:d.id}));title=`${a} / ${m} — postulantes`}
+  else{const[a,m]=expPath;cur=DB.find(x=>`${x.nombre} - ${x.cargo}`===expPath[2]);const sibs=groups[a]?.[m]||[];folders=sibs.map(d=>({n:`${d.nombre} - ${d.cargo}`,t:"cand",id:d.id}));files=cur?cur.files:[];title="Postulantes"}
+  $("expTitle").textContent=title;$("nFiles").textContent=vis().length;
+  $("expList").innerHTML=folders.map(f=>`<div class="folder${cur&&f.id===cur.id?" sel":""}" data-t="${f.t}" data-n="${f.n}" ${f.id?`data-id="${f.id}"`:""}><span class="material-symbols-rounded">folder</span><b>${f.n}</b><span style="margin-left:auto;color:var(--mut);font-size:12px">${f.t}</span></div>`).join("")||'<div class="empty">Vacía.</div>';
+  $("expList").querySelectorAll(".folder").forEach(el=>el.onclick=()=>{expPath.push(el.dataset.n);if(expPath.length>3)expPath=expPath.slice(0,3);expFile=null;renderExplorer()});
+  if(files&&cur){
+    $("fileTitle").textContent=expPath[2];
+    $("fileList").innerHTML=files.map(f=>`<div class="file${expFile===f.t?" sel":""}" data-t="${f.t}"><span class="ic material-symbols-rounded">${f.t==="cv"?"picture_as_pdf":f.t==="ent"?"description":"table_chart"}</span><div style="flex:1;min-width:0"><b>${f.n}</b><br><span style="font-size:12px;color:var(--mut)">${f.t==="cv"?"CV del postulante (pdf)":f.t==="ent"?"Notas de video llamada":"Informe con escalas por cargo"}</span></div><span class="material-symbols-rounded" style="color:var(--muted2)">chevron_right</span></div>`).join("")+`<div id="filePreview" style="margin-top:12px"></div>`;
+    $("fileList").querySelectorAll(".file").forEach(el=>el.onclick=()=>{expFile=el.dataset.t;renderExplorer()});
+    renderFilePreview(cur);
+  }else{
+    $("fileTitle").textContent="Archivos";
+    $("fileList").innerHTML='<div class="empty">Selecciona un postulante para ver sus tres archivos.<br><br><button class="btn ghost sm" onclick="go(\'bandeja\')">Ir a la bandeja</button></div>';
+  }
+}
+function expFileName(){return expFile==="cv"?"CV":expFile==="ent"?"Entrevista":"Informe selección"}
+function expBack(){expFile=null;renderExplorer()}
+function renderFilePreview(d){
+  const box=$("filePreview");if(!box)return;
+  if(!expFile){box.innerHTML="";return}
+  const head=`<button class="btn ghost sm" onclick="expBack()"><span class="material-symbols-rounded" style="font-size:16px">arrow_back</span>Volver a archivos</button>`;
+  if(expFile==="cv")box.innerHTML=`${head}<div class="card" style="margin-top:10px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><span class="material-symbols-rounded" style="font-size:28px">picture_as_pdf</span><div><b>${d.cv}</b><br><span style="font-size:12px;color:var(--mut)">PDF · ${d.folder}</span></div></div>
+    <div class="dmeta" style="margin:0">${[["Candidato",d.nombre],["Cargo",d.cargo],["Familia",d.familia],["Ubicación",d.ubicacion],["Origen",d.origen],["CECO",d.ceco],["Reclutador",d.reclutador],["Analista",d.analista]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>
+    <div style="margin-top:10px"><button class="btn ghost sm" onclick="toast('Abrir en SharePoint (mock)')">Abrir en SharePoint ↗</button></div></div>`;
+  if(expFile==="ent")box.innerHTML=`${head}<div class="card" style="margin-top:10px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><span class="material-symbols-rounded" style="font-size:28px">description</span><div><b>Entrevista ${d.nombre}.docx</b><br><span style="font-size:12px;color:var(--mut)">Notas de la video llamada · se guardan en el expediente</span></div></div>
+    <div class="fld"><label>Notas</label><textarea id="expNotas" rows="6" placeholder="Anotaciones de la video llamada…">${d.notas||""}</textarea></div>
+    <div style="margin-top:10px"><button class="btn sm" onclick="expSaveNotes(${d.id})">Guardar notas</button></div></div>`;
+  if(expFile==="inf"){d.inf=d.inf||{scores:[3,3,3,3,3],ev:"",sintesis:"",fort:"",bre:"",ajuste:"MEDIO"};
+    box.innerHTML=`${head}<div class="card" style="margin-top:10px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><span class="material-symbols-rounded" style="font-size:28px">table_chart</span><div><b>Informe selección - ${d.nombre}.xlsx</b><br><span style="font-size:12px;color:var(--mut)">Plantilla genérica · escala 1-5</span></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="chip solid">${d.estado}</span>${d.categoria?`<span class="chip">${d.categoria}</span>`:""}<span class="chip">Ajuste ${d.inf.ajuste}</span></div>
+    ${d.inf.sintesis?`<p style="font-size:13px">${d.inf.sintesis}</p>`:'<p class="sub" style="margin:0">Sin síntesis todavía. Ábrelo para completar la evaluación.</p>'}
+    <div style="margin-top:10px"><button class="btn sm" onclick="openDTab(${d.id},'inf')">Abrir editor del informe</button></div></div>`}
+}
+function expSaveNotes(id){const d=DB.find(x=>x.id===id);if(!d)return;d.notas=$("expNotas").value;logEv(`Notas de entrevista #${d.id} guardadas desde Archivos`);toast("Notas guardadas");renderAll(false);renderExplorer()}
+function openDTab(id,tab){openD(id);dTab=tab;document.querySelectorAll("#dTabs button").forEach(x=>x.classList.toggle("on",x.dataset.dt===tab));renderDrawer()}
+
+// ============ DRAWER detalle + informe genérico ============
+document.querySelectorAll("#dTabs button").forEach(b=>b.onclick=()=>{dTab=b.dataset.dt;document.querySelectorAll("#dTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderDrawer()});
+function openD(id){dId=id;dTab="cv";document.querySelectorAll("#dTabs button").forEach(x=>x.classList.toggle("on",x.dataset.dt==="cv"));$("scrim").classList.add("open");$("drawer").classList.add("open");renderDrawer()}
+function closeD(){$("scrim").classList.remove("open");$("drawer").classList.remove("open")}
+$("dClose").onclick=closeD;$("scrim").onclick=closeD;$("mOk").onclick=()=>$("modal").classList.remove("open");
+function renderDrawer(){
+  const d=DB.find(x=>x.id===dId);if(!d)return;
+  d.inf=d.inf||{scores:[3,3,3,3,3],ev:"",sintesis:"",fort:"",bre:"",ajuste:"MEDIO"};
+  $("dAv").textContent=ini(d.nombre);$("dAv").style.background=avColor(d.nombre);
+  $("dTitle").textContent=d.nombre;
+  $("dChips").innerHTML=`<span class="chip solid">${d.estado}</span>${d.categoria?`<span class="chip">${d.categoria}</span>`:""}${d.inf.ajuste?`<span class="chip">Ajuste ${d.inf.ajuste}</span>`:""}`;
+  $("dMeta").innerHTML=[["Cargo",d.cargo],["Familia",d.familia],["Ubicación",d.ubicacion],["Reclutador",d.reclutador],["Analista",d.analista],["Origen",d.origen],["CECO",d.ceco],["Entrevista",d.fechaEntrev||"Por agendar"]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("");
+  const B=$("dBody");
+  if(dTab==="cv")B.innerHTML=`
+    <div class="file"><span class="ic material-symbols-rounded">picture_as_pdf</span><div style="flex:1;min-width:0"><b>${d.cv}</b><br><span style="font-size:12px;color:var(--mut)">${d.folder}</span></div><button class="btn ghost sm" onclick="toast('Abrir en SharePoint (mock)')">Abrir ↗</button></div>
+    <div class="file"><span class="ic material-symbols-rounded">description</span><div><b>${d.desc}</b><br><span style="font-size:12px;color:var(--mut)">Descriptor del cargo (no anónimo)</span></div></div>
+    ${d.aspectos?`<div class="card" style="margin-bottom:12px"><small style="color:var(--muted)">Aspectos a indagar</small><div style="font-size:13px;margin-top:4px">${d.aspectos}</div></div>`:""}
+    <div class="fld"><label>Reemplazar CV</label><input type="file" id="dCvUp" accept=".pdf,.doc,.docx" onchange="document.getElementById('dCvName').textContent=this.files[0].name"><span class="filename" id="dCvName">${d.cv}</span></div>`;
+  if(dTab==="ent")B.innerHTML=`<div class="a-info alert"><b>Entrevista ${d.nombre}.docx</b> — el evaluador anota aquí durante la video llamada.</div>
+    <div class="fld"><label>Notas de entrevista</label><textarea id="dNotas" rows="6" placeholder="Anotaciones de la video llamada…">${d.notas}</textarea></div>`;
+  if(dTab==="inf")B.innerHTML=`<div class="a-warn alert"><b>Informe selección - ${d.nombre}.xlsx</b> · plantilla genérica (empresa no entrega el archivo). Escala 1-5 + evidencia citada. Sin evidencia → declarar, no inventar.</div>
+    ${COMPS.map((c,i)=>`<div class="fld"><label>${c}</label><div class="scale">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="sc${i}" value="${v}" ${d.inf.scores[i]==v?"checked":""}> ${v}</label>`).join("")}</div></div>`).join("")}
+    <div class="fld"><label>Evidencia / citas</label><textarea id="dEv" rows="2">${d.inf.ev}</textarea></div>
+    <div class="fld" style="margin-top:8px"><label>Síntesis</label><textarea id="dS" rows="2">${d.inf.sintesis}</textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <div class="fld"><label>Fortalezas</label><textarea id="dF" rows="2">${d.inf.fort}</textarea></div>
+      <div class="fld"><label>Brechas</label><textarea id="dB" rows="2">${d.inf.bre}</textarea></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <div class="fld"><label>Ajuste cargo</label><select id="dAj"><option ${d.inf.ajuste==="ALTO"?"selected":""}>ALTO</option><option ${d.inf.ajuste==="MEDIO"?"selected":""}>MEDIO</option><option ${d.inf.ajuste==="BAJO"?"selected":""}>BAJO</option></select></div>
+      <div class="fld"><label>Categoría final</label><select id="dCat"><option value="">—</option><option ${d.categoria==="Recomendado"?"selected":""}>Recomendado</option><option ${d.categoria==="Recomendado con observaciones"?"selected":""}>Recomendado con observaciones</option><option ${d.categoria==="No recomendado"?"selected":""}>No recomendado</option></select></div></div>`;
+  if(dTab==="age")B.innerHTML=`<div class="card"><h3>Agendar + cierre</h3>
+    <div class="fld" style="margin-top:8px"><label>Fecha entrevista</label><input id="dFecha" value="${d.fechaEntrev}" placeholder="Ej: 10/09 12:30"></div>
+    <p class="sub" style="margin-top:8px">Al agendar → <b>Entrevista Agendada</b> (espejo Planner). Al aprobar → mail al analista + <b>Informe enviado</b>.</p>
+    <p style="font-size:13px">${d.folder}</p></div>`;
+  $("dApprove").disabled=!(role()==="evaluador"||role()==="admin");
+  $("dApprove").textContent=(role()==="evaluador"||role()==="admin")?"Aprobar y Enviar al analista":"Solo evaluador aprueba";
+}
+function collectDrawer(){
+  const d=DB.find(x=>x.id===dId);if(!d)return d;
+  const n=$("dNotas");if(n)d.notas=n.value;
+  const cu=$("dCvUp");if(cu&&cu.files[0]){d.cv=cu.files[0].name;d.files[0].n=`CV ${d.nombre} — ${cu.files[0].name}`;logEv(`CV actualizado #${d.id} → ${d.cv}`);}
+  if($("dEv")){d.inf.ev=$("dEv").value;d.inf.sintesis=$("dS").value;d.inf.fort=$("dF").value;d.inf.bre=$("dB").value;d.inf.ajuste=$("dAj").value;
+    COMPS.forEach((_,i)=>{const r=document.querySelector(`input[name="sc${i}"]:checked`);if(r)d.inf.scores[i]=+r.value});
+    if($("dCat").value)d.categoria=$("dCat").value;}
+  if($("dFecha")&&$("dFecha").value){d.fechaEntrev=$("dFecha").value;if(d.estado==="Evaluación Recibida")d.estado="Entrevista Agendada";}
+  return d;
+}
+$("dDraft").onclick=()=>{const d=collectDrawer();logEv(`Borrador #${d.id} guardado por ${role()}`);$("dMsg").textContent="Borrador guardado + evento auditoría.";toast("Borrador guardado");renderAll(false)};
+$("dApprove").onclick=()=>{
+  const d=collectDrawer();
+  if(!d.categoria){$("dMsg").textContent="Falta categoría final (pestaña Informe).";dTab="inf";document.querySelector('[data-dt="inf"]').click();return}
+  if(!confirm(`Enviar informe de ${d.nombre} al analista ${d.analista} y cerrar en Planner?`))return;
+  d.estado="Informe enviado";d.fechaEnvio=new Date().toLocaleDateString("es-CL");
+  logEv(`#${d.id} ${d.nombre} APROBADO por ${role()} → mail a ${d.analista}`);
+  notify(`Informe terminado: ${d.nombre} (${d.categoria}). Revisa tu correo.`,"analista");
+  notify(`Informe enviado: ${d.nombre} → Informe enviado`,"evaluador");
+  $("dMsg").textContent=`Enviado a ${d.analista} + Planner a Informe enviado.`;
+  toast("Informe aprobado y enviado");renderAll(false);renderDrawer();
+};
+
+// ============ HOME + METRICAS ============
+function donut(el,leg,a,b,c){const T=Math.max(1,a+b+c),P=v=>(v/T*100);const C=2*Math.PI*54;let off=0,svg="";
+  [[a,"#211F1D"],[b,"#716E68"],[c,"#D8D5CE"]].forEach(([v,col])=>{const len=v/T*C;svg+=`<circle cx="70" cy="70" r="54" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=len});
+  svg+=`<text x="70" y="66" text-anchor="middle" font-size="22" font-weight="600" fill="#162E3B">${T}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="#647781">evaluados</text>`;
+  $(el).innerHTML=svg;$(leg).innerHTML=`<span><i style="background:#211F1D"></i>Recomendado · <b>${a}</b> (${P(a).toFixed(0)}%)</span><span><i style="background:#716E68"></i>Con observaciones · <b>${b}</b> (${P(b).toFixed(0)}%)</span><span><i style="background:#D8D5CE"></i>No recomendado · <b>${c}</b> (${P(c).toFixed(0)}%)</span>`}
+function famBars(el,L){const by={};L.forEach(d=>{by[d.familia]=by[d.familia]||{e:0,i:0};by[d.familia][d.origen==="EXTERNO"?"e":"i"]++});
+  const arr=Object.entries(by).sort((a,b)=>(b[1].e+b[1].i)-(a[1].e+a[1].i));
+  $(el).innerHTML=arr.map(([f,v])=>{const t=v.e+v.i;return `<div class="bar"><div class="lb"><span>${f}</span><span><b>${t}</b> · ext ${v.e} / int ${v.i}</span></div><div class="track"><div class="seg-e" style="width:${v.e/t*100}%"></div><div class="seg-i" style="width:${v.i/t*100}%"></div></div></div>`}).join("")}
+function renderHome(){
+  const L=vis();
+  const ag=L.filter(x=>x.estado==="Entrevista Agendada").length;
+  $("helloTitle").textContent=role()==="analista"?`Hola ${analyst()} — tus envíos`:"Bandeja de evaluación";
+  $("homeSub").textContent=`${L.length} visibles (demo) · réplica 755 PowerBI · timing 2 días`;
+  $("nHome").textContent=L.length;$("nBand").textContent=L.length;
+  const cR=L.filter(x=>x.categoria==="Recomendado").length,cO=L.filter(x=>x.categoria==="Recomendado con observaciones").length,cN=L.filter(x=>x.categoria==="No recomendado").length;
+  // Escala demo → 755 para visuales fieles
+  $("kpis").innerHTML=[["Visibles",L.length],["En Recibida",L.filter(x=>x.estado==="Evaluación Recibida").length],["Agendadas",ag],["Informe enviado",L.filter(x=>x.estado==="Informe enviado").length],["Timing prom.","2 días"],["Total ref (PB)","755"]].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join("");
+  const w=$("wip");if(ag>15){w.style.display="flex";w.innerHTML=`<span class="material-symbols-rounded">warning</span><span style="flex:1"><b>Cuello de botella:</b> ${ag} solicitudes en Entrevista Agendada. Filtra por reclutador para nivelar la carga.</span><button class="btn ghost sm" onclick="go('bandeja')">Ver en bandeja</button>`}else w.style.display="none";
+  donut("donut","legCat",508,133,114);
+  $("homeAge").innerHTML=L.filter(x=>x.fechaEntrev).slice(0,4).map(d=>`<div class="age-row"><span class="chip solid">${d.fechaEntrev}</span><div style="min-width:0"><b>${d.nombre}</b><br><span style="font-size:12px;color:var(--muted)">${d.cargo} · ${d.reclutador}</span></div></div>`).join("")||'<div class="empty">Sin entrevistas próximas.<br><span style="font-size:12px">Agrega una fecha en la bandeja.</span></div>';
+  // Métricas fijas PB
+  donut("donut2","legCat2",508,133,114);famBars("metFam",DB);
+  const byR={};DB.forEach(d=>byR[d.reclutador]=(byR[d.reclutador]||0)+1);
+  const maxR=Math.max(...Object.values(byR),1);
+  $("metRec").innerHTML=Object.entries(byR).sort((a,b)=>b[1]-a[1]).map(([r,v])=>`<tr><td>${r}</td><td style="text-align:right"><b>${v}</b></td><td><div class="track"><div class="seg-e" style="width:${v/maxR*100}%"></div></div></td></tr>`).join("");
+  const MM=["mar 26","abr 26","may 26","jun 26","jul 26","ago 26"],VV=[90,120,150,200,110,85];
+  const VE=VV.map(v=>Math.round(v*.65)),VI=VV.map((v,i)=>v-VE[i]);
+  $("metMes").innerHTML=`<table><thead><tr><th>Mes</th><th style="text-align:right">Ext</th><th style="text-align:right">Int</th><th style="text-align:right">Total</th></tr></thead><tbody>${MM.map((m,i)=>`<tr><td>${m}</td><td style="text-align:right">${VE[i]}</td><td style="text-align:right">${VI[i]}</td><td style="text-align:right"><b>${VV[i]}</b></td></tr>`).join("")}</tbody></table>`;
+  renderTrend(MM,VE,VI);renderFunnel();
+  $("gauge").innerHTML=`<div style="font-size:42px;font-weight:700">2<span style="font-size:15px;color:var(--mut)"> días</span></div><div class="track" style="height:12px;margin:10px 0"><div style="width:50%;background:#211F1D;border-radius:9999px"></div></div><span style="font-size:12px;color:var(--mut)">solicitud → envío · escala 0–4 · peak junio ~200</span>`;
+}
+function renderTrend(MM,VE,VI){
+  const W=640,H=240,P=36,M=Math.max(...VE,...VI,1);
+  const X=i=>P+i*(W-2*P)/(MM.length-1), Y=v=>H-30-(v/M)*(H-70);
+  const line=a=>a.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const area=a=>line(a)+` L${X(a.length-1).toFixed(1)},${H-30} L${P},${H-30} Z`;
+  let g=`<line x1="${P}" y1="20" x2="${P}" y2="${H-30}" stroke="#E4E1DA"/><line x1="${P}" y1="${H-30}" x2="${W-10}" y2="${H-30}" stroke="#E4E1DA"/>`;
+  [0,.5,1].forEach(f=>{const y=Y(M*f);g+=`<line x1="${P}" y1="${y}" x2="${W-10}" y2="${y}" stroke="#F3F1ED"/><text x="${P-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#716E68">${Math.round(M*f)}</text>`});
+  g+=`<path d="${area(VE)}" fill="#211F1D" opacity=".06"/><path d="${line(VE)}" fill="none" stroke="#211F1D" stroke-width="2.5"/>`;
+  g+=`<path d="${area(VI)}" fill="#A8A49C" opacity=".15"/><path d="${line(VI)}" fill="none" stroke="#A8A49C" stroke-width="2" stroke-dasharray="5 4"/>`;
+  VE.forEach((v,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#211F1D"/><text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="#716E68">${MM[i]}</text>`});
+  const pk=VE.indexOf(Math.max(...VE));g+=`<text x="${X(pk)}" y="${Y(VE[pk])-10}" text-anchor="middle" font-size="11" font-weight="600">peak ${VV0(pk)}</text>`;
+  function VV0(i){return VE[i]+VI[i]}
+  $("trend").innerHTML=g;
+}
+function renderFunnel(){
+  const counts=ESTS.map(e=>DB.filter(d=>d.estado===e).length), mx=Math.max(...counts,1);
+  const short=["Recibida","Agendada","Realizada","Informe"];
+  $("funnel").innerHTML=counts.map((c,i)=>{
+    const w0=Math.max(c/mx*100,6), w1=Math.max((counts[i+1]||0)/mx*100,i===counts.length-1?w0:0), last=i===counts.length-1;
+    const pts=last?`0,0 100,0 100,34 0,34`:`0,0 100,0 ${w1/w0*100||0},34 0,34`;
+    return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1"><svg viewBox="0 0 100 34" preserveAspectRatio="none" style="width:100%;height:34px;display:block"><polygon points="${pts}" fill="${i===3?"#211F1D":"none"}" stroke="#211F1D" stroke-width="${i===3?0:1.2}"/></svg></div><div style="min-width:150px;font-size:12px"><b>${c}</b> ${short[i]}${i<3?` <span style="color:var(--muted)">→ ${counts[i+1]?Math.round(counts[i+1]/c*100):0}%</span>`:""}</div></div>`;
+  }).join("");
+}
+
+// ============ NOTIF + AUDIT ============
+function renderBell(){
+  const mine=NOTIFS.filter(n=>n.para===role()||n.para==="evaluador"&&role()==="admin"||role()==="admin");
+  const un=mine.filter(n=>!n.read).length;
+  $("bellN").style.display=un?"block":"none";$("bellN").textContent=un;
+  $("notifBox").innerHTML=`<div style="padding:10px 14px;border-bottom:1px solid var(--bd)"><b>Notificaciones (${role()})</b></div>`+(mine.slice(0,15).map(n=>`<div class="ni ${n.read?"":"unread"}" data-nid="${n.id}"><b>${n.t}</b> — ${n.texto}</div>`).join("")||'<div class="empty">Sin notificaciones.</div>');
+  $("notifBox").querySelectorAll(".ni").forEach(el=>el.onclick=()=>{const n=NOTIFS.find(x=>x.id==el.dataset.nid);if(n)n.read=true;renderBell()});
+}
+$("bellBtn").onclick=e=>{e.stopPropagation();$("notifBox").classList.toggle("open")};
+document.addEventListener("click",e=>{if(!$("notifBox").contains(e.target))$("notifBox").classList.remove("open")});
+function renderAudit(){$("auditList").innerHTML=EVENTS.slice(0,40).map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd)"><span style="color:var(--mut)">${e.t}</span> — ${e.texto}</div>`).join("")}
+function renderUsers(){const p=$("msPersona");if(p)p.textContent="AD";}
+
+// ============ RENDER ALL ============
+function renderAll(full=true){renderUsers();renderHome();renderBandeja();renderPlanner();renderExplorer();renderBell();renderAudit()}
+renderAll();
+</script>
+</div>
+</body>
+</html>
