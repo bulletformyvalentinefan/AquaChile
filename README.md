@@ -10,7 +10,8 @@ Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública co
 - `docs/MANUAL_PRESENTACION.md` — guion individual 60%.
 - `supabase/` — schema + seed ficticios (pendiente de crear en build).
 - `backend/` — stub Go `/health` (pendiente de crear en build).
-- `legacy/prototipo-v0-index.html` — prototipo visual v0, referencia no evaluable.
+- `index.html` — prototipo visual v0, entrada viva de Vercel (`/`). No es el MVP React evaluable.
+- `legacy/prototipo-v0-index.html` — copia de referencia congelada del mismo prototipo.
 
 ## 2. Tecnologías y cómo se usan
 | Capa | Tecnología | Uso |
