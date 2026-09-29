@@ -1,0 +1,123 @@
+# ARQUITECTURA — AquaChile Psicolaboral (doble vía: MVP académico + híbrida M365)
+
+> Versión 1.1. Fuente PPT VcM Duoc (7 slides, sept 2026) volcada aquí; el .pptx fue eliminado.
+> Restricción PPT slide 4: MVP con 3 capas, tecnologías accesibles y servicios gratuitos, sin licencias corporativas.
+> Estrategia doble vía: Vía 1 = nota segura (100% rúbrica) · Vía 2 = extensión premium (requiere sandbox E5, fuera de rúbrica).
+> Decisiones Vía 2: SharePoint biblioteca (no OneDrive personal), ver vía SharePoint (embedLink + Ver en Drive), borrado solo a papelera, sync por delta poll 2–5 min (webhooks como evolución).
+
+## 1. Business case
+
+Cuello administrativo en Reclutamiento y Selección: la psicóloga pierde foco clínico en copiar/pegar, crear carpetas y buscar plantillas. Propuesta: arquitectura híbrida que automatiza aprovisionamiento al 100%, erradica copy-paste con inyección IA a celdas y centraliza gobernanza con Human-in-the-Loop.
+
+## 2. Fases
+
+### Vía 1 — MVP académico (exigible Duoc, sin licencias)
+
+Alcance PPT slide 6, 3 capas gratuitas (React/Vercel + Go/Render + Supabase free):
+1. **Solicitar evaluación:** form web (nombre, familia, cargo, CV descriptor) → `solicitudes_evaluacion Creada`.
+2. **BD editable:** registro centralizado actualizable (candidatos/solicitudes, sin blobs).
+3. **Listado y búsqueda:** filtros por criterios (familia/estado/texto).
+4. **Detalle y estado:** `Creada → Agendada → Realizada → Informe` (mapeo a `estados_flujo`, ver §3); registra fecha y actualiza estado al avanzar.
+5. **Dashboard:** indicadores generales (conteos, timing por familia).
+Sin Graph/Teams/Copilot/Entra: todo simulado o manual en esta vía. Es lo que se presenta a rúbrica.
+
+### Vía 2 — Híbrida M365 (extensión premium, fuera de rúbrica)
+
+- **F1 Ingesta Zero-Touch:** Forms → `POST /webhooks/forms` (idempotente responseId) → consulta matriz Supabase → Graph: carpeta `/Evaluaciones/[Mes]/[Nombre_Candidato]`, guarda CV, clona Excel+Word por familia → `Evaluacion_Recibida`. <3s.
+- **F2 Entrevista viva:** Teams nativo + transcripción, Copilot Studio lateral sugiere STAR anti-sesgo desde CV/descriptor. Sin capturadoras externas. Fallback web si dev cae.
+- **F3 Extracción/inyección:** cierre transcripción + Word → LLM `temp 0.2 json_schema` `{sintesis,fortalezas,brechas,ajuste_cargo}` con citas; sin evidencia → `Evidencia insuficiente`, no inventa → Go `PATCH range values` por `cell_mapping`. Solo values.
+- **F4 Auditoría/despacho:** React ve `Informe Pre-llenado`, abre por link seguro, ajusta y `Aprobar y Enviar` (solo psicólogo) → DB + Planner a `Informe_Enviado` + mail analista.
+
+### Mapeo estados PPT ↔ sistema
+
+| PPT slide 6 | `estados_flujo` / Planner |
+|---|---|
+| Creada | Evaluacion_Recibida |
+| Agendada | Entrevista_Agendada |
+| Realizada | Entrevista_Realizada |
+| Informe | Informe_Enviado |
+
+### Roles y permisos (PPT slide 5)
+
+- **Analista de Reclutamiento:** registra candidatos, genera solicitudes, asigna cargo. Ve solo sus solicitudes (RLS por `analista_solicitante`).
+- **Profesional Evaluador (psicólogo):** consulta asignadas, revisa antecedentes, registra evaluación, actualiza estado, único que `Aprueba y Envía`.
+- **Jefatura:** solo lectura + métricas. Frontend nunca escribe estado directo; todo vía backend + `eventos.actor`.
+
+## 3. Modelo (Supabase, solo metadata/URLs; blobs en SP)
+
+- `candidatos(id UUID PK, nombre_completo, origen ENUM Interno/Externo, created_at)` — base talent pool, deduplicación.
+- `solicitudes_evaluacion(id UUID PK, candidato_id FK, analista_solicitante, reclutador_asignado, familia_cargo_id FK, nombre_cargo, ubicacion, unidad, ceco, sharepoint_folder_url, estado_id FK, fecha_solicitud/entrevista/envio, timing, categoria, cv/excel/word/transcript_item_id, llm_output jsonb, error_code/detail)`.
+- `familias_cargo_plantillas(id UUID PK, nombre_familia, template_excel_id, template_word_id, cell_mapping jsonb ej {"sintesis":"Informe!B14"})`.
+- Catálogo canónico 14 (Forms): operativo, operativo calificado, operativo calificado AM, administrativo, técnico B C, técnico A, profesional B C, profesional A, profesional B, supervisor A, jefatura, subgerente, gerente, gerente de unidad.
+- `estados_flujo(id, nombre)`: `Evaluacion_Recibida, Entrevista_Agendada, Entrevista_Realizada, Informe_Enviado` (espejo Planner).
+- `eventos(id, solicitud_id, from/to, actor, payload, created_at)` — auditoría. Índices `estado_id, familia_cargo_id, fecha_solicitud`.
+
+## 4. Graph Drive (biblioteca SharePoint Reclutamiento)
+
+| Op | Endpoint | Notas |
+|---|---|---|
+| Listar/ver | `GET /drives/{driveId}/root:/{path}:/children?$top=200` · `GET /items/{id}` (`webUrl`,`embedLink`,`size`,`deleted`) · `GET /search(q='')` | Paginación skiploken; web: preview embedLink + botón Ver en SharePoint |
+| Subir ≤4MB | `PUT /items/{parent}:/{file}:/content` + `conflictBehavior: fail/rename` | CV simple |
+| Subir >4MB | `POST /items/{parent}:/{file}:/createUploadSession` + PUT trozos | CV pesados, reintento por trozo |
+| Clonar | `POST /items/{template}/copy` (202 + poll Location 30x2s) | Plantillas por familia |
+| Leer | `GET /items/{id}/content` (VTT/Word) · limpiar timestamps | VTT<50 → TRANSCRIPCION_INCOMPLETA |
+| Excel | `PATCH /items/{id}/workbook/worksheets('Informe')/range(address='B14:D14') {"values":[[t]]}` | Solo values; rango inexistente → CELL_MAPPING_INVALID |
+| Word | re-subida versionada (`PUT content`) | Sin edición por celdas |
+| Mover/renombrar | `PATCH /items/{id} {name, parentReference}` | `Apellido_Nombre - Cargo` |
+| Quitar | `DELETE /items/{id}` → reciclaje SP 93 días | Confirm + eventos.actor; jamás borrado duro |
+| Links | `POST /items/{id}/createLink {type:view/edit, scope}` | Compartir con analista |
+| Versiones | `GET /items/{id}/versions` · `POST /versions/{v}/restore` | Si IA pisa mal |
+| Sync | `GET /root/delta?token=` poll 2–5 min desde Go | Evolución: subscriptions webhook |
+| Planner | `GET /planner/tasks,buckets` · `POST/PATCH tasks` (due, bucket, percentComplete:100) | Espejo 4 columnas |
+| Mail | `POST /users/seleccion@/sendMail` (+upload session si >3MB) | Idempotente por solicitud |
+| Teams | `GET /onlineMeetings/{id}/transcripts` + contenido | Además del .vtt en carpeta |
+
+Auth Entra Client Credentials (`Files.ReadWrite.All Sites.ReadWrite.All Mail.Send`, consent admin), token cacheado, 429/503 con Retry-After + backoff 3, rate limit /webhooks, secretos en vaults, RLS futuro por analista/rol.
+
+### Confidencialidad (requisito MV 16:45)
+
+Solo el equipo de reclutamiento y selección accede. RLS Supabase por `analista_solicitante` + rol (`analista` ve las suyas, `evaluador` sus asignadas, `jefatura` lectura+métricas), links SP con `scope` restringido, nada público, sin PII en repo/demo (datos anonimizados).
+
+### Mapping Forms → Excel (19 columnas)
+
+| Forms (12) | Excel |
+|---|---|
+| (generado) | ID, mes |
+| Origen | EV IN-EX, origen del candidato |
+| Reclutador | reclutador |
+| Nombre candidato/a | nombre del candidato |
+| Familia (14) | familia del cargo |
+| Nombre del cargo | nombre del cargo |
+| Ubicación | ubicación (oficina central, planta Magallanes, planta Calbuco) |
+| Unidad (derivado) | unidad (corporativo, industrial, otros producción) |
+| Requiere referencias | requiere referencia |
+| CECO | CECO |
+| CV / descriptor | (adjuntos, no columnas de texto) |
+| Aspectos a indagar | (insumo pauta/STAR, no columna) |
+| Referido solo externos | (flag interno) |
+| (sistema) | fecha entrevista, fecha envío informe |
+| (evaluador) | categoría del evaluado |
+
+### Métricas web (réplica PowerBI, 755 evaluados)
+
+1. Donut categoría: Recomendado 508 (67%), Con observaciones 133 (18%), No recomendado 114 (15%).
+2. Barras por familia int/ext (externa azul oscuro, interna naranja); top >100: Técnico B C, Operario Calificado AM, Profesional B C.
+3. Tabla por reclutador: Javiera Zabaleta 123, Camila Muñoz 108, Belén del Río 107, Cristóbal Bunster 105 (total 755).
+4. Mensual mar–ago 2026 apilado int/ext; peak junio ~200, mínimo agosto.
+5. Gauge timing promedio **2 días** solicitud→envío (escala 0–4). `GET /metricas` expone los 5.
+
+## 5. Resiliencia (UI)
+
+| Falla | Sistema | Web |
+|---|---|---|
+| CV imagen/protegido | Crea entorno, omite parsing | Alerta amarilla “CV Ilegible”, revisión manual |
+| Familia no existe | Plantilla genérica, no colapsa | Etiqueta naranja “Familia no detectada”, pide mapeo |
+| Transcripción vacía | No inventa, no inyecta | Etiqueta roja “Falta evidencia”, completa desde Word |
+| GRAPH_429/5xx | Backoff 3, eventos | Reintentar |
+| CELL_MAPPING/LLM_SCHEMA | ERROR tipificado | Banner + admin plantillas |
+
+## 6. Pitch (3 pilares)
+
+1. **Ciberseguridad:** Teams/Graph nativo, PII vive y muere en el tenant, sin capturadoras.
+2. **Ingeniería, no magia:** inyección programática a celdas, formato oficial intacto.
+3. **Humano al mando:** IA escribana veloz; psicóloga audita y solo ella aprueba/envía.
