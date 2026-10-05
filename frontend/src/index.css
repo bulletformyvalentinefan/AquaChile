@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #211f1d;
+  --color-paper: #fbfaf8;
+  --color-surface: #f3f1ed;
+  --color-line: #e4e1da;
+  --color-muted: #716e68;
+  --color-muted2: #a8a49c;
+  --color-canvas: #eceae6;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+/* Fix heredado de index.html: sin zoom ni height fija que rompía scroll */
+#root {
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid #211f1d;
+  outline-offset: 2px;
+}
+
+.missing {
+  border-color: #b3261e !important;
+  background: #fdf3f2 !important;
+}
