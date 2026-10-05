@@ -83,7 +83,7 @@ export async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
       return data.map((r) => {
         const row = r as Record<string, unknown>;
         return {
-          id: Number(row.id),
+          id: String(row.id),
           nombreCompleto: String(row.nombre_completo ?? ''),
           correoHash: '',
           cargoInteres: String(row.cargo_interes ?? ''),

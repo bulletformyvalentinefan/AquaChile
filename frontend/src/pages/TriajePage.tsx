@@ -9,7 +9,7 @@ import type { PostulacionPublica } from '../lib/types';
 export function TriajePage() {
   const { state, dispatch } = useStore();
   const toast = useToast();
-  const [motivos, setMotivos] = useState<Record<number, string>>({});
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
   const pendientes = state.postulaciones.filter((p) => p.estado === 'PENDIENTE');
 
   function aceptar(p: PostulacionPublica) {
@@ -19,7 +19,7 @@ export function TriajePage() {
   }
 
   function rechazar(p: PostulacionPublica) {
-    const motivo = motivos[p.id] ?? '';
+    const motivo = motivos[String(p.id)] ?? '';
     if (!motivo) {
       toast('Selecciona un motivo de rechazo');
       return;
@@ -50,7 +50,7 @@ export function TriajePage() {
                 </div>
               </div>
               <div className="flex items-end gap-2 flex-wrap">
-                <Select value={motivos[p.id] ?? ''} onChange={(e) => setMotivos((m) => ({ ...m, [p.id]: e.target.value }))} className="!h-9 !w-auto">
+                <Select value={motivos[String(p.id)] ?? ''} onChange={(e) => setMotivos((m) => ({ ...m, [String(p.id)]: e.target.value }))} className="!h-9 !w-auto">
                   <option value="">Motivo de rechazo…</option>
                   {MOTIVOS_RECHAZO.map((m) => <option key={m}>{m}</option>)}
                 </Select>

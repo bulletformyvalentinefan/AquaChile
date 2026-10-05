@@ -2,8 +2,10 @@
 // Frontend nunca escribe estado directo (ERS §4.4): toda transición
 // pasa por estas acciones, que además registran evento de auditoría.
 
-import { createContext, useContext, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
+import { fetchPostulaciones, fetchSolicitudes } from './api';
+import { dataMode } from './supabase';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
 
 export interface Notif {
@@ -25,13 +27,15 @@ interface State {
 }
 
 type Action =
+  | { type: 'INIT_SOLICITUDES'; solicitudes: Solicitud[] }
+  | { type: 'INIT_POSTULACIONES'; postulaciones: PostulacionPublica[] }
   | { type: 'SET_ROL'; rol: Rol }
   | { type: 'ADD_SOLICITUD'; solicitud: Solicitud }
   | { type: 'UPDATE_SOLICITUD'; id: number; patch: Partial<Solicitud> }
   | { type: 'DELETE_SOLICITUD'; id: number }
   | { type: 'MOVED_PLANNER'; id: number; destino: string }
   | { type: 'APROBAR'; id: number; categoria: Categoria }
-  | { type: 'TRIAR'; id: number; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
+  | { type: 'TRIAR'; id: number | string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
   | { type: 'EVENTO'; texto: string }
   | { type: 'NOTIF'; texto: string; para: Notif['para'] }
   | { type: 'READ_NOTIF'; id: number }
@@ -54,6 +58,10 @@ const initialState: State = {
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
+    case 'INIT_SOLICITUDES':
+      return { ...state, solicitudes: action.solicitudes };
+    case 'INIT_POSTULACIONES':
+      return { ...state, postulaciones: action.postulaciones };
     case 'SET_ROL':
       return { ...state, rol: action.rol, page: 0 };
     case 'ADD_SOLICITUD':
@@ -128,6 +136,16 @@ const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+
+  // Si VITE_DATA_MODE=supabase, carga datos reales; si falla, quedan fixtures.
+  useEffect(() => {
+    if (dataMode !== 'supabase') return;
+    Promise.allSettled([fetchSolicitudes(), fetchPostulaciones()]).then(([s, p]) => {
+      if (s.status === 'fulfilled') dispatch({ type: 'INIT_SOLICITUDES', solicitudes: s.value });
+      if (p.status === 'fulfilled') dispatch({ type: 'INIT_POSTULACIONES', postulaciones: p.value });
+    });
+  }, []);
+
   return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
 }
 
