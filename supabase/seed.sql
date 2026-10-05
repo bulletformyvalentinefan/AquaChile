@@ -47,14 +47,14 @@ values
   ('Luis Fuentes', 'sha256_demo_4', 'SUPERVISOR A', 'SUPERVISOR A', 'CV_luis.pdf', 'ACEPTADA', 'ip_demo_4', now() - interval '9 day', now() + interval '6 days', 'Valentina Paredes', now(), null),
   ('Sara Molina', 'sha256_demo_5', 'OPERARIO', 'OPERATIVO', 'CV_sara.pdf', 'RECHAZADA', 'ip_demo_5', now() - interval '11 day', now() + interval '4 days', 'Valentina Paredes', now(), 'Perfil no calza con cargo');
 
--- Solicitudes internas demo
+-- Solicitudes internas demo (ligadas a candidatos)
 insert into solicitudes_evaluacion
-  (analista_solicitante, reclutador_asignado, familia_cargo, nombre_cargo, ubicacion, ceco, origen, estado, fecha_solicitud, fecha_entrevista, fecha_envio, categoria)
+  (candidato_id, analista_solicitante, reclutador_asignado, familia_cargo, nombre_cargo, ubicacion, ceco, origen, estado, fecha_solicitud, fecha_entrevista, fecha_envio, categoria)
 values
-  ('Fernanda Soto', 'Camila Muñoz', 'OPERATIVO CALIFICADO AM', 'OPERADOR DE MÁQUINA', 'PLANTA PUERTO NATALES', '40120', 'EXTERNO', 'Evaluacion_Recibida', current_date, null, null, null),
-  ('Valentina Paredes', 'Belén del Río', 'SUPERVISOR A', 'SUPERVISOR A', 'OFICINA CENTRAL', '40210', 'EXTERNO', 'Entrevista_Agendada', current_date - 3, '09/09 12:30', null, null),
-  ('Diego Fuentes', 'Cristóbal Bunster', 'PROFESIONAL B', 'PROFESIONAL B', 'PLANTA CALBUCO', '40330', 'INTERNO', 'Entrevista_Realizada', current_date - 5, '05/09 10:00', null, null),
-  ('Valentina Paredes', 'Carolina Hott', 'TÉCNICO B C', 'TÉCNICO B C', 'PLANTA MAGALLANES', '40440', 'EXTERNO', 'Informe_Enviado', current_date - 8, '01/09 09:00', current_date - 2, 'Recomendado');
+  ((select id from candidatos where nombre_completo='FELIPE ANDRADE'), 'Fernanda Soto', 'Camila Muñoz', 'OPERATIVO CALIFICADO AM', 'OPERADOR DE MÁQUINA', 'PLANTA PUERTO NATALES', '40120', 'EXTERNO', 'Evaluacion_Recibida', current_date, null, null, null),
+  ((select id from candidatos where nombre_completo='TOMÁS HERRERA'), 'Valentina Paredes', 'Belén del Río', 'SUPERVISOR A', 'SUPERVISOR A', 'OFICINA CENTRAL', '40210', 'EXTERNO', 'Entrevista_Agendada', current_date - 3, '09/09 12:30', null, null),
+  ((select id from candidatos where nombre_completo='PABLO ARAYA'), 'Diego Fuentes', 'Cristóbal Bunster', 'PROFESIONAL B', 'PROFESIONAL B', 'PLANTA CALBUCO', '40330', 'INTERNO', 'Entrevista_Realizada', current_date - 5, '05/09 10:00', null, null),
+  ((select id from candidatos where nombre_completo='CAROLINA MÉNDEZ'), 'Valentina Paredes', 'Carolina Hott', 'TÉCNICO B C', 'TÉCNICO B C', 'PLANTA MAGALLANES', '40440', 'EXTERNO', 'Informe_Enviado', current_date - 8, '01/09 09:00', current_date - 2, 'Recomendado');
 
 -- Evento de auditoría inicial
 insert into eventos (from_estado, to_estado, actor, payload)

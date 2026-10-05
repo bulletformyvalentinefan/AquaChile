@@ -7,10 +7,19 @@ import { METRICAS_755 } from './constants';
 import { supabase } from './supabase';
 import type { PostulacionPublica, Solicitud } from './types';
 
+// Mapeo enum BD (Evaluacion_Recibida) → etiqueta UI (ERS §4.4)
+const ESTADO_DB_A_UI: Record<string, Solicitud['estado']> = {
+  Evaluacion_Recibida: 'Evaluación Recibida',
+  Entrevista_Agendada: 'Entrevista Agendada',
+  Entrevista_Realizada: 'Entrevista Realizada',
+  Informe_Enviado: 'Informe enviado',
+};
+
 function mapSolicitud(row: Record<string, unknown>): Solicitud {
+  const candidato = row.candidato as { nombre_completo?: string } | null;
   return {
     id: Number(row.id),
-    nombre: String(row.nombre_cargo ?? ''),
+    nombre: candidato?.nombre_completo ?? `Candidato ${row.id}`,
     reclutador: String(row.reclutador_asignado ?? ''),
     analista: String(row.analista_solicitante ?? ''),
     origen: (row.origen as Solicitud['origen']) ?? 'EXTERNO',
@@ -29,7 +38,7 @@ function mapSolicitud(row: Record<string, unknown>): Solicitud {
     fechaEnvio: String(row.fecha_envio ?? ''),
     categoria: (row.categoria as Solicitud['categoria']) ?? '',
     ajuste: (row.ajuste as Solicitud['ajuste']) ?? '',
-    estado: String(row.estado ?? 'Evaluación Recibida').replace('_', ' ') as Solicitud['estado'],
+    estado: ESTADO_DB_A_UI[String(row.estado)] ?? 'Evaluación Recibida',
     notas: '',
     scores: [3, 3, 3, 3, 3],
     evidencia: '',
@@ -39,10 +48,26 @@ function mapSolicitud(row: Record<string, unknown>): Solicitud {
   };
 }
 
+// id numérico de mock para la UI; en Supabase los id son UUID, así que
+// usamos un hash estable a partir del uuid.
+function idNumerico(uuid: string): number {
+  let h = 0;
+  for (let i = 0; i < uuid.length; i++) h = (h * 31 + uuid.charCodeAt(i)) % 1_000_000;
+  return 3000 + h;
+}
+
 export async function fetchSolicitudes(): Promise<Solicitud[]> {
   if (supabase) {
-    const { data, error } = await supabase.from('solicitudes_evaluacion').select('*').limit(200);
-    if (!error && data) return data.map((r) => mapSolicitud(r as Record<string, unknown>));
+    const { data, error } = await supabase
+      .from('solicitudes_evaluacion')
+      .select('*, candidato:candidatos(nombre_completo)')
+      .limit(200);
+    if (!error && data) {
+      return data.map((r) => {
+        const row = r as Record<string, unknown>;
+        return { ...mapSolicitud(row), id: idNumerico(String(row.id)) };
+      });
+    }
   }
   return seedSolicitudes();
 }
