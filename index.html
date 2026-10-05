@@ -151,10 +151,10 @@ tbody td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px}
 .file.sel{border-color:#211F1D;background:var(--surface)}
 .file .ic{font-size:20px;color:var(--ink)}
 /* ===== Drawer sheet / modal / toast ===== */
-.scrim{position:fixed;inset:0;background:rgba(33,31,29,.4);opacity:0;pointer-events:none;transition:opacity 150ms;z-index:40}
-.scrim.open{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;width:min(620px,96vw);height:100vh;background:#FBFAF8;z-index:50;transform:translateX(20px);opacity:0;pointer-events:none;transition:all 150ms ease-out;padding:28px;overflow-y:auto;border-left:1px solid var(--line);border-radius:16px 0 0 0}
-.drawer.open{transform:none;opacity:1;pointer-events:auto}
+.scrim{position:fixed;inset:0;background:rgba(33,31,29,.4);opacity:0;pointer-events:none;visibility:hidden;transition:opacity 150ms,visibility 150ms;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto;visibility:visible}
+.drawer{position:fixed;top:0;right:0;width:min(620px,96vw);height:100vh;background:#FBFAF8;z-index:50;transform:translateX(20px);opacity:0;pointer-events:none;visibility:hidden;transition:all 150ms ease-out;padding:28px;overflow-y:auto;border-left:1px solid var(--line);border-radius:16px 0 0 0}
+.drawer.open{transform:none;opacity:1;pointer-events:auto;visibility:visible}
 .dmeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:16px 0 4px}
 .dmeta div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .dmeta small{display:block;font-size:11px;color:var(--muted)}
@@ -201,12 +201,12 @@ tbody td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px}
   <div class="brand"><div style="font-size:16px;font-weight:600;color:var(--ink)">AquaChile</div><small>Reclutamiento y Selección</small></div>
   <div class="nav" id="nav">
     <div class="navsep">Trabajo</div>
-    <button data-v="home" class="on"><span class="material-symbols-rounded">home</span>Inicio<span class="n" id="nHome"></span></button>
+    <button data-v="home" class="on"><span class="material-symbols-rounded">home</span>Inicio</button>
     <button data-v="form"><span class="material-symbols-rounded">description</span>Nuevo Form<span class="n">12</span></button>
     <button data-v="bandeja"><span class="material-symbols-rounded">assignment</span>Bandeja<span class="n" id="nBand"></span></button>
     <div class="navsep">Seguimiento</div>
     <button data-v="planner"><span class="material-symbols-rounded">dashboard</span>Planner<span class="n" id="nPlan"></span></button>
-    <button data-v="files"><span class="material-symbols-rounded">folder</span>Archivos<span class="n" id="nFiles"></span></button>
+    <button data-v="files"><span class="material-symbols-rounded">folder</span>Archivos</button>
     <button data-v="met"><span class="material-symbols-rounded">monitoring</span>Métricas</button>
     <div class="navsep">Sistema</div>
     <button data-v="admin" id="navAdmin"><span class="material-symbols-rounded">settings</span>Admin</button>
@@ -233,7 +233,7 @@ tbody td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px}
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
         <div><h2 id="helloTitle">Bandeja de evaluación</h2>
         <p class="sub" id="homeSub" style="margin-bottom:0"></p></div>
-        <div style="display:flex;gap:8px"><button class="btn ghost sm" data-go="bandeja">Ver bandeja</button><button class="btn sm" data-go="form">+ Nueva solicitud</button></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost sm" data-go="bandeja">Ver bandeja</button></div>
       </div>
       <div class="grid kpis" id="kpis" style="margin-top:20px"></div>
       <div class="a-warn alert" id="wip" style="display:none;align-items:center;gap:10px;margin-top:20px"></div>
@@ -379,7 +379,7 @@ tbody td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px}
   <div class="dmeta" id="dMeta"></div>
   <div class="dtabs" id="dTabs">
     <button data-dt="cv" class="on">CV</button>
-    <button data-dt="ent">Entrevista - Nombre</button>
+    <button data-dt="ent">Entrevista</button>
     <button data-dt="inf">Informe selección</button>
     <button data-dt="age">Agendar / Enviar</button>
   </div>
@@ -609,7 +609,7 @@ function renderExplorer(){
   else if(expPath.length===1){const a=expPath[0];folders=Object.keys(groups[a]||{}).map(m=>({n:m,t:"mes"}));title=`${a} — meses`}
   else if(expPath.length===2){const[a,m]=expPath;folders=(groups[a]?.[m]||[]).map(d=>({n:`${d.nombre} - ${d.cargo}`,t:"cand",id:d.id}));title=`${a} / ${m} — postulantes`}
   else{const[a,m]=expPath;cur=DB.find(x=>`${x.nombre} - ${x.cargo}`===expPath[2]);const sibs=groups[a]?.[m]||[];folders=sibs.map(d=>({n:`${d.nombre} - ${d.cargo}`,t:"cand",id:d.id}));files=cur?cur.files:[];title="Postulantes"}
-  $("expTitle").textContent=title;$("nFiles").textContent=vis().length;
+  $("expTitle").textContent=title;
   $("expList").innerHTML=folders.map(f=>`<div class="folder${cur&&f.id===cur.id?" sel":""}" data-t="${f.t}" data-n="${f.n}" ${f.id?`data-id="${f.id}"`:""}><span class="material-symbols-rounded">folder</span><b>${f.n}</b><span style="margin-left:auto;color:var(--mut);font-size:12px">${f.t}</span></div>`).join("")||'<div class="empty">Vacía.</div>';
   $("expList").querySelectorAll(".folder").forEach(el=>el.onclick=()=>{expPath.push(el.dataset.n);if(expPath.length>3)expPath=expPath.slice(0,3);expFile=null;renderExplorer()});
   if(files&&cur){
@@ -716,7 +716,7 @@ function renderHome(){
   const ag=L.filter(x=>x.estado==="Entrevista Agendada").length;
   $("helloTitle").textContent=role()==="analista"?`Hola ${analyst()} — tus envíos`:"Bandeja de evaluación";
   $("homeSub").textContent=`${L.length} visibles (demo) · réplica 755 PowerBI · timing 2 días`;
-  $("nHome").textContent=L.length;$("nBand").textContent=L.length;
+  $("nBand").textContent=L.length;
   const cR=L.filter(x=>x.categoria==="Recomendado").length,cO=L.filter(x=>x.categoria==="Recomendado con observaciones").length,cN=L.filter(x=>x.categoria==="No recomendado").length;
   // Escala demo → 755 para visuales fieles
   $("kpis").innerHTML=[["Visibles",L.length],["En Recibida",L.filter(x=>x.estado==="Evaluación Recibida").length],["Agendadas",ag],["Informe enviado",L.filter(x=>x.estado==="Informe enviado").length],["Timing prom.","2 días"],["Total ref (PB)","755"]].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join("");
