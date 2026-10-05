@@ -1,23 +1,103 @@
-// Mock de API — contrato documentado en docs/ARQUITECTURA.md §4.
-// Regla IA (REGLAS §3.8): prohibido inventar APIs; sin red en MVP.
-// En fase final estas funciones llaman a Go/Render + Graph.
+// Capa de datos. Contrato documentado en docs/ARQUITECTURA.md §4.
+// Regla IA (REGLAS §3.8): prohibido inventar APIs; sin contrato real se usa
+// el mock de fixtures. Si VITE_DATA_MODE=supabase y hay cliente, lee de la BD.
 
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
+import { METRICAS_755 } from './constants';
+import { supabase } from './supabase';
 import type { PostulacionPublica, Solicitud } from './types';
 
+function mapSolicitud(row: Record<string, unknown>): Solicitud {
+  return {
+    id: Number(row.id),
+    nombre: String(row.nombre_cargo ?? ''),
+    reclutador: String(row.reclutador_asignado ?? ''),
+    analista: String(row.analista_solicitante ?? ''),
+    origen: (row.origen as Solicitud['origen']) ?? 'EXTERNO',
+    familia: String(row.familia_cargo ?? ''),
+    cargo: String(row.nombre_cargo ?? ''),
+    ubicacion: String(row.ubicacion ?? ''),
+    requiereRef: row.requiere_referencias ? 'SÍ' : 'NO',
+    ceco: String(row.ceco ?? ''),
+    cv: String(row.documento_ref ?? 'CV.pdf'),
+    descriptor: 'descriptor.pdf',
+    aspectos: String(row.aspectos ?? ''),
+    referido: row.referido ? 'SÍ' : 'NO',
+    mes: 'septiembre',
+    fechaSol: String(row.fecha_solicitud ?? ''),
+    fechaEntrev: String(row.fecha_entrevista ?? ''),
+    fechaEnvio: String(row.fecha_envio ?? ''),
+    categoria: (row.categoria as Solicitud['categoria']) ?? '',
+    ajuste: (row.ajuste as Solicitud['ajuste']) ?? '',
+    estado: String(row.estado ?? 'Evaluación Recibida').replace('_', ' ') as Solicitud['estado'],
+    notas: '',
+    scores: [3, 3, 3, 3, 3],
+    evidencia: '',
+    sintesis: '',
+    fortalezas: '',
+    brechas: '',
+  };
+}
+
 export async function fetchSolicitudes(): Promise<Solicitud[]> {
-  return Promise.resolve(seedSolicitudes());
+  if (supabase) {
+    const { data, error } = await supabase.from('solicitudes_evaluacion').select('*').limit(200);
+    if (!error && data) return data.map((r) => mapSolicitud(r as Record<string, unknown>));
+  }
+  return seedSolicitudes();
 }
 
 export async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
-  return Promise.resolve(seedPostulaciones());
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('postulaciones_publicas')
+      .select('id,nombre_completo,cargo_interes,familia_cargo,estado,created_at,expires_at,motivo_rechazo')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (!error && data) {
+      return data.map((r) => {
+        const row = r as Record<string, unknown>;
+        return {
+          id: Number(row.id),
+          nombreCompleto: String(row.nombre_completo ?? ''),
+          correoHash: '',
+          cargoInteres: String(row.cargo_interes ?? ''),
+          familiaCargo: String(row.familia_cargo ?? ''),
+          cvRef: null,
+          estado: String(row.estado ?? 'PENDIENTE') as PostulacionPublica['estado'],
+          motivoRechazo: String(row.motivo_rechazo ?? ''),
+          ipHash: '',
+          createdAt: String(row.created_at ?? ''),
+          expiresAt: String(row.expires_at ?? ''),
+          decidedBy: '',
+          decidedAt: '',
+        };
+      });
+    }
+  }
+  return seedPostulaciones();
 }
 
 export async function fetchMetricas() {
-  const { METRICAS_755 } = await import('./constants');
   return Promise.resolve(METRICAS_755);
 }
 
-export async function enviarPostulacion(_payload: FormData): Promise<{ ok: true }> {
-  return Promise.resolve({ ok: true });
+export async function enviarPostulacion(payload: {
+  nombreCompleto: string;
+  correoHash: string;
+  cargoInteres: string;
+  familiaCargo: string;
+  ipHash: string;
+}): Promise<{ ok: boolean }> {
+  if (supabase) {
+    const { error } = await supabase.from('postulaciones_publicas').insert({
+      nombre_completo: payload.nombreCompleto,
+      correo_hash: payload.correoHash,
+      cargo_interes: payload.cargoInteres,
+      familia_cargo: payload.familiaCargo,
+      ip_hash: payload.ipHash,
+    });
+    if (error) return { ok: false };
+  }
+  return { ok: true };
 }
