@@ -1,6 +1,6 @@
 ﻿# AquaChile — Reclutamiento y Selección (MVP frontend Parcial 2 DSY1104)
 
-> **Testing y CI actualizados:** ver [guía de pruebas y protección de main](docs/COBERTURA_TESTING.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
+> **Alcance funcional vigente:** ver [matriz de alcance ARQ-01](docs/ALCANCE_MVP.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
 
 Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI. Datos 100% simulados en esta etapa.
 
