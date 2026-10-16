@@ -1,72 +1,127 @@
-# Documento de cobertura de testing — Frontend AquaChile
-## DSY1104 Evaluación Parcial 2 · IE2.2.1 + IE2.3.1
+# Testing y protección de main
 
-Versión: 1.0. Fecha: 29-09-2026.
-Responsable: Nicolás (Analista Programador). Revisa: Vicente Herrera (Líder Técnico).
-Alcance: componentes frontend React evaluados con Jasmine y Karma. Datos ficticios.
+Actualizado: 16-10-2026. Este documento describe pruebas existentes, no resultados simulados ni una plantilla de evaluación.
 
----
+## 1. Capas y alcance real
 
-## 1. Objetivo y alcance cubierto
+No existe un servidor Go ni otro backend independiente implementado. El frontend usa Supabase y fixtures demo.
 
-Validar el alcance de los elementos cubiertos en el testing: lógica y comportamiento de componentes, manipulación del DOM, validaciones del formulario público y del formulario interno de 12 campos, transiciones de estado del Planner y del triaje con TTL, permisos por rol y réplica de métricas.
+| Capa | Archivos | Qué se verifica |
+|---|---|---|
+| Reglas de negocio | `frontend/src/test/{pub,tri,sol,seg}-*.spec.js`, `logic-boundaries.spec.js` | Validadores, límites de CV, reloj, TTL, filtros combinados, permisos y transiciones puras |
+| Datos / contrato Supabase simulado | `frontend/src/test/api.spec.js` | Tablas, select, relación candidato, límites, orden, mapeos, payload de insert, respuestas vacías, errores y modo offline |
+| Componentes | `frontend/src/test/met-01.spec.js`, `components.spec.js` | Renderizado SVG, totales, ceros, etiquetas de campos, cambios de inputs/selects, botón deshabilitado, Toast y temporizadores |
+| Herramientas de pruebas | `frontend/scripts/*.test.mjs` | Guardia de tests enfocados/pendientes y seguridad/comportamiento del smoke de Supabase |
+| Supabase remoto (opcional) | `frontend/scripts/supabase-smoke.mjs` | Acceso al contrato de lectura de seis tablas y relación candidato mediante GET con `limit=0` |
 
-No cubierto en esta etapa (declarado): integración real Graph/SharePoint/Planner, envío real de correos, captcha de pago, antivirus. Se cubren con mocks y contrato.
+Las pruebas de contrato con cliente simulado **no son pruebas de una base real**. El smoke remoto tampoco certifica migraciones, restricciones SQL, triggers, RLS por usuario ni escrituras.
 
-## 2. Entorno de pruebas (IE2.3.1 — configuración)
+## 2. Ejecutar localmente, sin Docker
 
-* Gestor: pnpm. App: Vite + React + TypeScript + Tailwind CSS.
-* Runner: Karma 6 con lanzador ChromeHeadless (taller de alto cómputo).
-* Framework: Jasmine 5. Sintaxis `describe/it/expect`, `spyOn` para mocks.
-* Transpilación: webpack + babel (`@babel/preset-env`, `@babel/preset-react`, `@babel/preset-typescript`) para probar componentes React sin Angular.
-* Cobertura: `karma-coverage-istanbul-reporter`, umbral exigido 80% líneas/funciones en `features/`.
-* Mocks: `lib/api.ts` mockeada (fixtures en `lib/fixtures.ts`), temporizador mockeado para TTL (`jasmine.clock`), `fetch` espiado para rate-limit simulado.
-* Comandos:
-  * `pnpm test` — una corrida headless.
-  * `pnpm test:watch` — desarrollo.
-  * `pnpm test:coverage` — genera `frontend/coverage/`.
-* Criterio de pase: 10/10 specs en verde, 0 fallidas, cobertura sobre umbral.
+Requisitos: Node **22.18+** (o 24.11+), pnpm 10 y Chrome/Chromium instalado. CI usa la última versión 22 disponible. No se necesitan credenciales para el control obligatorio.
 
-Archivo de referencia: `frontend/karma.conf.js` (frameworks `jasmine`, browsers `ChromeHeadless`, preprocessors webpack+sourcemap, reporters `spec,coverage-istanbul`).
+```bash
+cd frontend
+pnpm install --frozen-lockfile
+pnpm check
+```
 
-## 3. Casos de prueba (IE2.2.1 — 10/10)
+`pnpm check` ejecuta, en orden: lint → tests de herramientas → política de tests + Karma/Jasmine con cobertura → TypeScript y build Vite.
 
-| ID | Requisito ERS | Caso | Qué verifica (lógica + DOM) | Resultado esperado |
-|---|---|---|---|---|
-| PUB-01 | RF-PUB-01 | Postular rechaza archivo no-pdf o mayor a 5MB | Validador `validarPostulacion` + mensaje en DOM bajo el input | Error visible, submit deshabilitado |
-| PUB-02 | RF-PUB-02 | Postular bloquea doble envío y sexto intento/hora | Guard `anti-abuso.ts` (memoria + timestamp) + botón deshabilitado | Segundo clic ignorado, sexto muestra bloqueo 24h simulado |
-| PUB-03 | RF-PUB-03 | TTL expira PENDIENTE a los 15 días y anonimiza | `transicionTTL(postulacion, now)` con reloj mockeado | Estado EXPIRADA, nombre parcial, cv_ref nulo |
-| TRI-01 | RF-TRI-02 | Aceptar crea solicitud en Evaluación Recibida | Acción `aceptarPostulacion` + evento auditoría | Nueva solicitud con nombre/familia precargados |
-| TRI-02 | RF-TRI-03 | Rechazar exige motivo | `rechazarPostulacion` sin motivo bloquea, con motivo cambia estado | Sin motivo: error; con motivo: RECHAZADA |
-| SOL-01 | RF-SOL-03 | Bandeja filtra por familia/estado/texto | Filtro combinado sobre fixtures + conteo de filas en tabla | Solo filas coincidentes |
-| SEG-01 | RF-SEG-01 | Planner mover cambia estado y setea fecha envío | Drop simulado a Informe enviado | Estado actualizado, fechaEnvío no vacía |
-| SEG-02 | RF-SEG-04 | Detalle exige categoría antes de aprobar | `aprobar` sin categoría bloquea y enfoca pestaña Informe | Mensaje y tab Informe activo |
-| MET-01 | RF-MET-01 | Métricas renderizan 508/133/114 | Donut con datos 755 | Texto 508/133/114 en DOM |
-| SEG-03 | Roles | Jefatura lectura, evaluador aprueba, público sin acceso | Guards `canEdit/canApprove` por rol | Jefatura: botones deshabilitados; público: sin menú interno |
+Si Karma no encuentra el navegador, indicar su ruta real:
 
-Ubicación: `frontend/src/test/*.spec.js` (un archivo por ID). Estructura común: Arrange (fixtures), Act (render + evento), Assert (expect DOM + estado).
+```bash
+CHROME_BIN=/ruta/al/chrome pnpm test
+```
 
-## 4. Uso de mocks (IE2.3.1)
+| Comando | Uso |
+|---|---|
+| `pnpm lint` | Análisis estático; los errores bloquean, las advertencias se muestran |
+| `pnpm test:policy` | Rechaza `fit`, `fdescribe`, `xit`, `xdescribe`, `pending`, `.only`, `.skip` y casos sin implementación |
+| `pnpm test:tooling` | Tests Node de las herramientas, con HTTP simulado |
+| `pnpm test` / `pnpm test:coverage` | Una ejecución ChromeHeadless con cobertura obligatoria |
+| `pnpm test:watch` | Reejecución al editar; salir con Ctrl+C |
+| `pnpm build` | Comprobación TypeScript y build de producción |
 
-* `apiMock`: lista de 74 solicitudes ficticias + 5 postulaciones públicas (1 expirada, 2 pendientes, 1 aceptada, 1 rechazada). Sin red.
-* `relojMock`: `jasmine.clock().install()` para simular `now = created_at + 16 días` en PUB-03.
-* `fetchSpy`: `spyOn(window, fetch)` para simular respuesta 429 del stub Go en PUB-02.
-* `rolMock`: cambia `getRol()` entre analista/evaluador/jefatura en SEG-03.
+Los tests Jasmine ejecutan los casos en orden aleatorio y fallan si un caso no contiene expectativas. `setup.js` bloquea `fetch`: ninguna prueba unitaria debe tocar Supabase accidentalmente. El cliente se inyecta mediante `createApi`; `api.ts` conserva la conexión de la aplicación.
 
-## 5. Análisis de resultados
+## 3. Cobertura: qué significa el porcentaje
 
-* Última corrida (plantilla para completar el viernes): `SUCCESS — 10/10 passed, 0 failed, tiempo < 30s en ChromeHeadless`.
-* Cobertura objetivo: `features/postulacion-publica` 90%, `features/triaje` 90%, `features/solicitud` 85%, `features/planner` 85%, `components/ui` 80%. Global mayor a 80%.
-* Defectos encontrados durante el desarrollo (ejemplo trazable): 1) referido permitido en INTERNO (corregido con regla RF-SOL-02, cubierto por validación), 2) aprobar sin categoría cerraba Planner (corregido con bloqueo SEG-02), 3) TTL comparaba fechas en local sin UTC (corregido a ISO UTC).
-* Criterio de calidad: ninguna prueba en `xit/xdescribe`, ningún `console.error` sin assert, fixtures sin PII.
+La instrumentación se limita explícitamente en `frontend/babel.config.cjs` a:
 
-## 6. Evidencias a adjuntar el viernes
+- `src/lib/logic.ts`
+- `src/lib/api-client.ts`
+- `src/lib/ui.ts`
+- `src/components/charts.tsx`
+- `src/components/ui.tsx`
+- `src/components/Toast.tsx`
 
-1. Captura terminal `pnpm test` con `SUCCESS 10/10`.
-2. Captura `frontend/coverage/index.html` con porcentajes.
-3. Captura responsive 360px y 1440px de `/postular` y `/bandeja`.
-4. Tabla de este documento firmada por responsable y revisor.
+`src/test/setup.js` importa los seis módulos, incluso si ningún spec los importa, para que no desaparezcan del denominador. Al ampliar el alcance, actualizar tanto Babel como setup.
 
-## 7. Conclusión
+Umbrales globales: **85% statements, líneas y funciones; 80% ramas**. Por archivo: **80% statements, líneas y funciones; 75% ramas**. Incumplirlos hace fallar el comando; no se rebajan para esconder fallos.
 
-El proceso cubre las funcionalidades principales del MVP, verifica lógica, comportamiento y DOM de los 10 casos comprometidos, usa mocks para aislar red y tiempo (TTL/rate-limit), y deja trazabilidad requisito-caso para el 100% de IE2.2.1 e IE2.3.1.
+Reportes: `frontend/coverage/index.html` y `frontend/coverage/lcov.info`. CI guarda el artefacto `coverage` durante 14 días, también al fallar los tests cuando hay reporte.
+
+**No es cobertura global de la aplicación:** quedan fuera páginas, router, store, conexión/configuración Vite de Supabase y dependencias. Los fixtures tienen una prueba de reproducibilidad pero no forman parte del porcentaje instrumentado.
+
+### Evidencia local de esta actualización
+
+`pnpm check`: **82/82 tests Jasmine y 28/28 tests Node**, build correcto. Los seis módulos instrumentados alcanzaron 100% de líneas, statements, ramas y funciones. Lint reportó dos advertencias preexistentes de Fast Refresh por exportaciones mixtas. Estos números no garantizan ausencia de errores; consultar el resultado de cada PR.
+
+## 4. Supabase conectado: comprobación opcional de solo lectura
+
+Configurar estas variables en la terminal de forma segura (no pegar claves en chats ni commitearlas):
+
+- `SUPABASE_TEST_URL`: origen HTTPS del proyecto.
+- `SUPABASE_TEST_ANON_KEY`: publishable key o JWT `anon`. Nunca `service_role` ni `sb_secret_*`.
+
+```bash
+cd frontend
+pnpm test:supabase
+```
+
+El script hace únicamente GET a `familias_cargo_plantillas`, `estados_flujo`, `candidatos`, `postulaciones_publicas`, `solicitudes_evaluacion` y `eventos`, con columnas explícitas y `limit=0`. Valida también que PostgREST reconozca la relación de solicitudes con candidatos. No carga filas, no imprime cuerpos de respuesta ni claves, no aplica schema/seed/policies, ni hace insert/update/delete. Falla si faltan variables o el contrato no responde correctamente; **no usa fixtures como fallback**.
+
+Es un chequeo del **contrato de lectura del MVP demo**, que actualmente permite lecturas anon. Una respuesta vacía con limit=0 no demuestra acceso a filas ni aislamiento RLS. Cuando se implemente autorización real, debe revisarse el acceso esperado: no abrir permisos para lograr un check verde.
+
+En GitHub, configurar el environment **`Supabase checks`** con la variable `SUPABASE_TEST_URL` y el secret `SUPABASE_TEST_ANON_KEY`. Limitar sus deployment branches a `main` y, si se desea, exigir aprobación de un mantenedor. Ejecutar **Actions → Supabase - contratos de lectura → Run workflow**, seleccionando `main`, después de incorporar el workflow a la rama predeterminada.
+
+El workflow rechaza otras ramas y hace checkout de `main`; nunca se ejecuta con código de un PR. No es un check obligatorio de merge y no se ejecutó contra el proyecto remoto durante esta actualización. Las pruebas de su implementación sí se ejecutan en cada PR usando HTTP simulado.
+
+## 5. CI y PR hacia main
+
+`.github/workflows/ci.yml` se ejecuta en cada PR hacia `main`, en cada push a `main` (incluido el merge) y manualmente:
+
+1. **Tests (Karma + Jasmine)**: instalación con lockfile congelado → lint → tests de herramientas → política de tests → Jasmine/Karma y cobertura.
+2. **Build**: solo si el job anterior pasa; vuelve a instalar con lockfile congelado, comprueba TypeScript y genera el build.
+
+Los nombres se conservan porque son los checks exigidos por el ruleset de `main`. CI tiene permisos de lectura y no usa el environment Production, claves Supabase ni acceso a la base. Compila en modo fixtures; no es una validación del despliegue productivo. La configuración del despliegue debe mantenerse por separado.
+
+Proceso del equipo:
+
+1. Crear una rama desde `main`; añadir la corrección y una prueba de regresión.
+2. Ejecutar `pnpm check` antes de subirla.
+3. Abrir PR hacia `main` y revisar el resultado de ambos checks.
+4. Si cambia `main`, actualizar la rama y esperar las nuevas verificaciones.
+5. Resolver conversaciones y obtener aprobación de otro colaborador. Un nuevo push invalida aprobaciones anteriores.
+6. Hacer merge; CI vuelve a ejecutarse sobre el commit incorporado a `main`.
+
+Un fallo post-merge no revierte el merge automáticamente. Abrir un PR de corrección o de reversión; no saltarse las reglas con un push directo.
+
+## 6. Cómo escribir nuevas pruebas
+
+- Seguir Arrange → Act → Assert; verificar resultados concretos, no solo que no haya excepción.
+- Cubrir caso válido, inválido y límites. Congelar entradas para detectar mutaciones cuando aplique.
+- Usar datos ficticios y controlar el reloj. Desmontar roots React, eliminar nodos y restaurar temporizadores al terminar.
+- Para componentes, envolver render y eventos en `act` y comprobar DOM/comportamiento observable.
+- Para datos, inyectar un cliente simulado y comprobar también la consulta/payload; probar errores y arrays vacíos por separado.
+- No añadir `.only`, `.skip`, `fit`, `pending` ni pruebas sin expectativas.
+- Añadir el test que falla por la regresión antes de corregirla. No modificar simplemente el resultado esperado para que pase.
+
+## 7. Riesgos y trabajo pendiente
+
+- No hay pruebas end-to-end de páginas completas, autenticación, persistencia de cambios del store ni un backend Go.
+- `api-client.ts` conserva el fallback demo a fixtures si PostgREST devuelve un error. Los tests documentan este comportamiento; **un frontend que muestra datos no demuestra que Supabase esté conectado**.
+- El control de intentos y TTL es lógica de frontend demo: no constituye rate-limit por IP ni purga programada en el servidor. El indicador `bloqueo24h` actual no implementa por sí solo un bloqueo persistente de 24 horas.
+- Las políticas SQL locales son demo y permiten lecturas amplias; estas pruebas no certifican seguridad productiva ni reflejan necesariamente el estado desplegado.
+- Probar constraints, triggers, inserciones y aislamiento entre usuarios requiere un proyecto Supabase de pruebas separado y usuarios controlados. No ejecutar schema, seed o escrituras de test contra la base conectada actual.

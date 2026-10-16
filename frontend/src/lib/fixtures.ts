@@ -4,13 +4,11 @@ import type { PostulacionPublica, Solicitud } from './types';
 import { crearExpiracion } from './logic';
 
 let seq = 1000;
-const rnd = (() => {
-  let s = 7;
-  return () => {
-    s = (s * 1103515245 + 12345) % 2147483648;
-    return s / 2147483648;
-  };
-})();
+let randomSeed = 7;
+const rnd = () => {
+  randomSeed = (randomSeed * 1103515245 + 12345) % 2147483648;
+  return randomSeed / 2147483648;
+};
 
 function mk(parcial: Partial<Solicitud> = {}): Solicitud {
   const id = seq++;
@@ -48,6 +46,7 @@ function mk(parcial: Partial<Solicitud> = {}): Solicitud {
 
 export function seedSolicitudes(): Solicitud[] {
   seq = 1000;
+  randomSeed = 7;
   const base: Solicitud[] = [
     mk({ nombre: 'FELIPE ANDRADE', familia: 'OPERATIVO CALIFICADO AM', cargo: 'OPERADOR DE MÁQUINA', reclutador: 'Camila Muñoz', analista: 'Fernanda Soto', mes: 'septiembre', origen: 'EXTERNO', ubicacion: 'PLANTA PUERTO NATALES', estado: 'Evaluación Recibida', aspectos: 'FUNCIONES, CONFIDENCIALIDAD', cv: 'CV Felipe Andrade.pdf' }),
     mk({ nombre: 'TOMÁS HERRERA', familia: 'SUPERVISOR A', cargo: 'SUPERVISOR A', mes: 'septiembre', estado: 'Entrevista Agendada', fechaEntrev: '09/09 12:30' }),

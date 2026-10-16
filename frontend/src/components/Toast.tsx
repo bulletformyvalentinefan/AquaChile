@@ -1,5 +1,5 @@
 // Toast simple con contexto, sin librerías.
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 const ToastCtx = createContext<(msg: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -7,11 +7,13 @@ export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState('');
   const [visible, setVisible] = useState(false);
+  const timeout = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timeout.current), []);
   const show = useCallback((m: string) => {
     setMsg(m);
     setVisible(true);
-    window.clearTimeout((show as unknown as { _h?: number })._h);
-    (show as unknown as { _h?: number })._h = window.setTimeout(() => setVisible(false), 2400);
+    window.clearTimeout(timeout.current);
+    timeout.current = window.setTimeout(() => setVisible(false), 2400);
   }, []);
   return (
     <ToastCtx.Provider value={show}>

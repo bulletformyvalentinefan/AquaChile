@@ -3,14 +3,22 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0",
+    "pnpm": "10.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "karma start karma.conf.cjs --single-run",
-    "test:watch": "karma start karma.conf.cjs --auto-watch",
-    "test:coverage": "karma start karma.conf.cjs --single-run --reporters spec,coverage-istanbul"
+    "test": "pnpm test:policy && karma start karma.conf.cjs --single-run",
+    "test:watch": "karma start karma.conf.cjs --no-single-run --auto-watch",
+    "test:coverage": "pnpm test",
+    "test:policy": "node scripts/test-policy.mjs",
+    "test:tooling": "node --test scripts/*.test.mjs",
+    "test:supabase": "node scripts/supabase-smoke.mjs",
+    "check": "pnpm lint && pnpm test:tooling && pnpm test && pnpm build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",
