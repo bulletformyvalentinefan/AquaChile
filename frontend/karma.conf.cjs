@@ -1,4 +1,4 @@
-// Configuración Karma 6 + Jasmine 5 para componentes React (COBERTURA_TESTING §2).
+// Karma + Jasmine: lógica, contrato de datos y componentes React en Chrome real.
 // Transpila con webpack + babel (sin Angular). Runner ChromeHeadless.
 const path = require('path')
 
@@ -17,9 +17,10 @@ module.exports = function (config) {
       require('karma-coverage-istanbul-reporter'),
     ],
     frameworks: ['jasmine', 'webpack'],
-    files: ['src/test/**/*.spec.js'],
+    files: ['src/test/setup.js', 'src/test/**/*.spec.js'],
     preprocessors: {
       'src/test/**/*.spec.js': ['webpack', 'sourcemap'],
+      'src/test/setup.js': ['webpack', 'sourcemap'],
     },
     webpack: {
       mode: 'development',
@@ -47,7 +48,11 @@ module.exports = function (config) {
       dir: path.join(__dirname, 'coverage'),
       combineBrowserReports: true,
       fixWebpackSourcePaths: true,
-      thresholds: { global: { lines: 80, functions: 80 } },
+      thresholds: {
+        emitWarning: false,
+        global: { statements: 85, branches: 80, lines: 85, functions: 85 },
+        each: { statements: 80, branches: 75, lines: 80, functions: 80 },
+      },
     },
     browsers: ['ChromeHeadlessNoSandbox'],
     customLaunchers: {
@@ -58,6 +63,9 @@ module.exports = function (config) {
     },
     singleRun: true,
     concurrency: 1,
-    client: { clearContext: false },
+    client: {
+      clearContext: false,
+      jasmine: { random: true, failSpecWithNoExpectations: true },
+    },
   })
 }
