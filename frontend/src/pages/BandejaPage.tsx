@@ -7,6 +7,8 @@ import { Button, Card, Field, Input, Select } from '../components/ui';
 import { CATEGORIAS, ESTADOS_FLUJO, FAMILIAS_14, RECLUTADORES_5 } from '../lib/constants';
 import { canEdit, filtrarSolicitudes } from '../lib/logic';
 import { useStore } from '../lib/useStore';
+import { usaFixtures } from '../lib/api';
+import { serializarCSV } from '../lib/csv';
 import type { Categoria, Solicitud } from '../lib/types';
 
 export function BandejaPage() {
@@ -28,9 +30,10 @@ export function BandejaPage() {
   const pages = Math.max(1, Math.ceil(lista.length / state.perPage));
   const page = Math.min(state.page, pages - 1);
   const slice = lista.slice(page * state.perPage, page * state.perPage + state.perPage);
-  const editable = canEdit(state.rol);
+  const editable = usaFixtures && canEdit(state.rol);
 
   function patch(id: string, p: Partial<Solicitud>) {
+    if (!editable) return;
     dispatch({ type: 'UPDATE_SOLICITUD', id, patch: p });
     dispatch({ type: 'EVENTO', texto: `Edición #${id}` });
   }
@@ -39,12 +42,23 @@ export function BandejaPage() {
     const rows = [['ID', 'Candidato', 'Cargo', 'Familia', 'Estado', 'Categoria']].concat(
       lista.map((d) => [String(d.id), d.nombre, d.cargo, d.familia, d.estado, d.categoria]),
     );
-    const csv = rows.map((r) => r.join(';')).join('\n');
+    const csv = serializarCSV(rows);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.href = url;
     a.download = 'postulantes.csv';
-    a.click();
-    toast('CSV exportado');
+    a.hidden = true;
+    try {
+      document.body.appendChild(a);
+      a.click();
+    } finally {
+      // Esperar a que el navegador inicie la descarga antes de liberar la URL.
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+    toast('CSV exportado: registros cargados que coinciden con los filtros');
   }
 
   function limpiarFiltros() {
@@ -61,11 +75,11 @@ export function BandejaPage() {
       <div className="flex justify-between items-end gap-3 flex-wrap mb-4">
         <div>
           <h2 className="text-2xl font-semibold">Bandeja ({lista.length})</h2>
-          <p className="text-muted text-sm mt-1">Edición directa en cada celda. Las celdas marcadas están incompletas.</p>
+          <p className="text-muted text-sm mt-1">{usaFixtures ? 'Demo: edición y papelera simuladas, sin persistencia real.' : 'Solo lectura: edición y papelera pendientes de integración de escritura.'} El CSV exporta solo registros cargados que coinciden con los filtros.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" sm onClick={exportarCSV}>Exportar CSV</Button>
-          <Button variant="ghost" sm onClick={() => toast('Atajo mock a Excel/SharePoint')}>Abrir en Excel ↗</Button>
+          <Button variant="ghost" sm onClick={() => toast(usaFixtures ? 'Demo simulada: no se abre Excel ni SharePoint.' : 'Integración con Excel pendiente; no se abrió ningún archivo.')}>Abrir en Excel ↗</Button>
         </div>
       </div>
 
@@ -153,7 +167,7 @@ export function BandejaPage() {
                 </td>
                 <td className="px-3 py-2.5 border-b border-line whitespace-nowrap">
                   <Button variant="ghost" sm onClick={() => setOpenId(d.id)}>Ver</Button>{' '}
-                  {editable && <Button variant="ghost" sm onClick={() => { if (confirm(`Enviar a papelera #${d.id} ${d.nombre}?`)) { dispatch({ type: 'DELETE_SOLICITUD', id: d.id }); toast('Enviado a papelera'); } }}>🗑</Button>}
+                  {editable && <Button variant="ghost" sm onClick={() => { if (editable && confirm(`Simular papelera #${d.id} ${d.nombre}?`)) { dispatch({ type: 'DELETE_SOLICITUD', id: d.id }); toast('Demo: envío a papelera simulado'); } }}>🗑</Button>}
                 </td>
               </tr>
             ))}

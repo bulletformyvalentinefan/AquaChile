@@ -5,7 +5,8 @@ import { useToast } from '../components/useToast';
 import { Button, Card, Field, Input, Select, Textarea } from '../components/ui';
 import { ANALISTAS, FAMILIAS_14, RECLUTADORES_5, UBICACIONES } from '../lib/constants';
 import { nuevoId } from '../lib/ids';
-import { carpetaDestino, validarSolicitud12 } from '../lib/logic';
+import { canEdit, carpetaDestino, validarSolicitud12 } from '../lib/logic';
+import { usaFixtures } from '../lib/api';
 import { useStore } from '../lib/useStore';
 import { hoyCL } from '../lib/ui';
 import type { Origen, Solicitud } from '../lib/types';
@@ -31,6 +32,7 @@ export function SolicitudNuevaPage() {
   const navigate = useNavigate();
   const [f, setF] = useState(estadoInicial);
   const [msg, setMsg] = useState('');
+  const editable = usaFixtures && canEdit(state.rol);
 
   const analista = state.rol === 'analista' ? ANALISTAS[0] : ANALISTAS[0];
   const set = (k: keyof typeof estadoInicial, v: string) => setF((p) => ({ ...p, [k]: v }));
@@ -43,6 +45,7 @@ export function SolicitudNuevaPage() {
   }
 
   function crear() {
+    if (!editable) { setMsg('Creación no disponible: se requiere permiso de edición y la integración de escritura y documentos.'); return; }
     const error = validarSolicitud12({ origen: f.origen, referido: f.referido, cv: f.cv, descriptor: f.descriptor });
     if (error) {
       setMsg(error);
@@ -86,7 +89,7 @@ export function SolicitudNuevaPage() {
     };
     dispatch({ type: 'ADD_SOLICITUD', solicitud: nueva });
     dispatch({ type: 'NOTIF', texto: `Nueva solicitud: ${nueva.nombre} — ${nueva.cargo}`, para: 'evaluador' });
-    toast('Expediente creado + carpetas + notificación');
+    toast('Demo: expediente y notificación simulados; no se crearon carpetas ni se enviaron correos.');
     navigate('/bandeja');
   }
 
@@ -94,6 +97,7 @@ export function SolicitudNuevaPage() {
     <div>
       <h2 className="text-2xl font-semibold">Nueva solicitud de evaluación</h2>
       <p className="text-muted text-sm mt-1 mb-5">Completa los 12 campos. Los marcados con * son obligatorios.</p>
+      <p role="status" className="text-sm mb-4">{usaFixtures ? 'Demo: creación simulada, sin carga real de documentos, carpetas ni correo.' : 'Creación no disponible: integración de escritura y carga de documentos pendiente.'}</p>
 
       <Card className="mb-4">
         <h3 className="text-base font-semibold">Candidato</h3>
@@ -152,7 +156,7 @@ export function SolicitudNuevaPage() {
           <Field label="8 · CECO" required>
             <Input value={f.ceco} placeholder="Ej: 40210" onChange={(e) => set('ceco', e.target.value)} />
           </Field>
-          <Field label="Carpeta destino (auto)">
+          <Field label="Vista previa de carpeta (no se crea)">
             <Input value={preview} disabled />
           </Field>
         </div>
@@ -175,7 +179,7 @@ export function SolicitudNuevaPage() {
 
       <Card>
         <div className="flex gap-2 flex-wrap">
-          <Button onClick={crear}>Crear expediente</Button>
+          <Button disabled={!editable} onClick={crear}>{usaFixtures ? 'Simular creación de expediente' : 'Crear expediente (pendiente)'}</Button>
           <Button variant="ghost" onClick={limpiar}>Limpiar</Button>
         </div>
         {msg && <p className="text-muted text-sm mt-2.5">{msg}</p>}
