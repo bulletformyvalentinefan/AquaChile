@@ -4,8 +4,7 @@
 
 import { useEffect, useReducer, type ReactNode } from 'react';
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
-import { fetchPostulaciones, fetchSolicitudes } from './api';
-import { dataMode } from './supabase';
+import { dataMode, fetchPostulaciones, fetchSolicitudes } from './api';
 import { StoreCtx } from './useStore';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
 
@@ -25,6 +24,8 @@ export interface State {
   notifs: Notif[];
   page: number;
   perPage: number;
+  /** Error de carga de la API; vacío mientras todo va bien. */
+  error: string | null;
 }
 
 export type Action =
@@ -41,7 +42,8 @@ export type Action =
   | { type: 'NOTIF'; texto: string; para: Notif['para'] }
   | { type: 'READ_NOTIF'; id: number }
   | { type: 'SET_PAGE'; page: number }
-  | { type: 'SET_PER_PAGE'; perPage: number };
+  | { type: 'SET_PER_PAGE'; perPage: number }
+  | { type: 'SET_ERROR'; error: string | null };
 
 const ahora = () => new Date().toLocaleString('es-CL');
 const hora = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
@@ -55,6 +57,7 @@ const initialState: State = {
   notifs: [],
   page: 0,
   perPage: 25,
+  error: null,
 };
 
 function reducer(state: State, action: Action): State {
@@ -123,6 +126,8 @@ function reducer(state: State, action: Action): State {
       return { ...state, page: Math.max(0, action.page) };
     case 'SET_PER_PAGE':
       return { ...state, perPage: action.perPage, page: 0 };
+    case 'SET_ERROR':
+      return { ...state, error: action.error };
     default:
       return state;
   }
@@ -131,12 +136,23 @@ function reducer(state: State, action: Action): State {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  // Si VITE_DATA_MODE=supabase, carga datos reales; si falla, quedan fixtures.
+  // Con VITE_DATA_MODE=api carga los datos reales desde la API Go. Si el
+  // servidor falla, el error queda en el estado: no se vuelve a los fixtures
+  // en silencio (REQ-QA-07, REQ-FE-02).
   useEffect(() => {
-    if (dataMode !== 'supabase') return;
-    Promise.allSettled([fetchSolicitudes(), fetchPostulaciones()]).then(([s, p]) => {
-      if (s.status === 'fulfilled') dispatch({ type: 'INIT_SOLICITUDES', solicitudes: s.value });
-      if (p.status === 'fulfilled') dispatch({ type: 'INIT_POSTULACIONES', postulaciones: p.value });
+    if (dataMode !== 'api') return;
+    Promise.allSettled([fetchSolicitudes(), fetchPostulaciones()]).then(([solicitudes, postulaciones]) => {
+      if (solicitudes.status === 'fulfilled') {
+        dispatch({ type: 'INIT_SOLICITUDES', solicitudes: solicitudes.value });
+      }
+      if (postulaciones.status === 'fulfilled') {
+        dispatch({ type: 'INIT_POSTULACIONES', postulaciones: postulaciones.value });
+      }
+      const fallido = [solicitudes, postulaciones].find((resultado) => resultado.status === 'rejected');
+      if (fallido && fallido.status === 'rejected') {
+        const motivo = fallido.reason instanceof Error ? fallido.reason.message : String(fallido.reason);
+        dispatch({ type: 'SET_ERROR', error: `No se pudieron cargar los datos: ${motivo}` });
+      }
     });
   }, []);
 

@@ -1,10 +1,16 @@
 // Capa de datos. Contrato documentado en docs/ARQUITECTURA.md §4.
-// Regla IA (REGLAS §3.8): prohibido inventar APIs; sin contrato real se usa
-// el mock de fixtures. Si VITE_DATA_MODE=supabase y hay cliente, lee de la BD.
+//
+// El frontend NO consulta Supabase directamente: pide los datos a la API Go
+// (REQ-FE-01). El backend resuelve el rol de la sesión y devuelve solo lo
+// que ese rol puede ver, así que aquí no hay filtros por usuario.
+//
+// En modo "fixtures" se mantienen los datos de demostración para trabajar sin
+// backend; en modo "api" manda la respuesta del servidor, incluso si viene
+// vacía (REQ-FE-02, REQ-QA-07).
 
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
 import { METRICAS_755 } from './constants';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { ClienteBackend, Envoltura } from './backend';
 import type { PostulacionPublica, Solicitud } from './types';
 
 // Mapeo enum BD (Evaluacion_Recibida) → etiqueta UI (ERS §4.4)
@@ -15,30 +21,90 @@ const ESTADO_DB_A_UI: Record<string, Solicitud['estado']> = {
   Informe_Enviado: 'Informe enviado',
 };
 
-function mapSolicitud(row: Record<string, unknown>): Solicitud {
-  const candidato = row.candidato as { nombre_completo?: string } | null;
+const CATEGORIA_DB_A_UI: Record<string, Solicitud['categoria']> = {
+  Recomendado: 'Recomendado',
+  'Recomendado con observaciones': 'Recomendado con observaciones',
+  'No recomendado': 'No recomendado',
+};
+
+const ESTADO_POSTULACION_DB: Record<string, PostulacionPublica['estado']> = {
+  PENDIENTE: 'PENDIENTE',
+  ACEPTADA: 'ACEPTADA',
+  RECHAZADA: 'RECHAZADA',
+  EXPIRADA: 'EXPIRADA',
+};
+
+/** Fila de solicitud tal como la devuelve la API Go. */
+interface FilaSolicitud {
+  id: string;
+  nombre: string;
+  reclutador: string;
+  analista_id: string | null;
+  evaluador_id: string | null;
+  origen: string;
+  familia: string;
+  cargo: string;
+  ubicacion: string;
+  unidad: string;
+  ceco: string;
+  requiere_referencias: boolean;
+  referido: boolean;
+  aspectos: string;
+  documento_ref: string;
+  estado: string;
+  fecha_solicitud: string;
+  fecha_entrevista: string | null;
+  fecha_envio: string | null;
+  categoria: string;
+  ajuste: string;
+}
+
+/** Fila de postulación tal como la devuelve la API Go. */
+interface FilaPostulacion {
+  id: string;
+  nombre_completo: string;
+  cargo_interes: string;
+  familia_cargo: string;
+  cv_ref: string | null;
+  estado: string;
+  motivo_rechazo: string;
+  created_at: string;
+  expires_at: string;
+}
+
+/** Métricas agregadas por la API Go. */
+export interface MetricasApi {
+  total: number;
+  por_categoria: { categoria: string; cantidad: number }[];
+  por_familia_origen: { familia: string; origen: string; cantidad: number }[];
+  por_reclutador: { reclutador: string; cantidad: number }[];
+  por_mes: { mes: string; cantidad: number }[];
+  timing_promedio_dias: number | null;
+}
+
+function mapSolicitud(fila: FilaSolicitud): Solicitud {
   return {
-    id: String(row.id),
-    nombre: candidato?.nombre_completo ?? `Candidato ${row.id}`,
-    reclutador: String(row.reclutador_asignado ?? ''),
-    analista: String(row.analista_solicitante ?? ''),
-    origen: (row.origen as Solicitud['origen']) ?? 'EXTERNO',
-    familia: String(row.familia_cargo ?? ''),
-    cargo: String(row.nombre_cargo ?? ''),
-    ubicacion: String(row.ubicacion ?? ''),
-    requiereRef: row.requiere_referencias ? 'SÍ' : 'NO',
-    ceco: String(row.ceco ?? ''),
-    cv: String(row.documento_ref ?? 'CV.pdf'),
-    descriptor: 'descriptor.pdf',
-    aspectos: String(row.aspectos ?? ''),
-    referido: row.referido ? 'SÍ' : 'NO',
-    mes: 'septiembre',
-    fechaSol: String(row.fecha_solicitud ?? ''),
-    fechaEntrev: String(row.fecha_entrevista ?? ''),
-    fechaEnvio: String(row.fecha_envio ?? ''),
-    categoria: (row.categoria as Solicitud['categoria']) ?? '',
-    ajuste: (row.ajuste as Solicitud['ajuste']) ?? '',
-    estado: ESTADO_DB_A_UI[String(row.estado)] ?? 'Evaluación Recibida',
+    id: String(fila.id),
+    nombre: String(fila.nombre ?? ''),
+    reclutador: String(fila.reclutador ?? ''),
+    analista: String(fila.analista_id ?? ''),
+    origen: (fila.origen as Solicitud['origen']) ?? 'EXTERNO',
+    familia: String(fila.familia ?? ''),
+    cargo: String(fila.cargo ?? ''),
+    ubicacion: String(fila.ubicacion ?? ''),
+    requiereRef: fila.requiere_referencias ? 'SÍ' : 'NO',
+    ceco: String(fila.ceco ?? ''),
+    cv: String(fila.documento_ref ?? ''),
+    descriptor: '',
+    aspectos: String(fila.aspectos ?? ''),
+    referido: fila.referido ? 'SÍ' : 'NO',
+    mes: String(fila.fecha_solicitud ?? '').slice(0, 7),
+    fechaSol: String(fila.fecha_solicitud ?? ''),
+    fechaEntrev: String(fila.fecha_entrevista ?? ''),
+    fechaEnvio: String(fila.fecha_envio ?? ''),
+    categoria: CATEGORIA_DB_A_UI[fila.categoria] ?? '',
+    ajuste: (fila.ajuste as Solicitud['ajuste']) ?? '',
+    estado: ESTADO_DB_A_UI[fila.estado] ?? 'Evaluación Recibida',
     notas: '',
     scores: [3, 3, 3, 3, 3],
     evidencia: '',
@@ -48,74 +114,68 @@ function mapSolicitud(row: Record<string, unknown>): Solicitud {
   };
 }
 
-// Inyectar el cliente permite probar el contrato sin red ni credenciales.
-export function createApi(supabase: Pick<SupabaseClient, 'from'> | null) {
+function mapPostulacion(fila: FilaPostulacion): PostulacionPublica {
+  return {
+    id: String(fila.id),
+    nombreCompleto: String(fila.nombre_completo ?? ''),
+    // La API nunca devuelve los hashes de correo ni IP.
+    correoHash: '',
+    cargoInteres: String(fila.cargo_interes ?? ''),
+    familiaCargo: String(fila.familia_cargo ?? ''),
+    cvRef: fila.cv_ref ?? null,
+    estado: ESTADO_POSTULACION_DB[fila.estado] ?? 'PENDIENTE',
+    motivoRechazo: String(fila.motivo_rechazo ?? ''),
+    ipHash: '',
+    createdAt: String(fila.created_at ?? ''),
+    expiresAt: String(fila.expires_at ?? ''),
+    decidedBy: '',
+    decidedAt: '',
+  };
+}
+
+/**
+ * Crea la capa de datos.
+ *
+ * @param cliente cliente de la API Go; si es null se usan los fixtures de
+ *   demostración (modo offline, sin backend).
+ */
+export function createApi(cliente: ClienteBackend | null) {
   async function fetchSolicitudes(): Promise<Solicitud[]> {
-    if (supabase) {
-      const { data, error } = await supabase
-        .from('solicitudes_evaluacion')
-        .select('*, candidato:candidatos(nombre_completo)')
-        .limit(200);
-      if (!error && data) {
-        return data.map((r) => mapSolicitud(r as Record<string, unknown>));
-      }
-    }
-    return seedSolicitudes();
+    if (!cliente) return seedSolicitudes();
+    const envoltura = await cliente.get<Envoltura<FilaSolicitud[]>>('/api/solicitudes', { perPage: 100 });
+    const filas = envoltura?.data ?? [];
+    return filas.map(mapSolicitud);
   }
 
   async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
-    if (supabase) {
-      const { data, error } = await supabase
-        .from('postulaciones_publicas')
-        .select('id,nombre_completo,cargo_interes,familia_cargo,estado,created_at,expires_at,motivo_rechazo')
-        .order('created_at', { ascending: false })
-        .limit(100);
-      if (!error && data) {
-        return data.map((r) => {
-          const row = r as Record<string, unknown>;
-          return {
-            id: String(row.id),
-            nombreCompleto: String(row.nombre_completo ?? ''),
-            correoHash: '',
-            cargoInteres: String(row.cargo_interes ?? ''),
-            familiaCargo: String(row.familia_cargo ?? ''),
-            cvRef: null,
-            estado: String(row.estado ?? 'PENDIENTE') as PostulacionPublica['estado'],
-            motivoRechazo: String(row.motivo_rechazo ?? ''),
-            ipHash: '',
-            createdAt: String(row.created_at ?? ''),
-            expiresAt: String(row.expires_at ?? ''),
-            decidedBy: '',
-            decidedAt: '',
-          };
-        });
-      }
-    }
-    return seedPostulaciones();
+    if (!cliente) return seedPostulaciones();
+    const envoltura = await cliente.get<Envoltura<FilaPostulacion[]>>('/api/postulaciones', { perPage: 100 });
+    const filas = envoltura?.data ?? [];
+    return filas.map(mapPostulacion);
   }
 
-  async function fetchMetricas() {
-    return Promise.resolve(METRICAS_755);
+  async function fetchMetricas(): Promise<typeof METRICAS_755 | MetricasApi> {
+    if (!cliente) return METRICAS_755;
+    const envoltura = await cliente.get<Envoltura<MetricasApi>>('/api/metricas');
+    return envoltura?.data ?? METRICAS_755;
   }
 
   async function enviarPostulacion(payload: {
     nombreCompleto: string;
-    correoHash: string;
+    correo: string;
     cargoInteres: string;
     familiaCargo: string;
-    ipHash: string;
-  }): Promise<{ ok: boolean }> {
-    if (supabase) {
-      const { error } = await supabase.from('postulaciones_publicas').insert({
-        nombre_completo: payload.nombreCompleto,
-        correo_hash: payload.correoHash,
-        cargo_interes: payload.cargoInteres,
-        familia_cargo: payload.familiaCargo,
-        ip_hash: payload.ipHash,
-      });
-      if (error) return { ok: false };
-    }
-    return { ok: true };
+    consentimiento: boolean;
+  }): Promise<{ ok: boolean; id?: string }> {
+    if (!cliente) return { ok: true };
+    const cuerpo = new FormData();
+    cuerpo.append('nombre_completo', payload.nombreCompleto);
+    cuerpo.append('correo', payload.correo);
+    cuerpo.append('cargo_interes', payload.cargoInteres);
+    cuerpo.append('familia_cargo', payload.familiaCargo);
+    cuerpo.append('consentimiento', payload.consentimiento ? 'true' : 'false');
+    const respuesta = await cliente.post<{ id?: string }>('/api/public/postulaciones', cuerpo);
+    return { ok: true, id: respuesta?.id };
   }
 
   return { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion };
