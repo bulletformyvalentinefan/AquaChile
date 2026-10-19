@@ -4,7 +4,6 @@ import { Button, Card, Chip, Avatar, Alert, Field, Input, Select, Textarea, Kpi,
 import { Bars, Donut, TrendChart } from '../components/charts'
 import { ToastProvider } from '../components/Toast'
 import { useToast } from '../components/useToast'
-import { METRICAS_755 } from '../lib/constants'
 
 describe('Componentes · DOM y eventos reales', () => {
   let host, root
@@ -64,11 +63,11 @@ describe('Componentes · DOM y eventos reales', () => {
   })
 
   it('componentes de presentación conservan sus valores y variantes', () => {
-    render(<><Card><Chip>Uno</Chip><Chip solid>Dos</Chip></Card><Avatar name="Ángela Núñez" /><Avatar name="Ana" size={48} /><Kpi label="Total" value={755} /><Empty>Sin resultados</Empty></>)
+    render(<><Card><Chip>Uno</Chip><Chip solid>Dos</Chip></Card><Avatar name="Ángela Núñez" /><Avatar name="Ana" size={48} /><Kpi label="Total" value={42} /><Empty>Sin resultados</Empty></>)
     expect(host.textContent).toContain('UnoDos')
     expect(host.querySelector('[title="Ángela Núñez"]').textContent).toBe('AN')
     expect(host.querySelector('[title="Ana"]').style.width).toBe('48px')
-    expect(host.textContent).toContain('755')
+    expect(host.textContent).toContain('42')
     expect(host.textContent).toContain('Sin resultados')
     for (const tone of [undefined, 'info', 'warn', 'err']) {
       render(<Alert tone={tone}>Mensaje</Alert>)
@@ -85,12 +84,17 @@ describe('Componentes · DOM y eventos reales', () => {
     expect(host.innerHTML).not.toMatch(/NaN|Infinity/)
   })
 
-  it('TrendChart muestra todos los meses y dos series sin coordenadas inválidas', () => {
-    render(<TrendChart />)
-    for (const mes of METRICAS_755.meses) expect(host.textContent).toContain(mes)
-    expect(host.querySelectorAll('path').length).toBe(4)
-    expect(host.querySelectorAll('circle').length).toBe(METRICAS_755.meses.length)
+  it('TrendChart dibuja los puntos recibidos sin coordenadas inválidas', () => {
+    const puntos = [{ etiqueta: 'sep 2026', valor: 4 }, { etiqueta: 'oct 2026', valor: 0 }, { etiqueta: 'nov 2026', valor: 9 }]
+    render(<TrendChart puntos={puntos} />)
+    for (const punto of puntos) expect(host.textContent).toContain(punto.etiqueta)
+    expect(host.querySelectorAll('circle').length).toBe(3)
     expect(host.innerHTML).not.toMatch(/NaN|Infinity/)
+    render(<TrendChart puntos={[{ etiqueta: 'único', valor: 2 }]} />)
+    expect(host.querySelectorAll('circle').length).toBe(1)
+    expect(host.innerHTML).not.toMatch(/NaN|Infinity/)
+    render(<TrendChart puntos={[]} />)
+    expect(host.querySelectorAll('circle').length).toBe(0)
   })
 
   it('Bars calcula proporciones y tolera lista vacía y valores cero', () => {
