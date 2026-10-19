@@ -1,23 +1,32 @@
 import { createApi } from '../lib/api-client'
 import { seedPostulaciones, seedSolicitudes } from '../lib/fixtures'
 import { METRICAS_755 } from '../lib/constants'
+import { crearClienteBackend, ErrorApi, construirQuery, mensajeDeError, normalizarBase } from '../lib/backend'
 
-// Simula exclusivamente el contrato que usa api-client, no una BD real.
-function mockClient(data = [], error = null) {
-  const query = {
-    select: jasmine.createSpy('select').and.callFake(() => query),
-    order: jasmine.createSpy('order').and.callFake(() => query),
-    limit: jasmine.createSpy('limit').and.resolveTo({ data, error }),
-    insert: jasmine.createSpy('insert').and.resolveTo({ error }),
-  }
-  const client = { from: jasmine.createSpy('from').and.returnValue(query) }
-  return { query, client, api: createApi(client) }
+// Simula exclusivamente el contrato que usa api-client: la API Go, no la BD.
+
+// Cliente simulado de la API Go: responde por ruta y registra las llamadas.
+function clienteSimulado(respuestas = {}, error = null) {
+  const llamadas = []
+  const get = jasmine.createSpy('get').and.callFake(async (ruta, parametros) => {
+    llamadas.push({ metodo: 'GET', ruta, parametros })
+    if (error) throw error
+    const respuesta = respuestas[ruta]
+    return respuesta === undefined ? { data: [] } : respuesta
+  })
+  const post = jasmine.createSpy('post').and.callFake(async (ruta, cuerpo) => {
+    llamadas.push({ metodo: 'POST', ruta, cuerpo })
+    if (error) throw error
+    const respuesta = respuestas[ruta]
+    return respuesta === undefined ? {} : respuesta
+  })
+  return { llamadas, cliente: { get, post } }
 }
 
-describe('API · contrato Supabase y modo fixtures (sin red)', () => {
+describe('API · contrato con la API Go y modo fixtures (sin red)', () => {
   const payload = {
-    nombreCompleto: 'Persona Ficticia', correoHash: 'hash-demo',
-    cargoInteres: 'OPERARIO', familiaCargo: 'OPERATIVO', ipHash: 'ip-demo',
+    nombreCompleto: 'Persona Ficticia', correo: 'persona@demo.cl',
+    cargoInteres: 'OPERARIO', familiaCargo: 'OPERATIVO', consentimiento: true,
   }
 
   it('los fixtures son reproducibles e independientes entre llamadas', () => {
@@ -42,102 +51,161 @@ describe('API · contrato Supabase y modo fixtures (sin red)', () => {
   }
   for (const [estado, etiqueta] of Object.entries(estados)) {
     it(`mapea el estado ${estado} y los campos de una solicitud`, async () => {
-      const row = {
-        id: '11111111-1111-4111-8111-111111111111', candidato: { nombre_completo: 'Persona Ficticia' },
-        reclutador_asignado: 'Reclutador', analista_solicitante: 'Analista', origen: 'INTERNO',
-        familia_cargo: 'OPERATIVO', nombre_cargo: 'Operario', ubicacion: 'Planta',
-        requiere_referencias: true, referido: true, ceco: '40120', documento_ref: 'demo.pdf',
-        aspectos: 'Aspectos', fecha_solicitud: '2026-10-01', fecha_entrevista: '2026-10-02',
-        fecha_envio: '2026-10-03', categoria: 'Recomendado', ajuste: 'ALTO', estado,
+      const fila = {
+        id: '11111111-1111-4111-8111-111111111111', nombre: 'Persona Ficticia',
+        reclutador: 'Reclutador', analista_id: '22222222-2222-4222-8222-222222222222',
+        evaluador_id: null, origen: 'INTERNO', familia: 'OPERATIVO', cargo: 'Operario',
+        ubicacion: 'Planta', unidad: '', ceco: '40120', requiere_referencias: true,
+        referido: true, aspectos: 'Aspectos', documento_ref: 'demo.pdf', estado,
+        fecha_solicitud: '2026-10-01', fecha_entrevista: '2026-10-02',
+        fecha_envio: '2026-10-03', categoria: 'Recomendado', ajuste: 'ALTO',
       }
-      const { api, client, query } = mockClient([row])
+      const { cliente, llamadas } = clienteSimulado({ '/api/solicitudes': { data: [fila] } })
+      const api = createApi(cliente)
+
       const [solicitud] = await api.fetchSolicitudes()
-      expect(client.from).toHaveBeenCalledOnceWith('solicitudes_evaluacion')
-      expect(query.select).toHaveBeenCalledOnceWith('*, candidato:candidatos(nombre_completo)')
-      expect(query.limit).toHaveBeenCalledOnceWith(200)
+      expect(llamadas[0].ruta).toBe('/api/solicitudes')
+      expect(llamadas[0].parametros).toEqual({ perPage: 100 })
       expect(solicitud).toEqual(jasmine.objectContaining({
         nombre: 'Persona Ficticia', estado: etiqueta, origen: 'INTERNO',
         requiereRef: 'SÍ', referido: 'SÍ', categoria: 'Recomendado', ajuste: 'ALTO', cv: 'demo.pdf',
-        familia: 'OPERATIVO', cargo: 'Operario', analista: 'Analista', reclutador: 'Reclutador',
+        familia: 'OPERATIVO', cargo: 'Operario', analista: '22222222-2222-4222-8222-222222222222',
+        reclutador: 'Reclutador',
       }))
       expect(solicitud.id).toBe('11111111-1111-4111-8111-111111111111')
-      expect((await api.fetchSolicitudes())[0].id).toBe(solicitud.id)
-      expect(row.estado).toBe(estado)
     })
   }
 
-  it('tolera relaciones y campos opcionales nulos', async () => {
-    const { api } = mockClient([{ id: '22222222-2222-4222-8222-222222222222', candidato: null }])
-    expect((await api.fetchSolicitudes())[0]).toEqual(jasmine.objectContaining({
-      nombre: 'Candidato 22222222-2222-4222-8222-222222222222', estado: 'Evaluación Recibida', origen: 'EXTERNO',
-      requiereRef: 'NO', referido: 'NO', cv: 'CV.pdf', categoria: '', ajuste: '',
+  it('mapea una solicitud con campos nulos sin inventar valores', async () => {
+    const { cliente } = clienteSimulado({
+      '/api/solicitudes': { data: [{ id: '22222222-2222-4222-8222-222222222222' }] },
+    })
+    const [solicitud] = await createApi(cliente).fetchSolicitudes()
+    expect(solicitud).toEqual(jasmine.objectContaining({
+      nombre: '', estado: 'Evaluación Recibida', origen: 'EXTERNO',
+      requiereRef: 'NO', referido: 'NO', cv: '', categoria: '', ajuste: '',
     }))
   })
 
   it('mapea postulaciones sin exponer hashes ni referencias privadas', async () => {
-    const row = {
+    const fila = {
       id: 'uuid-demo', nombre_completo: 'Persona Ficticia', cargo_interes: 'Operario',
-      familia_cargo: 'OPERATIVO', estado: 'RECHAZADA', motivo_rechazo: 'Motivo',
-      created_at: '2026-10-01', expires_at: '2026-10-16', correo_hash: 'privado', ip_hash: 'privado',
+      familia_cargo: 'OPERATIVO', cv_ref: null, estado: 'RECHAZADA', motivo_rechazo: 'Motivo',
+      created_at: '2026-10-01', expires_at: '2026-10-16',
     }
-    const { api, client, query } = mockClient([row])
-    expect(await api.fetchPostulaciones()).toEqual([{
+    const { cliente, llamadas } = clienteSimulado({ '/api/postulaciones': { data: [fila] } })
+
+    expect(await createApi(cliente).fetchPostulaciones()).toEqual([{
       id: 'uuid-demo', nombreCompleto: 'Persona Ficticia', cargoInteres: 'Operario',
       familiaCargo: 'OPERATIVO', estado: 'RECHAZADA', motivoRechazo: 'Motivo',
       createdAt: '2026-10-01', expiresAt: '2026-10-16', correoHash: '', ipHash: '',
       cvRef: null, decidedBy: '', decidedAt: '',
     }])
-    expect(client.from).toHaveBeenCalledOnceWith('postulaciones_publicas')
-    expect(query.select).toHaveBeenCalledOnceWith('id,nombre_completo,cargo_interes,familia_cargo,estado,created_at,expires_at,motivo_rechazo')
-    expect(query.order).toHaveBeenCalledOnceWith('created_at', { ascending: false })
-    expect(query.limit).toHaveBeenCalledOnceWith(100)
+    expect(llamadas[0].ruta).toBe('/api/postulaciones')
   })
 
-  it('mapea postulaciones con campos ausentes', async () => {
-    const { api } = mockClient([{ id: '55555555-5555-4555-8555-555555555555' }])
-    expect((await api.fetchPostulaciones())[0]).toEqual(jasmine.objectContaining({
-      id: '55555555-5555-4555-8555-555555555555', nombreCompleto: '', cargoInteres: '', familiaCargo: '', estado: 'PENDIENTE',
-      motivoRechazo: '', createdAt: '', expiresAt: '',
-    }))
-  })
+  for (const metodo of ['fetchSolicitudes', 'fetchPostulaciones']) {
+    it(`${metodo}: una respuesta vacía no se reemplaza por fixtures`, async () => {
+      const { cliente } = clienteSimulado()
+      expect(await createApi(cliente)[metodo]()).toEqual([])
+    })
 
-  for (const method of ['fetchSolicitudes', 'fetchPostulaciones']) {
-    it(`${method}: una respuesta vacía no se reemplaza por fixtures`, async () => {
-      expect(await mockClient([]).api[method]()).toEqual([])
-    })
-    it(`${method}: documenta el fallback demo ante un error de Supabase`, async () => {
-      const { api } = mockClient(null, { message: 'permission denied', code: '42501' })
-      const expected = method === 'fetchSolicitudes' ? seedSolicitudes() : seedPostulaciones()
-      expect(await api[method]()).toEqual(expected)
-    })
-    it(`${method}: una respuesta nula usa fixtures`, async () => {
-      const { api } = mockClient(null)
-      expect((await api[method]()).length).toBeGreaterThan(0)
-    })
-    it(`${method}: no oculta excepciones de transporte`, async () => {
-      const { api, query } = mockClient()
-      query.limit.and.rejectWith(new Error('offline'))
-      await expectAsync(api[method]()).toBeRejectedWithError('offline')
+    it(`${metodo}: no oculta el error del servidor`, async () => {
+      const { cliente } = clienteSimulado({}, new ErrorApi('SIN_PERMISOS', 'No autorizado', 403))
+      await expectAsync(createApi(cliente)[metodo]()).toBeRejectedWithError('No autorizado')
     })
   }
 
-  it('inserta solo los campos del contrato, sin enviar el nombre camelCase', async () => {
-    const { api, query, client } = mockClient()
-    expect(await api.enviarPostulacion(payload)).toEqual({ ok: true })
-    expect(client.from).toHaveBeenCalledOnceWith('postulaciones_publicas')
-    expect(query.insert).toHaveBeenCalledOnceWith({
-      nombre_completo: payload.nombreCompleto, correo_hash: payload.correoHash,
-      cargo_interes: payload.cargoInteres, familia_cargo: payload.familiaCargo, ip_hash: payload.ipHash,
+  it('envía la postulación como multipart al endpoint público', async () => {
+    const { cliente, llamadas } = clienteSimulado({ '/api/public/postulaciones': { id: 'uuid-nuevo' } })
+    const resultado = await createApi(cliente).enviarPostulacion(payload)
+
+    expect(resultado).toEqual({ ok: true, id: 'uuid-nuevo' })
+    expect(llamadas[0].ruta).toBe('/api/public/postulaciones')
+    const cuerpo = llamadas[0].cuerpo
+    expect(cuerpo instanceof FormData).toBe(true)
+    expect(cuerpo.get('nombre_completo')).toBe(payload.nombreCompleto)
+    expect(cuerpo.get('correo')).toBe(payload.correo)
+    expect(cuerpo.get('consentimiento')).toBe('true')
+  })
+
+  it('lee las métricas reales de la API cuando hay cliente', async () => {
+    const metricas = {
+      total: 2, por_categoria: [{ categoria: 'Recomendado', cantidad: 2 }],
+      por_familia_origen: [], por_reclutador: [], por_mes: [], timing_promedio_dias: 1.5,
+    }
+    const { cliente, llamadas } = clienteSimulado({ '/api/metricas': { data: metricas } })
+    expect(await createApi(cliente).fetchMetricas()).toEqual(metricas)
+    expect(llamadas[0].ruta).toBe('/api/metricas')
+  })
+})
+
+describe('BACKEND · cliente HTTP de la API Go', () => {
+  // setup.js ya espía fetch en cada prueba; aquí se reemplaza la implementación
+  // para poder comprobar qué envía el cliente.
+  let fetchOriginal
+  beforeEach(() => {
+    fetchOriginal = globalThis.fetch
+  })
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal
+  })
+
+  it('normaliza la base URL y construye la query', () => {
+    expect(normalizarBase('http://localhost:8080/')).toBe('http://localhost:8080')
+    expect(construirQuery({ page: 1, perPage: 25, vacio: '', nulo: null, indefinido: undefined })).toBe('?page=1&perPage=25')
+    expect(construirQuery()).toBe('')
+  })
+
+  it('extrae el código y el mensaje del sobre de error', () => {
+    const erro = mensajeDeError({ error: { code: 'SIN_PERMISOS', message: 'No autorizado' } }, 403)
+    expect(erro).toEqual({ codigo: 'SIN_PERMISOS', mensaje: 'No autorizado' })
+    const generico = mensajeDeError(null, 500)
+    expect(generico.codigo).toBe('ERROR_API')
+  })
+
+  it('envía el token de sesión y devuelve el cuerpo', async () => {
+    const llamadas = []
+    globalThis.fetch = async (url, opciones) => {
+      llamadas.push({ url, opciones })
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ id: 'uno' }] }) }
+    }
+    const cliente = crearClienteBackend('http://localhost:8080', () => 'token-demo')
+
+    const cuerpo = await cliente.get('/api/solicitudes', { perPage: 5 })
+    expect(cuerpo).toEqual({ data: [{ id: 'uno' }] })
+    expect(llamadas.length).toBe(1)
+    expect(llamadas[0].url).toBe('http://localhost:8080/api/solicitudes?perPage=5')
+    expect(llamadas[0].opciones.headers.Authorization).toBe('Bearer token-demo')
+  })
+
+  it('convierte una respuesta de error en ErrorApi con su código', async () => {
+    globalThis.fetch = async () => ({
+      ok: false, status: 403, text: async () => JSON.stringify({ error: { code: 'SIN_PERMISOS', message: 'No autorizado' } }),
     })
+    const cliente = crearClienteBackend('http://localhost:8080', () => null)
+
+    let capturado = null
+    try {
+      await cliente.get('/api/solicitudes')
+    } catch (error) {
+      capturado = error
+    }
+    expect(capturado).toBeInstanceOf(ErrorApi)
+    expect(capturado.code).toBe('SIN_PERMISOS')
+    expect(capturado.status).toBe(403)
+    expect(capturado.message).toBe('No autorizado')
   })
 
-  it('rechaza el envío si Supabase devuelve un error', async () => {
-    expect(await mockClient(null, { message: 'denied' }).api.enviarPostulacion(payload)).toEqual({ ok: false })
-  })
+  it('no envía Authorization cuando no hay sesión', async () => {
+    const llamadas = []
+    globalThis.fetch = async (url, opciones) => {
+      llamadas.push({ url, opciones })
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [] }) }
+    }
+    const cliente = crearClienteBackend('http://localhost:8080', () => null)
 
-  it('propaga un error de transporte al enviar', async () => {
-    const { api, query } = mockClient()
-    query.insert.and.rejectWith(new Error('offline'))
-    await expectAsync(api.enviarPostulacion(payload)).toBeRejectedWithError('offline')
+    await cliente.get('/api/public/familias')
+    expect(llamadas[0].opciones.headers.Authorization).toBeUndefined()
   })
 })
