@@ -4,6 +4,8 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/useStore';
 import type { Rol } from '../lib/types';
 import { Avatar, Button, Chip } from './ui';
+import { useAuth } from '../lib/auth';
+import { useStoreStatus } from '../lib/store';
 
 const NAV = [
   { sep: 'Trabajo' },
@@ -24,11 +26,17 @@ const ROLES: Rol[] = ['admin', 'analista', 'evaluador', 'jefatura'];
 export function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { state, dispatch } = useStore();
+  const auth = useAuth();
+  const { loading, retry } = useStoreStatus();
+  const puedeTriar = auth.demo || auth.perfil?.permisos.includes('postulacion:aceptar') || auth.perfil?.permisos.includes('postulacion:rechazar');
+  const puedeCrear = auth.demo || auth.perfil?.permisos.includes('solicitud:crear');
+  const puedeVerMetricas = auth.demo || auth.perfil?.permisos.includes('metricas:ver');
   const [q, setQ] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
 
   const total = state.solicitudes.length;
-  const unread = state.notifs.filter((n) => !n.read).length;
+  const notifs = auth.demo ? state.notifs.filter((n) => n.para === 'todos' || n.para === state.rol) : [];
+  const unread = notifs.filter((n) => !n.read).length;
 
   return (
     <div className="flex min-h-screen">
@@ -38,7 +46,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <small className="text-xs text-muted">Reclutamiento y Selección</small>
         </div>
         <nav className="p-2.5 flex flex-col gap-0.5 flex-1 overflow-y-auto">
-          {NAV.map((item, i) =>
+          {NAV.filter((item) => !('to' in item) ||
+            (item.to !== '/triaje' || puedeTriar) &&
+            (item.to !== '/solicitud/nueva' || puedeCrear) &&
+            (item.to !== '/metricas' || puedeVerMetricas) &&
+            (item.to !== '/admin' || auth.demo || auth.perfil?.permisos.includes('usuarios:gestionar'))).map((item, i) =>
             'sep' in item ? (
               <div key={i} className="text-[10px] tracking-[.12em] text-muted font-semibold px-3 pt-3 pb-1">
                 {item.sep}
@@ -56,7 +68,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <span className="material-symbols-rounded text-[20px]">{item.icon}</span>
                 {item.label}
-                {('badge' in item && item.badge) && (
+                {(auth.demo && 'badge' in item && item.badge) && (
                   <span className="ml-auto text-[11px] bg-surface border border-line rounded-full px-2">{item.badge}</span>
                 )}
                 {item.to === '/bandeja' && <span className="ml-auto text-[11px] bg-surface border border-line rounded-full px-2">{total}</span>}
@@ -64,7 +76,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ),
           )}
         </nav>
-        <div className="p-3 border-t border-line">
+        {auth.demo && <div className="p-3 border-t border-line">
           <label className="text-[10px] tracking-wide text-muted font-semibold">ROL ACTIVO (demo)</label>
           <select
             value={state.rol}
@@ -77,7 +89,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </option>
             ))}
           </select>
-        </div>
+        </div>}
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -93,7 +105,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             />
           </div>
           <div className="relative">
-            <button onClick={() => setNotifOpen((v) => !v)} className="relative rounded-full w-10 h-10 grid place-items-center hover:bg-surface">
+            <button aria-label="Notificaciones" onClick={() => setNotifOpen((v) => !v)} className="relative rounded-full w-10 h-10 grid place-items-center hover:bg-surface">
               <span className="material-symbols-rounded">notifications</span>
               {unread > 0 && (
                 <span className="absolute top-0.5 right-0.5 bg-ink text-paper text-[10px] font-semibold rounded-full px-1.5 leading-4">{unread}</span>
@@ -102,8 +114,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {notifOpen && (
               <div className="absolute right-0 top-12 w-80 max-w-[90vw] bg-paper border border-line rounded-xl shadow-2xl z-50 max-h-[60vh] overflow-y-auto">
                 <div className="px-3.5 py-2.5 border-b border-line font-semibold text-sm">Notificaciones ({state.rol})</div>
-                {state.notifs.length === 0 && <div className="p-4 text-muted text-sm">Sin notificaciones.</div>}
-                {state.notifs.slice(0, 15).map((n) => (
+                {!auth.demo && <div className="p-4 text-muted text-sm">Notificaciones pendientes de integracion en modo real.</div>}
+                {auth.demo && notifs.length === 0 && <div className="p-4 text-muted text-sm">Sin notificaciones.</div>}
+                {notifs.slice(0, 15).map((n) => (
                   <button
                     key={n.id}
                     onClick={() => dispatch({ type: 'READ_NOTIF', id: n.id })}
@@ -115,7 +128,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </div>
-          <Avatar name="Admin Demo" />
+          <Avatar name={auth.demo ? 'Admin Demo' : auth.perfil?.nombre || 'Usuario'} />
+          {!auth.demo && <Button variant="ghost" sm onClick={() => void auth.logout()}>Cerrar sesion</Button>}
         </div>
 
         <div className="bg-paper border-b border-line px-5 py-2.5 flex items-center gap-2.5 sticky top-[57px] z-20">
@@ -124,13 +138,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </span>
           <div className="flex-1" />
           <Button variant="ghost" sm>Compartir</Button>
-          <Button sm onClick={() => navigate('/solicitud/nueva')}>+ Nueva solicitud</Button>
+          {puedeCrear && <Button sm onClick={() => navigate('/solicitud/nueva')}>+ Nueva solicitud</Button>}
         </div>
 
-        <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto">
+          {loading && <p role="status">Cargando datos...</p>}
+          {state.error && <div role="alert" className="border rounded p-4 mb-4">{state.error}<Button sm onClick={retry}>Reintentar</Button></div>}
+          {children}
+        </main>
 
         <footer className="px-8 pb-6 text-xs text-muted flex flex-wrap gap-2 items-center">
-          <Chip>MVP frontend · datos simulados</Chip>
+          <Chip>{auth.demo ? 'MVP frontend · datos simulados' : 'Datos API'}</Chip>
           <span>ERS v2 · DSY1104 Parcial 2</span>
         </footer>
       </div>
