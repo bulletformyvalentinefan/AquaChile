@@ -45,10 +45,13 @@ func run() error {
 	}
 
 	handler := api.NewRouter(api.Options{
-		Config:      cfg,
-		Logger:      logger,
-		Verificador: verificador,
-		Usuarios:    usuarios,
+		Config:        cfg,
+		Logger:        logger,
+		Verificador:   verificador,
+		Usuarios:      usuarios,
+		Postulaciones: memoria.NuevasPostulaciones(),
+		Limitador:     api.NuevoLimitador(cfg.RateLimit.PublicPerHour, cfg.RateLimit.PublicBlockAfter),
+		PIIHashSecret: cfg.PIIHashSecret,
 	})
 
 	server := &http.Server{
