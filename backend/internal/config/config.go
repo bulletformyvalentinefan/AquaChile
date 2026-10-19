@@ -1,0 +1,198 @@
+// Package config carga y valida la configuración del backend AquaChile desde
+// variables de entorno. En producción exige las credenciales mínimas para no
+// arrancar con una configuración incompleta.
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Entornos soportados por el backend.
+const (
+	EnvDevelopment = "development"
+	EnvTest        = "test"
+	EnvProduction  = "production"
+)
+
+// Buckets agrupa los nombres de los buckets privados de Supabase Storage.
+type Buckets struct {
+	CV           string
+	Descriptores string
+	Informes     string
+}
+
+// RateLimit define los límites del endpoint público de postulación.
+type RateLimit struct {
+	PublicPerHour    int
+	PublicBlockAfter int
+}
+
+// Config es la configuración efectiva del proceso.
+type Config struct {
+	Env                    string
+	Port                   int
+	ShutdownTimeout        time.Duration
+	CORSOrigins            []string
+	DatabaseURL            string
+	SupabaseURL            string
+	SupabaseAnonKey        string
+	SupabaseServiceRoleKey string
+	SupabaseJWTSecret      string
+	Buckets                Buckets
+	RateLimit              RateLimit
+}
+
+// Lookup permite inyectar el origen de variables para pruebas deterministas.
+type Lookup func(key string) (string, bool)
+
+// Load lee la configuración desde el entorno real del proceso.
+func Load() (Config, error) {
+	return load(os.LookupEnv)
+}
+
+func load(lookup Lookup) (Config, error) {
+	port, err := intOr(lookup, "PORT", 8080)
+	if err != nil {
+		return Config{}, err
+	}
+	shutdown, err := durationOr(lookup, "SHUTDOWN_TIMEOUT", 10*time.Second)
+	if err != nil {
+		return Config{}, err
+	}
+	publicPerHour, err := intOr(lookup, "RATE_LIMIT_PUBLIC_PER_HOUR", 5)
+	if err != nil {
+		return Config{}, err
+	}
+	publicBlockAfter, err := intOr(lookup, "RATE_LIMIT_PUBLIC_BLOCK_AFTER", 10)
+	if err != nil {
+		return Config{}, err
+	}
+
+	cfg := Config{
+		Env:                    strings.ToLower(stringOr(lookup, "APP_ENV", EnvDevelopment)),
+		Port:                   port,
+		ShutdownTimeout:        shutdown,
+		CORSOrigins:            csvOr(lookup, "CORS_ORIGINS", []string{"http://localhost:5173"}),
+		DatabaseURL:            stringOr(lookup, "DATABASE_URL", ""),
+		SupabaseURL:            stringOr(lookup, "SUPABASE_URL", ""),
+		SupabaseAnonKey:        stringOr(lookup, "SUPABASE_ANON_KEY", ""),
+		SupabaseServiceRoleKey: stringOr(lookup, "SUPABASE_SERVICE_ROLE_KEY", ""),
+		SupabaseJWTSecret:      stringOr(lookup, "SUPABASE_JWT_SECRET", ""),
+		Buckets: Buckets{
+			CV:           stringOr(lookup, "STORAGE_BUCKET_CV", "cv"),
+			Descriptores: stringOr(lookup, "STORAGE_BUCKET_DESCRIPTORES", "descriptores"),
+			Informes:     stringOr(lookup, "STORAGE_BUCKET_INFORMES", "informes"),
+		},
+		RateLimit: RateLimit{
+			PublicPerHour:    publicPerHour,
+			PublicBlockAfter: publicBlockAfter,
+		},
+	}
+
+	if err := cfg.validate(); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+func (c Config) validate() error {
+	switch c.Env {
+	case EnvDevelopment, EnvTest, EnvProduction:
+	default:
+		return fmt.Errorf("APP_ENV inválido: %q (use %s, %s o %s)", c.Env, EnvDevelopment, EnvTest, EnvProduction)
+	}
+	if c.Port < 1 || c.Port > 65535 {
+		return fmt.Errorf("PORT fuera de rango: %d", c.Port)
+	}
+	if c.ShutdownTimeout <= 0 {
+		return fmt.Errorf("SHUTDOWN_TIMEOUT debe ser mayor a cero")
+	}
+	if c.RateLimit.PublicPerHour <= 0 {
+		return fmt.Errorf("RATE_LIMIT_PUBLIC_PER_HOUR debe ser mayor a cero")
+	}
+	if c.RateLimit.PublicBlockAfter < c.RateLimit.PublicPerHour {
+		return fmt.Errorf("RATE_LIMIT_PUBLIC_BLOCK_AFTER debe ser mayor o igual a RATE_LIMIT_PUBLIC_PER_HOUR")
+	}
+	if c.Env != EnvProduction {
+		return nil
+	}
+
+	required := []struct {
+		key   string
+		value string
+	}{
+		{"DATABASE_URL", c.DatabaseURL},
+		{"SUPABASE_URL", c.SupabaseURL},
+		{"SUPABASE_SERVICE_ROLE_KEY", c.SupabaseServiceRoleKey},
+		{"SUPABASE_JWT_SECRET", c.SupabaseJWTSecret},
+	}
+	for _, item := range required {
+		if item.value == "" {
+			return fmt.Errorf("%s es obligatoria en producción", item.key)
+		}
+	}
+	if len(c.CORSOrigins) == 0 {
+		return fmt.Errorf("CORS_ORIGINS es obligatoria en producción")
+	}
+	for _, origin := range c.CORSOrigins {
+		if origin == "*" {
+			return fmt.Errorf("CORS_ORIGINS no puede ser * en producción")
+		}
+	}
+	return nil
+}
+
+func stringOr(lookup Lookup, key, fallback string) string {
+	if value, ok := lookup(key); ok {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return trimmed
+		}
+	}
+	return fallback
+}
+
+func intOr(lookup Lookup, key string, fallback int) (int, error) {
+	raw, ok := lookup(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return 0, fmt.Errorf("%s debe ser un número entero: %q", key, raw)
+	}
+	return value, nil
+}
+
+func durationOr(lookup Lookup, key string, fallback time.Duration) (time.Duration, error) {
+	raw, ok := lookup(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	value, err := time.ParseDuration(strings.TrimSpace(raw))
+	if err != nil {
+		return 0, fmt.Errorf("%s debe ser una duración válida (ej. 10s): %q", key, raw)
+	}
+	return value, nil
+}
+
+func csvOr(lookup Lookup, key string, fallback []string) []string {
+	raw, ok := lookup(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	parts := strings.Split(raw, ",")
+	values := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			values = append(values, trimmed)
+		}
+	}
+	if len(values) == 0 {
+		return fallback
+	}
+	return values
+}
