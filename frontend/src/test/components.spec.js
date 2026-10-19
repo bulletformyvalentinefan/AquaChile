@@ -2,7 +2,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button, Card, Chip, Avatar, Alert, Field, Input, Select, Textarea, Kpi, Empty } from '../components/ui'
 import { Bars, Donut, TrendChart } from '../components/charts'
-import { ToastProvider, useToast } from '../components/Toast'
+import { ToastProvider } from '../components/Toast'
+import { useToast } from '../components/useToast'
 import { METRICAS_755 } from '../lib/constants'
 
 describe('Componentes · DOM y eventos reales', () => {

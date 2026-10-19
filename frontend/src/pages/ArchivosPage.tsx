@@ -1,8 +1,8 @@
 // Archivos: navegación analista/mes/candidato con 3 archivos (ERS RF-SEG-02).
 import { useState } from 'react';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Button, Card, Chip, Empty } from '../components/ui';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 
 export function ArchivosPage() {
   const { state, dispatch } = useStore();

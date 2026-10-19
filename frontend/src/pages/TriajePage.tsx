@@ -1,9 +1,9 @@
 // Triaje del Analista: acepta/rechaza postulaciones públicas (ERS §4.2, RF-TRI-01/02/03).
 import { useState } from 'react';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Alert, Button, Card, Chip, Empty, Select } from '../components/ui';
 import { MOTIVOS_RECHAZO } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import type { PostulacionPublica } from '../lib/types';
 
 export function TriajePage() {
