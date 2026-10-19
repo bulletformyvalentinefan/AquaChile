@@ -2,10 +2,11 @@
 // Frontend nunca escribe estado directo (ERS §4.4): toda transición
 // pasa por estas acciones, que además registran evento de auditoría.
 
-import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
+import { useEffect, useReducer, type ReactNode } from 'react';
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
 import { fetchPostulaciones, fetchSolicitudes } from './api';
 import { dataMode } from './supabase';
+import { StoreCtx } from './useStore';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
 
 export interface Notif {
@@ -16,7 +17,7 @@ export interface Notif {
   read: boolean;
 }
 
-interface State {
+export interface State {
   rol: Rol;
   solicitudes: Solicitud[];
   postulaciones: PostulacionPublica[];
@@ -26,16 +27,16 @@ interface State {
   perPage: number;
 }
 
-type Action =
+export type Action =
   | { type: 'INIT_SOLICITUDES'; solicitudes: Solicitud[] }
   | { type: 'INIT_POSTULACIONES'; postulaciones: PostulacionPublica[] }
   | { type: 'SET_ROL'; rol: Rol }
   | { type: 'ADD_SOLICITUD'; solicitud: Solicitud }
-  | { type: 'UPDATE_SOLICITUD'; id: number; patch: Partial<Solicitud> }
-  | { type: 'DELETE_SOLICITUD'; id: number }
-  | { type: 'MOVED_PLANNER'; id: number; destino: string }
-  | { type: 'APROBAR'; id: number; categoria: Categoria }
-  | { type: 'TRIAR'; id: number | string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
+  | { type: 'UPDATE_SOLICITUD'; id: string; patch: Partial<Solicitud> }
+  | { type: 'DELETE_SOLICITUD'; id: string }
+  | { type: 'MOVED_PLANNER'; id: string; destino: string }
+  | { type: 'APROBAR'; id: string; categoria: Categoria }
+  | { type: 'TRIAR'; id: string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
   | { type: 'EVENTO'; texto: string }
   | { type: 'NOTIF'; texto: string; para: Notif['para'] }
   | { type: 'READ_NOTIF'; id: number }
@@ -127,13 +128,6 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-interface Ctx {
-  state: State;
-  dispatch: React.Dispatch<Action>;
-}
-
-const StoreCtx = createContext<Ctx | null>(null);
-
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
@@ -147,10 +141,4 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
-}
-
-export function useStore(): Ctx {
-  const ctx = useContext(StoreCtx);
-  if (!ctx) throw new Error('useStore fuera de StoreProvider');
-  return ctx;
 }

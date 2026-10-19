@@ -1,15 +1,15 @@
 // Drawer de detalle con informe de selección (ERS RF-SEG-03/04).
 import { useEffect, useState } from 'react';
-import { useToast } from './Toast';
+import { useToast } from './useToast';
 import { Alert, Avatar, Button, Chip, Field, Input, Select, Textarea } from './ui';
 import { CATEGORIAS, COMPETENCIAS_5 } from '../lib/constants';
 import { puedeAprobar } from '../lib/logic';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import type { Categoria, Solicitud } from '../lib/types';
 
 type Tab = 'cv' | 'ent' | 'inf' | 'age';
 
-export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { state, dispatch } = useStore();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('cv');
