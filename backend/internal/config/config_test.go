@@ -221,3 +221,78 @@ func TestLoadUsuariosDemoRechazadoEnProduccion(t *testing.T) {
 		t.Fatal("load() debía rechazar USUARIOS_DEMO en producción")
 	}
 }
+
+func TestLoadAceptaNombresCanonicosDelProyecto(t *testing.T) {
+	cfg, err := load(lookupFrom(map[string]string{
+		"BACKEND_PORT":             "9091",
+		"SUPABASE_PUBLISHABLE_KEY": "publishable-key",
+		"SUPABASE_SECRET_KEY":      "secret-key",
+		"SUPABASE_JWKS_URL":        "https://example.supabase.co/auth/v1/.well-known/jwks.json",
+	}))
+	if err != nil {
+		t.Fatalf("load() devolvió error inesperado: %v", err)
+	}
+	if cfg.Port != 9091 {
+		t.Errorf("Port = %d, se esperaba 9091 (BACKEND_PORT)", cfg.Port)
+	}
+	if cfg.SupabaseAnonKey != "publishable-key" {
+		t.Errorf("SupabaseAnonKey = %q, se esperaba publishable-key", cfg.SupabaseAnonKey)
+	}
+	if cfg.SupabaseServiceRoleKey != "secret-key" {
+		t.Errorf("SupabaseServiceRoleKey = %q, se esperaba secret-key", cfg.SupabaseServiceRoleKey)
+	}
+	if cfg.SupabaseJWKSURL == "" {
+		t.Error("SupabaseJWKSURL quedó vacío con SUPABASE_JWKS_URL configurado")
+	}
+}
+
+func TestLoadPrefiereAliasCanónicosSobreLosHistóricos(t *testing.T) {
+	cfg, err := load(lookupFrom(map[string]string{
+		"BACKEND_PORT":              "9091",
+		"PORT":                      "7070",
+		"SUPABASE_PUBLISHABLE_KEY":  "publishable-key",
+		"SUPABASE_ANON_KEY":         "legacy-anon",
+		"SUPABASE_SECRET_KEY":       "secret-key",
+		"SUPABASE_SERVICE_ROLE_KEY": "legacy-service",
+	}))
+	if err != nil {
+		t.Fatalf("load() devolvió error inesperado: %v", err)
+	}
+	if cfg.Port != 9091 {
+		t.Errorf("Port = %d, se esperaba 9091", cfg.Port)
+	}
+	if cfg.SupabaseAnonKey != "publishable-key" {
+		t.Errorf("SupabaseAnonKey = %q, se esperaba publishable-key", cfg.SupabaseAnonKey)
+	}
+	if cfg.SupabaseServiceRoleKey != "secret-key" {
+		t.Errorf("SupabaseServiceRoleKey = %q, se esperaba secret-key", cfg.SupabaseServiceRoleKey)
+	}
+}
+
+func TestLoadProductionExigeJWKSOSecreto(t *testing.T) {
+	base := map[string]string{
+		"APP_ENV":                   "production",
+		"DATABASE_URL":              "postgres://user:pass@localhost:5432/db",
+		"SUPABASE_URL":              "https://example.supabase.co",
+		"SUPABASE_SERVICE_ROLE_KEY": "service-key",
+		"PII_HASH_SECRET":           "pepper-propio",
+		"CORS_ORIGINS":              "https://aquachile.vercel.app",
+	}
+
+	_, err := load(lookupFrom(base))
+	if err == nil {
+		t.Fatal("load() debía fallar en producción sin JWKS ni secreto JWT")
+	}
+	if !strings.Contains(err.Error(), "SUPABASE_JWKS_URL") {
+		t.Errorf("error = %q, se esperaba mención a SUPABASE_JWKS_URL", err)
+	}
+
+	conJWKS := map[string]string{}
+	for k, v := range base {
+		conJWKS[k] = v
+	}
+	conJWKS["SUPABASE_JWKS_URL"] = "https://example.supabase.co/auth/v1/.well-known/jwks.json"
+	if _, err := load(lookupFrom(conJWKS)); err != nil {
+		t.Errorf("load() falló con SUPABASE_JWKS_URL configurado: %v", err)
+	}
+}

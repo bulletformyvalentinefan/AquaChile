@@ -56,6 +56,7 @@ type Config struct {
 	SupabaseAnonKey        string
 	SupabaseServiceRoleKey string
 	SupabaseJWTSecret      string
+	SupabaseJWKSURL        string
 	SupabaseJWTAudience    string
 	PIIHashSecret          string
 	Buckets                Buckets
@@ -72,7 +73,7 @@ func Load() (Config, error) {
 }
 
 func load(lookup Lookup) (Config, error) {
-	port, err := intOr(lookup, "PORT", 8080)
+	port, err := intOrFirst(lookup, []string{"BACKEND_PORT", "PORT"}, 8080)
 	if err != nil {
 		return Config{}, err
 	}
@@ -100,9 +101,10 @@ func load(lookup Lookup) (Config, error) {
 		CORSOrigins:            csvOr(lookup, "CORS_ORIGINS", []string{"http://localhost:5173"}),
 		DatabaseURL:            stringOr(lookup, "DATABASE_URL", ""),
 		SupabaseURL:            stringOr(lookup, "SUPABASE_URL", ""),
-		SupabaseAnonKey:        stringOr(lookup, "SUPABASE_ANON_KEY", ""),
-		SupabaseServiceRoleKey: stringOr(lookup, "SUPABASE_SERVICE_ROLE_KEY", ""),
+		SupabaseAnonKey:        firstOf(lookup, "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY"),
+		SupabaseServiceRoleKey: firstOf(lookup, "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"),
 		SupabaseJWTSecret:      stringOr(lookup, "SUPABASE_JWT_SECRET", ""),
+		SupabaseJWKSURL:        stringOr(lookup, "SUPABASE_JWKS_URL", ""),
 		SupabaseJWTAudience:    stringOr(lookup, "SUPABASE_JWT_AUD", "authenticated"),
 		PIIHashSecret:          stringOr(lookup, "PII_HASH_SECRET", DefaultPIIHashSecret),
 		Buckets: Buckets{
@@ -158,12 +160,16 @@ func (c Config) validate() error {
 		{"DATABASE_URL", c.DatabaseURL},
 		{"SUPABASE_URL", c.SupabaseURL},
 		{"SUPABASE_SERVICE_ROLE_KEY", c.SupabaseServiceRoleKey},
-		{"SUPABASE_JWT_SECRET", c.SupabaseJWTSecret},
 	}
 	for _, item := range required {
 		if item.value == "" {
 			return fmt.Errorf("%s es obligatoria en producción", item.key)
 		}
+	}
+	// Supabase firma con ES256 (JWKS). El secreto HS256 se acepta solo como
+	// compatibilidad con proyectos antiguos; sin ninguno no hay validación.
+	if c.SupabaseJWKSURL == "" && c.SupabaseJWTSecret == "" {
+		return fmt.Errorf("SUPABASE_JWKS_URL o SUPABASE_JWT_SECRET es obligatoria en producción")
 	}
 	if len(c.CORSOrigins) == 0 {
 		return fmt.Errorf("CORS_ORIGINS es obligatoria en producción")
@@ -183,6 +189,35 @@ func stringOr(lookup Lookup, key, fallback string) string {
 		}
 	}
 	return fallback
+}
+
+// firstOf devuelve el primer valor no vacío entre varias claves. Permite
+// aceptar el nombre canónico del proyecto y su alias histórico.
+func firstOf(lookup Lookup, keys ...string) string {
+	for _, key := range keys {
+		if value, ok := lookup(key); ok {
+			if trimmed := strings.TrimSpace(value); trimmed != "" {
+				return trimmed
+			}
+		}
+	}
+	return ""
+}
+
+// intOrFirst devuelve el primer entero no vacío entre varias claves.
+func intOrFirst(lookup Lookup, keys []string, fallback int) (int, error) {
+	for _, key := range keys {
+		raw, ok := lookup(key)
+		if !ok || strings.TrimSpace(raw) == "" {
+			continue
+		}
+		value, err := strconv.Atoi(strings.TrimSpace(raw))
+		if err != nil {
+			return 0, fmt.Errorf("%s debe ser un número entero: %q", key, raw)
+		}
+		return value, nil
+	}
+	return fallback, nil
 }
 
 func intOr(lookup Lookup, key string, fallback int) (int, error) {
