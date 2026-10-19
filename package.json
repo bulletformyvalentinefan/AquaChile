@@ -1,0 +1,14 @@
+{
+  "name": "aquachile",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Raíz de AquaChile: configuración compartida y utilidades de Supabase.",
+  "scripts": {
+    "db:push": "supabase db push --db-url \"$DATABASE_URL\" --yes",
+    "db:status": "supabase db push --db-url \"$DATABASE_URL\" --dry-run",
+    "smoke": "pnpm --dir frontend test:supabase"
+  },
+  "devDependencies": {
+    "supabase": "^2.121.0"
+  }
+}
