@@ -281,7 +281,7 @@ func TestVerificadorJWKSCacheExpira(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NuevoVerificadorJWKS() devolvió error: %v", err)
 	}
-	verificador.ConTTL(time.Nanosecond)
+	verificador.ConTTL(time.Hour)
 
 	token := firmarEC(t, priv, claimsPrueba{
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -292,6 +292,12 @@ func TestVerificadorJWKSCacheExpira(t *testing.T) {
 	})
 
 	for i := 0; i < 2; i++ {
+		if i == 1 {
+			// Expirar la caché sin depender de la precisión del reloj del sistema.
+			verificador.mu.Lock()
+			verificador.cacheAt = time.Now().Add(-2 * time.Hour)
+			verificador.mu.Unlock()
+		}
 		if _, err := verificador.Verificar(context.Background(), token); err != nil {
 			t.Fatalf("Verificar() en la iteración %d falló: %v", i, err)
 		}
