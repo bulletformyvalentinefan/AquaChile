@@ -3,7 +3,7 @@ import { transicionTTL, crearExpiracion } from '../lib/logic'
 
 function postulacion(overrides = {}) {
   return {
-    id: 1,
+    id: '66666666-6666-4666-8666-666666666666',
     nombreCompleto: 'Camila Rojas',
     correoHash: 'hash',
     cargoInteres: 'OPERARIO',

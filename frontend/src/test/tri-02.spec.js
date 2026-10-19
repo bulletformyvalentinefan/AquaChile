@@ -2,7 +2,7 @@
 import { rechazarPostulacion } from '../lib/logic'
 
 const p = {
-  id: 6,
+  id: '77777777-7777-4777-8777-777777777777',
   nombreCompleto: 'Sara Molina',
   correoHash: 'h',
   cargoInteres: 'OPERARIO',
