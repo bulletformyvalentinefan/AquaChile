@@ -26,10 +26,14 @@ type handler struct {
 	logger    *slog.Logger
 	readiness Readiness
 
-	postulaciones domain.PostulacionRepositorio
-	limitador     *Limitador
-	piiSecret     string
-	ahora         func() time.Time
+	postulaciones        domain.PostulacionRepositorio
+	postulacionesListado domain.PostulacionListadoRepositorio
+	solicitudesListado   domain.SolicitudListadoRepositorio
+	catalogosRepo        domain.CatalogoRepositorio
+	metricasRepo         domain.MetricasRepositorio
+	limitador            *Limitador
+	piiSecret            string
+	ahora                func() time.Time
 }
 
 type healthCheck struct {
