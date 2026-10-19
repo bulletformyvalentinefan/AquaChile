@@ -10,23 +10,47 @@ solo para la sesión: el token que entrega se envía como `Authorization: Bearer
 
 | Archivo | Rol |
 |---|---|
-| `src/lib/backend.ts` | Cliente HTTP de la API Go (token, errores, query) |
-| `src/lib/api-client.ts` | Mapeo de la respuesta del backend a los tipos de la interfaz |
-| `src/lib/api.ts` | Cableado: elige API real o fixtures según el modo |
-| `src/lib/supabase.ts` | Cliente de Supabase Auth (solo sesión) |
+| `src/lib/backend.ts` | Cliente HTTP de la API Go (token, errores con detalle por campo, descargas) |
+| `src/lib/api-client.ts` | Interfaz `ApiDatos` y su implementación real sobre la API Go |
+| `src/lib/api-demo.ts` | Implementación demo en memoria (fixtures), con las mismas reglas |
+| `src/lib/api.ts` | Cableado: elige API real o demo según el modo |
+| `src/lib/sesion.tsx` · `auth-supabase.ts` | Sesión: Supabase Auth + perfil de `GET /api/me` |
+| `src/lib/permisos.ts` | Qué rutas y acciones muestra la interfaz según los permisos de la sesión |
+| `src/lib/estado.ts` · `store.tsx` · `acciones.ts` | Estado confirmado por el servidor y operaciones que lo actualizan |
 
 ## Modos
 
-- `VITE_DATA_MODE=api` + `VITE_API_URL` → consume la API Go. Si el servidor
-  falla, el error queda visible en el estado: no hay caída silenciosa a los datos
-  de demostración (REQ-QA-07).
-- `VITE_DATA_MODE=fixtures` (o sin `VITE_API_URL`) → datos de demostración
-  offline, sin backend.
+- `VITE_DATA_MODE=api` + `VITE_API_URL` → consume la API Go y exige iniciar
+  sesión con Supabase Auth. Si el servidor falla, la pantalla muestra el error y
+  un botón de reintento: **nunca** cae a los datos de demostración (REQ-QA-07).
+- `VITE_DATA_MODE=fixtures` (o sin `VITE_API_URL`) → modo demo explícito: se
+  elige un rol ficticio en `/login`, los datos viven en memoria y se pierden al
+  recargar. El pie de página lo indica siempre.
+
+## Sesión y permisos
+
+- `/postular` y `/login` son públicas; el resto exige sesión.
+- El rol y los permisos los resuelve el servidor (`GET /api/me`). Cambiar el
+  estado del navegador no concede permisos: la API vuelve a autorizar cada
+  petición.
+- Sin sesión, una ruta interna redirige a `/login?next=<ruta>`; sin permiso se
+  muestra "Acceso denegado". Un `401` en cualquier operación cierra la sesión.
+
+## Garantías de la interfaz
+
+- Ninguna operación muestra éxito si el servidor no lo confirmó; un fallo deja
+  el estado intacto y muestra el motivo (incluidos los errores por campo).
+- Las ediciones de la bandeja se guardan al salir de la celda con la versión
+  leída: si otra persona guardó antes, el servidor responde conflicto y la fila
+  vuelve al valor real.
+- Métricas, auditoría y notificaciones vienen de la API: no hay cifras fijas.
+- Microsoft Planner, SharePoint y el envío de correos **no están integrados**;
+  la interfaz no los anuncia como hechos.
 
 ## Configuración
 
-Copiar `.env.example` a `.env.local` y ajustar. Solo se usan variables públicas
-`VITE_*`; la clave de servicio nunca llega al navegador.
+Copiar `.env.example` a `.env.local` y completar. Solo se usan variables
+públicas `VITE_*`; la clave secreta nunca llega al navegador.
 
 ```
 VITE_API_URL=http://localhost:8080
@@ -57,9 +81,12 @@ FIREFOX_BIN=/opt/zen-browser-bin/zen-bin pnpm test:zen
 
 ## Cuentas de prueba
 
-Las seis cuentas de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean y provisionan con:
+Las seis cuentas de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean en Supabase Auth
+y se provisionan en `public.usuarios` con (solo en un proyecto de **pruebas**):
 
 ```bash
 set -a; . ../.env; set +a
-node scripts/provision-demo-users.mjs
+DEMO_PASSWORD='<contraseña de al menos 12 caracteres>' node scripts/provision-demo-users.mjs
 ```
+
+La contraseña no tiene valor por defecto y no se commitea.

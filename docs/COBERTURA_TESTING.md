@@ -1,20 +1,27 @@
 # Testing y protección de main
 
-Actualizado: 16-10-2026. Este documento describe pruebas existentes, no resultados simulados ni una plantilla de evaluación.
+Actualizado: 19-10-2026. Este documento describe pruebas existentes, no resultados simulados ni una plantilla de evaluación.
 
 ## 1. Capas y alcance real
 
-No existe un servidor Go ni otro backend independiente implementado. El frontend usa Supabase y fixtures demo.
+Hay dos bases de código con pruebas propias: la API Go (`backend/`) y el frontend React (`frontend/`). El frontend consume la API Go; Supabase se usa para la sesión y como base de datos detrás de la API.
 
 | Capa | Archivos | Qué se verifica |
 |---|---|---|
-| Reglas de negocio | `frontend/src/test/{pub,tri,sol,seg}-*.spec.js`, `logic-boundaries.spec.js` | Validadores, límites de CV, reloj, TTL, filtros combinados, permisos y transiciones puras |
-| Datos / contrato Supabase simulado | `frontend/src/test/api.spec.js` | Tablas, select, relación candidato, límites, orden, mapeos, payload de insert, respuestas vacías, errores y modo offline |
-| Componentes | `frontend/src/test/met-01.spec.js`, `components.spec.js` | Renderizado SVG, totales, ceros, etiquetas de campos, cambios de inputs/selects, botón deshabilitado, Toast y temporizadores |
-| Herramientas de pruebas | `frontend/scripts/*.test.mjs` | Guardia de tests enfocados/pendientes y seguridad/comportamiento del smoke de Supabase |
-| Supabase remoto (opcional) | `frontend/scripts/supabase-smoke.mjs` | Acceso al contrato de lectura de seis tablas y relación candidato mediante GET con `limit=0` |
+| Dominio Go | `backend/internal/domain/*_test.go` | Roles, matriz de permisos, matriz de transiciones del Planner, alcance por rol, validación de solicitud, evaluación y archivos |
+| Contrato HTTP Go | `backend/internal/api/*_test.go` | Permisos por endpoint, 404 a recursos ajenos, conflictos de versión (409), validación (422), idempotencia, limpieza de archivos si falla la base o el storage, CSV anti-inyección, notificaciones aisladas por usuario |
+| Storage Go | `backend/internal/storage/*_test.go` | Cliente de Supabase Storage contra un servidor HTTP simulado y almacén en memoria |
+| Integración Go (opcional) | `backend/internal/store/postgres/*integration_test.go` | Flujo completo persistido contra una base de **pruebas**: postular → aceptar → asignar/agendar → realizar → evaluar → aprobar, con auditoría y notificaciones. Se omite sin `TEST_DATABASE_URL` |
+| Reglas de negocio (frontend) | `frontend/src/test/{pub,tri,sol,seg}-*.spec.js`, `logic-boundaries.spec.js`, `flujo-reglas.spec.js`, `met-01.spec.js` | Validadores, límites de CV, TTL, filtros, matriz del Planner, CSV seguro, fechas, métricas calculadas |
+| Contrato con la API Go (frontend) | `frontend/src/test/api.spec.js` | Mapeos, filtros, PATCH con versión, transición, multipart, Idempotency-Key, errores por campo, red caída y JSON inválido |
+| Sesión y permisos | `frontend/src/test/seg-sesion.spec.js`, `permisos.spec.js` | Navegación directa sin sesión, permisos insuficientes, logout, sesión expirada, cuenta sin perfil, redirecciones abiertas |
+| Estado y operaciones | `frontend/src/test/estado-acciones.spec.js`, `use-carga.spec.js` | El estado arranca vacío y solo cambia con respuesta confirmada; sin éxito ficticio ante fallos |
+| Modo demo | `frontend/src/test/api-demo.spec.js` | El modo demo aplica las mismas reglas que la API (conflictos, permisos, informe incompleto, doble aceptación/aprobación) |
+| Aceptación en UI | `frontend/src/test/dev-08-aceptacion.spec.js` | Páginas reales: postular → triar → bandeja; detecta falsos éxitos (rechazo del servidor, doble clic, sin CV, fallo al triar) |
+| Componentes | `frontend/src/test/components.spec.js` | Renderizado SVG, ceros, etiquetas de campos, eventos, Toast y temporizadores |
+| Herramientas | `frontend/scripts/*.test.mjs` | Guardia de tests enfocados, smoke de Supabase y provisión de cuentas demo |
 
-Las pruebas de contrato con cliente simulado **no son pruebas de una base real**. El smoke remoto tampoco certifica migraciones, restricciones SQL, triggers, RLS por usuario ni escrituras.
+Las pruebas del frontend usan un cliente simulado de la API: **no son pruebas de una base real**. Las pruebas de integración Go sí escriben en la base indicada por `TEST_DATABASE_URL`: usar siempre un proyecto de pruebas, nunca producción.
 
 ## 2. Ejecutar localmente, sin Docker
 
@@ -47,16 +54,12 @@ Los tests Jasmine ejecutan los casos en orden aleatorio y fallan si un caso no c
 
 ## 3. Cobertura: qué significa el porcentaje
 
-La instrumentación se limita explícitamente en `frontend/babel.config.cjs` a:
+La instrumentación se limita explícitamente en `frontend/babel.config.cjs` al núcleo de la aplicación:
 
-- `src/lib/logic.ts`
-- `src/lib/api-client.ts`
-- `src/lib/ui.ts`
-- `src/components/charts.tsx`
-- `src/components/ui.tsx`
-- `src/components/Toast.tsx`
+- `src/lib/`: `logic.ts`, `api-client.ts`, `api-demo.ts`, `backend.ts`, `acciones.ts`, `estado.ts`, `permisos.ts`, `sesion.tsx`, `useCarga.ts`, `ui.ts`
+- `src/components/`: `charts.tsx`, `ui.tsx`, `Toast.tsx`
 
-`src/test/setup.js` importa los seis módulos, incluso si ningún spec los importa, para que no desaparezcan del denominador. Al ampliar el alcance, actualizar tanto Babel como setup.
+`src/test/setup.js` importa estos módulos, incluso si ningún spec los importa, para que no desaparezcan del denominador. Al ampliar el alcance, actualizar tanto Babel como setup.
 
 Umbrales globales: **85% statements, líneas y funciones; 80% ramas**. Por archivo: **80% statements, líneas y funciones; 75% ramas**. Incumplirlos hace fallar el comando; no se rebajan para esconder fallos.
 
@@ -66,7 +69,7 @@ Reportes: `frontend/coverage/index.html` y `frontend/coverage/lcov.info`. CI gua
 
 ### Evidencia local de esta actualización
 
-`pnpm check`: **82/82 tests Jasmine y 28/28 tests Node**, build correcto. Los seis módulos instrumentados alcanzaron 100% de líneas, statements, ramas y funciones. Lint reportó dos advertencias preexistentes de Fast Refresh por exportaciones mixtas. Estos números no garantizan ausencia de errores; consultar el resultado de cada PR.
+Ver `docs/EVIDENCIA_LIBERACION.md` para los comandos, el alcance y los resultados de la última corrida. Estos números no garantizan ausencia de errores; consultar el resultado de cada PR.
 
 ## 4. Supabase conectado: comprobación opcional de solo lectura
 
@@ -120,8 +123,8 @@ Un fallo post-merge no revierte el merge automáticamente. Abrir un PR de correc
 
 ## 7. Riesgos y trabajo pendiente
 
-- No hay pruebas end-to-end de páginas completas, autenticación, persistencia de cambios del store ni un backend Go.
-- `api-client.ts` conserva el fallback demo a fixtures si PostgREST devuelve un error. Los tests documentan este comportamiento; **un frontend que muestra datos no demuestra que Supabase esté conectado**.
-- El control de intentos y TTL es lógica de frontend demo: no constituye rate-limit por IP ni purga programada en el servidor. El indicador `bloqueo24h` actual no implementa por sí solo un bloqueo persistente de 24 horas.
-- Las políticas SQL locales son demo y permiten lecturas amplias; estas pruebas no certifican seguridad productiva ni reflejan necesariamente el estado desplegado.
-- Probar constraints, triggers, inserciones y aislamiento entre usuarios requiere un proyecto Supabase de pruebas separado y usuarios controlados. No ejecutar schema, seed o escrituras de test contra la base conectada actual.
+- Las pruebas de aceptación en UI corren sobre el modo demo en memoria. El flujo persistido real lo cubre la prueba de integración Go, que solo se ejecuta con `TEST_DATABASE_URL` apuntando a un proyecto de pruebas: falta un job de CI con una base efímera para correrla en cada PR.
+- No hay E2E de navegador contra la API desplegada (Playwright o similar); la verificación post-despliegue sigue siendo manual (ver `docs/EVIDENCIA_LIBERACION.md`).
+- Las RLS se prueban con `supabase/tests/rls_negativas.sql`; la API Go entra con rol privilegiado y aplica el alcance en Go, cubierto por las pruebas del dominio y del contrato HTTP.
+- Microsoft Planner, SharePoint, correo y antivirus de archivos están fuera de alcance: la interfaz no los anuncia como hechos.
+- Probar constraints, triggers y aislamiento entre usuarios requiere un proyecto Supabase de pruebas separado y usuarios controlados. No ejecutar escrituras de test contra la base conectada actual.
