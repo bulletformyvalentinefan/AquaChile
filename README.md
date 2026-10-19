@@ -2,36 +2,45 @@
 
 > **Alcance funcional vigente:** ver [matriz de alcance ARQ-01](docs/ALCANCE_MVP.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
 
-Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI. Datos 100% simulados en esta etapa.
+Proyecto VcM Duoc UC para centralizar la etapa psicolaboral. La base actual incluye
+frontend React, API Go y migraciones Supabase. No todo el flujo está conectado:
+las lecturas reales requieren sesión y las escrituras sin contrato están
+bloqueadas. La demo offline se activa solo con `VITE_DATA_MODE=fixtures`.
 
-## 1. Qué se entrega este viernes (Parcial 2)
+Estado de esta rama y bloqueos: [avance de Nicolás](docs/DEV_NICOLAS.md).
+Configuración actual: [frontend](frontend/README.md) y [backend](backend/README.md).
+
+## 1. Estructura actual
 - `frontend/` — Vite + React + TypeScript + Tailwind CSS (pnpm). Rutas: `/postular`, `/`, `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin`.
 - `docs/ERS.md` v2.0 — última versión (entregable obligatorio).
-- `docs/COBERTURA_TESTING.md` — alcance, 10 casos Jasmine+Karma, mocks, análisis (entregable obligatorio).
+- `docs/COBERTURA_TESTING.md` — comandos, alcance real de pruebas, mocks y límites.
 - `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md` — gobernanza de código con IA.
 - `docs/MANUAL_PRESENTACION.md` — guion individual 60%.
-- `supabase/` — schema + seed ficticios (pendiente de crear en build).
-- `backend/` — stub Go `/health` (pendiente de crear en build).
-- `index.html` — prototipo visual v0, entrada viva de Vercel (`/`). No es el MVP React evaluable.
-- `legacy/prototipo-v0-index.html` — copia de referencia congelada del mismo prototipo.
+- `supabase/` — migraciones, políticas y datos ficticios; no aplicarlos a una base conectada sin revisión.
+- `backend/` — API Go: salud, sesión, catálogos, listados, métricas y recepción pública parcial. Storage y mutaciones internas siguen pendientes.
 
 ## 2. Tecnologías y cómo se usan
 | Capa | Tecnología | Uso |
 |---|---|---|
-| Frontend | React 18 + Vite + TypeScript + Tailwind CSS + React Router (pnpm) | Componentes con props/estados, diseño responsivo 360px/1440px |
-| Pruebas | Karma 6 + Jasmine 5 + webpack/babel + coverage-istanbul | 10/10 specs, mocks de api/reloj/fetch, cobertura mayor a 80% |
+| Frontend | React 19 + Vite + TypeScript + Tailwind CSS + React Router (pnpm) | Componentes, sesión y rutas internas protegidas |
+| Pruebas | Karma + Jasmine + webpack/Babel + coverage-istanbul; Go testing | Contratos simulados, UI y backend; ver alcance y evidencia en docs |
 | Datos | Supabase Postgres 15 (solo metadata) + fixtures locales | Tablas postulaciones, candidatos, solicitudes, plantillas, estados, eventos |
-| Backend | Go (stub) | `POST /postulaciones` con rate-limit en memoria + `GET /health` |
-| Público | `/postular` sin auth | 5 envíos/hora por IP, honeypot, CV max 5MB, TTL 15 días con anonimización |
+| Backend | Go | `/healthz`, `/readyz`, `/api/me`, listados, catálogos, métricas y endpoints públicos |
+| Público | `/postular` sin auth | Demo con validación de CV; envío real bloqueado hasta completar almacenamiento privado |
 
 ## 3. Cómo correr (taller de alto cómputo)
 ```
 cd frontend
 pnpm install
+VITE_DATA_MODE=fixtures pnpm dev  # Bash: demo offline explícita
 pnpm dev        # http://localhost:5173
-pnpm test       # Karma ChromeHeadless, 10/10
+pnpm test       # Karma ChromeHeadless
 pnpm test:coverage  # genera frontend/coverage/
 ```
+
+En PowerShell, usar `$env:VITE_DATA_MODE = 'fixtures'` antes de `pnpm dev`
+para la demo. Para API real, seguir `frontend/README.md`; no usar credenciales
+privilegiadas en variables `VITE_*`.
 
 ## 4. Quién hace qué
 - **Vicente Herrera — Líder Técnico de Proyecto.** Diseño de la solución, arquitectura frontend escalable, sistema responsivo, ERS y trazabilidad rúbrica. Defiende IE2.1.3.

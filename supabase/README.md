@@ -44,8 +44,9 @@ set -a; . ./.env; set +a
 node frontend/scripts/provision-demo-users.mjs
 ```
 
-El script es idempotente y devuelve el UUID de cada cuenta, que es el que usan
-las pruebas de RLS.
+El script requiere `DEMO_PASSWORD` explícita y solo imprime un resumen sin
+identidades. Crea o localiza cuentas Auth; revisar aparte sus perfiles en
+`public.usuarios` antes de probar RLS. No ejecutarlo como una comprobación local.
 
 ## 4. Frontend
 
@@ -60,8 +61,9 @@ VITE_SUPABASE_URL=https://wuozsunuzfrgbzakuqbv.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-publishable-key del dashboard>
 ```
 
-Sin `VITE_DATA_MODE=api` (o sin `VITE_API_URL`), el frontend usa fixtures y no
-toca el backend.
+Solo `VITE_DATA_MODE=fixtures` activa datos demo. Sin modo explícito se intenta
+usar API; una URL ausente o una configuración inválida muestran error, sin
+fallback a fixtures.
 
 ## 5. RLS
 
