@@ -15,7 +15,10 @@ backend/
 ├── cmd/api/                 # Punto de entrada del servicio
 ├── internal/
 │   ├── api/                 # Router, middlewares y handlers
-│   └── config/              # Carga y validación de configuración
+│   ├── auth/                # Verificación de JWT y contexto de sesión
+│   ├── config/              # Carga y validación de configuración
+│   ├── domain/              # IDs, roles, permisos y tipos de negocio
+│   └── store/memoria/       # Repositorios en memoria (dev y pruebas)
 └── go.mod
 ```
 
@@ -42,6 +45,8 @@ go run ./cmd/api
 | `SUPABASE_ANON_KEY` | — | Clave pública |
 | `SUPABASE_SERVICE_ROLE_KEY` | — | Solo servidor (obligatoria en producción) |
 | `SUPABASE_JWT_SECRET` | — | Validación de sesión (obligatoria en producción) |
+| `SUPABASE_JWT_AUD` | `authenticated` | Audiencia esperada del JWT |
+| `USUARIOS_DEMO` | — | Perfiles en memoria `uuid\|email\|nombre\|rol`, separados por `;` (solo dev/test) |
 | `STORAGE_BUCKET_CV` | `cv` | Bucket privado de CV |
 | `STORAGE_BUCKET_DESCRIPTORES` | `descriptores` | Bucket privado de descriptores |
 | `STORAGE_BUCKET_INFORMES` | `informes` | Bucket privado de informes |
@@ -54,11 +59,12 @@ go run ./cmd/api
 |---|---|---|
 | GET | `/healthz` | Liveness del proceso |
 | GET | `/readyz` | Estado de dependencias (DB, Storage) |
+| GET | `/api/me` | Perfil y permisos de la sesión (Bearer JWT) |
 
 ## Estado
 
 - [x] Base del servicio: configuración, router, middlewares, healthchecks.
-- [ ] Autenticación y resolución de rol (`REQ-API-05`).
+- [x] Autenticación y resolución de rol (`REQ-API-05`, `REQ-SEC-02`, `REQ-BE-05`).
 - [ ] Endpoints de negocio (`REQ-API-01` a `REQ-API-34`).
 - [ ] Persistencia y transacciones (`REQ-BE-04`).
 - [ ] Almacenamiento privado (`REQ-STO-*`).
