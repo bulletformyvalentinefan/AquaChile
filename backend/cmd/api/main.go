@@ -9,11 +9,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/api"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/auth"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/store/memoria"
 )
 
 func main() {
@@ -30,9 +34,21 @@ func run() error {
 	}
 
 	logger := newLogger(cfg.Env)
+
+	usuarios, err := construirUsuariosDemo(cfg)
+	if err != nil {
+		return err
+	}
+	verificador, err := construirVerificador(cfg)
+	if err != nil {
+		return err
+	}
+
 	handler := api.NewRouter(api.Options{
-		Config: cfg,
-		Logger: logger,
+		Config:      cfg,
+		Logger:      logger,
+		Verificador: verificador,
+		Usuarios:    usuarios,
 	})
 
 	server := &http.Server{
@@ -75,4 +91,41 @@ func newLogger(env string) *slog.Logger {
 		return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	}
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
+}
+
+// construirUsuariosDemo siembra perfiles en memoria desde USUARIOS_DEMO.
+// Cuando exista el repositorio Postgres, esta siembra desaparece.
+func construirUsuariosDemo(cfg config.Config) (*memoria.Usuarios, error) {
+	usuarios := memoria.NuevosUsuarios()
+	for _, demo := range cfg.UsuariosDemo {
+		id, err := domain.ParseID(demo.ID)
+		if err != nil {
+			return nil, fmt.Errorf("USUARIOS_DEMO: %w", err)
+		}
+		rol, err := domain.ParseRol(demo.Rol)
+		if err != nil {
+			return nil, fmt.Errorf("USUARIOS_DEMO: %w", err)
+		}
+		usuarios.Cargar(domain.Usuario{
+			ID:     id,
+			Email:  demo.Email,
+			Nombre: demo.Nombre,
+			Rol:    rol,
+			Activo: true,
+		})
+	}
+	return usuarios, nil
+}
+
+// construirVerificador crea el verificador JWT si hay secreto configurado.
+// Sin secreto, /api/me queda deshabilitado (503) en vez de fallar al arrancar.
+func construirVerificador(cfg config.Config) (auth.Verificador, error) {
+	if strings.TrimSpace(cfg.SupabaseJWTSecret) == "" {
+		return nil, nil
+	}
+	verificador, err := auth.NuevoVerificadorHMAC(cfg.SupabaseJWTSecret, cfg.SupabaseJWTAudience)
+	if err != nil {
+		return nil, fmt.Errorf("verificador JWT: %w", err)
+	}
+	return verificador, nil
 }
