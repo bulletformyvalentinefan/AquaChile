@@ -47,6 +47,7 @@ go run ./cmd/api
 | `SUPABASE_JWT_SECRET` | — | Validación de sesión (obligatoria en producción) |
 | `SUPABASE_JWT_AUD` | `authenticated` | Audiencia esperada del JWT |
 | `USUARIOS_DEMO` | — | Perfiles en memoria `uuid\|email\|nombre\|rol`, separados por `;` (solo dev/test) |
+| `PII_HASH_SECRET` | `dev-pepper-cambiar-en-produccion` | Pepper para hashear correo/IP (obligatorio cambiarlo en producción) |
 | `STORAGE_BUCKET_CV` | `cv` | Bucket privado de CV |
 | `STORAGE_BUCKET_DESCRIPTORES` | `descriptores` | Bucket privado de descriptores |
 | `STORAGE_BUCKET_INFORMES` | `informes` | Bucket privado de informes |
@@ -60,11 +61,14 @@ go run ./cmd/api
 | GET | `/healthz` | Liveness del proceso |
 | GET | `/readyz` | Estado de dependencias (DB, Storage) |
 | GET | `/api/me` | Perfil y permisos de la sesión (Bearer JWT) |
+| GET | `/api/public/familias` | Catálogo público de las 14 familias de cargo |
+| POST | `/api/public/postulaciones` | Formulario público (`multipart/form-data` con `cv`); rate limit y honeypot |
 
 ## Estado
 
 - [x] Base del servicio: configuración, router, middlewares, healthchecks.
 - [x] Autenticación y resolución de rol (`REQ-API-05`, `REQ-SEC-02`, `REQ-BE-05`).
-- [ ] Endpoints de negocio (`REQ-API-01` a `REQ-API-34`).
+- [x] Endpoints públicos de postulación (`REQ-API-01`, `REQ-API-02`, `REQ-SEC-*`).
+- [ ] Endpoints internos de negocio (`REQ-API-03` a `REQ-API-34`).
 - [ ] Persistencia y transacciones (`REQ-BE-04`).
 - [ ] Almacenamiento privado (`REQ-STO-*`).
