@@ -141,6 +141,7 @@ func TestLoadProductionSucceeds(t *testing.T) {
 		"SUPABASE_URL":              "https://example.supabase.co",
 		"SUPABASE_SERVICE_ROLE_KEY": "service-key",
 		"SUPABASE_JWT_SECRET":       "jwt-secret",
+		"PII_HASH_SECRET":           "pepper-propio",
 		"CORS_ORIGINS":              "https://aquachile.vercel.app",
 	}))
 	if err != nil {
@@ -148,6 +149,20 @@ func TestLoadProductionSucceeds(t *testing.T) {
 	}
 	if cfg.Env != EnvProduction {
 		t.Errorf("Env = %q, se esperaba %q", cfg.Env, EnvProduction)
+	}
+}
+
+func TestLoadProduccionRechazaPepperPorDefecto(t *testing.T) {
+	_, err := load(lookupFrom(map[string]string{
+		"APP_ENV":                   "production",
+		"DATABASE_URL":              "postgres://user:pass@localhost:5432/db",
+		"SUPABASE_URL":              "https://example.supabase.co",
+		"SUPABASE_SERVICE_ROLE_KEY": "service-key",
+		"SUPABASE_JWT_SECRET":       "jwt-secret",
+		"CORS_ORIGINS":              "https://aquachile.vercel.app",
+	}))
+	if err == nil {
+		t.Fatal("load() debía rechazar el pepper por defecto en producción")
 	}
 }
 
