@@ -43,7 +43,7 @@ export PGPASSWORD='<password>'
 for f in supabase/migrations/*.sql; do
   echo "== $f"
   psql "host=aws-0-sa-east-1.pooler.supabase.com port=5432 dbname=postgres \
-        user=postgres.wuozsunuzfrgbzakuqbv sslmode=require" -v ON_ERROR_STOP=1 -f "$f"
+        user=postgres.<project-ref> sslmode=require" -v ON_ERROR_STOP=1 -f "$f"
 done
 ```
 

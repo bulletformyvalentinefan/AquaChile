@@ -1,17 +1,17 @@
 # Supabase — conexión AquaChile
 
-Proyecto: `wuozsunuzfrgbzakuqbv` · Región: **sa-east-1 (São Paulo, pooler IPv4)**.
+Proyecto: `<project-ref>` (ver Settings → General del dashboard; no se publica en el repo) · Región: **sa-east-1 (São Paulo, pooler IPv4)**.
 
 ## 1. Por qué pooler y no el host directo
 
-`db.wuozsunuzfrgbzakuqbv.supabase.co` resuelve **solo a IPv6**; en entornos sin IPv6
+`db.<project-ref>.supabase.co` resuelve **solo a IPv6**; en entornos sin IPv6
 da `Network is unreachable`. Se usa el pooler IPv4 de Supavisor:
 
 ```
 host: aws-0-sa-east-1.pooler.supabase.com
 port: 5432            # modo sesión (DDL/migraciones). 6543 = transacción
 database: postgres
-user: postgres.wuozsunuzfrgbzakuqbv
+user: postgres.<project-ref>
 password: <SUPABASE_DB_PASSWORD>   # nunca en el repo
 ```
 
@@ -56,7 +56,7 @@ Supabase Auth para la sesión. En `frontend/.env.local` (gitignored, ver
 ```
 VITE_API_URL=http://localhost:8080
 VITE_DATA_MODE=api
-VITE_SUPABASE_URL=https://wuozsunuzfrgbzakuqbv.supabase.co
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-publishable-key del dashboard>
 ```
 

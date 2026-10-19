@@ -31,7 +31,7 @@ Copiar `.env.example` a `.env.local` y ajustar. Solo se usan variables públicas
 ```
 VITE_API_URL=http://localhost:8080
 VITE_DATA_MODE=api
-VITE_SUPABASE_URL=https://wuozsunuzfrgbzakuqbv.supabase.co
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<publishable key>
 ```
 
