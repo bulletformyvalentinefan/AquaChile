@@ -1,0 +1,23 @@
+# Secretos y configuración local (nunca se commitean)
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+
+# Artefactos de build
+dist/
+coverage/
+*.tsbuildinfo
+
+# Binarios
+*.exe
+*.test
+*.out
+
+# Editores y sistema
+.DS_Store
+.idea/
+.vscode/
+*.swp
