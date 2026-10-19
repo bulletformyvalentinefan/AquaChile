@@ -17,17 +17,19 @@ password: <SUPABASE_DB_PASSWORD>   # nunca en el repo
 
 ## 2. Aplicar esquema y seed
 
-Orden: `schema.sql` → `seed.sql` → `policies_demo.sql`.
-
-Con `psql`:
+**Fuente de verdad: `supabase/migrations/`** (ver su `README.md`). Aplicar en orden
+numérico sobre un proyecto de pruebas limpio:
 
 ```bash
 export PGPASSWORD='<password>'
-psql "host=aws-0-sa-east-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.wuozsunuzfrgbzakuqbv sslmode=require" \
-  -f supabase/schema.sql -f supabase/seed.sql -f supabase/policies_demo.sql
+for f in supabase/migrations/*.sql; do
+  psql "host=aws-0-sa-east-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.wuozsunuzfrgbzakuqbv sslmode=require" \
+    -v ON_ERROR_STOP=1 -f "$f"
+done
 ```
 
-O pegar cada archivo en el **SQL Editor** del dashboard de Supabase.
+Los archivos `schema.sql`, `seed.sql` y `policies_demo.sql` quedan como referencia
+histórica del MVP inicial: **no reaplicarlos** sobre la base conectada (REQ-DB-11).
 
 ## 3. Frontend
 
@@ -43,8 +45,10 @@ Sin `VITE_DATA_MODE=supabase` (o sin key), el frontend usa fixtures y no toca la
 
 ## 4. RLS
 
-`policies_demo.sql` habilita lectura para `anon` y insert en `postulaciones_publicas`.
-Es **TEMPORAL** para el MVP sin auth. La RLS productiva por analista/rol es fase final (ERS §1.3).
+`migrations/0005_rls.sql` habilita RLS por rol y pertenencia: `anon` no accede a
+tablas de negocio, `authenticated` opera bajo políticas (analista → lo propio,
+evaluador → lo asignado, jefatura → lectura, admin → todo). La API Go entra con
+`service_role` y además valida rol. `policies_demo.sql` es **histórico** (MVP sin auth).
 
 ## 5. Tablas legacy
 
