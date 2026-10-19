@@ -77,8 +77,8 @@ export function aceptarPostulacion(
   p: PostulacionPublica,
   actor: string,
   ahoraISO: string,
-  nuevoId: number,
-): { postulacion: PostulacionPublica; solicitudParcial: { id: number; nombre: string; familia: string } } {
+  nuevoId: string,
+): { postulacion: PostulacionPublica; solicitudParcial: { id: string; nombre: string; familia: string } } {
   return {
     postulacion: { ...p, estado: 'ACEPTADA', decidedBy: actor, decidedAt: ahoraISO },
     solicitudParcial: { id: nuevoId, nombre: p.nombreCompleto, familia: p.familiaCargo },

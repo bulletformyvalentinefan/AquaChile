@@ -12,7 +12,7 @@ export type EstadoFlujo =
 export type Categoria = 'Recomendado' | 'Recomendado con observaciones' | 'No recomendado' | '';
 
 export interface PostulacionPublica {
-  id: number | string;
+  id: string; // UUID de negocio; nunca number
   nombreCompleto: string;
   correoHash: string;
   cargoInteres: string;
@@ -28,7 +28,7 @@ export interface PostulacionPublica {
 }
 
 export interface Solicitud {
-  id: number;
+  id: string; // UUID de negocio; nunca number
   nombre: string;
   reclutador: string;
   analista: string;

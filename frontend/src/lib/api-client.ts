@@ -18,7 +18,7 @@ const ESTADO_DB_A_UI: Record<string, Solicitud['estado']> = {
 function mapSolicitud(row: Record<string, unknown>): Solicitud {
   const candidato = row.candidato as { nombre_completo?: string } | null;
   return {
-    id: Number(row.id),
+    id: String(row.id),
     nombre: candidato?.nombre_completo ?? `Candidato ${row.id}`,
     reclutador: String(row.reclutador_asignado ?? ''),
     analista: String(row.analista_solicitante ?? ''),
@@ -48,14 +48,6 @@ function mapSolicitud(row: Record<string, unknown>): Solicitud {
   };
 }
 
-// id numérico de mock para la UI; en Supabase los id son UUID, así que
-// usamos un hash estable a partir del uuid.
-function idNumerico(uuid: string): number {
-  let h = 0;
-  for (let i = 0; i < uuid.length; i++) h = (h * 31 + uuid.charCodeAt(i)) % 1_000_000;
-  return 3000 + h;
-}
-
 // Inyectar el cliente permite probar el contrato sin red ni credenciales.
 export function createApi(supabase: Pick<SupabaseClient, 'from'> | null) {
   async function fetchSolicitudes(): Promise<Solicitud[]> {
@@ -65,10 +57,7 @@ export function createApi(supabase: Pick<SupabaseClient, 'from'> | null) {
         .select('*, candidato:candidatos(nombre_completo)')
         .limit(200);
       if (!error && data) {
-        return data.map((r) => {
-          const row = r as Record<string, unknown>;
-          return { ...mapSolicitud(row), id: idNumerico(String(row.id)) };
-        });
+        return data.map((r) => mapSolicitud(r as Record<string, unknown>));
       }
     }
     return seedSolicitudes();
