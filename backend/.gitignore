@@ -1,0 +1,10 @@
+# Binarios y artefactos locales
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+
+# Entorno local (nunca commitear valores)
+.env
+.env.local
