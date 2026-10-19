@@ -35,6 +35,10 @@ type Buckets struct {
 	Informes     string
 }
 
+// DefaultPIIHashSecret es el secreto de desarrollo para hashear PII. En
+// producción debe reemplazarse por un valor propio.
+const DefaultPIIHashSecret = "dev-pepper-cambiar-en-produccion"
+
 // RateLimit define los límites del endpoint público de postulación.
 type RateLimit struct {
 	PublicPerHour    int
@@ -53,6 +57,7 @@ type Config struct {
 	SupabaseServiceRoleKey string
 	SupabaseJWTSecret      string
 	SupabaseJWTAudience    string
+	PIIHashSecret          string
 	Buckets                Buckets
 	RateLimit              RateLimit
 	UsuariosDemo           []UsuarioDemo
@@ -99,6 +104,7 @@ func load(lookup Lookup) (Config, error) {
 		SupabaseServiceRoleKey: stringOr(lookup, "SUPABASE_SERVICE_ROLE_KEY", ""),
 		SupabaseJWTSecret:      stringOr(lookup, "SUPABASE_JWT_SECRET", ""),
 		SupabaseJWTAudience:    stringOr(lookup, "SUPABASE_JWT_AUD", "authenticated"),
+		PIIHashSecret:          stringOr(lookup, "PII_HASH_SECRET", DefaultPIIHashSecret),
 		Buckets: Buckets{
 			CV:           stringOr(lookup, "STORAGE_BUCKET_CV", "cv"),
 			Descriptores: stringOr(lookup, "STORAGE_BUCKET_DESCRIPTORES", "descriptores"),
@@ -137,6 +143,9 @@ func (c Config) validate() error {
 	}
 	if len(c.UsuariosDemo) > 0 && c.Env == EnvProduction {
 		return fmt.Errorf("USUARIOS_DEMO no está permitido en producción")
+	}
+	if c.Env == EnvProduction && c.PIIHashSecret == DefaultPIIHashSecret {
+		return fmt.Errorf("PII_HASH_SECRET debe configurarse con un valor propio en producción")
 	}
 	if c.Env != EnvProduction {
 		return nil
