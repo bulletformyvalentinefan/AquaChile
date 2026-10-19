@@ -157,3 +157,52 @@ func TestCSVOrTrimsAndDropsEmpty(t *testing.T) {
 		t.Errorf("csvOr() = %v, se esperaba [a b]", got)
 	}
 }
+
+func TestLoadUsuariosDemoValidos(t *testing.T) {
+	cfg, err := load(lookupFrom(map[string]string{
+		"USUARIOS_DEMO": "11111111-1111-4111-8111-111111111111|ana@demo.cl|Ana|analista;" +
+			"22222222-2222-4222-8222-222222222222|eva@demo.cl|Eva|evaluador",
+	}))
+	if err != nil {
+		t.Fatalf("load() devolvió error inesperado: %v", err)
+	}
+	if len(cfg.UsuariosDemo) != 2 {
+		t.Fatalf("UsuariosDemo tiene %d entradas, se esperaban 2", len(cfg.UsuariosDemo))
+	}
+	if cfg.UsuariosDemo[0].Nombre != "Ana" || cfg.UsuariosDemo[1].Rol != "evaluador" {
+		t.Errorf("UsuariosDemo = %+v", cfg.UsuariosDemo)
+	}
+	if cfg.SupabaseJWTAudience != "authenticated" {
+		t.Errorf("SupabaseJWTAudience = %q, se esperaba authenticated", cfg.SupabaseJWTAudience)
+	}
+}
+
+func TestLoadUsuariosDemoInvalidos(t *testing.T) {
+	casos := map[string]string{
+		"campos faltantes": "11111111-1111-4111-8111-111111111111|ana@demo.cl|Ana",
+		"id inválido":      "no-es-uuid|ana@demo.cl|Ana|analista",
+		"rol inválido":     "11111111-1111-4111-8111-111111111111|ana@demo.cl|Ana|superuser",
+	}
+	for nombre, valor := range casos {
+		t.Run(nombre, func(t *testing.T) {
+			if _, err := load(lookupFrom(map[string]string{"USUARIOS_DEMO": valor})); err == nil {
+				t.Fatalf("load() debía rechazar USUARIOS_DEMO=%q", valor)
+			}
+		})
+	}
+}
+
+func TestLoadUsuariosDemoRechazadoEnProduccion(t *testing.T) {
+	_, err := load(lookupFrom(map[string]string{
+		"APP_ENV":                   "production",
+		"DATABASE_URL":              "postgres://user:pass@localhost:5432/db",
+		"SUPABASE_URL":              "https://example.supabase.co",
+		"SUPABASE_SERVICE_ROLE_KEY": "service-key",
+		"SUPABASE_JWT_SECRET":       "jwt-secret",
+		"CORS_ORIGINS":              "https://aquachile.vercel.app",
+		"USUARIOS_DEMO":             "11111111-1111-4111-8111-111111111111|ana@demo.cl|Ana|analista",
+	}))
+	if err == nil {
+		t.Fatal("load() debía rechazar USUARIOS_DEMO en producción")
+	}
+}
