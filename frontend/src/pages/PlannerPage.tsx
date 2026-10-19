@@ -2,11 +2,11 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DetalleDrawer } from '../components/DetalleDrawer';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Button, Chip, Empty } from '../components/ui';
 import { ESTADOS_FLUJO, FAMILIAS_14, RECLUTADORES_5 } from '../lib/constants';
 import { filtrarSolicitudes } from '../lib/logic';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import type { Solicitud } from '../lib/types';
 
 export function PlannerPage() {
@@ -16,8 +16,8 @@ export function PlannerPage() {
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
   const [reclutador, setReclutador] = useState('');
-  const [dragId, setDragId] = useState<number | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const lista = useMemo(
     () => filtrarSolicitudes(state.solicitudes, { q, familia, estado: '', reclutador, categoria: '' }),

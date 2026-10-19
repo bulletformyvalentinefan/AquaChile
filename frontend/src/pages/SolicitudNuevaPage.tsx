@@ -1,11 +1,12 @@
 // Solicitud de evaluación — 12 campos exactos (ERS RF-SOL-01/02).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Button, Card, Field, Input, Select, Textarea } from '../components/ui';
 import { ANALISTAS, FAMILIAS_14, RECLUTADORES_5, UBICACIONES } from '../lib/constants';
+import { nuevoId } from '../lib/ids';
 import { carpetaDestino, validarSolicitud12 } from '../lib/logic';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import { hoyCL } from '../lib/ui';
 import type { Origen, Solicitud } from '../lib/types';
 
@@ -55,7 +56,7 @@ export function SolicitudNuevaPage() {
       return;
     }
     const nueva: Solicitud = {
-      id: 2000 + state.solicitudes.length,
+      id: nuevoId(),
       nombre: f.nombre.toUpperCase(),
       reclutador: f.reclutador,
       analista,

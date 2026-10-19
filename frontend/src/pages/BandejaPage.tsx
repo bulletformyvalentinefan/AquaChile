@@ -2,11 +2,11 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DetalleDrawer } from '../components/DetalleDrawer';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Button, Card, Field, Input, Select } from '../components/ui';
 import { CATEGORIAS, ESTADOS_FLUJO, FAMILIAS_14, RECLUTADORES_5 } from '../lib/constants';
 import { canEdit, filtrarSolicitudes } from '../lib/logic';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import type { Categoria, Solicitud } from '../lib/types';
 
 export function BandejaPage() {
@@ -18,7 +18,7 @@ export function BandejaPage() {
   const [estado, setEstado] = useState('');
   const [reclutador, setReclutador] = useState('');
   const [categoria, setCategoria] = useState('');
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const lista = useMemo(
     () => filtrarSolicitudes(state.solicitudes, { q, familia, estado, reclutador, categoria }),
@@ -30,7 +30,7 @@ export function BandejaPage() {
   const slice = lista.slice(page * state.perPage, page * state.perPage + state.perPage);
   const editable = canEdit(state.rol);
 
-  function patch(id: number, p: Partial<Solicitud>) {
+  function patch(id: string, p: Partial<Solicitud>) {
     dispatch({ type: 'UPDATE_SOLICITUD', id, patch: p });
     dispatch({ type: 'EVENTO', texto: `Edición #${id}` });
   }
