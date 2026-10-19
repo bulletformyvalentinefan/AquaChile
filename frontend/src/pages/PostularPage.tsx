@@ -2,7 +2,7 @@
 // Protecciones simuladas: honeypot, validación archivo/tamaño, rate-limit y
 // respuesta genérica que no revela si el correo ya postuló.
 import { useState } from 'react';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Alert, Button, Card, Field, Input, Select } from '../components/ui';
 import { FAMILIAS_14 } from '../lib/constants';
 import { registrarIntento, validarArchivoCV, validarPostulacion } from '../lib/logic';

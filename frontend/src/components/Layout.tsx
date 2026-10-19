@@ -1,7 +1,7 @@
 // Layout interno: sidebar + topbar + notificaciones. Reutiliza paleta del prototipo.
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 import type { Rol } from '../lib/types';
 import { Avatar, Button, Chip } from './ui';
 

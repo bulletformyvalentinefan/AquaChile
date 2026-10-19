@@ -1,8 +1,6 @@
 // Toast simple con contexto, sin librerías.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-
-const ToastCtx = createContext<(msg: string) => void>(() => {});
-export const useToast = () => useContext(ToastCtx);
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ToastCtx } from './useToast';
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState('');

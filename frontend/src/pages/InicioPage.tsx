@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Donut } from '../components/charts';
 import { Button, Card, Chip, Empty, Kpi } from '../components/ui';
 import { METRICAS_755 } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 
 export function InicioPage() {
   const { state } = useStore();

@@ -2,7 +2,7 @@
 import { Bars, Donut, TrendChart } from '../components/charts';
 import { Card } from '../components/ui';
 import { ESTADOS_FLUJO, FAMILIAS_14, METRICAS_755, RECLUTADORES_5 } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 
 export function MetricasPage() {
   const { state } = useStore();
