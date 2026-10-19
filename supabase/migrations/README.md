@@ -20,6 +20,7 @@ las reconoce y las aplica en orden:
 | `20261019134649_funciones.sql` | RPC transaccionales y máquina de estados |
 | `20261019134650_seed_catalogos.sql` | 14 familias de cargo y 4 estados del Planner |
 | `20261019134651_permisos.sql` | `GRANT`/`REVOKE` (anon sin acceso; authenticated bajo RLS) |
+| `20261019134652_storage_buckets.sql` | buckets privados `cv`, `descriptores`, `informes` con límite de tamaño y tipos (pendiente de revisión DB-05) |
 
 ## Aplicar con el CLI de Supabase
 
