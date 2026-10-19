@@ -4,8 +4,10 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
 )
 
 // Checker verifica una dependencia externa (base de datos, almacenamiento).
@@ -23,6 +25,11 @@ type handler struct {
 	config    config.Config
 	logger    *slog.Logger
 	readiness Readiness
+
+	postulaciones domain.PostulacionRepositorio
+	limitador     *Limitador
+	piiSecret     string
+	ahora         func() time.Time
 }
 
 type healthCheck struct {
