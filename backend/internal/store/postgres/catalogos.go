@@ -64,20 +64,29 @@ func (c *Catalogos) EstadosFlujo(ctx context.Context) ([]domain.EstadoCatalogo, 
 	return estados, nil
 }
 
-// Ubicaciones devuelve las ubicaciones distintas registradas.
+// Ubicaciones devuelve las ubicaciones canónicas más las registradas. Sin
+// la base canónica, una base nueva no tendría opciones para crear solicitudes.
 func (c *Catalogos) Ubicaciones(ctx context.Context) ([]string, error) {
 	const consulta = `
 		select distinct ubicacion from public.solicitudes_evaluacion
-		where ubicacion <> '' order by ubicacion`
-	return c.textos(ctx, consulta, "ubicaciones")
+		where ubicacion <> '' and ubicacion <> 'Por definir' order by ubicacion`
+	registradas, err := c.textos(ctx, consulta, "ubicaciones")
+	if err != nil {
+		return nil, err
+	}
+	return domain.UnirCatalogo(domain.UbicacionesCanonicas, registradas), nil
 }
 
-// Reclutadores devuelve los reclutadores distintos registrados.
+// Reclutadores devuelve los reclutadores canónicos más los registrados.
 func (c *Catalogos) Reclutadores(ctx context.Context) ([]string, error) {
 	const consulta = `
 		select distinct reclutador_asignado from public.solicitudes_evaluacion
-		where reclutador_asignado <> '' order by reclutador_asignado`
-	return c.textos(ctx, consulta, "reclutadores")
+		where reclutador_asignado <> '' and reclutador_asignado <> 'Por asignar' order by reclutador_asignado`
+	registrados, err := c.textos(ctx, consulta, "reclutadores")
+	if err != nil {
+		return nil, err
+	}
+	return domain.UnirCatalogo(domain.ReclutadoresCanonicos, registrados), nil
 }
 
 func (c *Catalogos) textos(ctx context.Context, consulta, etiqueta string) ([]string, error) {
@@ -101,18 +110,17 @@ func (c *Catalogos) textos(ctx context.Context, consulta, etiqueta string) ([]st
 	return valor, nil
 }
 
-// Competiciones devuelve el catálogo de competencias cualquier evaluación.
-func (c *Catalogos) Competiciones(ctx context.Context) ([]string, error) {
-	return []string{}, nil
+// Competiciones devuelve las 5 competencias de la plantilla del informe.
+// Antes devolvía una lista vacía y el informe no tenía qué evaluar.
+func (c *Catalogos) Competiciones(context.Context) ([]string, error) {
+	return append([]string(nil), domain.CompetenciasCanonicas...), nil
 }
 
-// Motivos devuelve los motivos de rechazo registrados.
-func (c *Catalogos) Motivos(ctx context.Context) ([]string, error) {
-	const consulta = `
-		select distinct motivo_rechazo from public.postulaciones_publicas
-		where motivo_rechazo is not null and btrim(motivo_rechazo) <> ''
-		order by motivo_rechazo`
-	return c.textos(ctx, consulta, "motivos")
+// Motivos devuelve la lista cerrada de motivos de rechazo (RF-TRI-03). Antes
+// se armaba con los rechazos ya registrados, así que una base nueva no tenía
+// ningún motivo y no se podía rechazar.
+func (c *Catalogos) Motivos(context.Context) ([]string, error) {
+	return append([]string(nil), domain.MotivosRechazo...), nil
 }
 
 // NormalizarFamilia devuelve la forma canónica de una familia del catálogo.

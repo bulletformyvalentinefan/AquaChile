@@ -295,6 +295,9 @@ func TestVerificadorJWKSCacheExpira(t *testing.T) {
 		if _, err := verificador.Verificar(context.Background(), token); err != nil {
 			t.Fatalf("Verificar() en la iteración %d falló: %v", i, err)
 		}
+		// En Windows dos lecturas seguidas del reloj pueden coincidir; la
+		// pausa garantiza que el TTL de 1ns ya venció en la segunda vuelta.
+		time.Sleep(20 * time.Millisecond)
 	}
 	if peticiones != 2 {
 		t.Errorf("el servidor JWKS recibió %d peticiones, se esperaban 2 (caché expirada)", peticiones)
