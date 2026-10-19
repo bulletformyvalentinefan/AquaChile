@@ -61,6 +61,33 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # La API Go no tenía verificación en CI. Este job no es (todavía) un check
+  # obligatorio del ruleset; las pruebas de integración se omiten porque CI no
+  # recibe DATABASE_URL (nunca se escribe en Supabase desde un PR).
+  backend:
+    name: Backend (Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Formato
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Pruebas
+        run: go test -race ./...
+
   build:
     name: Build
     needs: test

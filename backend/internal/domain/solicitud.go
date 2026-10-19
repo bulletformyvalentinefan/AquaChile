@@ -15,15 +15,15 @@ const (
 // Solicitud es la vista de una solicitud de evaluación que consume el frontend.
 // Las escrituras pasan por SolicitudRepositorio y las funciones transaccionales.
 type Solicitud struct {
-	ID                  ID
-	CandidatoID         *ID
-	PostulacionID       *ID
-	Nombre              string
-	Reclutador          string
-	AnalistaID          *ID
-	AnalistaNombre      string
-	EvaluadorID         *ID
-	EvaluadorNombre     string
+	ID              ID
+	CandidatoID     *ID
+	PostulacionID   *ID
+	Nombre          string
+	Reclutador      string
+	AnalistaID      *ID
+	AnalistaNombre  string
+	EvaluadorID     *ID
+	EvaluadorNombre string
 	// Asignados son los evaluadores de la tabla asignaciones.
 	Asignados           []ID
 	Origen              string
