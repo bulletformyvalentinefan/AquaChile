@@ -60,16 +60,16 @@ describe('API · contrato Supabase y modo fixtures (sin red)', () => {
         requiereRef: 'SÍ', referido: 'SÍ', categoria: 'Recomendado', ajuste: 'ALTO', cv: 'demo.pdf',
         familia: 'OPERATIVO', cargo: 'Operario', analista: 'Analista', reclutador: 'Reclutador',
       }))
-      expect(Number.isFinite(solicitud.id)).toBeTrue()
+      expect(solicitud.id).toBe('11111111-1111-4111-8111-111111111111')
       expect((await api.fetchSolicitudes())[0].id).toBe(solicitud.id)
       expect(row.estado).toBe(estado)
     })
   }
 
   it('tolera relaciones y campos opcionales nulos', async () => {
-    const { api } = mockClient([{ id: 'demo', candidato: null }])
+    const { api } = mockClient([{ id: '22222222-2222-4222-8222-222222222222', candidato: null }])
     expect((await api.fetchSolicitudes())[0]).toEqual(jasmine.objectContaining({
-      nombre: 'Candidato demo', estado: 'Evaluación Recibida', origen: 'EXTERNO',
+      nombre: 'Candidato 22222222-2222-4222-8222-222222222222', estado: 'Evaluación Recibida', origen: 'EXTERNO',
       requiereRef: 'NO', referido: 'NO', cv: 'CV.pdf', categoria: '', ajuste: '',
     }))
   })
@@ -94,9 +94,9 @@ describe('API · contrato Supabase y modo fixtures (sin red)', () => {
   })
 
   it('mapea postulaciones con campos ausentes', async () => {
-    const { api } = mockClient([{ id: 'demo' }])
+    const { api } = mockClient([{ id: '55555555-5555-4555-8555-555555555555' }])
     expect((await api.fetchPostulaciones())[0]).toEqual(jasmine.objectContaining({
-      id: 'demo', nombreCompleto: '', cargoInteres: '', familiaCargo: '', estado: 'PENDIENTE',
+      id: '55555555-5555-4555-8555-555555555555', nombreCompleto: '', cargoInteres: '', familiaCargo: '', estado: 'PENDIENTE',
       motivoRechazo: '', createdAt: '', expiresAt: '',
     }))
   })
