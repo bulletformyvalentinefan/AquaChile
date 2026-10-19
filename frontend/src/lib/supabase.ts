@@ -10,7 +10,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const supabase: SupabaseClient | null =
-  url && anon && !url.includes('<') ? createClient(url, anon) : null;
+  url && anon && !url.includes('<') && !anon.includes('<') ? createClient(url, anon) : null;
 
 /**
  * Devuelve el token de acceso de la sesión actual, o null si no hay sesión.

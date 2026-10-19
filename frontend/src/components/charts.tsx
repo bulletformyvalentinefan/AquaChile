@@ -1,5 +1,5 @@
-// Gráficos SVG livianos (replica PowerBI, ERS RF-MET-01). Sin librerías.
-import { METRICAS_755 } from '../lib/constants';
+// Gráficos SVG livianos (estilo PowerBI, ERS RF-MET-01). Sin librerías.
+// Reciben los datos por props: no hay cifras fijas en los componentes.
 
 export function Donut({ a, b, c, total }: { a: number; b: number; c: number; total?: number }) {
   const T = Math.max(1, total ?? a + b + c);
@@ -49,21 +49,18 @@ export function Donut({ a, b, c, total }: { a: number; b: number; c: number; tot
   );
 }
 
-export function TrendChart() {
-  const MM = METRICAS_755.meses;
-  const VV = METRICAS_755.mensuales;
-  const VE = VV.map((v) => Math.round(v * 0.65));
-  const VI = VV.map((v, i) => v - VE[i]);
+/** Tendencia de una serie (p. ej. solicitudes por mes). */
+export function TrendChart({ puntos }: { puntos: { etiqueta: string; valor: number }[] }) {
   const W = 640,
     H = 240,
     P = 36;
-  const M = Math.max(...VE, ...VI, 1);
-  const X = (i: number) => P + (i * (W - 2 * P)) / (MM.length - 1);
+  const M = Math.max(...puntos.map((p) => p.valor), 1);
+  const X = (i: number) => (puntos.length < 2 ? W / 2 : P + (i * (W - 2 * P)) / (puntos.length - 1));
   const Y = (v: number) => H - 30 - (v / M) * (H - 70);
-  const line = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const area = (arr: number[]) => `${line(arr)} L${X(arr.length - 1).toFixed(1)},${H - 30} L${P},${H - 30} Z`;
+  const line = puntos.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.valor).toFixed(1)}`).join(' ');
+  const area = puntos.length ? `${line} L${X(puntos.length - 1).toFixed(1)},${H - 30} L${X(0).toFixed(1)},${H - 30} Z` : '';
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2" role="img" aria-label="Tendencia mensual">
       <line x1={P} y1={20} x2={P} y2={H - 30} stroke="#E4E1DA" />
       <line x1={P} y1={H - 30} x2={W - 10} y2={H - 30} stroke="#E4E1DA" />
       {[0, 0.5, 1].map((f, i) => {
@@ -75,14 +72,12 @@ export function TrendChart() {
           </g>
         );
       })}
-      <path d={area(VE)} fill="#211F1D" opacity={0.06} />
-      <path d={line(VE)} fill="none" stroke="#211F1D" strokeWidth={2.5} />
-      <path d={area(VI)} fill="#A8A49C" opacity={0.15} />
-      <path d={line(VI)} fill="none" stroke="#A8A49C" strokeWidth={2} strokeDasharray="5 4" />
-      {VE.map((v, i) => (
-        <g key={i}>
-          <circle cx={X(i)} cy={Y(v)} r={3.5} fill="#211F1D" />
-          <text x={X(i)} y={H - 12} textAnchor="middle" fontSize={10} fill="#716E68">{MM[i]}</text>
+      <path d={area} fill="#211F1D" opacity={0.06} />
+      <path d={line} fill="none" stroke="#211F1D" strokeWidth={2.5} />
+      {puntos.map((p, i) => (
+        <g key={p.etiqueta}>
+          <circle cx={X(i)} cy={Y(p.valor)} r={3.5} fill="#211F1D" />
+          <text x={X(i)} y={H - 12} textAnchor="middle" fontSize={10} fill="#716E68">{p.etiqueta}</text>
         </g>
       ))}
     </svg>

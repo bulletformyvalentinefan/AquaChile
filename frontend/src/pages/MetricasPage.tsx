@@ -1,38 +1,59 @@
-// Métricas réplica PowerBI (ERS RF-MET-01): donut, barras, reclutador, tendencia, gauge.
+// Métricas (ERS RF-MET-01, DEV-07): donut, embudo, timing, tendencia, familia
+// y reclutador calculados por el servidor sobre los datos reales. Sin cifras
+// fijas: con cero registros se muestran ceros, no la réplica 755.
 import { Bars, Donut, TrendChart } from '../components/charts';
-import { Card } from '../components/ui';
-import { ESTADOS_FLUJO, FAMILIAS_14, METRICAS_755, RECLUTADORES_5 } from '../lib/constants';
-import { useStore } from '../lib/useStore';
+import { Alert, Button, Card, Empty } from '../components/ui';
+import { ESTADOS_FLUJO } from '../lib/constants';
+import { cantidadCategoria, mesLegible } from '../lib/logic';
+import { useCarga } from '../lib/useCarga';
+import { useAcciones, useStore } from '../lib/useStore';
 
 export function MetricasPage() {
-  const { state } = useStore();
+  const { api, state } = useStore();
+  const acciones = useAcciones();
+  // La clave cambia con los datos: el dashboard se recalcula al modificarlos.
+  const clave = `metricas:${state.solicitudes.length}:${state.solicitudes.reduce((n, s) => n + s.version, 0)}`;
+  const { datos: metricas, error, recargar } = useCarga(clave, () => acciones.leer(() => api.fetchMetricas()));
 
-  const porFamilia = FAMILIAS_14.map((fam) => {
-    const ext = state.solicitudes.filter((d) => d.familia === fam && d.origen === 'EXTERNO').length;
-    const int = state.solicitudes.filter((d) => d.familia === fam && d.origen === 'INTERNO').length;
-    return { label: fam, ext, int };
-  }).filter((x) => x.ext + x.int > 0);
+  if (error) {
+    return (
+      <div>
+        <h2 className="text-2xl font-semibold mb-4">Métricas</h2>
+        <Alert tone="err">No se pudieron cargar las métricas: {error}</Alert>
+        <Button onClick={recargar}>Reintentar</Button>
+      </div>
+    );
+  }
+  if (!metricas) return <p className="text-muted text-sm" role="status">Cargando métricas…</p>;
 
-  const porReclutador = RECLUTADORES_5.map((r) => ({
-    r,
-    n: state.solicitudes.filter((d) => d.reclutador === r).length,
-  })).sort((a, b) => b.n - a.n);
-  const maxR = Math.max(...porReclutador.map((x) => x.n), 1);
-
-  const MM = METRICAS_755.meses;
-  const VV = METRICAS_755.mensuales;
-  const VE = VV.map((v) => Math.round(v * 0.65));
-  const VI = VV.map((v, i) => v - VE[i]);
+  const familias = new Map<string, { label: string; ext: number; int: number }>();
+  for (const fila of metricas.por_familia_origen) {
+    const item = familias.get(fila.familia) ?? { label: fila.familia, ext: 0, int: 0 };
+    if (fila.origen === 'INTERNO') item.int += fila.cantidad;
+    else item.ext += fila.cantidad;
+    familias.set(fila.familia, item);
+  }
+  const maxR = Math.max(...metricas.por_reclutador.map((x) => x.cantidad), 1);
+  const timing = metricas.timing_promedio_dias;
 
   return (
     <div>
       <h2 className="text-2xl font-semibold">Métricas</h2>
-      <p className="text-muted text-sm mt-1 mb-5">755 evaluados · mar–ago 2026 · timing promedio 2 días solicitud → envío.</p>
+      <p className="text-muted text-sm mt-1 mb-5">
+        {metricas.total} solicitudes · timing promedio {timing === null ? 'sin informes enviados' : `${timing.toFixed(1)} días`} de solicitud a envío.
+      </p>
+
+      {metricas.total === 0 && <Alert tone="info">Aún no hay solicitudes registradas: las métricas se llenarán con la operación.</Alert>}
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         <Card>
           <h3 className="text-base font-semibold">Categoría</h3>
-          <Donut a={METRICAS_755.recomendado} b={METRICAS_755.conObservaciones} c={METRICAS_755.noRecomendado} />
+          <Donut
+            a={cantidadCategoria(metricas, 'Recomendado')}
+            b={cantidadCategoria(metricas, 'Recomendado con observaciones')}
+            c={cantidadCategoria(metricas, 'No recomendado')}
+          />
+          <p className="text-xs text-muted">Sin categoría aún: {cantidadCategoria(metricas, 'Sin categoría')}</p>
         </Card>
         <Card>
           <h3 className="text-base font-semibold">Embudo del flujo</h3>
@@ -40,81 +61,47 @@ export function MetricasPage() {
         </Card>
         <Card>
           <h3 className="text-base font-semibold">Timing promedio</h3>
-          <div className="text-[42px] font-bold">2<span className="text-[15px] text-muted"> días</span></div>
+          <div className="text-[42px] font-bold">
+            {timing === null ? '—' : timing.toFixed(1)}
+            <span className="text-[15px] text-muted"> días</span>
+          </div>
           <div className="h-3 bg-line rounded-full overflow-hidden my-2.5">
-            <div className="w-1/2 bg-ink rounded-full h-full" />
+            <div className="bg-ink rounded-full h-full" style={{ width: `${timing === null ? 0 : Math.min(100, (timing / 4) * 100)}%` }} />
           </div>
           <span className="text-xs text-muted">solicitud → envío · escala 0–4</span>
         </Card>
       </div>
 
       <Card className="mt-4">
-        <div className="flex justify-between items-baseline flex-wrap gap-2">
-          <h3 className="text-base font-semibold">Tendencia mensual mar–ago 2026</h3>
-          <span className="text-xs text-muted">
-            <span className="inline-block w-4 h-0.5 bg-ink align-middle" /> externa &nbsp;
-            <span className="inline-block w-4 h-0.5 bg-muted2 align-middle" /> interna
-          </span>
-        </div>
-        <TrendChart />
+        <h3 className="text-base font-semibold">Tendencia mensual</h3>
+        {metricas.por_mes.length === 0 ? <Empty>Sin datos.</Empty> : <TrendChart puntos={metricas.por_mes.map((p) => ({ etiqueta: mesLegible(p.mes), valor: p.cantidad }))} />}
       </Card>
 
       <Card className="mt-4">
         <h3 className="text-base font-semibold">Por familia de cargo</h3>
         <p className="text-muted text-sm mb-1.5">Externa en negro, interna en gris.</p>
-        <Bars items={porFamilia} />
+        {familias.size === 0 ? <Empty>Sin datos.</Empty> : <Bars items={[...familias.values()]} />}
       </Card>
 
-      <div className="grid gap-4 mt-4" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,.8fr)' }}>
-        <Card>
-          <h3 className="text-base font-semibold mb-2">Por reclutador</h3>
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted py-2">Reclutador</th>
-                <th className="text-right text-[10px] uppercase tracking-wider text-muted py-2">Evaluaciones</th>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted py-2 w-2/5">Carga</th>
+      <Card className="mt-4">
+        <h3 className="text-base font-semibold mb-2">Por reclutador</h3>
+        {metricas.por_reclutador.length === 0 && <Empty>Sin datos.</Empty>}
+        <table className="w-full text-[13px]">
+          <tbody>
+            {metricas.por_reclutador.map((x) => (
+              <tr key={x.reclutador} className="border-t border-line">
+                <td className="py-2">{x.reclutador}</td>
+                <td className="py-2 text-right"><b>{x.cantidad}</b></td>
+                <td className="py-2 w-2/5">
+                  <div className="h-1.5 bg-line rounded-full overflow-hidden">
+                    <div className="bg-ink h-full" style={{ width: `${(x.cantidad / maxR) * 100}%` }} />
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {porReclutador.map((x) => (
-                <tr key={x.r} className="border-t border-line">
-                  <td className="py-2">{x.r}</td>
-                  <td className="py-2 text-right"><b>{x.n}</b></td>
-                  <td className="py-2">
-                    <div className="h-1.5 bg-line rounded-full overflow-hidden">
-                      <div className="bg-ink h-full" style={{ width: `${(x.n / maxR) * 100}%` }} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-        <Card>
-          <h3 className="text-base font-semibold mb-2">Por mes (detalle)</h3>
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted py-2">Mes</th>
-                <th className="text-right text-[10px] uppercase tracking-wider text-muted py-2">Ext</th>
-                <th className="text-right text-[10px] uppercase tracking-wider text-muted py-2">Int</th>
-                <th className="text-right text-[10px] uppercase tracking-wider text-muted py-2">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MM.map((m, i) => (
-                <tr key={m} className="border-t border-line">
-                  <td className="py-2">{m}</td>
-                  <td className="py-2 text-right">{VE[i]}</td>
-                  <td className="py-2 text-right">{VI[i]}</td>
-                  <td className="py-2 text-right"><b>{VV[i]}</b></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      </div>
+            ))}
+          </tbody>
+        </table>
+      </Card>
     </div>
   );
 }

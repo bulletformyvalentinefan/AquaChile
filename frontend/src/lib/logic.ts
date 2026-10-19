@@ -4,7 +4,10 @@
 
 import type {
   Categoria,
+  EstadoFlujo,
+  Evaluacion,
   EstadoPostulacion,
+  Metricas,
   Origen,
   PostulacionPublica,
   Rol,
@@ -102,8 +105,8 @@ export function rechazarPostulacion(
 export function validarSolicitud12(s: {
   origen: Origen | '';
   referido: string;
-  cv: string;
-  descriptor: string;
+  cv: string | File | null;
+  descriptor: string | File | null;
 }): string | null {
   if (s.origen === 'INTERNO' && s.referido === 'SÍ') return 'Referido solo aplica a externos.';
   if (!s.cv) return 'CV obligatorio.';
@@ -148,4 +151,134 @@ export function filtrarSolicitudes(
       (!f.reclutador || d.reclutador === f.reclutador) &&
       (!f.categoria || (f.categoria === '__empty' ? !d.categoria : d.categoria === f.categoria)),
   );
+}
+
+// --- Planner: espejo de domain.ValidarTransicion (la API decide igual) ---
+const TRANSICIONES: Partial<Record<EstadoFlujo, Partial<Record<EstadoFlujo, Rol[]>>>> = {
+  'Evaluación Recibida': { 'Entrevista Agendada': ['analista', 'evaluador', 'admin'] },
+  'Entrevista Agendada': { 'Entrevista Realizada': ['evaluador', 'admin'] },
+};
+
+/**
+ * Indica si el rol puede mover la tarjeta. Solo para la interfaz: el servidor
+ * vuelve a validar. Informe enviado no se alcanza arrastrando: se aprueba el
+ * informe desde el detalle.
+ */
+export function puedeMover(rol: Rol, actual: EstadoFlujo, destino: EstadoFlujo): { ok: boolean; error?: string } {
+  if (actual === destino) return { ok: false };
+  if (destino === 'Informe enviado') return { ok: false, error: 'El informe se envía al aprobarlo desde el detalle.' };
+  const roles = TRANSICIONES[actual]?.[destino];
+  if (!roles) return { ok: false, error: 'Solo se avanza un paso a la vez.' };
+  if (!roles.includes(rol)) return { ok: false, error: 'Tu rol no puede hacer ese cambio de estado.' };
+  return { ok: true };
+}
+
+// --- MET: métricas calculadas sobre datos, nunca cifras fijas (REQ-MET-01) ---
+function contar(claves: string[]): [string, number][] {
+  const mapa = new Map<string, number>();
+  for (const clave of claves) mapa.set(clave, (mapa.get(clave) ?? 0) + 1);
+  return [...mapa.entries()];
+}
+
+export function calcularMetricas(lista: Solicitud[]): Metricas {
+  const porCategoria = contar(lista.map((s) => s.categoria || 'Sin categoría'))
+    .map(([categoria, cantidad]) => ({ categoria, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad);
+  const porFamiliaOrigen = contar(lista.map((s) => `${s.familia}|${s.origen}`))
+    .map(([clave, cantidad]) => {
+      const [familia, origen] = clave.split('|');
+      return { familia, origen, cantidad };
+    })
+    .sort((a, b) => b.cantidad - a.cantidad || a.familia.localeCompare(b.familia));
+  const porReclutador = contar(lista.map((s) => s.reclutador))
+    .map(([reclutador, cantidad]) => ({ reclutador, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad);
+  const porMes = contar(lista.filter((s) => s.mes).map((s) => s.mes))
+    .map(([mes, cantidad]) => ({ mes, cantidad }))
+    .sort((a, b) => a.mes.localeCompare(b.mes));
+
+  const tiempos = lista
+    .filter((s) => s.fechaEnvio && s.fechaSol)
+    .map((s) => (Date.parse(s.fechaEnvio) - Date.parse(s.fechaSol)) / 86_400_000)
+    .filter((dias) => Number.isFinite(dias));
+  const timing = tiempos.length ? tiempos.reduce((a, b) => a + b, 0) / tiempos.length : null;
+
+  return {
+    total: lista.length,
+    por_categoria: porCategoria,
+    por_familia_origen: porFamiliaOrigen,
+    por_reclutador: porReclutador,
+    por_mes: porMes,
+    timing_promedio_dias: timing,
+  };
+}
+
+/** Cantidad de una categoría dentro de las métricas (0 si no aparece). */
+export function cantidadCategoria(metricas: Metricas, categoria: string): number {
+  return metricas.por_categoria.find((c) => c.categoria === categoria)?.cantidad ?? 0;
+}
+
+// --- CSV: escape y anti-inyección de fórmulas (OWASP CSV Injection) ---
+export function celdaCSV(valor: string): string {
+  let texto = valor ?? '';
+  if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+  if (/[";\n\r]/.test(texto)) texto = `"${texto.replace(/"/g, '""')}"`;
+  return texto;
+}
+
+/** CSV con BOM (Excel reconoce UTF-8) y ';' como separador (Excel es-CL). */
+export function generarCSV(filas: string[][]): string {
+  return '﻿' + filas.map((fila) => fila.map(celdaCSV).join(';')).join('\r\n');
+}
+
+// --- Fechas para la interfaz ---
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** "2026-10" o "2026-10-19" → "octubre 2026". */
+export function mesLegible(fecha: string): string {
+  const coincidencia = /^(\d{4})-(\d{2})/.exec(fecha ?? '');
+  if (!coincidencia) return fecha ?? '';
+  const nombre = MESES[Number(coincidencia[2]) - 1];
+  return nombre ? `${nombre} ${coincidencia[1]}` : fecha;
+}
+
+/** Fecha/hora ISO → fecha y hora cortas en es-CL, o '' si no hay. */
+export function fechaHoraLegible(iso: string): string {
+  if (!iso) return '';
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return fecha.toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** ISO → valor de un <input type="datetime-local"> en hora local. */
+export function aInputLocal(iso: string): string {
+  if (!iso) return '';
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return '';
+  const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+/** Valor de <input type="datetime-local"> → ISO UTC (RFC 3339), o ''. */
+export function desdeInputLocal(valor: string): string {
+  if (!valor) return '';
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime()) ? '' : fecha.toISOString();
+}
+
+// --- SEG: informe de selección ---
+/** Borrador vacío con las competencias del catálogo en 3. */
+export function evaluacionVacia(competencias: string[]): Evaluacion {
+  return {
+    notas: '',
+    competencias: competencias.map((competencia) => ({ competencia, puntaje: 3 })),
+    evidencia: '',
+    sintesis: '',
+    fortalezas: '',
+    brechas: '',
+    ajuste: '',
+    categoria: '',
+    estado: 'borrador',
+    updatedAt: '',
+  };
 }

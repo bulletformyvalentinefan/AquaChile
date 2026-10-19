@@ -68,14 +68,3 @@ export const MOTIVOS_RECHAZO = [
   'Duplicada',
   'Fuera de plazo',
 ] as const;
-
-// Métricas réplica PowerBI (755 evaluados, timing 2 días) — ERS RF-MET-01
-export const METRICAS_755 = {
-  total: 755,
-  recomendado: 508,
-  conObservaciones: 133,
-  noRecomendado: 114,
-  timingDias: 2,
-  meses: ['mar 26', 'abr 26', 'may 26', 'jun 26', 'jul 26', 'ago 26'],
-  mensuales: [90, 120, 150, 200, 110, 85],
-} as const;

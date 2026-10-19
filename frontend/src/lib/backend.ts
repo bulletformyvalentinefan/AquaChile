@@ -9,12 +9,15 @@
 export class ErrorApi extends Error {
   readonly code: string;
   readonly status: number;
+  /** Errores por campo de un 422 VALIDACION. */
+  readonly campos: Record<string, string>;
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string, status: number, campos: Record<string, string> = {}) {
     super(message);
     this.name = 'ErrorApi';
     this.code = code;
     this.status = status;
+    this.campos = campos;
   }
 }
 
@@ -32,16 +35,27 @@ export interface Envoltura<T> {
   };
 }
 
-/** Contrato mínimo que la interfaz necesita para consume la API. */
+/** Opciones por petición. */
+export interface OpcionesPeticion {
+  cabeceras?: Record<string, string>;
+}
+
+/** Contrato mínimo que la interfaz necesita para consumir la API. */
 export interface ClienteBackend {
   get<T>(ruta: string, parametros?: Parametros): Promise<T>;
-  post<T>(ruta: string, cuerpo?: unknown): Promise<T>;
+  post<T>(ruta: string, cuerpo?: unknown, opciones?: OpcionesPeticion): Promise<T>;
+  put<T>(ruta: string, cuerpo?: unknown): Promise<T>;
+  patch<T>(ruta: string, cuerpo?: unknown): Promise<T>;
+  del<T>(ruta: string, cuerpo?: unknown): Promise<T>;
+  /** Descarga binaria autenticada (documentos, CSV). */
+  descargar(ruta: string, parametros?: Parametros): Promise<Blob>;
 }
 
 /** Fuente del token de sesión. Devuelve null si no hay sesión. */
 export type ObtenerToken = () => string | null | Promise<string | null>;
 
 const TIEMPO_LIMITE_MS = 15_000;
+const TIEMPO_LIMITE_ARCHIVOS_MS = 60_000;
 
 /** Normaliza la base URL quitando la barra final. */
 export function normalizarBase(base: string): string {
@@ -60,16 +74,18 @@ export function construirQuery(parametros?: Parametros): string {
   return query ? `?${query}` : '';
 }
 
-/** Extrae el mensaje de error de una respuesta de error del backend. */
-export function mensajeDeError(cuerpo: unknown, estado: number): { codigo: string; mensaje: string } {
+/** Extrae código, mensaje y errores por campo de una respuesta de error. */
+export function mensajeDeError(cuerpo: unknown, estado: number): { codigo: string; mensaje: string; campos: Record<string, string> } {
   if (cuerpo && typeof cuerpo === 'object' && 'error' in cuerpo) {
-    const error = (cuerpo as { error?: { code?: string; message?: string } }).error;
+    const { error, campos } = cuerpo as { error?: { code?: string; message?: string }; campos?: Record<string, string> };
     if (error && typeof error.code === 'string' && typeof error.message === 'string') {
-      return { codigo: error.code, mensaje: error.message };
+      return { codigo: error.code, mensaje: error.message, campos: campos && typeof campos === 'object' ? campos : {} };
     }
   }
-  return { codigo: 'ERROR_API', mensaje: `La API respondió con estado ${estado}.` };
+  return { codigo: 'ERROR_API', mensaje: `La API respondió con estado ${estado}.`, campos: {} };
 }
+
+type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
  * Crea un cliente HTTP contra la API Go.
@@ -80,9 +96,9 @@ export function mensajeDeError(cuerpo: unknown, estado: number): { codigo: strin
 export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken): ClienteBackend {
   const base = normalizarBase(baseUrl);
 
-  async function pedir(metodo: 'GET' | 'POST', ruta: string, parametros?: Parametros, cuerpo?: unknown) {
+  async function enviar(metodo: Metodo, ruta: string, parametros?: Parametros, cuerpo?: unknown, opciones?: OpcionesPeticion) {
     const token = await obtenerToken();
-    const cabeceras: Record<string, string> = { Accept: 'application/json' };
+    const cabeceras: Record<string, string> = { Accept: 'application/json', ...opciones?.cabeceras };
     if (token) cabeceras.Authorization = `Bearer ${token}`;
 
     let body: BodyInit | undefined;
@@ -93,32 +109,50 @@ export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken)
       body = JSON.stringify(cuerpo);
     }
 
-    const respuesta = await fetch(`${base}${ruta}${construirQuery(parametros)}`, {
-      method: metodo,
-      headers: cabeceras,
-      body,
-      signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
-    });
-
-    const texto = await respuesta.text();
-    let cuerpoRespuesta: unknown = null;
-    if (texto) {
-      try {
-        cuerpoRespuesta = JSON.parse(texto);
-      } catch {
-        cuerpoRespuesta = null;
-      }
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(`${base}${ruta}${construirQuery(parametros)}`, {
+        method: metodo,
+        headers: cabeceras,
+        body,
+        signal: AbortSignal.timeout(cuerpo instanceof FormData ? TIEMPO_LIMITE_ARCHIVOS_MS : TIEMPO_LIMITE_MS),
+      });
+    } catch {
+      throw new ErrorApi('SIN_CONEXION', 'No se pudo contactar al servidor. Revisa tu conexión e intenta de nuevo.', 0);
     }
 
     if (!respuesta.ok) {
-      const { codigo, mensaje } = mensajeDeError(cuerpoRespuesta, respuesta.status);
-      throw new ErrorApi(codigo, mensaje, respuesta.status);
+      const texto = await respuesta.text();
+      let cuerpoError: unknown = null;
+      try {
+        cuerpoError = texto ? JSON.parse(texto) : null;
+      } catch {
+        cuerpoError = null;
+      }
+      const { codigo, mensaje, campos } = mensajeDeError(cuerpoError, respuesta.status);
+      throw new ErrorApi(codigo, mensaje, respuesta.status, campos);
     }
-    return cuerpoRespuesta;
+    return respuesta;
+  }
+
+  async function pedirJSON(metodo: Metodo, ruta: string, parametros?: Parametros, cuerpo?: unknown, opciones?: OpcionesPeticion) {
+    const respuesta = await enviar(metodo, ruta, parametros, cuerpo, opciones);
+    const texto = await respuesta.text();
+    if (!texto) return null;
+    try {
+      return JSON.parse(texto);
+    } catch {
+      throw new ErrorApi('RESPUESTA_INVALIDA', 'El servidor respondió en un formato inesperado.', respuesta.status);
+    }
   }
 
   return {
-    get: <T,>(ruta: string, parametros?: Parametros) => pedir('GET', ruta, parametros) as Promise<T>,
-    post: <T,>(ruta: string, cuerpo?: unknown) => pedir('POST', ruta, undefined, cuerpo) as Promise<T>,
+    get: <T,>(ruta: string, parametros?: Parametros) => pedirJSON('GET', ruta, parametros) as Promise<T>,
+    post: <T,>(ruta: string, cuerpo?: unknown, opciones?: OpcionesPeticion) =>
+      pedirJSON('POST', ruta, undefined, cuerpo, opciones) as Promise<T>,
+    put: <T,>(ruta: string, cuerpo?: unknown) => pedirJSON('PUT', ruta, undefined, cuerpo) as Promise<T>,
+    patch: <T,>(ruta: string, cuerpo?: unknown) => pedirJSON('PATCH', ruta, undefined, cuerpo) as Promise<T>,
+    del: <T,>(ruta: string, cuerpo?: unknown) => pedirJSON('DELETE', ruta, undefined, cuerpo) as Promise<T>,
+    descargar: async (ruta: string, parametros?: Parametros) => (await enviar('GET', ruta, parametros)).blob(),
   };
 }

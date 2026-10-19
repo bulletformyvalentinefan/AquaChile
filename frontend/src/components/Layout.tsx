@@ -1,14 +1,20 @@
 // Layout interno: sidebar + topbar + notificaciones. Reutiliza paleta del prototipo.
-import { useState } from 'react';
+// El menú solo muestra lo que el rol puede abrir; el rol viene de la sesión
+// (GET /api/me), no de un selector del navegador.
+import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useStore } from '../lib/useStore';
-import type { Rol } from '../lib/types';
+import { puede, puedeEntrar } from '../lib/permisos';
+import { useAcciones, useStore } from '../lib/useStore';
+import { useSesion } from '../lib/useSesion';
 import { Avatar, Button, Chip } from './ui';
+import { useToast } from './useToast';
+import { textoError } from '../lib/acciones';
+import { fechaHoraLegible } from '../lib/logic';
 
 const NAV = [
   { sep: 'Trabajo' },
   { to: '/', label: 'Inicio', icon: 'home', end: true },
-  { to: '/solicitud/nueva', label: 'Nuevo Form', icon: 'description', badge: '12' },
+  { to: '/solicitud/nueva', label: 'Nueva solicitud', icon: 'description' },
   { to: '/bandeja', label: 'Bandeja', icon: 'assignment' },
   { to: '/triaje', label: 'Triaje', icon: 'rule' },
   { sep: 'Seguimiento' },
@@ -19,16 +25,41 @@ const NAV = [
   { to: '/admin', label: 'Admin', icon: 'settings' },
 ] as const;
 
-const ROLES: Rol[] = ['admin', 'analista', 'evaluador', 'jefatura'];
+/** Cada cuánto se consultan notificaciones nuevas. */
+const REFRESCO_NOTIFS_MS = 60_000;
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
-  const { state, dispatch } = useStore();
+  const { state, usuario } = useStore();
+  const acciones = useAcciones();
+  const { modo, salir } = useSesion();
+  const toast = useToast();
   const [q, setQ] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
 
   const total = state.solicitudes.length;
-  const unread = state.notifs.filter((n) => !n.read).length;
+  const unread = state.notifs.filter((n) => !n.leida).length;
+  const visibles = NAV.filter((item) => 'sep' in item || puedeEntrar(usuario, item.to));
+  // Un separador sin enlaces debajo (p. ej. "Sistema" para el analista) se oculta.
+  const items = visibles.filter((item, i) => !('sep' in item) || (visibles[i + 1] !== undefined && !('sep' in visibles[i + 1])));
+
+  useEffect(() => {
+    const id = window.setInterval(() => void acciones.refrescarNotificaciones().catch(() => undefined), REFRESCO_NOTIFS_MS);
+    return () => window.clearInterval(id);
+  }, [acciones]);
+
+  async function leer(id: string) {
+    try {
+      await acciones.leerNotificacion(id);
+    } catch (error) {
+      toast(textoError(error));
+    }
+  }
+
+  async function cerrarSesion() {
+    await salir();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -38,7 +69,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <small className="text-xs text-muted">Reclutamiento y Selección</small>
         </div>
         <nav className="p-2.5 flex flex-col gap-0.5 flex-1 overflow-y-auto">
-          {NAV.map((item, i) =>
+          {items.map((item, i) =>
             'sep' in item ? (
               <div key={i} className="text-[10px] tracking-[.12em] text-muted font-semibold px-3 pt-3 pb-1">
                 {item.sep}
@@ -56,27 +87,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <span className="material-symbols-rounded text-[20px]">{item.icon}</span>
                 {item.label}
-                {('badge' in item && item.badge) && (
-                  <span className="ml-auto text-[11px] bg-surface border border-line rounded-full px-2">{item.badge}</span>
-                )}
                 {item.to === '/bandeja' && <span className="ml-auto text-[11px] bg-surface border border-line rounded-full px-2">{total}</span>}
               </NavLink>
             ),
           )}
         </nav>
-        <div className="p-3 border-t border-line">
-          <label className="text-[10px] tracking-wide text-muted font-semibold">ROL ACTIVO (demo)</label>
-          <select
-            value={state.rol}
-            onChange={(e) => dispatch({ type: 'SET_ROL', rol: e.target.value as Rol })}
-            className="mt-1 w-full border border-line rounded-md h-9 px-2 text-[13px] bg-paper"
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
+        <div className="p-3 border-t border-line text-[13px]">
+          <div className="font-semibold truncate">{usuario.nombre}</div>
+          <div className="text-xs text-muted truncate">{usuario.email} · {usuario.rol}</div>
+          <Button variant="ghost" sm className="mt-2 w-full" onClick={() => void cerrarSesion()}>Cerrar sesión</Button>
         </div>
       </aside>
 
@@ -88,12 +107,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && navigate(`/bandeja?q=${encodeURIComponent(q)}`)}
-              placeholder="Buscar (Enter)"
+              placeholder="Buscar en la bandeja (Enter)"
+              aria-label="Buscar en la bandeja"
               className="w-full border border-line rounded-full h-10 pl-10 pr-3.5 text-[13px] bg-paper"
             />
           </div>
           <div className="relative">
-            <button onClick={() => setNotifOpen((v) => !v)} className="relative rounded-full w-10 h-10 grid place-items-center hover:bg-surface">
+            <button
+              onClick={() => setNotifOpen((v) => !v)}
+              aria-label={`Notificaciones (${unread} sin leer)`}
+              className="relative rounded-full w-10 h-10 grid place-items-center hover:bg-surface"
+            >
               <span className="material-symbols-rounded">notifications</span>
               {unread > 0 && (
                 <span className="absolute top-0.5 right-0.5 bg-ink text-paper text-[10px] font-semibold rounded-full px-1.5 leading-4">{unread}</span>
@@ -101,21 +125,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
             {notifOpen && (
               <div className="absolute right-0 top-12 w-80 max-w-[90vw] bg-paper border border-line rounded-xl shadow-2xl z-50 max-h-[60vh] overflow-y-auto">
-                <div className="px-3.5 py-2.5 border-b border-line font-semibold text-sm">Notificaciones ({state.rol})</div>
+                <div className="px-3.5 py-2.5 border-b border-line font-semibold text-sm flex items-center">
+                  Notificaciones
+                  {unread > 0 && (
+                    <button className="ml-auto text-xs underline font-normal" onClick={() => void acciones.leerTodas().catch((e) => toast(textoError(e)))}>
+                      Marcar todas
+                    </button>
+                  )}
+                </div>
                 {state.notifs.length === 0 && <div className="p-4 text-muted text-sm">Sin notificaciones.</div>}
                 {state.notifs.slice(0, 15).map((n) => (
                   <button
                     key={n.id}
-                    onClick={() => dispatch({ type: 'READ_NOTIF', id: n.id })}
-                    className={`block w-full text-left px-3.5 py-3 border-b border-line text-[13px] hover:bg-surface ${n.read ? '' : 'border-l-4 border-l-ink'}`}
+                    onClick={() => void leer(n.id)}
+                    className={`block w-full text-left px-3.5 py-3 border-b border-line text-[13px] hover:bg-surface ${n.leida ? '' : 'border-l-4 border-l-ink'}`}
                   >
-                    <b>{n.t}</b> — {n.texto}
+                    <b>{fechaHoraLegible(n.createdAt)}</b> — {n.texto}
                   </button>
                 ))}
               </div>
             )}
           </div>
-          <Avatar name="Admin Demo" />
+          <Avatar name={usuario.nombre} />
+          <Button variant="ghost" sm className="md:hidden" onClick={() => void cerrarSesion()}>Salir</Button>
         </div>
 
         <div className="bg-paper border-b border-line px-5 py-2.5 flex items-center gap-2.5 sticky top-[57px] z-20">
@@ -123,15 +155,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             Selección · <b className="text-ink font-semibold">AquaChile</b>
           </span>
           <div className="flex-1" />
-          <Button variant="ghost" sm>Compartir</Button>
-          <Button sm onClick={() => navigate('/solicitud/nueva')}>+ Nueva solicitud</Button>
+          {puede(usuario, 'solicitud:crear') && <Button sm onClick={() => navigate('/solicitud/nueva')}>+ Nueva solicitud</Button>}
         </div>
 
         <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
 
         <footer className="px-8 pb-6 text-xs text-muted flex flex-wrap gap-2 items-center">
-          <Chip>MVP frontend · datos simulados</Chip>
-          <span>ERS v2 · DSY1104 Parcial 2</span>
+          {modo === 'demo' ? <Chip>Modo demo · datos ficticios en memoria, no se guardan</Chip> : <Chip>Datos en vivo · API AquaChile</Chip>}
         </footer>
       </div>
     </div>

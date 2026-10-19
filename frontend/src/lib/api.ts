@@ -1,11 +1,15 @@
-// Adaptador de producción. Los tests inyectan su cliente en createApi.
+// Adaptador de producción: elige la capa de datos según la configuración.
 //
-// La fuente de datos es la API Go. El modo "fixtures" queda para trabajar sin
-// backend (demos offline); el modo "api" es el real y no cae a fixtures si
-// el servidor falla: el error sube a la interfaz (REQ-QA-07).
-import { createApi } from './api-client';
-import { crearClienteBackend, type ClienteBackend } from './backend';
-import { obtenerToken, supabase } from './supabase';
+// - VITE_DATA_MODE=api + VITE_API_URL: API Go real, con sesión de Supabase Auth.
+// - En cualquier otro caso: modo demo explícito (fixtures en memoria).
+//
+// No hay término medio: si el modo API falla, el error sube a la interfaz y
+// nunca se reemplaza por datos de demostración (REQ-QA-07).
+import { createApi, type ApiDatos } from './api-client';
+import { createDemoApi } from './api-demo';
+import { crearClienteBackend } from './backend';
+import { obtenerToken } from './supabase';
+import type { Usuario } from './types';
 
 const modo = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'fixtures';
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
@@ -13,13 +17,13 @@ const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 /** Modo de datos activo: "api" cuando hay backend configurado. */
 export const dataMode: 'fixtures' | 'api' = modo === 'api' && apiUrl ? 'api' : 'fixtures';
 
-/** Cliente de la API Go, o null si el frontend corre con fixtures. */
-export const clienteBackend: ClienteBackend | null =
-  dataMode === 'api' ? crearClienteBackend(apiUrl, obtenerToken) : null;
+let usuarioDemoActual: Usuario | null = null;
 
-export const { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion } = createApi(
-  clienteBackend,
-);
+/** El modo demo lee el usuario elegido en la pantalla de ingreso demo. */
+export function fijarUsuarioDemo(usuario: Usuario | null) {
+  usuarioDemoActual = usuario;
+}
 
-// La sesión de Supabase Auth sigue siendo la fuente del token.
-export { supabase };
+/** Capa de datos de la aplicación. */
+export const api: ApiDatos =
+  dataMode === 'api' ? createApi(crearClienteBackend(apiUrl, obtenerToken)) : createDemoApi(() => usuarioDemoActual);

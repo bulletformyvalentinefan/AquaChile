@@ -1,4 +1,5 @@
-// Fixtures 100% ficticios. Prohibido PII real (ERS §10.1).
+// Fixtures 100% ficticios para el modo demo. Prohibido PII real (ERS §10.1).
+// No se mezclan con la API real: solo los usa createDemoApi().
 import { ANALISTAS, RECLUTADORES_5, UBICACIONES, FAMILIAS_14 } from './constants';
 import type { PostulacionPublica, Solicitud } from './types';
 import { crearExpiracion } from './logic';
@@ -11,38 +12,42 @@ const rnd = () => {
   return randomSeed / 2147483648;
 };
 
+/** UUID estable del analista demo según su posición en ANALISTAS. */
+export function idAnalistaDemo(nombre: string): string {
+  return idDemo(900 + Math.max(0, ANALISTAS.indexOf(nombre as (typeof ANALISTAS)[number])));
+}
+
 function mk(parcial: Partial<Solicitud> = {}): Solicitud {
   const numero = seq++;
   const id = idDemo(numero);
   const familia = parcial.familia ?? FAMILIAS_14[Math.floor(rnd() * FAMILIAS_14.length)];
+  const analista = parcial.analista ?? ANALISTAS[Math.floor(rnd() * ANALISTAS.length)];
+  const fechaSol = parcial.fechaSol ?? `2026-0${7 + Math.floor(rnd() * 3)}-1${Math.floor(rnd() * 9)}`;
   return {
     id,
+    version: 1,
     nombre: parcial.nombre ?? `Candidato ${numero}`,
     reclutador: parcial.reclutador ?? RECLUTADORES_5[Math.floor(rnd() * RECLUTADORES_5.length)],
-    analista: parcial.analista ?? ANALISTAS[Math.floor(rnd() * ANALISTAS.length)],
+    analistaId: idAnalistaDemo(analista),
+    analista,
+    evaluadorId: '',
+    evaluador: '',
     origen: parcial.origen ?? (rnd() < 0.7 ? 'EXTERNO' : 'INTERNO'),
     familia,
     cargo: parcial.cargo ?? familia,
     ubicacion: parcial.ubicacion ?? UBICACIONES[Math.floor(rnd() * UBICACIONES.length)],
     requiereRef: parcial.requiereRef ?? (rnd() < 0.3 ? 'SÍ' : 'NO'),
     ceco: parcial.ceco ?? `40${100 + Math.floor(rnd() * 800)}`,
-    cv: parcial.cv ?? `CV_${numero}.pdf`,
-    descriptor: parcial.descriptor ?? 'descriptor.pdf',
+    cv: parcial.cv ?? '',
     aspectos: parcial.aspectos ?? '',
     referido: parcial.referido ?? 'NO',
-    mes: parcial.mes ?? 'septiembre',
-    fechaSol: parcial.fechaSol ?? '12/09/2026',
+    mes: fechaSol.slice(0, 7),
+    fechaSol,
     fechaEntrev: parcial.fechaEntrev ?? '',
     fechaEnvio: parcial.fechaEnvio ?? '',
     categoria: parcial.categoria ?? '',
     ajuste: parcial.ajuste ?? '',
     estado: parcial.estado ?? 'Evaluación Recibida',
-    notas: '',
-    scores: [3, 3, 3, 3, 3],
-    evidencia: '',
-    sintesis: '',
-    fortalezas: '',
-    brechas: '',
   };
 }
 
@@ -50,10 +55,10 @@ export function seedSolicitudes(): Solicitud[] {
   seq = 1000;
   randomSeed = 7;
   const base: Solicitud[] = [
-    mk({ nombre: 'FELIPE ANDRADE', familia: 'OPERATIVO CALIFICADO AM', cargo: 'OPERADOR DE MÁQUINA', reclutador: 'Camila Muñoz', analista: 'Fernanda Soto', mes: 'septiembre', origen: 'EXTERNO', ubicacion: 'PLANTA PUERTO NATALES', estado: 'Evaluación Recibida', aspectos: 'FUNCIONES, CONFIDENCIALIDAD', cv: 'CV Felipe Andrade.pdf' }),
-    mk({ nombre: 'TOMÁS HERRERA', familia: 'SUPERVISOR A', cargo: 'SUPERVISOR A', mes: 'septiembre', estado: 'Entrevista Agendada', fechaEntrev: '09/09 12:30' }),
-    mk({ nombre: 'PABLO ARAYA', familia: 'PROFESIONAL B', cargo: 'PROFESIONAL B', mes: 'septiembre', estado: 'Entrevista Realizada' }),
-    mk({ nombre: 'CAROLINA MÉNDEZ', familia: 'TÉCNICO B C', cargo: 'TÉCNICO B C', mes: 'octubre', estado: 'Informe enviado', categoria: 'Recomendado', fechaEnvio: '20/09/2026' }),
+    mk({ nombre: 'FELIPE ANDRADE', familia: 'OPERATIVO CALIFICADO AM', cargo: 'OPERADOR DE MÁQUINA', reclutador: 'Camila Muñoz', analista: 'Fernanda Soto', fechaSol: '2026-09-12', origen: 'EXTERNO', ubicacion: 'PLANTA PUERTO NATALES', estado: 'Evaluación Recibida', aspectos: 'FUNCIONES, CONFIDENCIALIDAD' }),
+    mk({ nombre: 'TOMÁS HERRERA', familia: 'SUPERVISOR A', cargo: 'SUPERVISOR A', fechaSol: '2026-09-08', estado: 'Entrevista Agendada', fechaEntrev: '2026-09-09T15:30:00.000Z' }),
+    mk({ nombre: 'PABLO ARAYA', familia: 'PROFESIONAL B', cargo: 'PROFESIONAL B', fechaSol: '2026-09-05', estado: 'Entrevista Realizada' }),
+    mk({ nombre: 'CAROLINA MÉNDEZ', familia: 'TÉCNICO B C', cargo: 'TÉCNICO B C', fechaSol: '2026-09-17', estado: 'Informe enviado', categoria: 'Recomendado', ajuste: 'ALTO', fechaEnvio: '2026-09-20' }),
   ];
   for (let i = 0; i < 70; i++) base.push(mk({}));
   return base;
