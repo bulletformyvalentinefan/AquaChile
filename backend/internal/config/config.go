@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
 )
 
 // Entornos soportados por el backend.
@@ -17,6 +19,14 @@ const (
 	EnvTest        = "test"
 	EnvProduction  = "production"
 )
+
+// UsuarioDemo describe un perfil interno sembrado en memoria para desarrollo.
+type UsuarioDemo struct {
+	ID     string
+	Email  string
+	Nombre string
+	Rol    string
+}
 
 // Buckets agrupa los nombres de los buckets privados de Supabase Storage.
 type Buckets struct {
@@ -42,8 +52,10 @@ type Config struct {
 	SupabaseAnonKey        string
 	SupabaseServiceRoleKey string
 	SupabaseJWTSecret      string
+	SupabaseJWTAudience    string
 	Buckets                Buckets
 	RateLimit              RateLimit
+	UsuariosDemo           []UsuarioDemo
 }
 
 // Lookup permite inyectar el origen de variables para pruebas deterministas.
@@ -71,6 +83,10 @@ func load(lookup Lookup) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	usuariosDemo, err := usuariosDemoOr(lookup)
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{
 		Env:                    strings.ToLower(stringOr(lookup, "APP_ENV", EnvDevelopment)),
@@ -82,6 +98,7 @@ func load(lookup Lookup) (Config, error) {
 		SupabaseAnonKey:        stringOr(lookup, "SUPABASE_ANON_KEY", ""),
 		SupabaseServiceRoleKey: stringOr(lookup, "SUPABASE_SERVICE_ROLE_KEY", ""),
 		SupabaseJWTSecret:      stringOr(lookup, "SUPABASE_JWT_SECRET", ""),
+		SupabaseJWTAudience:    stringOr(lookup, "SUPABASE_JWT_AUD", "authenticated"),
 		Buckets: Buckets{
 			CV:           stringOr(lookup, "STORAGE_BUCKET_CV", "cv"),
 			Descriptores: stringOr(lookup, "STORAGE_BUCKET_DESCRIPTORES", "descriptores"),
@@ -91,6 +108,7 @@ func load(lookup Lookup) (Config, error) {
 			PublicPerHour:    publicPerHour,
 			PublicBlockAfter: publicBlockAfter,
 		},
+		UsuariosDemo: usuariosDemo,
 	}
 
 	if err := cfg.validate(); err != nil {
@@ -116,6 +134,9 @@ func (c Config) validate() error {
 	}
 	if c.RateLimit.PublicBlockAfter < c.RateLimit.PublicPerHour {
 		return fmt.Errorf("RATE_LIMIT_PUBLIC_BLOCK_AFTER debe ser mayor o igual a RATE_LIMIT_PUBLIC_PER_HOUR")
+	}
+	if len(c.UsuariosDemo) > 0 && c.Env == EnvProduction {
+		return fmt.Errorf("USUARIOS_DEMO no está permitido en producción")
 	}
 	if c.Env != EnvProduction {
 		return nil
@@ -195,4 +216,41 @@ func csvOr(lookup Lookup, key string, fallback []string) []string {
 		return fallback
 	}
 	return values
+}
+
+// usuariosDemoOr parsea USUARIOS_DEMO con formato id|email|nombre|rol separados
+// por ';'. Solo para desarrollo y pruebas (rechazado en producción).
+func usuariosDemoOr(lookup Lookup) ([]UsuarioDemo, error) {
+	raw, ok := lookup("USUARIOS_DEMO")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+
+	entradas := strings.Split(raw, ";")
+	usuarios := make([]UsuarioDemo, 0, len(entradas))
+	for _, entrada := range entradas {
+		entrada = strings.TrimSpace(entrada)
+		if entrada == "" {
+			continue
+		}
+		campos := strings.Split(entrada, "|")
+		if len(campos) != 4 {
+			return nil, fmt.Errorf("USUARIOS_DEMO: %q debe tener el formato id|email|nombre|rol", entrada)
+		}
+		id := strings.TrimSpace(campos[0])
+		if _, err := domain.ParseID(id); err != nil {
+			return nil, fmt.Errorf("USUARIOS_DEMO: id inválido en %q: %w", entrada, err)
+		}
+		rol := strings.TrimSpace(campos[3])
+		if _, err := domain.ParseRol(rol); err != nil {
+			return nil, fmt.Errorf("USUARIOS_DEMO: %w", err)
+		}
+		usuarios = append(usuarios, UsuarioDemo{
+			ID:     id,
+			Email:  strings.TrimSpace(campos[1]),
+			Nombre: strings.TrimSpace(campos[2]),
+			Rol:    rol,
+		})
+	}
+	return usuarios, nil
 }
