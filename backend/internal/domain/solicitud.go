@@ -13,14 +13,19 @@ const (
 )
 
 // Solicitud es la vista de una solicitud de evaluación que consume el frontend.
-// Es de solo lectura: las escrituras pasan por las funciones transaccionales.
+// Las escrituras pasan por SolicitudRepositorio y las funciones transaccionales.
 type Solicitud struct {
 	ID                  ID
 	CandidatoID         *ID
+	PostulacionID       *ID
 	Nombre              string
 	Reclutador          string
 	AnalistaID          *ID
+	AnalistaNombre      string
 	EvaluadorID         *ID
+	EvaluadorNombre     string
+	// Asignados son los evaluadores de la tabla asignaciones.
+	Asignados           []ID
 	Origen              string
 	Familia             string
 	Cargo               string
@@ -40,14 +45,20 @@ type Solicitud struct {
 	Version             int
 }
 
-// FiltroSolicitud acota la lista de solicitudes por rol y estado.
+// FiltroSolicitud acota la lista de solicitudes por rol y estado. Categoria
+// acepta "__vacia" para las que aún no tienen categoría final.
 type FiltroSolicitud struct {
-	Estado   string
-	Familia  string
-	Busqueda string
-	Page     int
-	PerPage  int
+	Estado     string
+	Familia    string
+	Reclutador string
+	Categoria  string
+	Busqueda   string
+	Page       int
+	PerPage    int
 }
+
+// CategoriaVacia filtra las solicitudes sin categoría final.
+const CategoriaVacia = "__vacia"
 
 // FiltroPostulacion acota la lista de postulaciones del triaje.
 type FiltroPostulacion struct {

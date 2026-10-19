@@ -51,7 +51,7 @@ func (h *handler) crearPostulacionPublica(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	if h.postulaciones == nil || strings.TrimSpace(h.piiSecret) == "" {
+	if h.postulaciones == nil || h.almacen == nil || strings.TrimSpace(h.piiSecret) == "" {
 		writeJSON(w, http.StatusServiceUnavailable, errorBody("PUBLICO_NO_CONFIGURADO", "El formulario público no está disponible."))
 		return
 	}
@@ -134,14 +134,38 @@ func (h *handler) crearPostulacionPublica(w http.ResponseWriter, r *http.Request
 		ExpiresAt:      ahora.Add(domain.VigenciaPostulacion),
 	}
 
+	// El CV va al bucket privado antes de confirmar: sin archivo guardado no
+	// se anuncia recepción (DEV-03). La ruta no incluye datos personales.
+	cv := domain.Documento{
+		ID:             domain.NewID(),
+		Tipo:           domain.DocumentoTipoCV,
+		Bucket:         h.config.Buckets.CV,
+		StoragePath:    "postulaciones/" + nueva.ID.String() + "/cv-" + domain.NewID().String() + strings.ToLower(filepath.Ext(documento.Nombre)),
+		NombreOriginal: documento.Nombre,
+		Mime:           domain.MimeDe(documento.Nombre),
+		Bytes:          documento.Bytes,
+	}
+	if err := h.almacen.Subir(r.Context(), cv.Bucket, cv.StoragePath, cv.Mime, documento.Contenido); err != nil {
+		h.logger.Error("no se pudo guardar el CV", "error", err, "request_id", RequestIDFromContext(r.Context()))
+		writeJSON(w, http.StatusBadGateway, errorBody("ALMACENAMIENTO", "No se pudo guardar el CV. Intenta de nuevo."))
+		return
+	}
+	nueva.CV = &cv
+
 	guardada, err := h.postulaciones.Crear(r.Context(), nueva)
 	if err != nil {
+		h.revertirSubidas([]domain.Documento{cv})
 		h.logger.Error("no se pudo guardar la postulación",
 			"error", err,
 			"request_id", RequestIDFromContext(r.Context()),
 		)
 		writeJSON(w, http.StatusInternalServerError, errorBody("ERROR_INTERNO", "No se pudo registrar la postulación."))
 		return
+	}
+	if guardada.ID != nueva.ID {
+		// Otra petición con la misma clave de idempotencia ganó la carrera:
+		// su CV es el que vale y el nuestro queda huérfano.
+		h.revertirSubidas([]domain.Documento{cv})
 	}
 
 	writeJSON(w, http.StatusCreated, respuestaPostulacion(guardada))
@@ -172,9 +196,10 @@ func leerCV(r *http.Request) (domain.DocumentoCV, error) {
 	}
 
 	return domain.DocumentoCV{
-		Nombre: filepath.Base(cabecera.Filename),
-		Mime:   cabecera.Header.Get("Content-Type"),
-		Bytes:  int64(len(contenido)),
+		Nombre:    filepath.Base(cabecera.Filename),
+		Mime:      cabecera.Header.Get("Content-Type"),
+		Bytes:     int64(len(contenido)),
+		Contenido: contenido,
 	}, nil
 }
 

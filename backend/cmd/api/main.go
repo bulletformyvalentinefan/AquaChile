@@ -17,6 +17,7 @@ import (
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/auth"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/storage"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/store/memoria"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/store/postgres"
 )
@@ -61,10 +62,18 @@ func run() error {
 		return err
 	}
 
-	handler := api.NewRouter(api.Options{
+	almacen, err := construirAlmacenamiento(cfg)
+	if err != nil {
+		return err
+	}
+	if _, enMemoria := almacen.(*storage.Memoria); enMemoria {
+		logger.Warn("sin SUPABASE_URL/clave secreta: los documentos se guardan en memoria y se pierden al reiniciar")
+	}
+
+	opciones := api.Options{
 		Config:               cfg,
 		Logger:               logger,
-		Readiness:            readinessDe(pool),
+		Readiness:            readinessDe(pool, almacen),
 		Verificador:          verificador,
 		Usuarios:             usuarios,
 		Postulaciones:        construirPostulaciones(pool),
@@ -72,9 +81,19 @@ func run() error {
 		SolicitudesListado:   construirSolicitudesListado(pool),
 		Catalogos:            construirCatalogos(pool),
 		Metricas:             construirMetricas(pool),
+		Almacenamiento:       almacen,
 		Limitador:            api.NuevoLimitador(cfg.RateLimit.PublicPerHour, cfg.RateLimit.PublicBlockAfter),
 		PIIHashSecret:        cfg.PIIHashSecret,
-	})
+	}
+	if pool != nil {
+		opciones.Triaje = postgres.NuevoTriaje(pool)
+		opciones.Solicitudes = postgres.NuevasSolicitudes(pool)
+		opciones.Evaluaciones = postgres.NuevasEvaluaciones(pool)
+		opciones.Documentos = postgres.NuevosDocumentos(pool)
+		opciones.Eventos = postgres.NuevosEventos(pool)
+		opciones.Notificaciones = postgres.NuevasNotificaciones(pool)
+	}
+	handler := api.NewRouter(opciones)
 	defer func() {
 		if pool != nil {
 			pool.Cerrar()
@@ -123,8 +142,9 @@ func newLogger(env string) *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 }
 
-// construirUsuariosDemo siembra perfiles en memoria desde USUARIOS_DEMO.
-// Cuando exista el repositorio Postgres, esta siembra desaparece.
+// construirUsuariosDemo siembra perfiles en memoria desde USUARIOS_DEMO. Solo
+// se usa sin DATABASE_URL (dev/test); con base, los perfiles salen de
+// public.usuarios.
 func construirUsuariosDemo(cfg config.Config) (domain.UsuarioRepositorio, error) {
 	usuarios := memoria.NuevosUsuarios()
 	for _, demo := range cfg.UsuariosDemo {
@@ -168,12 +188,34 @@ func construirVerificador(cfg config.Config) (auth.Verificador, error) {
 	return nil, nil
 }
 
-// readinessDe expone la base de datos como dependencia verificable.
-func readinessDe(pool *postgres.Pool) api.Readiness {
-	if pool == nil {
-		return api.Readiness{}
+// construirAlmacenamiento usa Supabase Storage si hay URL y clave secreta.
+// En producción es obligatorio; en desarrollo cae a memoria con un aviso.
+func construirAlmacenamiento(cfg config.Config) (domain.Almacenamiento, error) {
+	if strings.TrimSpace(cfg.SupabaseURL) != "" && strings.TrimSpace(cfg.SupabaseServiceRoleKey) != "" {
+		almacen, err := storage.NuevoSupabase(cfg.SupabaseURL, cfg.SupabaseServiceRoleKey,
+			cfg.Buckets.CV, cfg.Buckets.Descriptores)
+		if err != nil {
+			return nil, fmt.Errorf("almacenamiento: %w", err)
+		}
+		return almacen, nil
 	}
-	return api.Readiness{Database: pool}
+	if cfg.Env == config.EnvProduction {
+		return nil, fmt.Errorf("almacenamiento: SUPABASE_URL y SUPABASE_SECRET_KEY son obligatorias en producción")
+	}
+	return storage.NuevaMemoria(), nil
+}
+
+// readinessDe expone la base de datos y el almacenamiento como dependencias
+// verificables.
+func readinessDe(pool *postgres.Pool, almacen domain.Almacenamiento) api.Readiness {
+	readiness := api.Readiness{}
+	if pool != nil {
+		readiness.Database = pool
+	}
+	if checker, ok := almacen.(api.Checker); ok {
+		readiness.Storage = checker
+	}
+	return readiness
 }
 
 // construirPostulaciones elige el repositorio de postulaciones.

@@ -24,6 +24,13 @@ type Options struct {
 	SolicitudesListado   domain.SolicitudListadoRepositorio
 	Catalogos            domain.CatalogoRepositorio
 	Metricas             domain.MetricasRepositorio
+	Triaje               domain.TriajeRepositorio
+	Solicitudes          domain.SolicitudRepositorio
+	Evaluaciones         domain.EvaluacionRepositorio
+	Documentos           domain.DocumentoRepositorio
+	Eventos              domain.EventoRepositorio
+	Notificaciones       domain.NotificacionRepositorio
+	Almacenamiento       domain.Almacenamiento
 	Limitador            *Limitador
 	PIIHashSecret        string
 	Ahora                func() time.Time
@@ -44,6 +51,13 @@ func NewRouter(opts Options) http.Handler {
 		solicitudesListado:   opts.SolicitudesListado,
 		catalogosRepo:        opts.Catalogos,
 		metricasRepo:         opts.Metricas,
+		triaje:               opts.Triaje,
+		solicitudes:          opts.Solicitudes,
+		evaluaciones:         opts.Evaluaciones,
+		documentos:           opts.Documentos,
+		eventos:              opts.Eventos,
+		notificaciones:       opts.Notificaciones,
+		almacen:              opts.Almacenamiento,
 		limitador:            opts.Limitador,
 		piiSecret:            opts.PIIHashSecret,
 		ahora:                opts.Ahora,
@@ -62,6 +76,29 @@ func NewRouter(opts Options) http.Handler {
 	mux.Handle("GET /api/solicitudes", autenticado(http.HandlerFunc(h.listarSolicitudes)))
 	mux.Handle("GET /api/catalogos", autenticado(http.HandlerFunc(h.catalogos)))
 	mux.Handle("GET /api/metricas", autenticado(http.HandlerFunc(h.metricas)))
+
+	// Triaje (REQ-API-09/10).
+	mux.Handle("POST /api/postulaciones/{id}/aceptar", autenticado(http.HandlerFunc(h.aceptarPostulacion)))
+	mux.Handle("POST /api/postulaciones/{id}/rechazar", autenticado(http.HandlerFunc(h.rechazarPostulacion)))
+
+	// Solicitudes, evaluación y documentos (REQ-API-12 a REQ-API-23).
+	mux.Handle("POST /api/solicitudes", autenticado(http.HandlerFunc(h.crearSolicitud)))
+	mux.Handle("GET /api/solicitudes/export.csv", autenticado(http.HandlerFunc(h.exportarSolicitudes)))
+	mux.Handle("GET /api/solicitudes/{id}", autenticado(http.HandlerFunc(h.obtenerSolicitud)))
+	mux.Handle("PATCH /api/solicitudes/{id}", autenticado(http.HandlerFunc(h.actualizarSolicitud)))
+	mux.Handle("DELETE /api/solicitudes/{id}", autenticado(http.HandlerFunc(h.eliminarSolicitud)))
+	mux.Handle("POST /api/solicitudes/{id}/transicion", autenticado(http.HandlerFunc(h.transicionarSolicitud)))
+	mux.Handle("GET /api/solicitudes/{id}/evaluacion", autenticado(http.HandlerFunc(h.obtenerEvaluacion)))
+	mux.Handle("PUT /api/solicitudes/{id}/evaluacion", autenticado(http.HandlerFunc(h.guardarEvaluacion)))
+	mux.Handle("POST /api/solicitudes/{id}/evaluacion/aprobar", autenticado(http.HandlerFunc(h.aprobarEvaluacion)))
+	mux.Handle("GET /api/solicitudes/{id}/documentos", autenticado(http.HandlerFunc(h.listarDocumentos)))
+	mux.Handle("GET /api/documentos/{id}/download", autenticado(http.HandlerFunc(h.descargarDocumento)))
+
+	// Auditoría y notificaciones (REQ-API-26 a REQ-API-29).
+	mux.Handle("GET /api/eventos", autenticado(http.HandlerFunc(h.listarEventos)))
+	mux.Handle("GET /api/notificaciones", autenticado(http.HandlerFunc(h.listarNotificaciones)))
+	mux.Handle("POST /api/notificaciones/leer-todas", autenticado(http.HandlerFunc(h.leerTodasNotificaciones)))
+	mux.Handle("POST /api/notificaciones/{id}/leer", autenticado(http.HandlerFunc(h.leerNotificacion)))
 
 	mux.HandleFunc("GET /api/public/familias", h.familiasPublicas)
 	mux.HandleFunc("POST /api/public/postulaciones", h.crearPostulacionPublica)

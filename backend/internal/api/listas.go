@@ -36,10 +36,13 @@ type vistaPostulacion struct {
 // vistaSolicitud es el contrato de una solicitud en la bandeja.
 type vistaSolicitud struct {
 	ID                  string  `json:"id"`
+	PostulacionID       *string `json:"postulacion_id"`
 	Nombre              string  `json:"nombre"`
 	Reclutador          string  `json:"reclutador"`
 	AnalistaID          *string `json:"analista_id"`
+	AnalistaNombre      string  `json:"analista_nombre"`
 	EvaluadorID         *string `json:"evaluador_id"`
+	EvaluadorNombre     string  `json:"evaluador_nombre"`
 	Origen              string  `json:"origen"`
 	Familia             string  `json:"familia"`
 	Cargo               string  `json:"cargo"`
@@ -131,11 +134,13 @@ func (h *handler) listarSolicitudes(w http.ResponseWriter, r *http.Request) {
 	}
 
 	filtro := domain.FiltroSolicitud{
-		Estado:   strings.TrimSpace(r.URL.Query().Get("estado")),
-		Familia:  strings.TrimSpace(r.URL.Query().Get("familia")),
-		Busqueda: strings.TrimSpace(r.URL.Query().Get("q")),
-		Page:     enteroQuery(r, "page", 1),
-		PerPage:  enteroQuery(r, "perPage", 25),
+		Estado:     strings.TrimSpace(r.URL.Query().Get("estado")),
+		Familia:    strings.TrimSpace(r.URL.Query().Get("familia")),
+		Reclutador: strings.TrimSpace(r.URL.Query().Get("reclutador")),
+		Categoria:  strings.TrimSpace(r.URL.Query().Get("categoria")),
+		Busqueda:   strings.TrimSpace(r.URL.Query().Get("q")),
+		Page:       enteroQuery(r, "page", 1),
+		PerPage:    enteroQuery(r, "perPage", 25),
 	}
 
 	solicitudes, total, err := h.solicitudesListado.Listar(r.Context(), usuario, filtro)
@@ -149,30 +154,7 @@ func (h *handler) listarSolicitudes(w http.ResponseWriter, r *http.Request) {
 	page, perPage, _ := filtro.Paginacion()
 	datos := make([]vistaSolicitud, 0, len(solicitudes))
 	for _, solicitud := range solicitudes {
-		datos = append(datos, vistaSolicitud{
-			ID:                  solicitud.ID.String(),
-			Nombre:              solicitud.Nombre,
-			Reclutador:          solicitud.Reclutador,
-			AnalistaID:          idOpcional(solicitud.AnalistaID),
-			EvaluadorID:         idOpcional(solicitud.EvaluadorID),
-			Origen:              solicitud.Origen,
-			Familia:             solicitud.Familia,
-			Cargo:               solicitud.Cargo,
-			Ubicacion:           solicitud.Ubicacion,
-			Unidad:              solicitud.Unidad,
-			CECO:                solicitud.CECO,
-			RequiereReferencias: solicitud.RequiereReferencias,
-			Referido:            solicitud.Referido,
-			Aspectos:            solicitud.Aspectos,
-			DocumentoRef:        solicitud.DocumentoRef,
-			Estado:              string(solicitud.Estado),
-			FechaSolicitud:      solicitud.FechaSolicitud.UTC().Format(time.RFC3339),
-			FechaEntrevista:     tiempoOpcional(solicitud.FechaEntrevista),
-			FechaEnvio:          tiempoOpcional(solicitud.FechaEnvio),
-			Categoria:           solicitud.Categoria,
-			Ajuste:              solicitud.Ajuste,
-			Version:             solicitud.Version,
-		})
+		datos = append(datos, vistaDeSolicitud(solicitud))
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -184,6 +166,46 @@ func (h *handler) listarSolicitudes(w http.ResponseWriter, r *http.Request) {
 			Pages:   paginas(total, perPage),
 		},
 	})
+}
+
+// vistaDeSolicitud arma el contrato JSON de una solicitud.
+func vistaDeSolicitud(solicitud domain.Solicitud) vistaSolicitud {
+	return vistaSolicitud{
+		ID:                  solicitud.ID.String(),
+		PostulacionID:       idOpcional(solicitud.PostulacionID),
+		Nombre:              solicitud.Nombre,
+		Reclutador:          solicitud.Reclutador,
+		AnalistaID:          idOpcional(solicitud.AnalistaID),
+		AnalistaNombre:      solicitud.AnalistaNombre,
+		EvaluadorID:         idOpcional(solicitud.EvaluadorID),
+		EvaluadorNombre:     solicitud.EvaluadorNombre,
+		Origen:              solicitud.Origen,
+		Familia:             solicitud.Familia,
+		Cargo:               solicitud.Cargo,
+		Ubicacion:           solicitud.Ubicacion,
+		Unidad:              solicitud.Unidad,
+		CECO:                solicitud.CECO,
+		RequiereReferencias: solicitud.RequiereReferencias,
+		Referido:            solicitud.Referido,
+		Aspectos:            solicitud.Aspectos,
+		DocumentoRef:        solicitud.DocumentoRef,
+		Estado:              string(solicitud.Estado),
+		FechaSolicitud:      solicitud.FechaSolicitud.UTC().Format("2006-01-02"),
+		FechaEntrevista:     tiempoOpcional(solicitud.FechaEntrevista),
+		FechaEnvio:          fechaOpcional(solicitud.FechaEnvio),
+		Categoria:           solicitud.Categoria,
+		Ajuste:              solicitud.Ajuste,
+		Version:             solicitud.Version,
+	}
+}
+
+// fechaOpcional formatea una fecha calendario opcional como AAAA-MM-DD.
+func fechaOpcional(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	valor := t.UTC().Format("2006-01-02")
+	return &valor
 }
 
 // idOpcional convierte un ID opcional a string, o nil si no está.

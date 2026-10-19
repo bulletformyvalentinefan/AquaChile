@@ -15,6 +15,7 @@ import (
 
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/storage"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/store/memoria"
 )
 
@@ -58,16 +59,22 @@ func peticionPostulacion(campos map[string]string, archivoCV, mimeCV string, con
 
 func routerPublico(t *testing.T, limitador *Limitador) (http.Handler, *memoria.Postulaciones) {
 	t.Helper()
+	return routerPublicoCon(t, limitador, storage.NuevaMemoria())
+}
+
+func routerPublicoCon(t *testing.T, limitador *Limitador, almacen *storage.Memoria) (http.Handler, *memoria.Postulaciones) {
+	t.Helper()
 	repo := memoria.NuevasPostulaciones()
 	if limitador == nil {
 		limitador = NuevoLimitador(100, 200)
 	}
 	router := NewRouter(Options{
-		Config:        config.Config{Env: config.EnvTest, CORSOrigins: []string{"http://localhost:5173"}},
-		Postulaciones: repo,
-		Limitador:     limitador,
-		PIIHashSecret: "secreto-prueba",
-		Ahora:         func() time.Time { return time.Unix(1_700_000_000, 0) },
+		Config:         config.Config{Env: config.EnvTest, CORSOrigins: []string{"http://localhost:5173"}},
+		Postulaciones:  repo,
+		Almacenamiento: almacen,
+		Limitador:      limitador,
+		PIIHashSecret:  "secreto-prueba",
+		Ahora:          func() time.Time { return time.Unix(1_700_000_000, 0) },
 	})
 	return router, repo
 }
@@ -290,5 +297,37 @@ func TestIPDe(t *testing.T) {
 	directa.RemoteAddr = "198.51.100.9:5555"
 	if got := ipDe(directa); got != "198.51.100.9" {
 		t.Errorf("ipDe = %q, se esperaba 198.51.100.9", got)
+	}
+}
+
+func TestCrearPostulacionGuardaElCVEnElBucketPrivado(t *testing.T) {
+	almacen := storage.NuevaMemoria()
+	router, repo := routerPublicoCon(t, nil, almacen)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, peticionPostulacion(camposValidos(), "cv.pdf", "application/pdf", pdfBytes()))
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d (%s), se esperaba 201", rec.Code, rec.Body.String())
+	}
+	if almacen.Total() != 1 || repo.Total() != 1 {
+		t.Fatalf("objetos en storage = %d, postulaciones = %d; se esperaba 1 y 1", almacen.Total(), repo.Total())
+	}
+}
+
+func TestCrearPostulacionNoConfirmaSiFallaElAlmacenamiento(t *testing.T) {
+	almacen := storage.NuevaMemoria()
+	almacen.FallarSubida = true
+	router, repo := routerPublicoCon(t, nil, almacen)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, peticionPostulacion(camposValidos(), "cv.pdf", "application/pdf", pdfBytes()))
+
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("status = %d, se esperaba 502", rec.Code)
+	}
+	if code := codigoError(t, rec); code != "ALMACENAMIENTO" {
+		t.Errorf("código = %q, se esperaba ALMACENAMIENTO", code)
+	}
+	if repo.Total() != 0 {
+		t.Errorf("no debía quedar una postulación sin su CV; hay %d", repo.Total())
 	}
 }

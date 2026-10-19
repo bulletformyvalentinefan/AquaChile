@@ -21,11 +21,13 @@ const (
 // VigenciaPostulacion es el TTL de una postulación pública.
 const VigenciaPostulacion = 15 * 24 * time.Hour
 
-// DocumentoCV es la metadata del CV ya validado. Los bytes viven en Storage.
+// DocumentoCV es el CV ya validado. Contenido solo viaja entre el handler y el
+// almacenamiento privado: la base guarda la metadata y la ruta en Storage.
 type DocumentoCV struct {
-	Nombre string
-	Mime   string
-	Bytes  int64
+	Nombre    string
+	Mime      string
+	Bytes     int64
+	Contenido []byte
 }
 
 // EntradaPostulacion son los campos del formulario público antes de persistir.
@@ -51,8 +53,11 @@ type PostulacionPublica struct {
 	Estado         EstadoPostulacion
 	IdempotencyKey string
 	Documento      DocumentoCV
-	CreatedAt      time.Time
-	ExpiresAt      time.Time
+	// CV es la metadata del archivo ya subido a Storage; se registra en la
+	// misma transacción que la postulación.
+	CV        *Documento
+	CreatedAt time.Time
+	ExpiresAt time.Time
 }
 
 // ErroresDeValidacion agrupa los mensajes de error por campo.

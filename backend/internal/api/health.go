@@ -31,6 +31,13 @@ type handler struct {
 	solicitudesListado   domain.SolicitudListadoRepositorio
 	catalogosRepo        domain.CatalogoRepositorio
 	metricasRepo         domain.MetricasRepositorio
+	triaje               domain.TriajeRepositorio
+	solicitudes          domain.SolicitudRepositorio
+	evaluaciones         domain.EvaluacionRepositorio
+	documentos           domain.DocumentoRepositorio
+	eventos              domain.EventoRepositorio
+	notificaciones       domain.NotificacionRepositorio
+	almacen              domain.Almacenamiento
 	limitador            *Limitador
 	piiSecret            string
 	ahora                func() time.Time

@@ -16,6 +16,7 @@ type catalogosResponse struct {
 	Ubicaciones  []string                `json:"ubicaciones"`
 	Competencias []string                `json:"competencias"`
 	Motivos      []string                `json:"motivos"`
+	Evaluadores  []domain.Evaluador      `json:"evaluadores"`
 }
 
 // catalogos responde GET /api/catalogos con la fuente única de catálogos.
@@ -67,8 +68,19 @@ func (h *handler) catalogos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	evaluadores := []domain.Evaluador{}
+	if h.solicitudes != nil {
+		evaluadores, err = h.solicitudes.Evaluadores(ctx)
+		if err != nil {
+			h.logger.Error("no se pudieron leer los evaluadores", "error", err)
+			writeJSON(w, http.StatusInternalServerError, errorBody("ERROR_PERSISTENCIA", "No se pudieron obtener los catálogos."))
+			return
+		}
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"data": catalogosResponse{
+			Evaluadores:  evaluadores,
 			Familias:     noNulo(familias),
 			Estados:      noNuloEstados(estados),
 			Reclutadores: noNulo(reclutadores),

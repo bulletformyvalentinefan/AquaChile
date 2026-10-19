@@ -39,12 +39,29 @@ func (p *Postulaciones) Crear(ctx context.Context, postulacion domain.Postulacio
 		on conflict (idempotency_key) do nothing
 		returning id`
 
+	// La postulación y la metadata de su CV se guardan juntas: no queda una
+	// postulación confirmada sin su archivo (DEV-03).
 	var id domain.ID
-	err := p.pool.pool.QueryRow(ctx, insercion,
-		postulacion.ID, postulacion.NombreCompleto, postulacion.CorreoHash,
-		postulacion.CargoInteres, postulacion.FamiliaCargo, postulacion.Estado,
-		postulacion.IPHash, postulacion.IdempotencyKey, postulacion.CreatedAt, postulacion.ExpiresAt,
-	).Scan(&id)
+	err := enTransaccion(ctx, p.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, insercion,
+			postulacion.ID, postulacion.NombreCompleto, postulacion.CorreoHash,
+			postulacion.CargoInteres, postulacion.FamiliaCargo, postulacion.Estado,
+			postulacion.IPHash, postulacion.IdempotencyKey, postulacion.CreatedAt, postulacion.ExpiresAt,
+		).Scan(&id); err != nil {
+			return err
+		}
+		if postulacion.CV == nil {
+			return nil
+		}
+		cv := *postulacion.CV
+		cv.PostulacionID = &id
+		guardado, err := registrarDocumento(ctx, tx, cv)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `update public.postulaciones_publicas set cv_ref = $2 where id = $1`, id, guardado.ID.String())
+		return err
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Conflicto de idempotencia: devolvemos la fila ya existente.
 		if postulacion.IdempotencyKey == "" {
@@ -104,7 +121,7 @@ func (p *Postulaciones) Listar(ctx context.Context, filtro domain.FiltroPostulac
 		condiciones = append(condiciones, fmt.Sprintf("estado::text = $%d", len(argumentos)))
 	}
 	if busqueda := strings.TrimSpace(filtro.Busqueda); busqueda != "" {
-		argumentos = append(argumentos, "%"+busqueda+"%")
+		argumentos = append(argumentos, "%"+escaparLike(busqueda)+"%")
 		condiciones = append(condiciones, fmt.Sprintf("(nombre_completo ilike $%d or cargo_interes ilike $%d or familia_cargo ilike $%d)",
 			len(argumentos), len(argumentos), len(argumentos)))
 	}
