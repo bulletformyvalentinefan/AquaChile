@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/auth"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
@@ -13,11 +14,15 @@ import (
 
 // Options agrupa las dependencias del router.
 type Options struct {
-	Config      config.Config
-	Logger      *slog.Logger
-	Readiness   Readiness
-	Verificador auth.Verificador
-	Usuarios    domain.UsuarioRepositorio
+	Config        config.Config
+	Logger        *slog.Logger
+	Readiness     Readiness
+	Verificador   auth.Verificador
+	Usuarios      domain.UsuarioRepositorio
+	Postulaciones domain.PostulacionRepositorio
+	Limitador     *Limitador
+	PIIHashSecret string
+	Ahora         func() time.Time
 }
 
 // NewRouter construye el handler HTTP con middlewares y rutas base.
@@ -27,9 +32,16 @@ func NewRouter(opts Options) http.Handler {
 		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
 	h := &handler{
-		config:    opts.Config,
-		logger:    logger,
-		readiness: opts.Readiness,
+		config:        opts.Config,
+		logger:        logger,
+		readiness:     opts.Readiness,
+		postulaciones: opts.Postulaciones,
+		limitador:     opts.Limitador,
+		piiSecret:     opts.PIIHashSecret,
+		ahora:         opts.Ahora,
+	}
+	if h.ahora == nil {
+		h.ahora = time.Now
 	}
 
 	mux := http.NewServeMux()
@@ -38,6 +50,9 @@ func NewRouter(opts Options) http.Handler {
 
 	autenticado := Autenticacion(opts.Verificador, opts.Usuarios)
 	mux.Handle("GET /api/me", autenticado(http.HandlerFunc(h.me)))
+
+	mux.HandleFunc("GET /api/public/familias", h.familiasPublicas)
+	mux.HandleFunc("POST /api/public/postulaciones", h.crearPostulacionPublica)
 
 	var root http.Handler = mux
 	root = Recoverer(logger)(root)
