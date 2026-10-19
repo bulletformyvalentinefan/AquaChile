@@ -6,14 +6,18 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/auth"
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/config"
+	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
 )
 
 // Options agrupa las dependencias del router.
 type Options struct {
-	Config    config.Config
-	Logger    *slog.Logger
-	Readiness Readiness
+	Config      config.Config
+	Logger      *slog.Logger
+	Readiness   Readiness
+	Verificador auth.Verificador
+	Usuarios    domain.UsuarioRepositorio
 }
 
 // NewRouter construye el handler HTTP con middlewares y rutas base.
@@ -31,6 +35,9 @@ func NewRouter(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
+
+	autenticado := Autenticacion(opts.Verificador, opts.Usuarios)
+	mux.Handle("GET /api/me", autenticado(http.HandlerFunc(h.me)))
 
 	var root http.Handler = mux
 	root = Recoverer(logger)(root)
