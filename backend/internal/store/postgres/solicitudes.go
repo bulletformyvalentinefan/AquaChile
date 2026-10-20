@@ -77,7 +77,7 @@ func (s *Solicitudes) Listar(ctx context.Context, usuario domain.Usuario, filtro
 			coalesce(s.categoria::text, ''), coalesce(s.ajuste::text, ''), s.version
 		from public.solicitudes_evaluacion s
 		left join public.candidatos c on c.id = s.candidato_id` + where + `
-		order by s.fecha_solicitud desc, s.created_at desc
+		order by s.fecha_solicitud desc, s.created_at desc, s.id desc
 		limit $` + fmt.Sprint(len(argumentos)+1) + ` offset $` + fmt.Sprint(len(argumentos)+2)
 
 	argumentos = append(argumentos, perPage, offset)
