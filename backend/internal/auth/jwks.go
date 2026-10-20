@@ -26,6 +26,15 @@ var ErrJWKSIndisponible = errors.New("JWKS no disponible")
 // las claves con poca frecuencia, así que una caché corta es suficiente.
 const jwksCacheTTL = 15 * time.Minute
 
+// jwksKidDesconocidoTTL es la vigencia del cache negativo por kid. Un token
+// invalido con un kid que no existe no puede provocar una descarga nueva del
+// JWKS en cada peticion (REQ-SEC-01).
+const jwksKidDesconocidoTTL = 5 * time.Minute
+
+// jwksIntervaloMinimo limita la frecuencia de descarga del JWKS aunque la
+// cache siga vigente: acota la amplificacion contra el proveedor de identidad.
+const jwksIntervaloMinimo = time.Minute
+
 // jwksDocumento es la respuesta del endpoint JWKS de Supabase.
 type jwksDocumento struct {
 	Keys []struct {
@@ -47,10 +56,13 @@ type VerificadorJWKS struct {
 	audiencia string
 	cliente   *http.Client
 	ttl       time.Duration
+	intervalo time.Duration
 
-	mu      sync.Mutex
-	cache   map[string]any
-	cacheAt time.Time
+	mu             sync.Mutex
+	cache          map[string]any
+	cacheAt        time.Time
+	ultimaDescarga time.Time
+	desconocidos   map[string]time.Time
 }
 
 // NuevoVerificadorJWKS construye el verificador. Falla si la URL está vacía.
@@ -62,17 +74,25 @@ func NuevoVerificadorJWKS(url, audiencia string) (*VerificadorJWKS, error) {
 		audiencia = AudienciaPorDefecto
 	}
 	return &VerificadorJWKS{
-		url:       url,
-		audiencia: audiencia,
-		cliente:   &http.Client{Timeout: 10 * time.Second},
-		ttl:       jwksCacheTTL,
-		cache:     map[string]any{},
+		url:          url,
+		audiencia:    audiencia,
+		cliente:      &http.Client{Timeout: 10 * time.Second},
+		ttl:          jwksCacheTTL,
+		intervalo:    jwksIntervaloMinimo,
+		cache:        map[string]any{},
+		desconocidos: map[string]time.Time{},
 	}, nil
 }
 
 // ConTTL ajusta la vigencia de la caché de claves (pruebas).
 func (v *VerificadorJWKS) ConTTL(ttl time.Duration) *VerificadorJWKS {
 	v.ttl = ttl
+	return v
+}
+
+// ConIntervaloMinimo ajusta el intervalo mínimo entre descargas (pruebas).
+func (v *VerificadorJWKS) ConIntervaloMinimo(intervalo time.Duration) *VerificadorJWKS {
+	v.intervalo = intervalo
 	return v
 }
 
@@ -121,28 +141,62 @@ func (v *VerificadorJWKS) Verificar(ctx context.Context, token string) (Identida
 }
 
 // clave devuelve la clave pública para el kid, usando la caché cuando sigue vigente.
+//
+// La descarga no ocurre con el mutex tomado: un token inválido no puede
+// bloquear las verificaciones en curso. Un kid desconocido se cachea como
+// negativo para no pedir el JWKS en cada petición (REQ-SEC-01).
 func (v *VerificadorJWKS) clave(ctx context.Context, kid string) (any, error) {
 	v.mu.Lock()
-	defer v.mu.Unlock()
-
-	if v.cache != nil && time.Since(v.cacheAt) < v.ttl {
+	cacheVigente := v.cache != nil && time.Since(v.cacheAt) < v.ttl
+	if cacheVigente {
 		if key, ok := v.cache[kid]; ok {
+			v.mu.Unlock()
 			return key, nil
 		}
+		if visto, ok := v.desconocidos[kid]; ok && time.Since(visto) < jwksKidDesconocidoTTL {
+			v.mu.Unlock()
+			return nil, fmt.Errorf("%w: kid %q desconocido", ErrJWKSIndisponible, kid)
+		}
+	}
+	puedeDescargar := !cacheVigente || time.Since(v.ultimaDescarga) >= v.intervalo
+	v.mu.Unlock()
+
+	if !puedeDescargar {
+		v.marcarDesconocido(kid)
+		return nil, fmt.Errorf("%w: kid %q desconocido", ErrJWKSIndisponible, kid)
 	}
 
 	claves, err := v.descargar(ctx)
 	if err != nil {
 		return nil, err
 	}
+
+	v.mu.Lock()
 	v.cache = claves
 	v.cacheAt = time.Now()
-
+	v.ultimaDescarga = v.cacheAt
+	v.desconocidos = map[string]time.Time{}
 	key, ok := claves[kid]
+	if !ok {
+		v.desconocidos[kid] = v.cacheAt
+	}
+	v.mu.Unlock()
+
 	if !ok {
 		return nil, fmt.Errorf("%w: kid %q desconocido", ErrJWKSIndisponible, kid)
 	}
 	return key, nil
+}
+
+// marcarDesconocido recuerda un kid ausente del JWKS para no volver a
+// descargar las claves durante la ventana de cache negativo.
+func (v *VerificadorJWKS) marcarDesconocido(kid string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.desconocidos == nil {
+		v.desconocidos = map[string]time.Time{}
+	}
+	v.desconocidos[kid] = time.Now()
 }
 
 // descargar pide el JWKS y convierte las claves EC a crypto.PublicKey.

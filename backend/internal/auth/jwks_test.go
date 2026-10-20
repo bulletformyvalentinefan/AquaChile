@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -354,5 +355,45 @@ func TestVerificadorJWKSInformaKidDesconocido(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "kid") {
 		t.Errorf("el error %q no menciona el kid", err)
+	}
+}
+
+func TestVerificadorJWKSNoAmplificaConKidsDesconocidos(t *testing.T) {
+	priv := clavePrivada(t)
+	peticiones := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		peticiones++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(jwksDeClave(t, priv)))
+	}))
+	t.Cleanup(srv.Close)
+
+	verificador, err := NuevoVerificadorJWKS(srv.URL, "authenticated")
+	if err != nil {
+		t.Fatalf("NuevoVerificadorJWKS() devolvió error: %v", err)
+	}
+	verificador.ConIntervaloMinimo(time.Hour)
+
+	for i := 0; i < 5; i++ {
+		token := jwt.NewWithClaims(jwt.SigningMethodES256, claimsPrueba{
+			RegisteredClaims: jwt.RegisteredClaims{
+				Subject:   "c6047fea-ca94-40e8-836b-8f19f1911e7b",
+				Audience:  jwt.ClaimStrings{"authenticated"},
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		})
+		token.Header["kid"] = fmt.Sprintf("kid-inexistente-%d", i)
+		firmado, err := token.SignedString(priv)
+		if err != nil {
+			t.Fatalf("SignedString() falló: %v", err)
+		}
+		if _, err := verificador.Verificar(context.Background(), firmado); err == nil {
+			t.Fatalf("Verificar() aceptó un token con kid desconocido (iteración %d)", i)
+		}
+	}
+
+	// Una sola descarga: los kids desconocidos no vuelven a pedir el JWKS.
+	if peticiones != 1 {
+		t.Errorf("el servidor JWKS recibió %d peticiones, se esperaba 1 (cache negativo)", peticiones)
 	}
 }
