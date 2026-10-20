@@ -125,7 +125,7 @@ func (p *Postulaciones) Listar(ctx context.Context, filtro domain.FiltroPostulac
 			estado::text, coalesce(motivo_rechazo, ''), created_at, expires_at,
 			decided_by, decided_at
 		from public.postulaciones_publicas` + where + `
-		order by created_at desc
+		order by created_at desc, id desc
 		limit $` + fmt.Sprint(len(argumentos)+1) + ` offset $` + fmt.Sprint(len(argumentos)+2)
 
 	argumentos = append(argumentos, perPage, offset)

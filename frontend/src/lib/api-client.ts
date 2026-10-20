@@ -25,11 +25,36 @@ function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function lista<T>(value: unknown): T[] {
-  if (!record(value) || !Array.isArray(value.data) || value.data.some((row) => !record(row) || typeof row.id !== 'string' || !row.id)) {
-    throw new Error('Respuesta de lista invalida.');
+function uuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function cargarLista<T extends { id: string }, U>(cliente: ClienteBackend, ruta: string, mapear: (fila: T) => U): Promise<U[]> {
+  const resultado: U[] = [];
+  const ids = new Set<string>();
+  let inicial: NonNullable<Envoltura<T[]>['meta']> | undefined;
+  for (let page = 1; ; page++) {
+    const respuesta = await cliente.get<Envoltura<T[]>>(ruta, { page, perPage: 100 });
+    if (!record(respuesta) || !Array.isArray(respuesta.data) || respuesta.data.some((fila) => !record(fila) || !uuid(fila.id))) {
+      throw new Error('Respuesta de lista invalida.');
+    }
+    const meta = respuesta.meta;
+    if (!record(meta) || ![meta.page, meta.perPage, meta.total, meta.pages].every(Number.isSafeInteger) ||
+      meta.page !== page || meta.perPage < 1 || meta.perPage > 100 || meta.total < 0 ||
+      meta.pages !== Math.ceil(meta.total / meta.perPage) ||
+      (inicial && (meta.perPage !== inicial.perPage || meta.total !== inicial.total || meta.pages !== inicial.pages)) ||
+      respuesta.data.length !== Math.min(meta.perPage, Math.max(0, meta.total - (page - 1) * meta.perPage))) {
+      throw new Error('Paginacion inconsistente.');
+    }
+    inicial ??= meta;
+    for (const fila of respuesta.data) {
+      const clave = fila.id.toLowerCase();
+      if (ids.has(clave)) throw new Error('Paginacion inconsistente.');
+      ids.add(clave);
+      resultado.push(mapear(fila));
+    }
+    if (page >= meta.pages) return resultado;
   }
-  return value.data as T[];
 }
 
 // Mapeo enum BD (Evaluacion_Recibida) → etiqueta UI (ERS §4.4)
@@ -102,12 +127,16 @@ export interface MetricasApi {
 }
 
 function mapSolicitud(fila: FilaSolicitud): Solicitud {
+  if (!Object.hasOwn(ESTADO_DB_A_UI, fila.estado) || !['EXTERNO', 'INTERNO'].includes(fila.origen) ||
+    [fila.analista_id, fila.evaluador_id].some((id) => id != null && !uuid(id))) {
+    throw new Error('Respuesta de solicitud invalida.');
+  }
   return {
-    id: String(fila.id),
+    id: fila.id,
     nombre: String(fila.nombre ?? ''),
     reclutador: String(fila.reclutador ?? ''),
     analista: String(fila.analista_id ?? ''),
-    origen: (fila.origen as Solicitud['origen']) ?? 'EXTERNO',
+    origen: fila.origen as Solicitud['origen'],
     familia: String(fila.familia ?? ''),
     cargo: String(fila.cargo ?? ''),
     ubicacion: String(fila.ubicacion ?? ''),
@@ -123,7 +152,7 @@ function mapSolicitud(fila: FilaSolicitud): Solicitud {
     fechaEnvio: String(fila.fecha_envio ?? ''),
     categoria: CATEGORIA_DB_A_UI[fila.categoria] ?? '',
     ajuste: (fila.ajuste as Solicitud['ajuste']) ?? '',
-    estado: ESTADO_DB_A_UI[fila.estado] ?? 'Evaluación Recibida',
+    estado: ESTADO_DB_A_UI[fila.estado],
     notas: '',
     scores: [3, 3, 3, 3, 3],
     evidencia: '',
@@ -134,15 +163,18 @@ function mapSolicitud(fila: FilaSolicitud): Solicitud {
 }
 
 function mapPostulacion(fila: FilaPostulacion): PostulacionPublica {
+  if (!Object.hasOwn(ESTADO_POSTULACION_DB, fila.estado)) {
+    throw new Error('Respuesta de postulacion invalida.');
+  }
   return {
-    id: String(fila.id),
+    id: fila.id,
     nombreCompleto: String(fila.nombre_completo ?? ''),
     // La API nunca devuelve los hashes de correo ni IP.
     correoHash: '',
     cargoInteres: String(fila.cargo_interes ?? ''),
     familiaCargo: String(fila.familia_cargo ?? ''),
     cvRef: fila.cv_ref ?? null,
-    estado: ESTADO_POSTULACION_DB[fila.estado] ?? 'PENDIENTE',
+    estado: ESTADO_POSTULACION_DB[fila.estado],
     motivoRechazo: String(fila.motivo_rechazo ?? ''),
     ipHash: '',
     createdAt: String(fila.created_at ?? ''),
@@ -161,16 +193,12 @@ function mapPostulacion(fila: FilaPostulacion): PostulacionPublica {
 export function createApi(cliente: ClienteBackend | null) {
   async function fetchSolicitudes(): Promise<Solicitud[]> {
     if (!cliente) return seedSolicitudes();
-    const envoltura = await cliente.get<Envoltura<FilaSolicitud[]>>('/api/solicitudes', { perPage: 100 });
-    const filas = lista<FilaSolicitud>(envoltura);
-    return filas.map(mapSolicitud);
+    return cargarLista(cliente, '/api/solicitudes', mapSolicitud);
   }
 
   async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
     if (!cliente) return seedPostulaciones();
-    const envoltura = await cliente.get<Envoltura<FilaPostulacion[]>>('/api/postulaciones', { perPage: 100 });
-    const filas = lista<FilaPostulacion>(envoltura);
-    return filas.map(mapPostulacion);
+    return cargarLista(cliente, '/api/postulaciones', mapPostulacion);
   }
 
   async function fetchMetricas(): Promise<typeof METRICAS_755 | MetricasApi> {
@@ -202,16 +230,24 @@ export function createApi(cliente: ClienteBackend | null) {
     cargoInteres: string;
     familiaCargo: string;
     consentimiento: boolean;
+    cv: File;
+    trampa?: string;
+    idempotencyKey?: string;
   }): Promise<{ ok: boolean; id?: string }> {
     if (!cliente) return { ok: true };
+    if (!(payload.cv instanceof File)) throw new Error('El CV es obligatorio.');
     const cuerpo = new FormData();
     cuerpo.append('nombre_completo', payload.nombreCompleto);
     cuerpo.append('correo', payload.correo);
     cuerpo.append('cargo_interes', payload.cargoInteres);
     cuerpo.append('familia_cargo', payload.familiaCargo);
     cuerpo.append('consentimiento', payload.consentimiento ? 'true' : 'false');
+    cuerpo.append('cv', payload.cv);
+    cuerpo.append('trampa', payload.trampa ?? '');
+    if (payload.idempotencyKey !== undefined) cuerpo.append('idempotency_key', payload.idempotencyKey);
     const respuesta = await cliente.post<{ id?: string }>('/api/public/postulaciones', cuerpo);
-    return { ok: true, id: respuesta?.id };
+    if (!record(respuesta) || !uuid(respuesta.id)) throw new Error('Respuesta de postulacion invalida.');
+    return { ok: true, id: respuesta.id };
   }
 
   return { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion, fetchPerfil };
