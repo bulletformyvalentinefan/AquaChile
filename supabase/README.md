@@ -15,39 +15,70 @@ user: postgres.wuozsunuzfrgbzakuqbv
 password: <SUPABASE_DB_PASSWORD>   # nunca en el repo
 ```
 
+La contraseña y la URL de conexión viven en el `.env` de la raíz del repositorio.
+
 ## 2. Aplicar esquema y seed
 
-Orden: `schema.sql` → `seed.sql` → `policies_demo.sql`.
-
-Con `psql`:
+**Fuente de verdad: `supabase/migrations/`** (ver su `README.md`). Aplicar en orden
+numérico sobre un proyecto de pruebas limpio. Los archivos usan el formato
+`<timestamp>_nombre.sql`, así que el CLI los aplica en orden y registra cada uno
+en `supabase_migrations.schema_migrations`:
 
 ```bash
-export PGPASSWORD='<password>'
-psql "host=aws-0-sa-east-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.wuozsunuzfrgbzakuqbv sslmode=require" \
-  -f supabase/schema.sql -f supabase/seed.sql -f supabase/policies_demo.sql
+cd ..                       # raíz del repositorio
+pnpm install
+set -a; . ./.env; set +a    # DATABASE_URL apunta al pooler
+pnpm db:push
 ```
 
-O pegar cada archivo en el **SQL Editor** del dashboard de Supabase.
+Los archivos `schema.sql`, `seed.sql` y `policies_demo.sql` quedan como referencia
+histórica del MVP inicial: **no reaplicarlos** sobre la base conectada (REQ-DB-11).
 
-## 3. Frontend
+## 3. Cuentas de prueba
 
-En `frontend/.env.local` (gitignored, ver `.env.example`):
+Las seis cuentas de prueba de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean en
+Supabase Auth y se provisionan en la tabla `usuarios`:
+
+```bash
+set -a; . ./.env; set +a
+node frontend/scripts/provision-demo-users.mjs
+```
+
+El script requiere `DEMO_PASSWORD` explícita y solo imprime un resumen sin
+identidades. Crea o localiza cuentas Auth; revisar aparte sus perfiles en
+`public.usuarios` antes de probar RLS. No ejecutarlo como una comprobación local.
+
+## 4. Frontend
+
+El frontend **no** consulta Supabase: pide los datos a la API Go. Solo usa
+Supabase Auth para la sesión. En `frontend/.env.local` (gitignored, ver
+`frontend/.env.example`):
 
 ```
+VITE_API_URL=http://localhost:8080
+VITE_DATA_MODE=api
 VITE_SUPABASE_URL=https://wuozsunuzfrgbzakuqbv.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-publishable-key del dashboard>
-VITE_DATA_MODE=supabase
 ```
 
-Sin `VITE_DATA_MODE=supabase` (o sin key), el frontend usa fixtures y no toca la BD.
+Solo `VITE_DATA_MODE=fixtures` activa datos demo. Sin modo explícito se intenta
+usar API; una URL ausente o una configuración inválida muestran error, sin
+fallback a fixtures.
 
-## 4. RLS
+## 5. RLS
 
-`policies_demo.sql` habilita lectura para `anon` y insert en `postulaciones_publicas`.
-Es **TEMPORAL** para el MVP sin auth. La RLS productiva por analista/rol es fase final (ERS §1.3).
+`migrations/20261019134648_rls.sql` habilita RLS por rol y pertenencia: `anon` no
+accede a tablas de negocio, `authenticated` opera bajo políticas (analista → lo
+propio, evaluador → lo asignado, jefatura → lectura, admin → todo). La API Go entra
+con el rol privilegiado de la base y además valida el rol en Go. `policies_demo.sql`
+es **histórico** (MVP sin auth).
 
-## 5. Tablas legacy
+`frontend/scripts/supabase-smoke.mjs` verifica las dos cosas: que el esquema está
+migrado y que `anon` sigue sin acceso a las tablas de negocio.
 
-La Parcial 1 dejó tablas capitalizadas vacías (`Candidatos`, `Solicitudes_evaluacion`, …).
-El esquema canónico usa minúsculas (ERS §6); ambas conviven sin conflicto.
-Pendiente decidir si se eliminan las legacy.
+## 6. Tablas legacy
+
+El esquema anterior (`supabase/schema.sql`) usaba nombres de columna distintos
+(`analista_solicitante`, `eventos.actor`). Las migraciones son idempotentes, así
+que aplicarlas sobre ese esquema deja esas tablas sin migrar: hay que partir de
+un proyecto limpio o borrar antes el esquema anterior.
