@@ -49,6 +49,30 @@ func TestRequestIDGeneratesWhenMissing(t *testing.T) {
 	}
 }
 
+func TestRequestIDRechazaValoresInvalidos(t *testing.T) {
+	for _, entrada := range []string{"con espacio", "largo/" + strings.Repeat("a", 80), "salto\nde-linea"} {
+		var got string
+		handler := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			got = RequestIDFromContext(r.Context())
+		}))
+
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("X-Request-ID", entrada)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		if got == entrada {
+			t.Errorf("el request id %q se aceptó sin validar", entrada)
+		}
+		if len(got) != 32 {
+			t.Errorf("request id = %q, se esperaban 32 caracteres hex", got)
+		}
+		if header := rec.Header().Get("X-Request-ID"); header != got {
+			t.Errorf("X-Request-ID = %q, se esperaba %q", header, got)
+		}
+	}
+}
+
 func TestRequestLoggerLogsStatusAndPath(t *testing.T) {
 	var buffer bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buffer, nil))

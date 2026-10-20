@@ -15,11 +15,14 @@ type contextKey string
 
 const requestIDKey contextKey = "request_id"
 
+// largoMaximoRequestID acota el identificador que se acepta del cliente.
+const largoMaximoRequestID = 64
+
 // RequestID propaga el X-Request-ID entrante o genera uno nuevo y lo deja
 // disponible en el contexto de la petición.
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := strings.TrimSpace(r.Header.Get("X-Request-ID"))
+		id := requestIDValido(r.Header.Get("X-Request-ID"))
 		if id == "" {
 			id = newRequestID()
 		}
@@ -27,6 +30,27 @@ func RequestID(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), requestIDKey, id)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// requestIDValido acepta solo identificadores cortos y seguros de registrar.
+// Un valor con caracteres Strange se descarta y se genera uno propio: el
+// identificador va a los logs y a la cabecera de respuesta.
+func requestIDValido(crudo string) string {
+	id := strings.TrimSpace(crudo)
+	if id == "" || len(id) > largoMaximoRequestID {
+		return ""
+	}
+	for _, caracter := range id {
+		switch {
+		case caracter >= 'a' && caracter <= 'z',
+			caracter >= 'A' && caracter <= 'Z',
+			caracter >= '0' && caracter <= '9',
+			caracter == '-', caracter == '_', caracter == '.':
+		default:
+			return ""
+		}
+	}
+	return id
 }
 
 // RequestIDFromContext devuelve el identificador de la petición, si existe.
