@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -125,6 +126,20 @@ func TestVerificadorJWKSRechazaTokenInvalido(t *testing.T) {
 	}{
 		{"vacío", ""},
 		{"formato inválido", "no-es-un-jwt"},
+		{"sin exp", firmarEC(t, priv, claimsPrueba{
+			RegisteredClaims: jwt.RegisteredClaims{
+				Subject:  "c6047fea-ca94-40e8-836b-8f19f1911e7b",
+				Audience: jwt.ClaimStrings{"authenticated"},
+			},
+		})},
+		{"aun no vigente", firmarEC(t, priv, claimsPrueba{
+			RegisteredClaims: jwt.RegisteredClaims{
+				Subject:   "c6047fea-ca94-40e8-836b-8f19f1911e7b",
+				Audience:  jwt.ClaimStrings{"authenticated"},
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(2 * time.Hour)),
+				NotBefore: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		})},
 		{"firma de otra clave", firmarEC(t, otra, claimsPrueba{
 			RegisteredClaims: jwt.RegisteredClaims{
 				Subject:   "c6047fea-ca94-40e8-836b-8f19f1911e7b",
@@ -157,8 +172,12 @@ func TestVerificadorJWKSRechazaTokenInvalido(t *testing.T) {
 
 	for _, caso := range casos {
 		t.Run(caso.nombre, func(t *testing.T) {
-			if _, err := verificador.Verificar(context.Background(), caso.token); err == nil {
-				t.Error("Verificar() aceptó un token que debía rechazar")
+			identidad, err := verificador.Verificar(context.Background(), caso.token)
+			if !errors.Is(err, ErrTokenInvalido) {
+				t.Errorf("error = %v, se esperaba ErrTokenInvalido", err)
+			}
+			if identidad != (Identidad{}) {
+				t.Error("un token rechazado no debe devolver identidad")
 			}
 		})
 	}

@@ -96,7 +96,7 @@ func (v *VerificadorJWKS) Verificar(ctx context.Context, token string) (Identida
 		}
 		kid, _ := t.Header["kid"].(string)
 		return v.clave(ctx, kid)
-	}, jwt.WithAudience(v.audiencia), jwt.WithValidMethods([]string{"ES256"}))
+	}, jwt.WithAudience(v.audiencia), jwt.WithValidMethods([]string{"ES256"}), jwt.WithExpirationRequired())
 	if err != nil {
 		return Identidad{}, fmt.Errorf("%w: %v", ErrTokenInvalido, err)
 	}
