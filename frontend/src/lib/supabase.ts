@@ -9,8 +9,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabase: SupabaseClient | null =
-  url && anon && !url.includes('<') ? createClient(url, anon) : null;
+function crearSesion(): SupabaseClient | null {
+  try {
+    return url && anon && !url.includes('<') ? createClient(url, anon) : null;
+  } catch {
+    return null;
+  }
+}
+export const supabase = crearSesion();
 
 /**
  * Devuelve el token de acceso de la sesión actual, o null si no hay sesión.

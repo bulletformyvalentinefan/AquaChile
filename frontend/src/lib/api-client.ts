@@ -11,7 +11,26 @@
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
 import { METRICAS_755 } from './constants';
 import type { ClienteBackend, Envoltura } from './backend';
-import type { PostulacionPublica, Solicitud } from './types';
+import type { PostulacionPublica, Solicitud, Rol } from './types';
+
+export interface Perfil {
+  id: string;
+  email: string;
+  nombre: string;
+  rol: Rol;
+  permisos: string[];
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function lista<T>(value: unknown): T[] {
+  if (!record(value) || !Array.isArray(value.data) || value.data.some((row) => !record(row) || typeof row.id !== 'string' || !row.id)) {
+    throw new Error('Respuesta de lista invalida.');
+  }
+  return value.data as T[];
+}
 
 // Mapeo enum BD (Evaluacion_Recibida) → etiqueta UI (ERS §4.4)
 const ESTADO_DB_A_UI: Record<string, Solicitud['estado']> = {
@@ -143,21 +162,38 @@ export function createApi(cliente: ClienteBackend | null) {
   async function fetchSolicitudes(): Promise<Solicitud[]> {
     if (!cliente) return seedSolicitudes();
     const envoltura = await cliente.get<Envoltura<FilaSolicitud[]>>('/api/solicitudes', { perPage: 100 });
-    const filas = envoltura?.data ?? [];
+    const filas = lista<FilaSolicitud>(envoltura);
     return filas.map(mapSolicitud);
   }
 
   async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
     if (!cliente) return seedPostulaciones();
     const envoltura = await cliente.get<Envoltura<FilaPostulacion[]>>('/api/postulaciones', { perPage: 100 });
-    const filas = envoltura?.data ?? [];
+    const filas = lista<FilaPostulacion>(envoltura);
     return filas.map(mapPostulacion);
   }
 
   async function fetchMetricas(): Promise<typeof METRICAS_755 | MetricasApi> {
     if (!cliente) return METRICAS_755;
     const envoltura = await cliente.get<Envoltura<MetricasApi>>('/api/metricas');
-    return envoltura?.data ?? METRICAS_755;
+    const data = envoltura?.data;
+    const numero = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+    const grupos = { por_categoria: ['categoria'], por_familia_origen: ['familia', 'origen'], por_reclutador: ['reclutador'], por_mes: ['mes'] };
+    if (!record(data) || !numero(data.total) || !(data.timing_promedio_dias === null || numero(data.timing_promedio_dias)) ||
+      Object.entries(grupos).some(([key, labels]) => !Array.isArray(data[key]) || data[key].some((row: unknown) => !record(row) || !numero(row.cantidad) || labels.some((label) => typeof row[label] !== 'string')))) {
+      throw new Error('Respuesta de metricas invalida.');
+    }
+    return data;
+  }
+
+  async function fetchPerfil(): Promise<Perfil> {
+    if (!cliente) throw new Error('El perfil requiere una sesion real.');
+    const data = await cliente.get<Perfil>('/api/me');
+    if (!record(data) || typeof data.id !== 'string' || !data.id || typeof data.nombre !== 'string' || typeof data.email !== 'string' ||
+      !['admin', 'analista', 'evaluador', 'jefatura'].includes(data.rol) || !Array.isArray(data.permisos) || data.permisos.some((p) => typeof p !== 'string')) {
+      throw new Error('Respuesta de perfil invalida.');
+    }
+    return data;
   }
 
   async function enviarPostulacion(payload: {
@@ -178,5 +214,5 @@ export function createApi(cliente: ClienteBackend | null) {
     return { ok: true, id: respuesta?.id };
   }
 
-  return { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion };
+  return { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion, fetchPerfil };
 }

@@ -138,6 +138,30 @@ describe('API · contrato con la API Go y modo fixtures (sin red)', () => {
     expect(await createApi(cliente).fetchMetricas()).toEqual(metricas)
     expect(llamadas[0].ruta).toBe('/api/metricas')
   })
+
+  for (const respuesta of [null, {}, { data: null }, { data: {} }, { data: [null] }, { data: [{ id: 123 }] }]) {
+    it(`rechaza listas invalidas ${JSON.stringify(respuesta)}`, async () => {
+      const { cliente } = clienteSimulado({ '/api/solicitudes': respuesta, '/api/postulaciones': respuesta })
+      await expectAsync(createApi(cliente).fetchSolicitudes()).toBeRejectedWithError('Respuesta de lista invalida.')
+      await expectAsync(createApi(cliente).fetchPostulaciones()).toBeRejectedWithError('Respuesta de lista invalida.')
+    })
+  }
+  for (const data of [undefined, null, {}, { total: 2 }, { total: -1, por_categoria: [], por_familia_origen: [], por_reclutador: [], por_mes: [], timing_promedio_dias: null }]) {
+    it(`rechaza metricas invalidas sin fallback ${JSON.stringify(data)}`, async () => {
+      const { cliente } = clienteSimulado({ '/api/metricas': { data } })
+      await expectAsync(createApi(cliente).fetchMetricas()).toBeRejectedWithError('Respuesta de metricas invalida.')
+    })
+  }
+  it('valida perfil plano y conserva UUID y permisos del backend', async () => {
+    const perfil = { id: '11111111-1111-4111-8111-111111111111', email: 'demo@example.test', nombre: 'Demo', rol: 'analista', permisos: ['postulacion:aceptar'] }
+    const { cliente } = clienteSimulado({ '/api/me': perfil })
+    expect(await createApi(cliente).fetchPerfil()).toEqual(perfil)
+    for (const bad of [null, {}, { data: perfil }, { ...perfil, rol: 'desconocido' }, { ...perfil, permisos: [1] }, { ...perfil, id: 1 }]) {
+      cliente.get.and.resolveTo(bad)
+      await expectAsync(createApi(cliente).fetchPerfil()).toBeRejectedWithError('Respuesta de perfil invalida.')
+    }
+    await expectAsync(createApi(null).fetchPerfil()).toBeRejected()
+  })
 })
 
 describe('BACKEND · cliente HTTP de la API Go', () => {

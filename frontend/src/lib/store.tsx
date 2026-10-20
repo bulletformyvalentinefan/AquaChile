@@ -1,10 +1,10 @@
 // Store de la app con React Context + useReducer.
-// Frontend nunca escribe estado directo (ERS §4.4): toda transición
-// pasa por estas acciones, que además registran evento de auditoría.
+// Las mutaciones, eventos y notificaciones locales son solo de demo.
+// En modo real solo se cargan datos API y se ajusta el estado de la vista.
 
-import { useEffect, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react';
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
-import { dataMode, fetchPostulaciones, fetchSolicitudes } from './api';
+import type { Perfil } from './api-client';
 import { StoreCtx } from './useStore';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
 
@@ -51,8 +51,8 @@ const hoy = () => new Date().toLocaleDateString('es-CL');
 
 const initialState: State = {
   rol: 'admin',
-  solicitudes: seedSolicitudes(),
-  postulaciones: seedPostulaciones(),
+  solicitudes: [],
+  postulaciones: [],
   eventos: [],
   notifs: [],
   page: 0,
@@ -106,7 +106,7 @@ function reducer(state: State, action: Action): State {
             ? { ...s, categoria: action.categoria, estado: 'Informe enviado', fechaEnvio: hoy() }
             : s,
         ),
-        eventos: [{ t: ahora(), texto: `#${action.id} APROBADO → mail al analista + Planner` }, ...state.eventos],
+        eventos: [{ t: ahora(), texto: `#${action.id} Aprobacion simulada (demo, sin envio de correo ni cambios en Planner real)` }, ...state.eventos],
       };
     case 'TRIAR':
       return {
@@ -133,28 +133,54 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+const StoreStatus = createContext({ loading: false, retry: () => {} });
+export const useStoreStatus = () => useContext(StoreStatus);
 
-  // Con VITE_DATA_MODE=api carga los datos reales desde la API Go. Si el
-  // servidor falla, el error queda en el estado: no se vuelve a los fixtures
-  // en silencio (REQ-QA-07, REQ-FE-02).
+export function StoreProvider({ children, demo = false, perfil = null, loadSolicitudes, loadPostulaciones }: {
+  children: ReactNode;
+  demo?: boolean;
+  perfil?: Perfil | null;
+  loadSolicitudes?: () => Promise<Solicitud[]>;
+  loadPostulaciones?: () => Promise<PostulacionPublica[]>;
+}) {
+  const [state, rawDispatch] = useReducer(reducer, { ...initialState, rol: perfil?.rol ?? (demo ? 'admin' : 'jefatura'), solicitudes: demo ? seedSolicitudes() : [], postulaciones: demo ? seedPostulaciones() : [] });
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(!demo);
+  const dispatch = (action: Action) => {
+    if (!demo && !['INIT_SOLICITUDES', 'INIT_POSTULACIONES', 'SET_PAGE', 'SET_PER_PAGE', 'SET_ERROR'].includes(action.type)) return;
+    rawDispatch(action);
+  };
+
+  // Cada carga pertenece al perfil actual; las respuestas anteriores se ignoran.
   useEffect(() => {
-    if (dataMode !== 'api') return;
-    Promise.allSettled([fetchSolicitudes(), fetchPostulaciones()]).then(([solicitudes, postulaciones]) => {
+    if (demo) return;
+    let active = true;
+    rawDispatch({ type: 'INIT_SOLICITUDES', solicitudes: [] });
+    rawDispatch({ type: 'INIT_POSTULACIONES', postulaciones: [] });
+    rawDispatch({ type: 'SET_ERROR', error: null });
+    setLoading(true);
+    const puedeTriar = perfil?.permisos.includes('postulacion:aceptar') || perfil?.permisos.includes('postulacion:rechazar');
+    const puedeLeer = perfil?.permisos.includes('solicitud:ver_propias') || perfil?.permisos.includes('solicitud:ver_todas');
+    Promise.allSettled([
+      puedeLeer && loadSolicitudes ? loadSolicitudes() : Promise.resolve([]),
+      puedeTriar && loadPostulaciones ? loadPostulaciones() : Promise.resolve([]),
+    ]).then(([solicitudes, postulaciones]) => {
+      if (!active) return;
+      setLoading(false);
       if (solicitudes.status === 'fulfilled') {
-        dispatch({ type: 'INIT_SOLICITUDES', solicitudes: solicitudes.value });
+        rawDispatch({ type: 'INIT_SOLICITUDES', solicitudes: solicitudes.value });
       }
       if (postulaciones.status === 'fulfilled') {
-        dispatch({ type: 'INIT_POSTULACIONES', postulaciones: postulaciones.value });
+        rawDispatch({ type: 'INIT_POSTULACIONES', postulaciones: postulaciones.value });
       }
       const fallido = [solicitudes, postulaciones].find((resultado) => resultado.status === 'rejected');
       if (fallido && fallido.status === 'rejected') {
         const motivo = fallido.reason instanceof Error ? fallido.reason.message : String(fallido.reason);
-        dispatch({ type: 'SET_ERROR', error: `No se pudieron cargar los datos: ${motivo}` });
+        rawDispatch({ type: 'SET_ERROR', error: `No se pudieron cargar los datos: ${motivo}` });
       }
     });
-  }, []);
+    return () => { active = false; };
+  }, [demo, perfil, loadSolicitudes, loadPostulaciones, attempt]);
 
-  return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
+  return <StoreStatus.Provider value={{ loading, retry: () => setAttempt((n) => n + 1) }}><StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider></StoreStatus.Provider>;
 }

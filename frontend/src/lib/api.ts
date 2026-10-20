@@ -6,18 +6,23 @@
 import { createApi } from './api-client';
 import { crearClienteBackend, type ClienteBackend } from './backend';
 import { obtenerToken, supabase } from './supabase';
+import { resolveDataConfig } from './data-config';
 
-const modo = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'fixtures';
-const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+const config = resolveDataConfig(import.meta.env);
+export const configurationError = config.error;
 
 /** Modo de datos activo: "api" cuando hay backend configurado. */
-export const dataMode: 'fixtures' | 'api' = modo === 'api' && apiUrl ? 'api' : 'fixtures';
+export const dataMode = config.mode;
+export const usaFixtures = dataMode === 'fixtures';
 
 /** Cliente de la API Go, o null si el frontend corre con fixtures. */
 export const clienteBackend: ClienteBackend | null =
-  dataMode === 'api' ? crearClienteBackend(apiUrl, obtenerToken) : null;
+  dataMode === 'api' ? (config.error ? {
+    get: async () => { throw new Error(config.error!); },
+    post: async () => { throw new Error(config.error!); },
+  } : crearClienteBackend(config.url, obtenerToken)) : null;
 
-export const { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion } = createApi(
+export const { fetchSolicitudes, fetchPostulaciones, fetchMetricas, enviarPostulacion, fetchPerfil } = createApi(
   clienteBackend,
 );
 
