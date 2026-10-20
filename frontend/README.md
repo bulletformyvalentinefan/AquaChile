@@ -54,6 +54,7 @@ pnpm lint           # oxlint
 pnpm test           # política de tests + Karma (Chrome)
 pnpm test:zen       # Karma con Zen Browser (Firefox)
 pnpm test:tooling   # pruebas de los scripts de tooling
+pnpm test:e2e       # navegador con API/Auth locales y datos ficticios
 pnpm test:supabase  # comprueba el esquema migrado y el rechazo de anon
 pnpm check          # lint + tooling + tests + build
 ```
@@ -63,6 +64,23 @@ Si no hay Chrome instalado, las pruebas de Karma corren con Zen Browser:
 ```bash
 FIREFOX_BIN=/opt/zen-browser-bin/zen-bin pnpm test:zen
 ```
+
+## Aceptacion local en navegador
+
+`pnpm test:e2e` inicia Vite en `localhost:4317` y un servidor sintético en
+`127.0.0.1:4318`. No requiere `.env`, cuentas ni claves reales. Prueba escritorio
+y móvil en modo API; las llamadas externas se bloquean.
+
+En Windows usa Chrome instalado si está disponible. También acepta `CHROME_BIN`
+con la ruta del ejecutable. Si no hay navegador, instalar Chromium de Playwright:
+
+```powershell
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Las pruebas de sesión y lectura no certifican persistencia Supabase ni el flujo
+completo de negocio. Los resultados temporales no se versionan.
 
 ## Cuentas de prueba
 
