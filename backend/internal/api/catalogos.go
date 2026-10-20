@@ -101,7 +101,7 @@ func (h *handler) metricas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resumen, err := h.metricasRepo.Calcular(r.Context(), desde, hasta)
+	resumen, err := h.metricasRepo.Calcular(r.Context(), usuario, desde, hasta)
 	if err != nil {
 		h.logger.Error("no se pudieron calcular las métricas", "error", err)
 		writeJSON(w, http.StatusInternalServerError, errorBody("ERROR_PERSISTENCIA", "No se pudieron obtener las métricas."))

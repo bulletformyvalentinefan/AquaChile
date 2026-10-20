@@ -30,6 +30,6 @@ type CatalogoRepositorio interface {
 
 // MetricasRepositorio calcula los agregados del dashboard.
 type MetricasRepositorio interface {
-	// Calcular devuelve el resumen en el rango indicado, inclusivo.
-	Calcular(ctx context.Context, desde, hasta time.Time) (ResumenMetricas, error)
+	// Calcular devuelve el resumen visible para el usuario en el rango inclusivo.
+	Calcular(ctx context.Context, usuario Usuario, desde, hasta time.Time) (ResumenMetricas, error)
 }
