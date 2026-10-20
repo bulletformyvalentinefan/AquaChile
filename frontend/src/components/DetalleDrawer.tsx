@@ -1,15 +1,16 @@
 // Drawer de detalle con informe de selección (ERS RF-SEG-03/04).
 import { useEffect, useState } from 'react';
-import { useToast } from './Toast';
+import { useToast } from './useToast';
 import { Alert, Avatar, Button, Chip, Field, Input, Select, Textarea } from './ui';
 import { CATEGORIAS, COMPETENCIAS_5 } from '../lib/constants';
-import { puedeAprobar } from '../lib/logic';
-import { useStore } from '../lib/store';
+import { canEdit, puedeAprobar } from '../lib/logic';
+import { usaFixtures } from '../lib/api';
+import { useStore } from '../lib/useStore';
 import type { Categoria, Solicitud } from '../lib/types';
 
 type Tab = 'cv' | 'ent' | 'inf' | 'age';
 
-export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { state, dispatch } = useStore();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('cv');
@@ -25,18 +26,21 @@ export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void
   }, [id]);
 
   if (!draft) return null;
-  const upd = (patch: Partial<Solicitud>) => setDraft((p) => (p ? { ...p, ...patch } : p));
+  const editable = usaFixtures && canEdit(state.rol);
+  const upd = (patch: Partial<Solicitud>) => { if (editable) setDraft((p) => (p ? { ...p, ...patch } : p)); };
 
   const aprob = puedeAprobar(state.rol, draft.categoria);
 
   function guardarBorrador() {
+    if (!editable) { setMsg('Guardado no disponible: solo lectura.'); return; }
     dispatch({ type: 'UPDATE_SOLICITUD', id: draft!.id, patch: draft! });
     dispatch({ type: 'EVENTO', texto: `Borrador #${draft!.id} guardado por ${state.rol}` });
-    setMsg('Borrador guardado + evento auditoría.');
-    toast('Borrador guardado');
+    setMsg('Demo: borrador y evento simulados, sin persistencia real.');
+    toast('Demo: guardado de borrador simulado');
   }
 
   function aprobar() {
+    if (!editable) { setMsg('Aprobación no disponible: integración de escritura pendiente o rol sin permiso.'); return; }
     if (!aprob.ok) {
       setMsg(aprob.error!);
       if (!draft!.categoria) setTab('inf');
@@ -45,8 +49,8 @@ export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void
     dispatch({ type: 'UPDATE_SOLICITUD', id: draft!.id, patch: draft! });
     dispatch({ type: 'APROBAR', id: draft!.id, categoria: draft!.categoria as Categoria });
     dispatch({ type: 'NOTIF', texto: `Informe terminado: ${draft!.nombre} (${draft!.categoria})`, para: 'analista' });
-    setMsg(`Enviado a ${draft!.analista} + Planner a Informe enviado.`);
-    toast('Informe aprobado y enviado');
+    setMsg('Demo: aprobación y cambio de estado simulados. No se envió correo ni se sincronizó Planner.');
+    toast('Demo: aprobación simulada, sin envío real');
   }
 
   const TABS: [Tab, string][] = [
@@ -94,7 +98,8 @@ export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void
           ))}
         </div>
 
-        <div>
+        <Alert tone="info">{usaFixtures ? 'Demo: documentos y cambios simulados, sin carga de archivos, correo ni sincronización real.' : 'Solo lectura: guardado, aprobación y documentos pendientes de integración.'}</Alert>
+        <fieldset disabled={!editable}>
           {tab === 'cv' && (
             <div className="space-y-3">
               <div className="flex gap-3 items-center bg-paper border border-line rounded-xl p-3.5">
@@ -179,15 +184,15 @@ export function DetalleDrawer({ id, onClose }: { id: number; onClose: () => void
                   <Input value={draft.fechaEntrev} placeholder="Ej: 10/09 12:30" onChange={(e) => upd({ fechaEntrev: e.target.value, estado: draft.estado === 'Evaluación Recibida' ? 'Entrevista Agendada' : draft.estado })} />
                 </Field>
               </div>
-              <p className="text-muted text-sm mt-2">Al agendar → <b>Entrevista Agendada</b>. Al aprobar → mail al analista + <b>Informe enviado</b>.</p>
+              <p className="text-muted text-sm mt-2">En demo se simulan los estados de agenda y aprobación. No se envían correos ni invitaciones reales.</p>
               <p className="text-[13px] mt-2">{draft.nombre} - {draft.cargo}</p>
             </div>
           )}
-        </div>
+        </fieldset>
 
         <div className="sticky bottom-0 bg-paper pt-3.5 pb-1 flex gap-2 border-t border-line mt-3.5">
-          <Button variant="ghost" className="flex-1 !h-12" onClick={guardarBorrador}>Guardar borrador</Button>
-          <Button className="flex-1 !h-12" disabled={!puedeAprobar(state.rol, draft.categoria).ok} onClick={aprobar}>
+          <Button variant="ghost" className="flex-1 !h-12" disabled={!editable} onClick={guardarBorrador}>Guardar borrador</Button>
+          <Button className="flex-1 !h-12" disabled={!editable || !aprob.ok} onClick={aprobar}>
             {state.rol === 'evaluador' || state.rol === 'admin' ? 'Aprobar y Enviar al analista' : 'Solo evaluador aprueba'}
           </Button>
         </div>

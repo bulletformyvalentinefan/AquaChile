@@ -1,7 +1,7 @@
 // Admin: plantilla genérica + auditoría + paleta (ERS §7). Solo rol Admin.
 import { Card, Chip } from '../components/ui';
 import { COMPETENCIAS_5 } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
 
 const PALETA = [
   ['#211F1D', 'Ink · negro suavizado'],

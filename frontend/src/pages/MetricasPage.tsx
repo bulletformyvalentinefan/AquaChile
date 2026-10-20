@@ -2,9 +2,15 @@
 import { Bars, Donut, TrendChart } from '../components/charts';
 import { Card } from '../components/ui';
 import { ESTADOS_FLUJO, FAMILIAS_14, METRICAS_755, RECLUTADORES_5 } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
+import { usaFixtures } from '../lib/api';
+import { MetricasReales } from '../components/metricas/MetricasReales';
 
 export function MetricasPage() {
+  return usaFixtures ? <MetricasDemo /> : <MetricasReales />;
+}
+
+function MetricasDemo() {
   const { state } = useStore();
 
   const porFamilia = FAMILIAS_14.map((fam) => {
@@ -27,7 +33,7 @@ export function MetricasPage() {
   return (
     <div>
       <h2 className="text-2xl font-semibold">Métricas</h2>
-      <p className="text-muted text-sm mt-1 mb-5">755 evaluados · mar–ago 2026 · timing promedio 2 días solicitud → envío.</p>
+      <p className="text-muted text-sm mt-1 mb-5">Demo · datos simulados: 755 evaluados · mar–ago 2026 · timing promedio 2 días solicitud → envío. Tendencia y reparto externo/interno ilustrativos.</p>
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         <Card>

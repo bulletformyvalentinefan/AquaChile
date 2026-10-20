@@ -1,9 +1,12 @@
 // TRI-01 · RF-TRI-02: aceptar crea solicitud en Evaluación Recibida.
 import { aceptarPostulacion } from '../lib/logic'
 
+const POSTULACION_ID = '33333333-3333-4333-8333-333333333333'
+const SOLICITUD_ID = '44444444-4444-4444-8444-444444444444'
+
 describe('TRI-01 · aceptar postulación', () => {
   const p = {
-    id: 5,
+    id: POSTULACION_ID,
     nombreCompleto: 'Luis Fuentes',
     correoHash: 'h',
     cargoInteres: 'SUPERVISOR A',
@@ -19,14 +22,14 @@ describe('TRI-01 · aceptar postulación', () => {
   }
 
   it('cambia a ACEPTADA y registra actor', () => {
-    const { postulacion } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', 2001)
+    const { postulacion } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', SOLICITUD_ID)
     expect(postulacion.estado).toBe('ACEPTADA')
     expect(postulacion.decidedBy).toBe('Valentina Paredes')
   })
 
   it('crea solicitud con nombre y familia precargados', () => {
-    const { solicitudParcial } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', 2001)
-    expect(solicitudParcial.id).toBe(2001)
+    const { solicitudParcial } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', SOLICITUD_ID)
+    expect(solicitudParcial.id).toBe(SOLICITUD_ID)
     expect(solicitudParcial.nombre).toBe('Luis Fuentes')
     expect(solicitudParcial.familia).toBe('SUPERVISOR A')
   })

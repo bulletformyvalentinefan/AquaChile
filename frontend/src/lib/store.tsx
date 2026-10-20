@@ -1,11 +1,11 @@
 // Store de la app con React Context + useReducer.
-// Frontend nunca escribe estado directo (ERS §4.4): toda transición
-// pasa por estas acciones, que además registran evento de auditoría.
+// Las mutaciones, eventos y notificaciones locales son solo de demo.
+// En modo real solo se cargan datos API y se ajusta el estado de la vista.
 
-import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react';
 import { seedPostulaciones, seedSolicitudes } from './fixtures';
-import { fetchPostulaciones, fetchSolicitudes } from './api';
-import { dataMode } from './supabase';
+import type { Perfil } from './api-client';
+import { StoreCtx } from './useStore';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
 
 export interface Notif {
@@ -16,7 +16,7 @@ export interface Notif {
   read: boolean;
 }
 
-interface State {
+export interface State {
   rol: Rol;
   solicitudes: Solicitud[];
   postulaciones: PostulacionPublica[];
@@ -24,23 +24,26 @@ interface State {
   notifs: Notif[];
   page: number;
   perPage: number;
+  /** Error de carga de la API; vacío mientras todo va bien. */
+  error: string | null;
 }
 
-type Action =
+export type Action =
   | { type: 'INIT_SOLICITUDES'; solicitudes: Solicitud[] }
   | { type: 'INIT_POSTULACIONES'; postulaciones: PostulacionPublica[] }
   | { type: 'SET_ROL'; rol: Rol }
   | { type: 'ADD_SOLICITUD'; solicitud: Solicitud }
-  | { type: 'UPDATE_SOLICITUD'; id: number; patch: Partial<Solicitud> }
-  | { type: 'DELETE_SOLICITUD'; id: number }
-  | { type: 'MOVED_PLANNER'; id: number; destino: string }
-  | { type: 'APROBAR'; id: number; categoria: Categoria }
-  | { type: 'TRIAR'; id: number | string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
+  | { type: 'UPDATE_SOLICITUD'; id: string; patch: Partial<Solicitud> }
+  | { type: 'DELETE_SOLICITUD'; id: string }
+  | { type: 'MOVED_PLANNER'; id: string; destino: string }
+  | { type: 'APROBAR'; id: string; categoria: Categoria }
+  | { type: 'TRIAR'; id: string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
   | { type: 'EVENTO'; texto: string }
   | { type: 'NOTIF'; texto: string; para: Notif['para'] }
   | { type: 'READ_NOTIF'; id: number }
   | { type: 'SET_PAGE'; page: number }
-  | { type: 'SET_PER_PAGE'; perPage: number };
+  | { type: 'SET_PER_PAGE'; perPage: number }
+  | { type: 'SET_ERROR'; error: string | null };
 
 const ahora = () => new Date().toLocaleString('es-CL');
 const hora = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
@@ -48,12 +51,13 @@ const hoy = () => new Date().toLocaleDateString('es-CL');
 
 const initialState: State = {
   rol: 'admin',
-  solicitudes: seedSolicitudes(),
-  postulaciones: seedPostulaciones(),
+  solicitudes: [],
+  postulaciones: [],
   eventos: [],
   notifs: [],
   page: 0,
   perPage: 25,
+  error: null,
 };
 
 function reducer(state: State, action: Action): State {
@@ -102,7 +106,7 @@ function reducer(state: State, action: Action): State {
             ? { ...s, categoria: action.categoria, estado: 'Informe enviado', fechaEnvio: hoy() }
             : s,
         ),
-        eventos: [{ t: ahora(), texto: `#${action.id} APROBADO → mail al analista + Planner` }, ...state.eventos],
+        eventos: [{ t: ahora(), texto: `#${action.id} Aprobacion simulada (demo, sin envio de correo ni cambios en Planner real)` }, ...state.eventos],
       };
     case 'TRIAR':
       return {
@@ -122,35 +126,61 @@ function reducer(state: State, action: Action): State {
       return { ...state, page: Math.max(0, action.page) };
     case 'SET_PER_PAGE':
       return { ...state, perPage: action.perPage, page: 0 };
+    case 'SET_ERROR':
+      return { ...state, error: action.error };
     default:
       return state;
   }
 }
 
-interface Ctx {
-  state: State;
-  dispatch: React.Dispatch<Action>;
-}
+const StoreStatus = createContext({ loading: false, retry: () => {} });
+export const useStoreStatus = () => useContext(StoreStatus);
 
-const StoreCtx = createContext<Ctx | null>(null);
+export function StoreProvider({ children, demo = false, perfil = null, loadSolicitudes, loadPostulaciones }: {
+  children: ReactNode;
+  demo?: boolean;
+  perfil?: Perfil | null;
+  loadSolicitudes?: () => Promise<Solicitud[]>;
+  loadPostulaciones?: () => Promise<PostulacionPublica[]>;
+}) {
+  const [state, rawDispatch] = useReducer(reducer, { ...initialState, rol: perfil?.rol ?? (demo ? 'admin' : 'jefatura'), solicitudes: demo ? seedSolicitudes() : [], postulaciones: demo ? seedPostulaciones() : [] });
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(!demo);
+  const dispatch = (action: Action) => {
+    if (!demo && !['INIT_SOLICITUDES', 'INIT_POSTULACIONES', 'SET_PAGE', 'SET_PER_PAGE', 'SET_ERROR'].includes(action.type)) return;
+    rawDispatch(action);
+  };
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
-
-  // Si VITE_DATA_MODE=supabase, carga datos reales; si falla, quedan fixtures.
+  // Cada carga pertenece al perfil actual; las respuestas anteriores se ignoran.
   useEffect(() => {
-    if (dataMode !== 'supabase') return;
-    Promise.allSettled([fetchSolicitudes(), fetchPostulaciones()]).then(([s, p]) => {
-      if (s.status === 'fulfilled') dispatch({ type: 'INIT_SOLICITUDES', solicitudes: s.value });
-      if (p.status === 'fulfilled') dispatch({ type: 'INIT_POSTULACIONES', postulaciones: p.value });
+    if (demo) return;
+    let active = true;
+    rawDispatch({ type: 'INIT_SOLICITUDES', solicitudes: [] });
+    rawDispatch({ type: 'INIT_POSTULACIONES', postulaciones: [] });
+    rawDispatch({ type: 'SET_ERROR', error: null });
+    setLoading(true);
+    const puedeTriar = perfil?.permisos.includes('postulacion:aceptar') || perfil?.permisos.includes('postulacion:rechazar');
+    const puedeLeer = perfil?.permisos.includes('solicitud:ver_propias') || perfil?.permisos.includes('solicitud:ver_todas');
+    Promise.allSettled([
+      puedeLeer && loadSolicitudes ? loadSolicitudes() : Promise.resolve([]),
+      puedeTriar && loadPostulaciones ? loadPostulaciones() : Promise.resolve([]),
+    ]).then(([solicitudes, postulaciones]) => {
+      if (!active) return;
+      setLoading(false);
+      if (solicitudes.status === 'fulfilled') {
+        rawDispatch({ type: 'INIT_SOLICITUDES', solicitudes: solicitudes.value });
+      }
+      if (postulaciones.status === 'fulfilled') {
+        rawDispatch({ type: 'INIT_POSTULACIONES', postulaciones: postulaciones.value });
+      }
+      const fallido = [solicitudes, postulaciones].find((resultado) => resultado.status === 'rejected');
+      if (fallido && fallido.status === 'rejected') {
+        const motivo = fallido.reason instanceof Error ? fallido.reason.message : String(fallido.reason);
+        rawDispatch({ type: 'SET_ERROR', error: `No se pudieron cargar los datos: ${motivo}` });
+      }
     });
-  }, []);
+    return () => { active = false; };
+  }, [demo, perfil, loadSolicitudes, loadPostulaciones, attempt]);
 
-  return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
-}
-
-export function useStore(): Ctx {
-  const ctx = useContext(StoreCtx);
-  if (!ctx) throw new Error('useStore fuera de StoreProvider');
-  return ctx;
+  return <StoreStatus.Provider value={{ loading, retry: () => setAttempt((n) => n + 1) }}><StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider></StoreStatus.Provider>;
 }

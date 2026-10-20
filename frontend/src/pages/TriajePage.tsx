@@ -1,9 +1,10 @@
 // Triaje del Analista: acepta/rechaza postulaciones públicas (ERS §4.2, RF-TRI-01/02/03).
 import { useState } from 'react';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Alert, Button, Card, Chip, Empty, Select } from '../components/ui';
 import { MOTIVOS_RECHAZO } from '../lib/constants';
-import { useStore } from '../lib/store';
+import { useStore } from '../lib/useStore';
+import { usaFixtures } from '../lib/api';
 import type { PostulacionPublica } from '../lib/types';
 
 export function TriajePage() {
@@ -13,19 +14,21 @@ export function TriajePage() {
   const pendientes = state.postulaciones.filter((p) => p.estado === 'PENDIENTE');
 
   function aceptar(p: PostulacionPublica) {
+    if (!usaFixtures) { toast('Triaje no disponible: integración de escritura pendiente.'); return; }
     dispatch({ type: 'TRIAR', id: p.id, accion: 'ACEPTADA', motivo: '' });
     dispatch({ type: 'NOTIF', texto: `Postulación aceptada: ${p.nombreCompleto} → Evaluación Recibida`, para: 'analista' });
-    toast('Aceptada → se creó solicitud en Evaluación Recibida');
+    toast('Demo: aceptación y creación de solicitud simuladas');
   }
 
   function rechazar(p: PostulacionPublica) {
+    if (!usaFixtures) { toast('Triaje no disponible: integración de escritura pendiente.'); return; }
     const motivo = motivos[String(p.id)] ?? '';
     if (!motivo) {
       toast('Selecciona un motivo de rechazo');
       return;
     }
     dispatch({ type: 'TRIAR', id: p.id, accion: 'RECHAZADA', motivo });
-    toast('Rechazada con motivo registrado');
+    toast('Demo: rechazo simulado con motivo');
   }
 
   return (
@@ -33,7 +36,7 @@ export function TriajePage() {
       <h2 className="text-2xl font-semibold">Triaje de postulaciones ({pendientes.length})</h2>
       <p className="text-muted text-sm mt-1 mb-5">Solo lo aceptado se convierte en solicitud de evaluación. Alerta SLA si supera 2 días sin decidir.</p>
 
-      <Alert tone="info">Protecciones activas: rate-limit 5/h por IP · honeypot · CV máx 5MB · TTL 15 días con anonimización.</Alert>
+      <Alert tone="info">{usaFixtures ? 'Demo: decisiones y notificaciones simuladas, sin correo ni persistencia real.' : 'Solo lectura: aceptar y rechazar están pendientes de integración de escritura.'}</Alert>
 
       {pendientes.length === 0 && <Card><Empty>No hay postulaciones pendientes.</Empty></Card>}
       <div className="grid gap-4">
@@ -54,8 +57,8 @@ export function TriajePage() {
                   <option value="">Motivo de rechazo…</option>
                   {MOTIVOS_RECHAZO.map((m) => <option key={m}>{m}</option>)}
                 </Select>
-                <Button variant="ghost" sm onClick={() => rechazar(p)}>Rechazar</Button>
-                <Button sm onClick={() => aceptar(p)}>Aceptar</Button>
+                <Button disabled={!usaFixtures} variant="ghost" sm onClick={() => rechazar(p)}>Rechazar</Button>
+                <Button disabled={!usaFixtures} sm onClick={() => aceptar(p)}>Aceptar</Button>
               </div>
             </div>
           </Card>

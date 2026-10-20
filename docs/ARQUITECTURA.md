@@ -21,6 +21,28 @@ Alcance PPT slide 6, 3 capas gratuitas (React/Vercel + Go/Render + Supabase free
 5. **Dashboard:** indicadores generales (conteos, timing por familia).
 Sin Graph/Teams/Copilot/Entra: todo simulado o manual en esta vía. Es lo que se presenta a rúbrica.
 
+### Capa de ejecución del MVP funcional (decisión ARQ-02, aprobada)
+
+Decisión del Líder Técnico, aplicada en `backend/` y en la capa de datos del frontend:
+
+```
+Navegador ──(Supabase Auth: solo sesión)──► Supabase Auth
+    │
+    │  Bearer token ES256
+    ▼
+API Go (backend/) ──► Postgres (Supabase, conexión privilegiada)  ──► Storage privado (pendiente ARQ-05/DB-05)
+    │                     ▲
+    └── valida JWT (JWKS) ┘  el rol se resuelve en la tabla `usuarios`, nunca desde el token
+```
+
+- **Límite cliente/servidor:** el frontend no consulta Supabase ni escribe estado. Pide los datos a la API Go y la API resuelve el alcance por rol (REQ-FE-01, REQ-SEC-01).
+- **Identidad:** Supabase Auth emite la sesión; la API valida el JWT con el JWKS (ES256) y resuelve el perfil interno en la tabla `usuarios` (REQ-SEC-02).
+- **Identificadores:** UUID de punta a punta, sin hash ni conversión a número (REQ-FE-02).
+- **Datos sensibles:** la PII (correo, IP) se hashea con pepper antes de persistir; la API nunca devuelve los hashes al navegador (REQ-SEC-08).
+- **Operaciones críticas:** validación pública, rate limit, idempotencia y autorización viven en el servidor (REQ-SEC-04 a REQ-SEC-07).
+- **Límite con el rol de datos:** el esquema, las migraciones, las políticas RLS y las funciones transaccionales son del Administrador de Base de Datos (DB-02, DB-03, DB-04, DB-07). El API Go entra con conexión privilegiada y resuelve el alcance en Go; las RLS protegen el acceso directo al Data API.
+- **Pendiente:** persistencia real de solicitudes, evaluación y documentos; alertas, Planner y correo (DEV-04 a DEV-08, DB-05, ARQ-05, ARQ-06).
+
 ### Vía 2 — Híbrida M365 (extensión premium, fuera de rúbrica)
 
 - **F1 Ingesta Zero-Touch:** Forms → `POST /webhooks/forms` (idempotente responseId) → consulta matriz Supabase → Graph: carpeta `/Evaluaciones/[Mes]/[Nombre_Candidato]`, guarda CV, clona Excel+Word por familia → `Evaluacion_Recibida`. <3s.
