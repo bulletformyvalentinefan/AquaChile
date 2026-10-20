@@ -279,16 +279,29 @@ func TestCrearPostulacionRateLimited(t *testing.T) {
 	}
 }
 
-func TestIPDe(t *testing.T) {
-	conReenvio := httptest.NewRequest(http.MethodPost, "/", nil)
-	conReenvio.Header.Set("X-Forwarded-For", "203.0.113.7, 10.0.0.1")
-	if got := ipDe(conReenvio); got != "203.0.113.7" {
+func TestIPDeIgnoraCabeceraDeProxyNoConfiable(t *testing.T) {
+	h := &handler{}
+	peticion := httptest.NewRequest(http.MethodPost, "/", nil)
+	peticion.RemoteAddr = "198.51.100.9:5555"
+	peticion.Header.Set("X-Forwarded-For", "203.0.113.7, 10.0.0.1")
+	if got := h.ipDe(peticion); got != "198.51.100.9" {
+		t.Errorf("ipDe = %q, se esperaba 198.51.100.9 (la cabecera no viene de un proxy de confianza)", got)
+	}
+}
+
+func TestIPDeUsaCabeceraDeProxyConfiable(t *testing.T) {
+	h := &handler{config: config.Config{TrustedProxies: []string{"10.0.0.0/8", "198.51.100.4"}}}
+	peticion := httptest.NewRequest(http.MethodPost, "/", nil)
+	peticion.RemoteAddr = "10.1.2.3:5555"
+	peticion.Header.Set("X-Forwarded-For", "203.0.113.7, 10.0.0.1")
+	if got := h.ipDe(peticion); got != "203.0.113.7" {
 		t.Errorf("ipDe = %q, se esperaba 203.0.113.7", got)
 	}
 
-	directa := httptest.NewRequest(http.MethodPost, "/", nil)
-	directa.RemoteAddr = "198.51.100.9:5555"
-	if got := ipDe(directa); got != "198.51.100.9" {
-		t.Errorf("ipDe = %q, se esperaba 198.51.100.9", got)
+	otra := httptest.NewRequest(http.MethodPost, "/", nil)
+	otra.RemoteAddr = "198.51.100.4:5555"
+	otra.Header.Set("X-Forwarded-For", "203.0.113.9")
+	if got := h.ipDe(otra); got != "203.0.113.9" {
+		t.Errorf("ipDe = %q, se esperaba 203.0.113.9", got)
 	}
 }

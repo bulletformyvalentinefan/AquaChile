@@ -51,6 +51,7 @@ type Config struct {
 	Port                   int
 	ShutdownTimeout        time.Duration
 	CORSOrigins            []string
+	TrustedProxies         []string
 	DatabaseURL            string
 	SupabaseURL            string
 	SupabaseAnonKey        string
@@ -95,10 +96,14 @@ func load(lookup Lookup) (Config, error) {
 	}
 
 	cfg := Config{
-		Env:                    strings.ToLower(stringOr(lookup, "APP_ENV", EnvDevelopment)),
-		Port:                   port,
-		ShutdownTimeout:        shutdown,
-		CORSOrigins:            csvOr(lookup, "CORS_ORIGINS", []string{"http://localhost:5173"}),
+		Env:             strings.ToLower(stringOr(lookup, "APP_ENV", EnvDevelopment)),
+		Port:            port,
+		ShutdownTimeout: shutdown,
+		CORSOrigins:     csvOr(lookup, "CORS_ORIGINS", []string{"http://localhost:5173"}),
+		// Sin proxies de confianza la cabecera X-Forwarded-For se ignora: el
+		// limitador de tasa y el hash de IP no pueden ser falseados por el
+		// cliente (REQ-SEC-06).
+		TrustedProxies:         csvOr(lookup, "TRUSTED_PROXY_IPS", nil),
 		DatabaseURL:            stringOr(lookup, "DATABASE_URL", ""),
 		SupabaseURL:            stringOr(lookup, "SUPABASE_URL", ""),
 		SupabaseAnonKey:        firstOf(lookup, "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY"),

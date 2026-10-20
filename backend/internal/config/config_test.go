@@ -76,6 +76,32 @@ func TestLoadOverrides(t *testing.T) {
 	}
 }
 
+func TestLoadSinProxiesDeConfianza(t *testing.T) {
+	cfg, err := load(lookupFrom(map[string]string{"APP_ENV": "test"}))
+	if err != nil {
+		t.Fatalf("load() devolvió error inesperado: %v", err)
+	}
+	if len(cfg.TrustedProxies) != 0 {
+		t.Errorf("TrustedProxies = %v, se esperaba una lista vacía", cfg.TrustedProxies)
+	}
+}
+
+func TestLoadAceptaProxiesDeConfianza(t *testing.T) {
+	cfg, err := load(lookupFrom(map[string]string{
+		"APP_ENV":           "test",
+		"TRUSTED_PROXY_IPS": "10.0.0.0/8, 198.51.100.4",
+	}))
+	if err != nil {
+		t.Fatalf("load() devolvió error inesperado: %v", err)
+	}
+	if len(cfg.TrustedProxies) != 2 {
+		t.Fatalf("TrustedProxies = %v, se esperaban 2 elementos", cfg.TrustedProxies)
+	}
+	if cfg.TrustedProxies[0] != "10.0.0.0/8" || cfg.TrustedProxies[1] != "198.51.100.4" {
+		t.Errorf("TrustedProxies = %v, se esperaba [10.0.0.0/8 198.51.100.4]", cfg.TrustedProxies)
+	}
+}
+
 func TestLoadRejectsInvalidEnvironment(t *testing.T) {
 	_, err := load(lookupFrom(map[string]string{"APP_ENV": "staging"}))
 	if err == nil {

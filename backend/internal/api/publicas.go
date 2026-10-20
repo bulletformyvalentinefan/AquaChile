@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -42,7 +43,7 @@ func (h *handler) familiasPublicas(w http.ResponseWriter, _ *http.Request) {
 
 // crearPostulacionPublica recibe el formulario, valida, hashea PII y persiste.
 func (h *handler) crearPostulacionPublica(w http.ResponseWriter, r *http.Request) {
-	ip := ipDe(r)
+	ip := h.ipDe(r)
 	if h.limitador != nil {
 		if permitido, espera := h.limitador.Permitir(ip); !permitido {
 			w.Header().Set("Retry-After", strconv.Itoa(int(espera.Seconds())+1))
@@ -193,19 +194,54 @@ func parseBooleano(raw string) bool {
 	return false
 }
 
-// ipDe toma la primera IP de X-Forwarded-For o el host remoto.
-func ipDe(r *http.Request) string {
-	if reenviado := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); reenviado != "" {
-		if coma := strings.IndexByte(reenviado, ','); coma >= 0 {
-			return strings.TrimSpace(reenviado[:coma])
-		}
-		return reenviado
-	}
+// ipDe devuelve la IP real del cliente. La cabecera X-Forwarded-For solo se
+// usa cuando la petición llega desde un proxy de confianza configurado: si no,
+// el cliente podría falsear su IP para evadir el limitador de tasa y el hash
+// de IP guardado quedaría sin valor (REQ-SEC-06).
+func (h *handler) ipDe(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
 	}
-	return host
+	if !h.proxyConfiable(host) {
+		return host
+	}
+	reenviado := strings.TrimSpace(r.Header.Get("X-Forwarded-For"))
+	if reenviado == "" {
+		return host
+	}
+	if coma := strings.IndexByte(reenviado, ','); coma >= 0 {
+		reenviado = strings.TrimSpace(reenviado[:coma])
+	}
+	return reenviado
+}
+
+// proxyConfiable indica si la IP de origen pertenece a la lista de proxies
+// de confianza (TRUSTED_PROXY_IPS). Sin esa lista no se confía en ninguna.
+func (h *handler) proxyConfiable(ip string) bool {
+	if len(h.config.TrustedProxies) == 0 {
+		return false
+	}
+	direccion, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return false
+	}
+	for _, entrada := range h.config.TrustedProxies {
+		entrada = strings.TrimSpace(entrada)
+		if entrada == "" {
+			continue
+		}
+		if prefijo, err := netip.ParsePrefix(entrada); err == nil {
+			if prefijo.Contains(direccion) {
+				return true
+			}
+			continue
+		}
+		if otra, err := netip.ParseAddr(entrada); err == nil && otra == direccion {
+			return true
+		}
+	}
+	return false
 }
 
 // canonicalFamilia devuelve la forma canónica del catálogo; si no calza,
