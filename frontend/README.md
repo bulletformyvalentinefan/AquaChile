@@ -20,8 +20,17 @@ solo para la sesión: el token que entrega se envía como `Authorization: Bearer
 - `VITE_DATA_MODE=api` + `VITE_API_URL` → consume la API Go. Si el servidor
   falla, el error queda visible en el estado: no hay caída silenciosa a los datos
   de demostración (REQ-QA-07).
-- `VITE_DATA_MODE=fixtures` (o sin `VITE_API_URL`) → datos de demostración
-  offline, sin backend.
+- `VITE_DATA_MODE=fixtures` → datos de demostración offline, sin backend.
+- Sin modo explícito se intenta usar API. Si falta `VITE_API_URL` o el modo
+  es inválido, se muestra un error de configuración; nunca se activa la demo.
+
+En modo real las rutas internas requieren sesión de Supabase Auth y un perfil
+autorizado de `GET /api/me`. `/postular` permanece pública y no carga el store
+interno. El selector de roles existe únicamente en demo.
+
+Las escrituras sin contrato HTTP o almacenamiento privado están bloqueadas en
+modo real. Los botones demo solo modifican memoria. Ver el alcance y los
+bloqueos en [DEV_NICOLAS.md](../docs/DEV_NICOLAS.md).
 
 ## Configuración
 
@@ -63,3 +72,9 @@ Las seis cuentas de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean y provisionan co
 set -a; . ../.env; set +a
 node scripts/provision-demo-users.mjs
 ```
+
+Este ejemplo usa Bash. En PowerShell, inyectar las variables mediante el entorno
+seguro de la terminal, sin cargar archivos con sintaxis Bash. El script requiere
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `DEMO_PASSWORD`; no tiene contraseña por
+defecto. No ejecutarlo como test: crea cuentas reales y requiere autorización
+para el entorno demo. No garantiza por sí solo un perfil en `public.usuarios`.
