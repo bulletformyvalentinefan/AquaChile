@@ -17,6 +17,8 @@ explícito; no reemplazan respuestas fallidas ni listas vacías en modo real.
 | Métricas de páginas | `frontend/src/test/metricas-ui.spec.js` | Carga, error, reintento, ceros, timing nulo y restricción de consultas globales por rol |
 | Componentes | `frontend/src/test/met-01.spec.js`, `components.spec.js` | Renderizado SVG, totales, ceros, etiquetas de campos, cambios de inputs/selects, botón deshabilitado, Toast y temporizadores |
 | Herramientas de pruebas | `frontend/scripts/*.test.mjs` | Guardia de tests enfocados/pendientes y seguridad/comportamiento del smoke de Supabase |
+| Navegador con API/Auth locales sintéticos | `frontend/e2e/integration.spec.ts` | Login, recarga de sesión, logout, permisos, errores/reintento, doble submit y ausencia de falso éxito; escritorio y móvil |
+| Aceptación HTTP Go | `backend/internal/api/aceptacion_test.go` | Router real con identidad y repositorios sintéticos: 401/403, archivo inválido, envío idempotente y listado sin hashes ni correo/IP |
 | Supabase remoto (opcional) | `frontend/scripts/supabase-smoke.mjs` | Contrato de esquema migrado y rechazo de acceso anónimo; revisar sus variables antes de ejecutar |
 
 Las pruebas de contrato con cliente simulado **no son pruebas de una base real**. El smoke remoto tampoco certifica migraciones, restricciones SQL, triggers, RLS por usuario ni escrituras.
@@ -47,6 +49,7 @@ CHROME_BIN=/ruta/al/chrome pnpm test
 | `pnpm test` / `pnpm test:coverage` | Una ejecución ChromeHeadless con cobertura obligatoria |
 | `pnpm test:watch` | Reejecución al editar; salir con Ctrl+C |
 | `pnpm build` | Comprobación TypeScript y build de producción |
+| `pnpm test:e2e` | Playwright con app real y API/Auth simulados por HTTP local; sin servicios externos |
 
 Los tests Jasmine ejecutan los casos en orden aleatorio y fallan si un caso no contiene expectativas. `setup.js` bloquea `fetch`: ninguna prueba unitaria debe tocar Supabase accidentalmente. El cliente se inyecta mediante `createApi`; `api.ts` conserva la conexión de la aplicación.
 
@@ -95,12 +98,18 @@ una prueba antigua.
 
 ## 5. CI y PR hacia main
 
-`.github/workflows/ci.yml` se ejecuta en cada PR hacia `main`, en cada push a `main` (incluido el merge) y manualmente:
+`.github/workflows/ci.yml` se ejecuta en cada PR hacia `main`, en cada push a
+`main` o `feat/nicolas-issues-mvp`, y manualmente:
 
 1. **Tests (Karma + Jasmine)**: instalación con lockfile congelado → lint → tests de herramientas → política de tests → Jasmine/Karma y cobertura.
 2. **Build**: solo si el job anterior pasa; vuelve a instalar con lockfile congelado, comprueba TypeScript y genera el build.
+3. **Backend (Go)**: análisis estático y pruebas sin integración Postgres ni variables de conexión.
+4. **Browser (synthetic API)**: Playwright en escritorio y móvil, con Vite y servidor HTTP sintético locales; sin credenciales.
 
-Los nombres se conservan porque son los checks exigidos por el ruleset de `main`. CI tiene permisos de lectura y no usa el environment Production, claves Supabase ni acceso a la base. Compila en modo fixtures; no es una validación del despliegue productivo. La configuración del despliegue debe mantenerse por separado.
+Los nombres `Tests (Karma + Jasmine)` y `Build` se conservan porque son los checks
+exigidos por el ruleset de `main`. CI tiene permisos de lectura y no usa el
+environment Production, claves Supabase ni acceso a la base. Build compila en
+fixtures; navegador usa API local sintética. No validan el despliegue productivo.
 
 Proceso del equipo:
 
@@ -130,4 +139,4 @@ Un fallo post-merge no revierte el merge automáticamente. Abrir un PR de correc
 - El control de intentos y TTL es lógica de frontend demo: no constituye rate-limit por IP ni purga programada en el servidor. El indicador `bloqueo24h` actual no implementa por sí solo un bloqueo persistente de 24 horas.
 - Las políticas SQL locales son demo y permiten lecturas amplias; estas pruebas no certifican seguridad productiva ni reflejan necesariamente el estado desplegado.
 - Probar constraints, triggers, inserciones y aislamiento entre usuarios requiere un proyecto Supabase de pruebas separado y usuarios controlados. No ejecutar schema, seed o escrituras de test contra la base conectada actual.
-- El harness Go de integración acepta `DATABASE_URL` como fallback. Para una comprobación local segura, excluir `TestIntegracion` y no cargar variables de una base real. Antes de habilitar integración, revisar este fallback con el responsable de datos.
+- El harness Go de integración exige `TEST_DATABASE_URL` explícito, sin fallback a `DATABASE_URL`. Para una comprobación local sin BD, excluir `TestIntegracion` y no cargar variables de una base real.
