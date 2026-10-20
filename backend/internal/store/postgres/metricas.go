@@ -5,23 +5,28 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/bulletformyvalentinefan/AquaChileProyectoGanador/backend/internal/domain"
 )
 
 // Metricas resume la operación real de solicitudes. No hay cifras fijas:
 // todo se calcula sobre la tabla (REQ-MET-01 a REQ-MET-05).
 type Metricas struct {
-	pool *Pool
+	pool interface {
+		Query(context.Context, string, ...any) (pgx.Rows, error)
+		QueryRow(context.Context, string, ...any) pgx.Row
+	}
 }
 
 // NuevasMetricas crea el repositorio sobre un pool existente.
 func NuevasMetricas(pool *Pool) *Metricas {
-	return &Metricas{pool: pool}
+	return &Metricas{pool: pool.pool}
 }
 
 // Calcular devuelve el resumen de métricas en el rango indicado. El rango
 // es inclusivo y se interpreta sobre fecha_solicitud.
-func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain.ResumenMetricas, error) {
+func (m *Metricas) Calcular(ctx context.Context, usuario domain.Usuario, desde, hasta time.Time) (domain.ResumenMetricas, error) {
 	resumen := domain.ResumenMetricas{
 		PorCategoria:     []domain.ConteoCategoria{},
 		PorFamiliaOrigen: []domain.ConteoFamiliaOrigen{},
@@ -31,6 +36,11 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 
 	condiciones := " where deleted_at is null"
 	var argumentos []any
+	// Mismo alcance que el listado: analista ve propias; admin y jefatura, todas.
+	if usuario.Rol == domain.RolAnalista {
+		argumentos = append(argumentos, usuario.ID)
+		condiciones += fmt.Sprintf(" and analista_id = $%d", len(argumentos))
+	}
 	if !desde.IsZero() {
 		argumentos = append(argumentos, desde)
 		condiciones += fmt.Sprintf(" and fecha_solicitud >= $%d", len(argumentos))
@@ -41,7 +51,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 	}
 
 	total := `select count(*) from public.solicitudes_evaluacion` + condiciones
-	if err := m.pool.pool.QueryRow(ctx, total, argumentos...).Scan(&resumen.Total); err != nil {
+	if err := m.pool.QueryRow(ctx, total, argumentos...).Scan(&resumen.Total); err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudo contar las solicitudes: %w", err)
 	}
 
@@ -49,7 +59,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 		select coalesce(categoria::text, 'Sin categoría'), count(*)
 		from public.solicitudes_evaluacion` + condiciones + `
 		group by 1 order by 2 desc`
-	filas, err := m.pool.pool.Query(ctx, porCategoria, argumentos...)
+	filas, err := m.pool.Query(ctx, porCategoria, argumentos...)
 	if err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudieron leer las categorías: %w", err)
 	}
@@ -70,7 +80,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 		select familia_cargo, origen::text, count(*)
 		from public.solicitudes_evaluacion` + condiciones + `
 		group by 1, 2 order by 3 desc, 1`
-	filas, err = m.pool.pool.Query(ctx, porFamilia, argumentos...)
+	filas, err = m.pool.Query(ctx, porFamilia, argumentos...)
 	if err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudo leer el desglose por familia: %w", err)
 	}
@@ -91,7 +101,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 		select reclutador_asignado, count(*)
 		from public.solicitudes_evaluacion` + condiciones + `
 		group by 1 order by 2 desc`
-	filas, err = m.pool.pool.Query(ctx, porReclutador, argumentos...)
+	filas, err = m.pool.Query(ctx, porReclutador, argumentos...)
 	if err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudo leer la carga por reclutador: %w", err)
 	}
@@ -112,7 +122,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 		select to_char(date_trunc('month', fecha_solicitud), 'YYYY-MM'), count(*)
 		from public.solicitudes_evaluacion` + condiciones + `
 		group by 1 order by 1`
-	filas, err = m.pool.pool.Query(ctx, porMes, argumentos...)
+	filas, err = m.pool.Query(ctx, porMes, argumentos...)
 	if err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudo leer la tendencia mensual: %w", err)
 	}
@@ -136,7 +146,7 @@ func (m *Metricas) Calcular(ctx context.Context, desde, hasta time.Time) (domain
 		select avg((fecha_envio - fecha_solicitud)::numeric)
 		from public.solicitudes_evaluacion` + condiciones + ` and fecha_envio is not null`
 	var promedio *float64
-	if err := m.pool.pool.QueryRow(ctx, timing, argumentos...).Scan(&promedio); err != nil {
+	if err := m.pool.QueryRow(ctx, timing, argumentos...).Scan(&promedio); err != nil {
 		return domain.ResumenMetricas{}, fmt.Errorf("no se pudo leer el timing promedio: %w", err)
 	}
 	resumen.TimingPromedio = promedio

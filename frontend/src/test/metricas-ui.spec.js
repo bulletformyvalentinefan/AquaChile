@@ -28,7 +28,7 @@ describe('Inicio y metricas: limites de datos reales', () => {
       demo: false,
       state: { rol: 'admin', solicitudes: [], notifs: [] },
       dispatch: jasmine.createSpy('dispatch'),
-      auth: { perfil: { id: 'admin-1', rol: 'admin' }, loading: false, error: null, revision: 0 },
+      auth: { perfil: { id: 'admin-1', rol: 'admin', permisos: ['metricas:ver'] }, loading: false, error: null, revision: 0 },
       fetchMetricas: jasmine.createSpy('fetchMetricas').and.resolveTo(agregados()),
     }
     configure(dependencies)
@@ -90,11 +90,25 @@ describe('Inicio y metricas: limites de datos reales', () => {
     })
   }
 
-  for (const rol of ['analista', 'evaluador']) {
+  it('analista con permiso consulta solo agregados propios del servidor, no la lista cargada', async () => {
+    dependencies.auth.perfil = { id: 'analista-1', rol: 'analista', permisos: ['metricas:ver'] }
+    dependencies.state.solicitudes = [{ id: 'ajena' }]
+    dependencies.fetchMetricas.and.resolveTo(agregados({ total: 7 }))
+    render()
+    await settle()
+    expect(dependencies.fetchMetricas).toHaveBeenCalledTimes(1)
+    expect(host.textContent).toContain('Total de tus solicitudes7')
+    expect(host.textContent).toContain('Agregados de tus solicitudes calculados por el servidor')
+    expect(host.textContent).not.toMatch(/globales|Total del servidor|432/)
+    expect(dependencies.dispatch).not.toHaveBeenCalled()
+  })
+
+  for (const rol of ['analista', 'evaluador', 'admin']) {
     it(`no consulta el endpoint para ${rol} aunque el store diga admin`, () => {
       dependencies.auth.perfil.rol = rol
+      dependencies.auth.perfil.permisos = []
       render()
-      expect(host.textContent).toContain('pendientes de alcance propio en el servidor')
+      expect(host.textContent).toContain('Sin permiso para ver metricas')
       expect(dependencies.fetchMetricas).not.toHaveBeenCalled()
     })
   }
@@ -166,14 +180,14 @@ describe('Inicio y metricas: limites de datos reales', () => {
     const old = deferred()
     dependencies.fetchMetricas.and.returnValue(old.promise)
     render()
-    dependencies.auth.perfil = { id: 'analista', rol: 'analista' }
+    dependencies.auth.perfil = { id: 'evaluador', rol: 'evaluador', permisos: [] }
     render()
     await act(async () => old.resolve(agregados()))
     expect(host.textContent).not.toContain('432')
     expect(dependencies.fetchMetricas).toHaveBeenCalledTimes(1)
     const next = deferred()
     dependencies.fetchMetricas.and.returnValue(next.promise)
-    dependencies.auth.perfil = { id: 'admin-2', rol: 'admin' }
+    dependencies.auth.perfil = { id: 'admin-2', rol: 'admin', permisos: ['metricas:ver'] }
     render()
     expect(host.textContent).not.toContain('432')
     await act(async () => next.resolve(agregados({ total: 88 })))
@@ -185,7 +199,7 @@ describe('Inicio y metricas: limites de datos reales', () => {
     await settle()
     const next = deferred()
     dependencies.fetchMetricas.and.returnValue(next.promise)
-    dependencies.auth.perfil = { id: 'admin-2', rol: 'admin' }
+    dependencies.auth.perfil = { id: 'admin-2', rol: 'admin', permisos: ['metricas:ver'] }
     render()
     expect(host.textContent).not.toContain('432')
     expect(host.querySelector('[role=status]')).not.toBeNull()
@@ -200,6 +214,20 @@ describe('Inicio y metricas: limites de datos reales', () => {
     act(() => root.render(null))
     await act(async () => request.resolve(agregados()))
     expect(host.textContent).toBe('')
+  })
+
+  it('al pasar de admin a analista no conserva ni acepta agregados globales pendientes', async () => {
+    const global = deferred()
+    const propias = deferred()
+    dependencies.fetchMetricas.and.returnValues(global.promise, propias.promise)
+    render()
+    dependencies.auth.perfil = { id: 'analista-1', rol: 'analista', permisos: ['metricas:ver'] }
+    render()
+    await act(async () => global.resolve(agregados()))
+    expect(host.textContent).not.toMatch(/432|globales|Total del servidor/)
+    await act(async () => propias.resolve(agregados({ total: 7 })))
+    expect(host.textContent).toContain('Total de tus solicitudes7')
+    expect(dependencies.fetchMetricas).toHaveBeenCalledTimes(2)
   })
 
   it('metricas demo conserva graficos y explicita simulacion sin llamar API', () => {

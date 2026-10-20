@@ -86,11 +86,17 @@ func (r *repoCatalogosFalso) Motivos(context.Context) ([]string, error) {
 
 // repoMetricasFalso devuelve un resumen fijo.
 type repoMetricasFalso struct {
-	resumen domain.ResumenMetricas
-	err     error
+	resumen  domain.ResumenMetricas
+	err      error
+	usuario  domain.Usuario
+	desde    time.Time
+	hasta    time.Time
+	llamadas int
 }
 
-func (r *repoMetricasFalso) Calcular(context.Context, time.Time, time.Time) (domain.ResumenMetricas, error) {
+func (r *repoMetricasFalso) Calcular(_ context.Context, usuario domain.Usuario, desde, hasta time.Time) (domain.ResumenMetricas, error) {
+	r.usuario, r.desde, r.hasta = usuario, desde, hasta
+	r.llamadas++
 	return r.resumen, r.err
 }
 
@@ -307,8 +313,9 @@ func TestMetricasRechazaRangoInvalido(t *testing.T) {
 }
 
 func TestMetricasSinPermisoDeLectura(t *testing.T) {
+	repo := &repoMetricasFalso{}
 	router := routerConRol(domain.RolEvaluador, func(o *Options) {
-		o.Metricas = &repoMetricasFalso{}
+		o.Metricas = repo
 	})
 
 	rec := httptest.NewRecorder()
@@ -316,5 +323,32 @@ func TestMetricasSinPermisoDeLectura(t *testing.T) {
 
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("status = %d, se esperaba %d", rec.Code, http.StatusForbidden)
+	}
+	if repo.llamadas != 0 {
+		t.Error("se consultaron metricas sin permiso")
+	}
+}
+
+func TestMetricasPasaUsuarioYRangoAlRepositorio(t *testing.T) {
+	for _, rol := range []domain.Rol{domain.RolAnalista, domain.RolAdmin, domain.RolJefatura} {
+		t.Run(string(rol), func(t *testing.T) {
+			repo := &repoMetricasFalso{}
+			var usuario domain.Usuario
+			router := routerConRol(rol, func(o *Options) {
+				usuario = o.Usuarios.(usuariosStub).usuario
+				o.Metricas = repo
+			})
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, peticionAutenticada(http.MethodGet, "/api/metricas?desde=2026-10-01&hasta=2026-10-19"))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, se esperaba 200", rec.Code)
+			}
+			if repo.usuario != usuario || repo.llamadas != 1 {
+				t.Errorf("usuario o llamadas incorrectos: %+v, %d", repo.usuario, repo.llamadas)
+			}
+			if repo.desde.Format("2006-01-02") != "2026-10-01" || repo.hasta.Format("2006-01-02") != "2026-10-19" {
+				t.Errorf("rango incorrecto: %v, %v", repo.desde, repo.hasta)
+			}
+		})
 	}
 }
