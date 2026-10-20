@@ -1,12 +1,14 @@
 # REQUERIMIENTOS — MVP funcional AquaChile
 
-> **Estado:** propuesta para revisión del equipo (Vicente / Jeremy / Nico).
+> **Estado:** decisiones de arquitectura **aprobadas** por el Líder Técnico (ARQ-02, ARQ-03, ARQ-04). Las decisiones que dependen del rol de datos siguen `por confirmar` y se cierran con Jeremy (DB-02, DB-03, DB-05, DB-07).
 > **Fuente:** `docs/ALCANCE_MVP.md`, `docs/ERS.md`, `docs/ARQUITECTURA.md`, `docs/FLUJO.md`, `docs/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).
 > **Uso:** listado consumible para convertir en issues, contratos de API, migraciones y pruebas. No reemplaza al ERS ni al ALCANCE; los complementa y cubre lo que hoy queda **fuera del tablero**.
 >
 > **Convención de IDs:** `REQ-<AREA>-NN`. Cada requisito indica si ya está cubierto por una tarea del tablero o si es **nuevo**.
 >
 > **Leyenda de estado:** `propuesto` (borrador), `por confirmar` (decisión pendiente), `aprobado` (listo para implementar).
+>
+> **Reparto de roles:** este documento fija decisiones de arquitectura (rol `arquitectura`). El modelo de datos, las migraciones, las políticas RLS y las funciones transaccionales son del rol `datos` (Jeremy) y no se entregan en esta rama: se documentan como contrato para DB-02, DB-03, DB-04 y DB-07.
 
 ---
 
@@ -28,13 +30,13 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 
 | # | Decisión | Estado | Impacto |
 |---|---|---|---|
-| D-01 | Arquitectura de ejecución: **Go + Postgres (Supabase) + Storage privado**, frontend consume solo la API Go. | propuesto | ARQ-02 |
-| D-02 | Identidad: **Supabase Auth** emite la sesión; Go valida el JWT y resuelve el rol desde la tabla `usuarios`. | propuesto | ARQ-02/ARQ-04/DEV-01 |
-| D-03 | Los IDs de negocio son **UUID**; no se hashean ni se convierten a entero. | propuesto | DEV-02 |
-| D-04 | Hashing solo para PII (correo/IP) si se mantiene el requisito de privacidad; **nunca** para IDs. | por confirmar | ARQ-02/DB-02 |
-| D-05 | Almacenamiento: **Supabase Storage privado** con URLs firmadas; no blobs públicos. | propuesto | ARQ-05 |
-| D-06 | Retención/TTL: job programado en el servidor (Go cron o pg_cron), no en el navegador. | propuesto | DB-05 |
-| D-07 | Despliegue: frontend en **Vercel**, API Go en hosting nativo (Render/Fly/Cloud Run), Supabase por entorno (pruebas/producción). | propuesto | ARQ-06 |
+| D-01 | Arquitectura de ejecución: **Go + Postgres (Supabase) + Storage privado**, frontend consume solo la API Go. | **aprobado** (ARQ-02) | ARQ-02 |
+| D-02 | Identidad: **Supabase Auth** emite la sesión; Go valida el JWT y resuelve el rol desde la tabla `usuarios`. | **aprobado** (ARQ-02/ARQ-04) | ARQ-02/ARQ-04/DEV-01 |
+| D-03 | Los IDs de negocio son **UUID**; no se hashean ni se convierten a entero. | **aprobado** (DEV-02) | DEV-02 |
+| D-04 | Hashing solo para PII (correo/IP) si se mantiene el requisito de privacidad; **nunca** para IDs. | **aprobado** (ARQ-02): la API hashea correo e IP con pepper y nunca devuelve los hashes | ARQ-02/DB-02 |
+| D-05 | Almacenamiento: **Supabase Storage privado** con URLs firmadas; no blobs públicos. | por confirmar (ARQ-05 abierto) | ARQ-05 |
+| D-06 | Retención/TTL: job programado en el servidor (Go cron o pg_cron), no en el navegador. | por confirmar (DB-05 abierto) | DB-05 |
+| D-07 | Despliegue: frontend en **Vercel**, API Go en hosting nativo (Render/Fly/Cloud Run), Supabase por entorno (pruebas/producción). | por confirmar (ARQ-06 abierto) | ARQ-06 |
 | D-08 | Nada de Graph/SharePoint/Planner externo/correo/LLM en este MVP. | aprobado por ARQ-01 | alcance |
 
 ---

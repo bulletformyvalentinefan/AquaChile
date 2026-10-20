@@ -2,16 +2,17 @@
 
 > **Alcance funcional vigente:** ver [matriz de alcance ARQ-01](docs/ALCANCE_MVP.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
 
-Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI. Datos 100% simulados en esta etapa.
+Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI.
 
-## 1. Qué se entrega este viernes (Parcial 2)
+## 1. Estructura actual
 - `frontend/` — Vite + React + TypeScript + Tailwind CSS (pnpm). Rutas: `/postular`, `/`, `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin`.
+- `backend/` — API Go: salud, sesión, catálogos, listados, métricas y recepción pública parcial. Storage y mutaciones internas siguen pendientes.
 - `docs/ERS.md` v2.0 — última versión (entregable obligatorio).
+- `docs/ARQUITECTURA.md` — capas, modelo, roles y separación MVP/M365.
 - `docs/COBERTURA_TESTING.md` — alcance, 10 casos Jasmine+Karma, mocks, análisis (entregable obligatorio).
 - `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md` — gobernanza de código con IA.
 - `docs/MANUAL_PRESENTACION.md` — guion individual 60%.
-- `supabase/` — schema + seed ficticios (pendiente de crear en build).
-- `backend/` — stub Go `/health` (pendiente de crear en build).
+- `supabase/` — esquema y seed ficticios del MVP inicial. El modelo de datos del MVP funcional (migraciones, RLS y funciones) es alcance del Administrador de Base de Datos (issues DB-02, DB-03 y DB-07) y no forma parte de este repositorio todavía.
 - `index.html` — prototipo visual v0, entrada viva de Vercel (`/`). No es el MVP React evaluable.
 - `legacy/prototipo-v0-index.html` — copia de referencia congelada del mismo prototipo.
 
@@ -19,9 +20,9 @@ Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública co
 | Capa | Tecnología | Uso |
 |---|---|---|
 | Frontend | React 18 + Vite + TypeScript + Tailwind CSS + React Router (pnpm) | Componentes con props/estados, diseño responsivo 360px/1440px |
-| Pruebas | Karma 6 + Jasmine 5 + webpack/babel + coverage-istanbul | 10/10 specs, mocks de api/reloj/fetch, cobertura mayor a 80% |
+| Pruebas | Karma 6 + Jasmine 5 + webpack/babel + coverage-istanbul + Go testing | specs, mocks de api/reloj/fetch, cobertura mayor a 80%, pruebas unitarias del API |
 | Datos | Supabase Postgres 15 (solo metadata) + fixtures locales | Tablas postulaciones, candidatos, solicitudes, plantillas, estados, eventos |
-| Backend | Go (stub) | `POST /postulaciones` con rate-limit en memoria + `GET /health` |
+| Backend | Go 1.24 (`backend/`) | `/healthz`, `/readyz`, `/api/me`, listados, catálogos, métricas y endpoints públicos; el rol se resuelve en el servidor |
 | Público | `/postular` sin auth | 5 envíos/hora por IP, honeypot, CV max 5MB, TTL 15 días con anonimización |
 
 ## 3. Cómo correr (taller de alto cómputo)
@@ -31,6 +32,16 @@ pnpm install
 pnpm dev        # http://localhost:5173
 pnpm test       # Karma ChromeHeadless, 10/10
 pnpm test:coverage  # genera frontend/coverage/
+```
+
+El backend Go es opcional para la demo: sin `DATABASE_URL` arranca con los
+repositorios en memoria y `USUARIOS_DEMO`. Con `DATABASE_URL` exige el esquema
+versionado de datos (DB-02).
+
+```
+cd backend
+go test ./... -skip '^TestIntegracion'
+go run ./cmd/api
 ```
 
 ## 4. Quién hace qué

@@ -21,3 +21,8 @@ coverage/
 .idea/
 .vscode/
 *.swp
+
+# Artefactos locales de herramientas (Supabase CLI, Playwright)
+supabase/.temp/
+playwright-report/
+test-results/
