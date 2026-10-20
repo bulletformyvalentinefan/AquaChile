@@ -8,13 +8,13 @@ export function MetricasReales() {
   const { perfil, loading, error, revision } = useAuth();
   if (loading) return <p role="status">Cargando perfil para metricas...</p>;
   if (error || !perfil) return <p role="alert">No se pudo verificar el acceso a metricas.</p>;
-  if (perfil.rol !== 'admin' && perfil.rol !== 'jefatura') {
-    return <Card><h2 className="text-2xl font-semibold">Métricas</h2><p>Metricas pendientes de alcance propio en el servidor. No se consultan agregados globales para este rol.</p></Card>;
+  if (!perfil.permisos.includes('metricas:ver')) {
+    return <p role="alert">Sin permiso para ver metricas.</p>;
   }
-  return <Agregados key={`${perfil.id}:${perfil.rol}:${revision}`} />;
+  return <Agregados key={`${perfil.id}:${perfil.rol}:${revision}`} propias={perfil.rol === 'analista'} />;
 }
 
-function Agregados() {
+function Agregados({ propias }: { propias: boolean }) {
   const [data, setData] = useState<MetricasApi | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -38,7 +38,7 @@ function Agregados() {
 
   return <div>
     <h2 className="text-2xl font-semibold">Métricas</h2>
-    <p className="text-muted text-sm mt-1 mb-5">Agregados globales del servidor. No se calculan desde los registros cargados.</p>
+    <p className="text-muted text-sm mt-1 mb-5">{propias ? 'Agregados de tus solicitudes calculados por el servidor.' : 'Agregados globales del servidor.'} No se calculan desde los registros cargados.</p>
     {loading && <p role="status">Cargando metricas...</p>}
     {error && <div role="alert"><p>No se pudieron cargar las metricas.</p><Button onClick={() => {
       setLoading(true);
@@ -48,7 +48,7 @@ function Agregados() {
     }}>Reintentar</Button></div>}
     {!loading && !error && data && <>
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
-        <Card><h3 className="text-base font-semibold">Total del servidor</h3><p className="text-2xl font-bold">{data.total}</p></Card>
+        <Card><h3 className="text-base font-semibold">{propias ? 'Total de tus solicitudes' : 'Total del servidor'}</h3><p className="text-2xl font-bold">{data.total}</p></Card>
         <Card><h3 className="text-base font-semibold">Timing promedio</h3><p>{data.timing_promedio_dias === null ? 'Sin datos de timing' : `${data.timing_promedio_dias} dias`}</p><p className="text-xs text-muted">Solicitud a envio</p></Card>
       </div>
       {data.total === 0 && <Empty>Sin registros para metricas.</Empty>}
