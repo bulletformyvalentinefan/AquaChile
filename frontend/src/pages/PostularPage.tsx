@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useToast } from '../components/useToast';
 import { Alert, Button, Card, Field, Input, Select } from '../components/ui';
 import { FAMILIAS_14 } from '../lib/constants';
+import { usaFixtures } from '../lib/api';
 import { registrarIntento, validarArchivoCV, validarPostulacion } from '../lib/logic';
 
 export function PostularPage() {
@@ -15,12 +16,14 @@ export function PostularPage() {
   const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [archivoError, setArchivoError] = useState<string | null>(null);
+  const [cv, setCV] = useState<File | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
   const [ok, setOk] = useState(false);
   const [intentos, setIntentos] = useState<number[]>([]);
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    setCV(file ?? null);
     if (!file) {
       setArchivoError(null);
       return;
@@ -30,6 +33,7 @@ export function PostularPage() {
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (!usaFixtures) { setErrores(['Envío temporalmente no disponible. La recepción de documentos está pendiente de habilitación.']); return; }
     if (honeypot) return; // bot: se ignora silenciosamente
     const rate = registrarIntento(intentos, Date.now());
     if (!rate.permitido) {
@@ -38,17 +42,18 @@ export function PostularPage() {
     }
     setIntentos(rate.intentos);
     const errs = validarPostulacion({ nombre, correo, familia, consentimiento: consent, archivoError });
+    if (!cv) errs.push('Adjunta tu CV para continuar.');
     setErrores(errs);
     if (errs.length > 0) return;
     setOk(true);
-    toast('Postulación enviada. Gracias.');
+    toast('Demo: postulación simulada, no enviada.');
   }
 
   if (ok) {
     return (
       <div className="max-w-xl mx-auto py-16 px-4 text-center">
-        <h1 className="text-2xl font-semibold">Postulación recibida</h1>
-        <p className="text-muted mt-2">Tu postulación fue ingresada. El equipo de Reclutamiento y Selección la revisará. No compartimos información sobre postulaciones de terceros.</p>
+        <h1 className="text-2xl font-semibold">Demo: postulación simulada</h1>
+        <p className="text-muted mt-2">No se enviaron datos ni se almacenó tu CV. Esta simulación no ingresa una postulación al proceso de selección.</p>
       </div>
     );
   }
@@ -61,6 +66,7 @@ export function PostularPage() {
       </div>
       <h1 className="text-2xl font-semibold">Postula a una oportunidad</h1>
       <p className="text-muted text-sm mt-1 mb-5">Completa el formulario. Tratamos tus datos con confidencialidad.</p>
+      <Alert tone="info">{usaFixtures ? 'Demo: envío simulado. No se guardan ni envían tus datos o documentos.' : 'Envío temporalmente no disponible. La recepción de documentos está pendiente de habilitación.'}</Alert>
 
       {errores.length > 0 && <Alert tone="err">{errores.map((e, i) => <div key={i}>{e}</div>)}</Alert>}
 
@@ -78,7 +84,7 @@ export function PostularPage() {
               {FAMILIAS_14.map((f) => <option key={f}>{f}</option>)}
             </Select>
           </Field>
-          <Field label="CV (PDF/DOC, máx 5MB)" required hint={archivoError ?? 'Ningún archivo seleccionado'}>
+          <Field label="CV (PDF/DOC, máx 5MB)" required hint={archivoError ?? cv?.name ?? 'Ningún archivo seleccionado'}>
             <input type="file" accept=".pdf,.doc,.docx" onChange={onFile} className="border border-line rounded-md p-2 text-sm bg-paper" />
           </Field>
 
@@ -90,8 +96,8 @@ export function PostularPage() {
             <span>Acepto el tratamiento de mis datos personales para el proceso de selección.</span>
           </label>
 
-          <Button type="submit">Enviar postulación</Button>
-          <p className="text-xs text-muted">Protegido con rate-limit (5/hora), honeypot y validación de archivo. Retención máxima 15 días sin gestión.</p>
+          <Button type="submit" disabled={!usaFixtures}>{usaFixtures ? 'Simular postulación' : 'Envío no disponible'}</Button>
+          {usaFixtures && <p className="text-xs text-muted">Demo: validación local de archivo y límite de intentos en esta sesión; no son protecciones de un servicio real.</p>}
         </form>
       </Card>
     </div>
