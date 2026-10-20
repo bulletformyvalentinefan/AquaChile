@@ -29,17 +29,20 @@ backend/
 cd backend
 go build ./...
 go vet ./...
-go test ./...
+go test ./... -skip TestIntegracion
 go run ./cmd/api
 ```
 
-Las pruebas de integración contra Supabase se omiten si no hay `TEST_DATABASE_URL`
-ni `DATABASE_URL`:
+Las pruebas de integracion contra Postgres solo aceptan `TEST_DATABASE_URL`
+explicito. Sin ese valor se omiten; nunca usan `DATABASE_URL` como fallback.
+Para validacion local sin BD, usar `-skip TestIntegracion` sin cargar `.env`.
 
-```bash
-set -a; . ../.env; set +a
-go test ./internal/store/postgres/... -v
-```
+Las pruebas `TestAceptacionHTTP*` usan `httptest`, repositorios en memoria y
+fakes sinteticos sobre los endpoints existentes. Cubren control de acceso,
+postulacion publica, archivo invalido, doble envio idempotente y listado interno.
+No certifican Storage, persistencia en BD ni el flujo de negocio aun faltante.
+El listado conserva el nombre previsto por contrato; no expone correo, IP ni
+sus hashes.
 
 ## Variables de entorno
 
