@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,17 +11,43 @@ import (
 )
 
 // dsnIntegracion devuelve la DSN de pruebas o termina la prueba sin ejecutarla.
-// Se usa TEST_DATABASE_URL y, si no existe, DATABASE_URL.
+// Solo se permite una base de pruebas seleccionada explicitamente.
 func dsnIntegracion(t *testing.T) string {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
+	dsn := seleccionarDSNIntegracion(os.Getenv)
 	if dsn == "" {
-		dsn = os.Getenv("DATABASE_URL")
-	}
-	if dsn == "" {
-		t.Skip("sin TEST_DATABASE_URL ni DATABASE_URL: se omite la prueba de integración")
+		t.Skip("sin TEST_DATABASE_URL explicito: se omite la prueba de integracion")
 	}
 	return dsn
+}
+
+func seleccionarDSNIntegracion(getenv func(string) string) string {
+	return strings.TrimSpace(getenv("TEST_DATABASE_URL"))
+}
+
+func TestSeleccionarDSNIntegracion(t *testing.T) {
+	for _, caso := range []struct {
+		nombre   string
+		testURL  string
+		esperado string
+	}{
+		{"ausente sin fallback", "", ""},
+		{"vacio sin fallback", "   ", ""},
+		{"explicito", "postgres://test.invalid/pruebas", "postgres://test.invalid/pruebas"},
+		{"espacios", " postgres://test.invalid/pruebas \n", "postgres://test.invalid/pruebas"},
+	} {
+		t.Run(caso.nombre, func(t *testing.T) {
+			dsn := seleccionarDSNIntegracion(func(clave string) string {
+				if clave != "TEST_DATABASE_URL" {
+					t.Fatalf("consulta de configuracion no permitida: %s", clave)
+				}
+				return caso.testURL
+			})
+			if dsn != caso.esperado {
+				t.Errorf("DSN = %q, se esperaba %q", dsn, caso.esperado)
+			}
+		})
+	}
 }
 
 // poolIntegracion abre un pool contra la base de pruebas.
