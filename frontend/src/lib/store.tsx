@@ -7,6 +7,7 @@ import { seedPostulaciones, seedSolicitudes } from './fixtures';
 import type { Perfil } from './api-client';
 import { StoreCtx } from './useStore';
 import type { Categoria, Evento, PostulacionPublica, Rol, Solicitud } from './types';
+import { aceptarPostulacion } from './logic';
 
 export interface Notif {
   id: number;
@@ -38,6 +39,7 @@ export type Action =
   | { type: 'MOVED_PLANNER'; id: string; destino: string }
   | { type: 'APROBAR'; id: string; categoria: Categoria }
   | { type: 'TRIAR'; id: string; accion: 'ACEPTADA' | 'RECHAZADA'; motivo: string }
+  | { type: 'ACEPTAR_POSTULACION'; id: string; solicitudId: string; fecha: string }
   | { type: 'EVENTO'; texto: string }
   | { type: 'NOTIF'; texto: string; para: Notif['para'] }
   | { type: 'READ_NOTIF'; id: number }
@@ -108,7 +110,21 @@ function reducer(state: State, action: Action): State {
         ),
         eventos: [{ t: ahora(), texto: `#${action.id} Aprobacion simulada (demo, sin envio de correo ni cambios en Planner real)` }, ...state.eventos],
       };
+    case 'ACEPTAR_POSTULACION': {
+      const post = state.postulaciones.find((p) => p.id === action.id);
+      if (!post || post.estado !== 'PENDIENTE' || !['admin', 'analista'].includes(state.rol) || state.solicitudes.some((s) => s.id === action.solicitudId)) return state;
+      const { postulacion, solicitud } = aceptarPostulacion(post, state.rol, action.fecha, action.solicitudId);
+      // Una sola accion evita dejar la postulacion aceptada sin su expediente.
+      return {
+        ...state,
+        postulaciones: state.postulaciones.map((p) => p.id === post.id ? postulacion : p),
+        solicitudes: [solicitud, ...state.solicitudes],
+        eventos: [{ t: ahora(), texto: `Demo: postulación #${post.id} aceptada, expediente #${solicitud.id} creado` }, ...state.eventos],
+        notifs: [{ id: Date.now() + Math.random(), texto: `Demo: expediente creado para ${post.nombreCompleto}`, para: 'analista', t: hora(), read: false }, ...state.notifs],
+      };
+    }
     case 'TRIAR':
+      if (action.accion !== 'RECHAZADA' || !action.motivo.trim() || !['admin', 'analista'].includes(state.rol) || !state.postulaciones.some((p) => p.id === action.id && p.estado === 'PENDIENTE')) return state;
       return {
         ...state,
         postulaciones: state.postulaciones.map((p) =>

@@ -239,7 +239,7 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
     expect(dispatch).toHaveBeenCalledWith(jasmine.objectContaining({ type: 'TRIAR', accion: 'RECHAZADA', motivo: select.value }))
     expect(host.textContent).toContain('rechazo simulado')
     click('Aceptar')
-    expect(dispatch).toHaveBeenCalledWith(jasmine.objectContaining({ type: 'TRIAR', accion: 'ACEPTADA' }))
+    expect(dispatch).toHaveBeenCalledWith(jasmine.objectContaining({ type: 'ACEPTAR_POSTULACION', id: state.postulaciones[0].id }))
     expect(host.textContent).toContain('creación de solicitud simuladas')
   })
 

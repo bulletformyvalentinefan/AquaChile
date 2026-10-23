@@ -76,6 +76,7 @@ describe('Auth y store · aislamiento de sesion', () => {
       { type: 'MOVED_PLANNER', id, destino: 'Informe enviado' },
       { type: 'APROBAR', id, categoria: 'Recomendado' },
       { type: 'TRIAR', id: postulaciones[0].id, accion: 'ACEPTADA', motivo: '' },
+      { type: 'ACEPTAR_POSTULACION', id: postulaciones[0].id, solicitudId: id, fecha: '2026-10-23T12:00:00Z' },
       { type: 'EVENTO', texto: 'Evento ficticio' },
       { type: 'NOTIF', texto: 'Notificacion ficticia', para: 'todos' },
       { type: 'READ_NOTIF', id: 1 },
@@ -92,6 +93,32 @@ describe('Auth y store · aislamiento de sesion', () => {
     act(() => store.dispatch({ type: 'APROBAR', id, categoria: 'Recomendado' }))
     expect(state().eventos[0].texto).toContain('Aprobacion simulada')
     expect(state().eventos[0].texto).toContain('sin envio de correo')
+  })
+
+  it('aceptar en demo crea un unico expediente aunque se repita en el mismo render', async () => {
+    let store
+    await render(<StoreProvider demo><CaptureStore capture={(value) => { store = value }}><Probe /></CaptureStore></StoreProvider>)
+    const post = store.state.postulaciones.find((p) => p.estado === 'PENDIENTE')
+    const total = store.state.solicitudes.length
+    const action = { type: 'ACEPTAR_POSTULACION', id: post.id, solicitudId: '44444444-4444-4444-8444-444444444444', fecha: '2026-10-23T12:00:00Z' }
+    act(() => { store.dispatch(action); store.dispatch({ ...action, solicitudId: '55555555-5555-4555-8555-555555555555' }) })
+    expect(state().solicitudes.length).toBe(total + 1)
+    expect(state().solicitudes[0]).toEqual(jasmine.objectContaining({ id: action.solicitudId, nombre: post.nombreCompleto, estado: 'Evaluación Recibida' }))
+    expect(state().postulaciones.find((p) => p.id === post.id)).toEqual(jasmine.objectContaining({ estado: 'ACEPTADA', decidedBy: 'admin', decidedAt: action.fecha }))
+    expect(state().eventos.length).toBe(1)
+    expect(state().notifs.length).toBe(1)
+  })
+
+  it('aceptar sin permiso o sobre una postulación inexistente no modifica la demo', async () => {
+    let store
+    await render(<StoreProvider demo><CaptureStore capture={(value) => { store = value }}><Probe /></CaptureStore></StoreProvider>)
+    const action = { type: 'ACEPTAR_POSTULACION', id: store.state.postulaciones[0].id, solicitudId: '44444444-4444-4444-8444-444444444444', fecha: '2026-10-23T12:00:00Z' }
+    act(() => store.dispatch({ ...action, id: 'no existe' }))
+    expect(state().eventos).toEqual([])
+    act(() => store.dispatch({ type: 'SET_ROL', rol: 'evaluador' }))
+    const before = state()
+    act(() => store.dispatch(action))
+    expect(state()).toEqual(before)
   })
 
   it('fallo deja datos vacios y reintento carga los UUID sin fixtures', async () => {

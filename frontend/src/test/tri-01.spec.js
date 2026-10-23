@@ -28,9 +28,18 @@ describe('TRI-01 · aceptar postulación', () => {
   })
 
   it('crea solicitud con nombre y familia precargados', () => {
-    const { solicitudParcial } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', SOLICITUD_ID)
-    expect(solicitudParcial.id).toBe(SOLICITUD_ID)
-    expect(solicitudParcial.nombre).toBe('Luis Fuentes')
-    expect(solicitudParcial.familia).toBe('SUPERVISOR A')
+    const { solicitud } = aceptarPostulacion(p, 'Valentina Paredes', '2026-09-29T00:00:00.000Z', SOLICITUD_ID)
+    expect(solicitud.id).toBe(SOLICITUD_ID)
+    expect(solicitud.nombre).toBe('Luis Fuentes')
+    expect(solicitud.familia).toBe('SUPERVISOR A')
+    expect(solicitud.estado).toBe('Evaluación Recibida')
+    expect(solicitud.cv).toBe('cv.pdf')
+    expect(solicitud.descriptor).toBe('')
+    expect(solicitud.scores).toEqual([])
+  })
+
+  it('no inventa un CV cuando falta la referencia', () => {
+    const { solicitud } = aceptarPostulacion({ ...p, cvRef: null }, 'admin', '2026-10-23T12:00:00Z', SOLICITUD_ID)
+    expect(solicitud.cv).toBe('')
   })
 })

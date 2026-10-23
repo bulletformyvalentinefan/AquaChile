@@ -6,22 +6,25 @@ import { MOTIVOS_RECHAZO } from '../lib/constants';
 import { useStore } from '../lib/useStore';
 import { usaFixtures } from '../lib/api';
 import type { PostulacionPublica } from '../lib/types';
+import { nuevoId } from '../lib/ids';
 
 export function TriajePage() {
   const { state, dispatch } = useStore();
   const toast = useToast();
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const pendientes = state.postulaciones.filter((p) => p.estado === 'PENDIENTE');
+  const editable = usaFixtures && (state.rol === 'analista' || state.rol === 'admin');
 
   function aceptar(p: PostulacionPublica) {
     if (!usaFixtures) { toast('Triaje no disponible: integración de escritura pendiente.'); return; }
-    dispatch({ type: 'TRIAR', id: p.id, accion: 'ACEPTADA', motivo: '' });
-    dispatch({ type: 'NOTIF', texto: `Postulación aceptada: ${p.nombreCompleto} → Evaluación Recibida`, para: 'analista' });
+    if (!editable) return;
+    dispatch({ type: 'ACEPTAR_POSTULACION', id: p.id, solicitudId: nuevoId(), fecha: new Date().toISOString() });
     toast('Demo: aceptación y creación de solicitud simuladas');
   }
 
   function rechazar(p: PostulacionPublica) {
     if (!usaFixtures) { toast('Triaje no disponible: integración de escritura pendiente.'); return; }
+    if (!editable) return;
     const motivo = motivos[String(p.id)] ?? '';
     if (!motivo) {
       toast('Selecciona un motivo de rechazo');
@@ -57,8 +60,8 @@ export function TriajePage() {
                   <option value="">Motivo de rechazo…</option>
                   {MOTIVOS_RECHAZO.map((m) => <option key={m}>{m}</option>)}
                 </Select>
-                <Button disabled={!usaFixtures} variant="ghost" sm onClick={() => rechazar(p)}>Rechazar</Button>
-                <Button disabled={!usaFixtures} sm onClick={() => aceptar(p)}>Aceptar</Button>
+                <Button disabled={!editable} variant="ghost" sm onClick={() => rechazar(p)}>Rechazar</Button>
+                <Button disabled={!editable} sm onClick={() => aceptar(p)}>Aceptar</Button>
               </div>
             </div>
           </Card>

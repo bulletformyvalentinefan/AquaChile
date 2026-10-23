@@ -78,10 +78,20 @@ export function aceptarPostulacion(
   actor: string,
   ahoraISO: string,
   nuevoId: string,
-): { postulacion: PostulacionPublica; solicitudParcial: { id: string; nombre: string; familia: string } } {
+): { postulacion: PostulacionPublica; solicitud: Solicitud } {
   return {
     postulacion: { ...p, estado: 'ACEPTADA', decidedBy: actor, decidedAt: ahoraISO },
-    solicitudParcial: { id: nuevoId, nombre: p.nombreCompleto, familia: p.familiaCargo },
+    // Solo precargamos lo que sabemos. El resto se completa en la demo.
+    solicitud: {
+      id: nuevoId, nombre: p.nombreCompleto, familia: p.familiaCargo,
+      cargo: p.cargoInteres, analista: actor, reclutador: 'Por asignar',
+      origen: 'EXTERNO', ubicacion: 'Por definir', requiereRef: 'NO', ceco: '',
+      cv: p.cvRef ?? '', descriptor: '', aspectos: '', referido: 'NO',
+      mes: ahoraISO.slice(0, 7), fechaSol: ahoraISO.slice(0, 10),
+      fechaEntrev: '', fechaEnvio: '', categoria: '', ajuste: '',
+      estado: 'Evaluación Recibida', notas: '', scores: [], evidencia: '',
+      sintesis: '', fortalezas: '', brechas: '',
+    },
   };
 }
 
