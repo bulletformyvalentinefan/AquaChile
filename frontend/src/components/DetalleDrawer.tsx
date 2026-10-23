@@ -127,7 +127,8 @@ export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void
             </div>
           )}
 
-          {tab === 'ent' && (
+          {tab === 'ent' && !usaFixtures && <Alert tone="info">Notas no disponibles: el listado no incluye el detalle de la entrevista.</Alert>}
+          {tab === 'ent' && usaFixtures && (
             <>
               <Alert tone="info"><b>Entrevista {draft.nombre}.docx</b> — el evaluador anota aquí durante la video llamada.</Alert>
               <Field label="Notas de entrevista">
@@ -136,7 +137,8 @@ export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void
             </>
           )}
 
-          {tab === 'inf' && (
+          {tab === 'inf' && !usaFixtures && <Alert tone="info">Evaluación no disponible: falta conectar el detalle del informe. No se han cargado puntuaciones ni evidencia.</Alert>}
+          {tab === 'inf' && usaFixtures && (
             <>
               <Alert tone="warn">Plantilla genérica (la empresa no entrega el archivo). Escala 1-5 + evidencia citada. Sin evidencia → declarar, no inventar.</Alert>
               {COMPETENCIAS_5.map((c, i) => (

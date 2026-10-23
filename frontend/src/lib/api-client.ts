@@ -154,7 +154,8 @@ function mapSolicitud(fila: FilaSolicitud): Solicitud {
     ajuste: (fila.ajuste as Solicitud['ajuste']) ?? '',
     estado: ESTADO_DB_A_UI[fila.estado],
     notas: '',
-    scores: [3, 3, 3, 3, 3],
+    // El listado no trae la evaluacion. Un 3 aqui pareceria una nota real.
+    scores: [],
     evidencia: '',
     sintesis: '',
     fortalezas: '',

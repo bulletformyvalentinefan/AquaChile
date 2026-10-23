@@ -229,7 +229,15 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
       expect(button('Guardar borrador').disabled).toBe(mode !== 'demo')
       click('Guardar borrador')
       click('Informe selección')
-      change(host.querySelector('textarea'), 'Evidencia demo')
+      if (mode !== 'real') change(host.querySelector('textarea'), 'Evidencia demo')
+      else {
+        expect(host.textContent).toContain('Evaluación no disponible')
+        expect(host.querySelector('input[type=radio]')).toBeNull()
+        expect(host.querySelector('textarea')).toBeNull()
+        click('Entrevista -')
+        expect(host.textContent).toContain('Notas no disponibles')
+        expect(host.querySelector('textarea')).toBeNull()
+      }
       const approve = button(mode === 'jefatura' ? 'Solo evaluador' : 'Aprobar y Enviar')
       expect(approve.disabled).toBe(mode !== 'demo')
       act(() => approve.click())

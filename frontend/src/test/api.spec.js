@@ -89,6 +89,7 @@ describe('API · contrato con la API Go y modo fixtures (sin red)', () => {
     expect(solicitud).toEqual(jasmine.objectContaining({
       nombre: '', estado: 'Evaluación Recibida', origen: 'EXTERNO',
       requiereRef: 'NO', referido: 'NO', cv: '', categoria: '', ajuste: '',
+      scores: [], notas: '', evidencia: '',
     }))
   })
 
