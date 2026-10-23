@@ -31,6 +31,13 @@ export function BandejaPage() {
   const page = Math.min(state.page, pages - 1);
   const slice = lista.slice(page * state.perPage, page * state.perPage + state.perPage);
   const editable = usaFixtures && canEdit(state.rol);
+  const hayFiltros = Boolean(q || familia || estado || reclutador || categoria);
+
+  function cambiarFiltro(setter: (value: string) => void, value: string) {
+    setter(value);
+    // Al buscar de nuevo partimos desde la primera pagina, no desde la anterior.
+    dispatch({ type: 'SET_PAGE', page: 0 });
+  }
 
   function patch(id: string, p: Partial<Solicitud>) {
     if (!editable) return;
@@ -68,6 +75,7 @@ export function BandejaPage() {
     setReclutador('');
     setCategoria('');
     setParams({});
+    dispatch({ type: 'SET_PAGE', page: 0 });
   }
 
   return (
@@ -84,33 +92,33 @@ export function BandejaPage() {
       </div>
 
       <div className="bg-paper border border-line rounded-xl p-4 flex gap-3 flex-wrap items-end mb-4">
-        <Field label="Buscar"><Input value={q} onChange={(e) => { setQ(e.target.value); setParams(e.target.value ? { q: e.target.value } : {}); }} className="!h-9" /></Field>
+        <Field label="Buscar"><Input value={q} onChange={(e) => { cambiarFiltro(setQ, e.target.value); setParams(e.target.value ? { q: e.target.value } : {}); }} className="!h-9" /></Field>
         <Field label="Familia">
-          <Select value={familia} onChange={(e) => setFamilia(e.target.value)} className="!h-9">
+          <Select value={familia} onChange={(e) => cambiarFiltro(setFamilia, e.target.value)} className="!h-9">
             <option value="">Todas</option>
             {FAMILIAS_14.map((x) => <option key={x}>{x}</option>)}
           </Select>
         </Field>
         <Field label="Estado">
-          <Select value={estado} onChange={(e) => setEstado(e.target.value)} className="!h-9">
+          <Select value={estado} onChange={(e) => cambiarFiltro(setEstado, e.target.value)} className="!h-9">
             <option value="">Todos</option>
             {ESTADOS_FLUJO.map((x) => <option key={x}>{x}</option>)}
           </Select>
         </Field>
         <Field label="Reclutador">
-          <Select value={reclutador} onChange={(e) => setReclutador(e.target.value)} className="!h-9">
+          <Select value={reclutador} onChange={(e) => cambiarFiltro(setReclutador, e.target.value)} className="!h-9">
             <option value="">Todos</option>
             {RECLUTADORES_5.map((x) => <option key={x}>{x}</option>)}
           </Select>
         </Field>
         <Field label="Categoría">
-          <Select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="!h-9">
+          <Select value={categoria} onChange={(e) => cambiarFiltro(setCategoria, e.target.value)} className="!h-9">
             <option value="">Todas</option>
             {CATEGORIAS.map((x) => <option key={x}>{x}</option>)}
             <option value="__empty">Sin categoría (faltante)</option>
           </Select>
         </Field>
-        <Button variant="ghost" sm onClick={limpiarFiltros}>Limpiar filtros</Button>
+        <Button variant="ghost" sm disabled={!hayFiltros} onClick={limpiarFiltros}>Limpiar filtros</Button>
       </div>
 
       <Card className="!p-2.5 overflow-x-auto">
@@ -124,7 +132,9 @@ export function BandejaPage() {
           </thead>
           <tbody>
             {slice.length === 0 && (
-              <tr><td colSpan={15} className="text-center py-8 text-muted">Sin resultados para este filtro.</td></tr>
+              <tr><td colSpan={15} className="text-center py-8 text-muted">
+                {state.error ? 'Los datos no pudieron cargarse. Usa Reintentar para volver a consultar.' : state.solicitudes.length === 0 ? 'No hay solicitudes cargadas.' : 'Sin coincidencias. Prueba otros filtros o usa Limpiar filtros.'}
+              </td></tr>
             )}
             {slice.map((d) => (
               <tr key={d.id} className="hover:bg-surface">

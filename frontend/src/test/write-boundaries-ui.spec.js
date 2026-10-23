@@ -76,6 +76,34 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('Bandeja reinicia pagina al filtrar y limpiar recupera los registros', () => {
+    state.page = 2
+    render(<BandejaPage />)
+    expect(button('Limpiar filtros').disabled).toBeTrue()
+    change(host.querySelector('input'), 'nadie coincide con esta busqueda')
+    expect(host.textContent).toContain('Sin coincidencias')
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_PAGE', page: 0 })
+    const selects = [...host.querySelectorAll('label select')].slice(0, 4)
+    for (const select of selects) change(select, select.options[1].value)
+    dispatch.calls.reset()
+    click('Limpiar filtros')
+    expect(host.querySelector('input').value).toBe('')
+    expect(selects.every((select) => select.value === '')).toBeTrue()
+    expect(host.querySelectorAll('tbody tr').length).toBe(2)
+    expect(dispatch).toHaveBeenCalledOnceWith({ type: 'SET_PAGE', page: 0 })
+  })
+
+  it('Bandeja diferencia lista vacia de error y de filtros sin resultados', () => {
+    state.solicitudes = []
+    render(<BandejaPage />)
+    expect(host.textContent).toContain('No hay solicitudes cargadas')
+    expect(host.textContent).not.toContain('Sin coincidencias')
+    state = { ...state, error: 'error de prueba' }
+    render(<BandejaPage />)
+    expect(host.textContent).toContain('Los datos no pudieron cargarse')
+    expect(host.textContent).not.toContain('No hay solicitudes cargadas')
+  })
+
   it('Bandeja demo permite editar y simula papelera con aviso', () => {
     spyOn(window, 'confirm').and.returnValue(true)
     render(<BandejaPage />)
