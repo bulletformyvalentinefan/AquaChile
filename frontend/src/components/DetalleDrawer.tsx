@@ -1,5 +1,6 @@
 // Drawer de detalle con informe de selección (ERS RF-SEG-03/04).
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Dialog } from './Dialog';
 import { useToast } from './useToast';
 import { Alert, Avatar, Button, Chip, Field, Input, Select, Textarea } from './ui';
 import { CATEGORIAS, COMPETENCIAS_5 } from '../lib/constants';
@@ -13,6 +14,7 @@ type Tab = 'cv' | 'ent' | 'inf' | 'age';
 export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { state, dispatch } = useStore();
   const toast = useToast();
+  const titleId = useId();
   const [tab, setTab] = useState<Tab>('cv');
   const [msg, setMsg] = useState('');
   const d = state.solicitudes.find((s) => s.id === id);
@@ -62,19 +64,18 @@ export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void
 
   return (
     <>
-      <div className="fixed inset-0 bg-ink/40 z-40" onClick={onClose} />
-      <div className="fixed top-0 right-0 w-[min(620px,96vw)] h-screen bg-paper z-50 p-7 overflow-y-auto border-l border-line rounded-tl-2xl">
+      <Dialog titleId={titleId} onClose={onClose}>
         <div className="flex gap-3 items-start">
           <Avatar name={draft.nombre} size={48} />
           <div className="flex-1 min-w-0">
-            <h2 className="text-2xl font-semibold">{draft.nombre}</h2>
+            <h2 id={titleId} className="text-2xl font-semibold">{draft.nombre}</h2>
             <div className="flex gap-1.5 mt-2 flex-wrap">
               <Chip solid>{draft.estado}</Chip>
               {draft.categoria && <Chip>{draft.categoria}</Chip>}
               {draft.ajuste && <Chip>Ajuste {draft.ajuste}</Chip>}
             </div>
           </div>
-          <Button variant="ghost" sm onClick={onClose}>✕</Button>
+          <Button variant="ghost" sm aria-label="Cerrar detalle" onClick={onClose}>✕</Button>
         </div>
 
         <div className="grid gap-2 my-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }}>
@@ -199,7 +200,7 @@ export function DetalleDrawer({ id, onClose }: { id: string; onClose: () => void
           </Button>
         </div>
         {msg && <p className="text-muted text-sm mt-2">{msg}</p>}
-      </div>
+      </Dialog>
     </>
   );
 }
