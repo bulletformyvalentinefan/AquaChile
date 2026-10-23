@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DetalleDrawer } from '../components/DetalleDrawer';
 import { useToast } from '../components/useToast';
-import { Button, Chip, Empty } from '../components/ui';
+import { Button, Chip, Empty, Field, Input, Select } from '../components/ui';
 import { ESTADOS_FLUJO, FAMILIAS_14, RECLUTADORES_5 } from '../lib/constants';
 import { canEdit, filtrarSolicitudes } from '../lib/logic';
 import { usaFixtures } from '../lib/api';
@@ -46,16 +46,16 @@ export function PlannerPage() {
         <Button variant="ghost" sm onClick={() => toast(usaFixtures ? 'Demo simulada: no se sincroniza con Planner.' : 'Integración con Planner pendiente; no se sincronizó.')}>Sincronizar con Planner</Button>
       </div>
 
-      <div className="flex gap-2 flex-wrap mb-4">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="border border-line rounded-md h-9 px-3 text-sm" />
-        <select value={familia} onChange={(e) => setFamilia(e.target.value)} className="border border-line rounded-md h-9 px-2 text-sm">
+      <div className="flex gap-3 flex-wrap items-end mb-4" role="search" aria-label="Filtros del Planner">
+        <Field label="Buscar candidato o cargo"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="!h-9" /></Field>
+        <Field label="Familia de cargo"><Select value={familia} onChange={(e) => setFamilia(e.target.value)} className="!h-9">
           <option value="">Todas las familias</option>
           {FAMILIAS_14.map((x) => <option key={x}>{x}</option>)}
-        </select>
-        <select value={reclutador} onChange={(e) => setReclutador(e.target.value)} className="border border-line rounded-md h-9 px-2 text-sm">
+        </Select></Field>
+        <Field label="Reclutador"><Select value={reclutador} onChange={(e) => setReclutador(e.target.value)} className="!h-9">
           <option value="">Todos los reclutadores</option>
           {RECLUTADORES_5.map((x) => <option key={x}>{x}</option>)}
-        </select>
+        </Select></Field>
       </div>
 
       <div className="grid gap-5 overflow-x-auto pb-3" style={{ gridTemplateColumns: 'repeat(4,minmax(280px,1fr))' }}>

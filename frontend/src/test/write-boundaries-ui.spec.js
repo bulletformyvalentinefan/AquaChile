@@ -144,6 +144,23 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
     })
   }
 
+  it('Planner asocia los filtros a etiquetas y filtra las tarjetas', () => {
+    render(<PlannerPage />)
+    const search = host.querySelector('[role=search]')
+    const input = search.querySelector('input')
+    const selects = search.querySelectorAll('select')
+    expect(input.labels[0].textContent).toContain('Buscar candidato o cargo')
+    expect(selects[0].labels[0].textContent).toContain('Familia de cargo')
+    expect(selects[1].labels[0].textContent).toContain('Reclutador')
+    change(input, state.solicitudes[0].nombre)
+    expect(host.querySelectorAll('[role=button]').length).toBe(1)
+    change(selects[0], state.solicitudes[1].familia)
+    expect(host.querySelectorAll('[role=button]').length).toBe(0)
+    change(selects[0], '')
+    change(selects[1], state.solicitudes[0].reclutador)
+    expect(host.querySelectorAll('[role=button]').length).toBe(1)
+  })
+
   it('Planner no abre detalle con teclas de navegacion', () => {
     render(<PlannerPage />)
     act(() => host.querySelector('[role=button]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
