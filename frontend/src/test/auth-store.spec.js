@@ -109,7 +109,11 @@ describe('Auth y store · aislamiento de sesion', () => {
     const old = deferred()
     const load = jasmine.createSpy().and.returnValues(old.promise, Promise.resolve([]))
     await render(<StoreProvider perfil={perfil} loadSolicitudes={load}><Probe /></StoreProvider>)
+    const signal = load.calls.first().args[0]
+    expect(signal.aborted).toBeFalse()
     await render(<StoreProvider perfil={{ ...perfil, id: 'otra-sesion' }} loadSolicitudes={load}><Probe /></StoreProvider>)
+    expect(signal.aborted).toBeTrue()
+    expect(load.calls.mostRecent().args[0].aborted).toBeFalse()
     await act(async () => old.resolve([{ id: 'anterior' }]))
     expect(state().solicitudes).toEqual([])
   })
@@ -203,8 +207,12 @@ describe('Auth y store · aislamiento de sesion', () => {
   it('invalida perfil pendiente al cerrar sesion y limpia suscripcion', async () => {
     const mock = clientMock({ access_token: 'ficticio' })
     const pending = deferred()
-    await render(<AuthProvider client={mock.client} fetchPerfil={() => pending.promise}><SessionProbe /></AuthProvider>)
+    const fetchPerfil = jasmine.createSpy().and.returnValue(pending.promise)
+    await render(<AuthProvider client={mock.client} fetchPerfil={fetchPerfil}><SessionProbe /></AuthProvider>)
+    const signal = fetchPerfil.calls.first().args[0]
+    expect(signal.aborted).toBeFalse()
     await act(async () => host.querySelector('button').click())
+    expect(signal.aborted).toBeTrue()
     await act(async () => pending.resolve(perfil))
     expect(host.textContent).toContain('sin perfil')
     expect(mock.client.auth.signOut).toHaveBeenCalled()

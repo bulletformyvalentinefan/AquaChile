@@ -34,8 +34,8 @@ export interface Envoltura<T> {
 
 /** Contrato mínimo que la interfaz necesita para consume la API. */
 export interface ClienteBackend {
-  get<T>(ruta: string, parametros?: Parametros): Promise<T>;
-  post<T>(ruta: string, cuerpo?: unknown): Promise<T>;
+  get<T>(ruta: string, parametros?: Parametros, signal?: AbortSignal): Promise<T>;
+  post<T>(ruta: string, cuerpo?: unknown, signal?: AbortSignal): Promise<T>;
 }
 
 /** Fuente del token de sesión. Devuelve null si no hay sesión. */
@@ -80,8 +80,10 @@ export function mensajeDeError(cuerpo: unknown, estado: number): { codigo: strin
 export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken): ClienteBackend {
   const base = normalizarBase(baseUrl);
 
-  async function pedir(metodo: 'GET' | 'POST', ruta: string, parametros?: Parametros, cuerpo?: unknown) {
+  async function pedir(metodo: 'GET' | 'POST', ruta: string, parametros?: Parametros, cuerpo?: unknown, signal?: AbortSignal) {
+    signal?.throwIfAborted();
     const token = await obtenerToken();
+    signal?.throwIfAborted();
     const cabeceras: Record<string, string> = { Accept: 'application/json' };
     if (token) cabeceras.Authorization = `Bearer ${token}`;
 
@@ -100,10 +102,13 @@ export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken)
         method: metodo,
         headers: cabeceras,
         body,
-        signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
+        // Cancelar la vista no quita el limite de tiempo de la consulta.
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIEMPO_LIMITE_MS)]) : AbortSignal.timeout(TIEMPO_LIMITE_MS),
       });
       texto = await respuesta.text();
+      signal?.throwIfAborted();
     } catch (error) {
+      if (signal?.aborted) throw signal.reason;
       // Estos fallos no tienen respuesta HTTP. El estado 0 los diferencia.
       if (error instanceof DOMException && error.name === 'TimeoutError') {
         throw new ErrorApi('TIEMPO_AGOTADO', 'La consulta tardo demasiado. Intenta nuevamente.', 0);
@@ -130,7 +135,7 @@ export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken)
   }
 
   return {
-    get: <T,>(ruta: string, parametros?: Parametros) => pedir('GET', ruta, parametros) as Promise<T>,
-    post: <T,>(ruta: string, cuerpo?: unknown) => pedir('POST', ruta, undefined, cuerpo) as Promise<T>,
+    get: <T,>(ruta: string, parametros?: Parametros, signal?: AbortSignal) => pedir('GET', ruta, parametros, undefined, signal) as Promise<T>,
+    post: <T,>(ruta: string, cuerpo?: unknown, signal?: AbortSignal) => pedir('POST', ruta, undefined, cuerpo, signal) as Promise<T>,
   };
 }

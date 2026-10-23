@@ -29,12 +29,14 @@ function uuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function cargarLista<T extends { id: string }, U>(cliente: ClienteBackend, ruta: string, mapear: (fila: T) => U): Promise<U[]> {
+async function cargarLista<T extends { id: string }, U>(cliente: ClienteBackend, ruta: string, mapear: (fila: T) => U, signal?: AbortSignal): Promise<U[]> {
   const resultado: U[] = [];
   const ids = new Set<string>();
   let inicial: NonNullable<Envoltura<T[]>['meta']> | undefined;
   for (let page = 1; ; page++) {
-    const respuesta = await cliente.get<Envoltura<T[]>>(ruta, { page, perPage: 100 });
+    signal?.throwIfAborted();
+    const respuesta = await cliente.get<Envoltura<T[]>>(ruta, { page, perPage: 100 }, signal);
+    signal?.throwIfAborted();
     if (!record(respuesta) || !Array.isArray(respuesta.data) || respuesta.data.some((fila) => !record(fila) || !uuid(fila.id))) {
       throw new Error('Respuesta de lista invalida.');
     }
@@ -192,19 +194,19 @@ function mapPostulacion(fila: FilaPostulacion): PostulacionPublica {
  *   demostración (modo offline, sin backend).
  */
 export function createApi(cliente: ClienteBackend | null) {
-  async function fetchSolicitudes(): Promise<Solicitud[]> {
+  async function fetchSolicitudes(signal?: AbortSignal): Promise<Solicitud[]> {
     if (!cliente) return seedSolicitudes();
-    return cargarLista(cliente, '/api/solicitudes', mapSolicitud);
+    return cargarLista(cliente, '/api/solicitudes', mapSolicitud, signal);
   }
 
-  async function fetchPostulaciones(): Promise<PostulacionPublica[]> {
+  async function fetchPostulaciones(signal?: AbortSignal): Promise<PostulacionPublica[]> {
     if (!cliente) return seedPostulaciones();
-    return cargarLista(cliente, '/api/postulaciones', mapPostulacion);
+    return cargarLista(cliente, '/api/postulaciones', mapPostulacion, signal);
   }
 
-  async function fetchMetricas(): Promise<typeof METRICAS_755 | MetricasApi> {
+  async function fetchMetricas(signal?: AbortSignal): Promise<typeof METRICAS_755 | MetricasApi> {
     if (!cliente) return METRICAS_755;
-    const envoltura = await cliente.get<Envoltura<MetricasApi>>('/api/metricas');
+    const envoltura = await cliente.get<Envoltura<MetricasApi>>('/api/metricas', undefined, signal);
     const data = envoltura?.data;
     const numero = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
     const grupos = { por_categoria: ['categoria'], por_familia_origen: ['familia', 'origen'], por_reclutador: ['reclutador'], por_mes: ['mes'] };
@@ -215,9 +217,9 @@ export function createApi(cliente: ClienteBackend | null) {
     return data;
   }
 
-  async function fetchPerfil(): Promise<Perfil> {
+  async function fetchPerfil(signal?: AbortSignal): Promise<Perfil> {
     if (!cliente) throw new Error('El perfil requiere una sesion real.');
-    const data = await cliente.get<Perfil>('/api/me');
+    const data = await cliente.get<Perfil>('/api/me', undefined, signal);
     if (!record(data) || typeof data.id !== 'string' || !data.id || typeof data.nombre !== 'string' || typeof data.email !== 'string' ||
       !['admin', 'analista', 'evaluador', 'jefatura'].includes(data.rol) || !Array.isArray(data.permisos) || data.permisos.some((p) => typeof p !== 'string')) {
       throw new Error('Respuesta de perfil invalida.');

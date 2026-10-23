@@ -9,7 +9,7 @@ const previous = ids.map((id) => require.cache[id])
 for (const id of ids) delete require.cache[id]
 require.cache[ids[0]] = { exports: {
   get usaFixtures() { return dependencies.demo },
-  fetchMetricas: () => dependencies.fetchMetricas(),
+  fetchMetricas: (signal) => dependencies.fetchMetricas(signal),
 } }
 require.cache[ids[1]] = { exports: { useStore: () => ({ state: dependencies.state, dispatch: dependencies.dispatch }) } }
 require.cache[ids[2]] = { exports: { useAuth: () => dependencies.auth } }

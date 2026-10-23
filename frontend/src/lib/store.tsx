@@ -140,8 +140,8 @@ export function StoreProvider({ children, demo = false, perfil = null, loadSolic
   children: ReactNode;
   demo?: boolean;
   perfil?: Perfil | null;
-  loadSolicitudes?: () => Promise<Solicitud[]>;
-  loadPostulaciones?: () => Promise<PostulacionPublica[]>;
+  loadSolicitudes?: (signal?: AbortSignal) => Promise<Solicitud[]>;
+  loadPostulaciones?: (signal?: AbortSignal) => Promise<PostulacionPublica[]>;
 }) {
   const [state, rawDispatch] = useReducer(reducer, { ...initialState, rol: perfil?.rol ?? (demo ? 'admin' : 'jefatura'), solicitudes: demo ? seedSolicitudes() : [], postulaciones: demo ? seedPostulaciones() : [] });
   const [attempt, setAttempt] = useState(0);
@@ -155,6 +155,7 @@ export function StoreProvider({ children, demo = false, perfil = null, loadSolic
   useEffect(() => {
     if (demo) return;
     let active = true;
+    const controller = new AbortController();
     rawDispatch({ type: 'INIT_SOLICITUDES', solicitudes: [] });
     rawDispatch({ type: 'INIT_POSTULACIONES', postulaciones: [] });
     rawDispatch({ type: 'SET_ERROR', error: null });
@@ -162,8 +163,8 @@ export function StoreProvider({ children, demo = false, perfil = null, loadSolic
     const puedeTriar = perfil?.permisos.includes('postulacion:aceptar') || perfil?.permisos.includes('postulacion:rechazar');
     const puedeLeer = perfil?.permisos.includes('solicitud:ver_propias') || perfil?.permisos.includes('solicitud:ver_todas');
     Promise.allSettled([
-      puedeLeer && loadSolicitudes ? loadSolicitudes() : Promise.resolve([]),
-      puedeTriar && loadPostulaciones ? loadPostulaciones() : Promise.resolve([]),
+      puedeLeer && loadSolicitudes ? loadSolicitudes(controller.signal) : Promise.resolve([]),
+      puedeTriar && loadPostulaciones ? loadPostulaciones(controller.signal) : Promise.resolve([]),
     ]).then(([solicitudes, postulaciones]) => {
       if (!active) return;
       setLoading(false);
@@ -179,7 +180,7 @@ export function StoreProvider({ children, demo = false, perfil = null, loadSolic
         rawDispatch({ type: 'SET_ERROR', error: `No se pudieron cargar los datos: ${motivo}` });
       }
     });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [demo, perfil, loadSolicitudes, loadPostulaciones, attempt]);
 
   return <StoreStatus.Provider value={{ loading, retry: () => setAttempt((n) => n + 1) }}><StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider></StoreStatus.Provider>;

@@ -22,7 +22,7 @@ export function useAuth() {
 export function AuthProvider({ children, client, fetchPerfil, demo = false, configurationError = null }: {
   children: ReactNode;
   client: SupabaseClient | null;
-  fetchPerfil: () => Promise<Perfil>;
+  fetchPerfil: (signal?: AbortSignal) => Promise<Perfil>;
   demo?: boolean;
   configurationError?: string | null;
 }) {
@@ -31,6 +31,7 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
+  const perfilRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     if (demo) return;
     setPerfil(null);
@@ -47,6 +48,7 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
       if (!active) return;
       const current = ++generation.current;
       clearTimeout(timer);
+      perfilRequest.current?.abort();
       setPerfil(null);
       setError(null);
       setLoading(!!session);
@@ -54,8 +56,10 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
       // Supabase debe liberar su lock antes de que la API pida el token.
       timer = setTimeout(async () => {
         if (!active || current !== generation.current) return;
+        const controller = new AbortController();
+        perfilRequest.current = controller;
         try {
-          const result = await fetchPerfil();
+          const result = await fetchPerfil(controller.signal);
           if (active && current === generation.current) setPerfil(result);
         } catch {
           if (active && current === generation.current) setError('No se pudo cargar el perfil. Reintenta o cierra la sesion.');
@@ -77,7 +81,7 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
     }).catch(() => {
       if (active && initial === generation.current) { setError('No se pudo recuperar la sesion.'); setLoading(false); }
     });
-    return () => { active = false; clearTimeout(timer); subscription.unsubscribe(); };
+    return () => { active = false; clearTimeout(timer); perfilRequest.current?.abort(); subscription.unsubscribe(); };
   }, [client, fetchPerfil, demo, configurationError, revision]);
 
   async function login(email: string, password: string) {
@@ -90,6 +94,7 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
   }
   async function logout() {
     generation.current++;
+    perfilRequest.current?.abort();
     setPerfil(null);
     setLoading(true);
     if (client) {
@@ -102,6 +107,7 @@ export function AuthProvider({ children, client, fetchPerfil, demo = false, conf
   }
   function retry() {
     generation.current++;
+    perfilRequest.current?.abort();
     setPerfil(null);
     setError(null);
     setLoading(true);

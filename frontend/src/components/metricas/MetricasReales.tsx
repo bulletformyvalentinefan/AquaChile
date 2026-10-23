@@ -21,9 +21,10 @@ function Agregados({ propias }: { propias: boolean }) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     async function load() {
       try {
-        const result = await fetchMetricas();
+        const result = await fetchMetricas(controller.signal);
         if (!('por_categoria' in result)) throw new Error('Se requieren agregados del servidor.');
         if (active) setData(result);
       } catch {
@@ -33,7 +34,7 @@ function Agregados({ propias }: { propias: boolean }) {
       }
     }
     void load();
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [attempt]);
 
   return <div>

@@ -327,6 +327,57 @@ describe('BACKEND · cliente HTTP de la API Go', () => {
     globalThis.fetch = fetchOriginal
   })
 
+  it('cancela antes de pedir token o iniciar fetch', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const token = jasmine.createSpy('token')
+    await expectAsync(crearClienteBackend('http://localhost:8080', token).get('/api/me', undefined, controller.signal)).toBeRejectedWith(controller.signal.reason)
+    expect(token).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('no envia una consulta si se cancela mientras espera el token', async () => {
+    const controller = new AbortController()
+    let resolve
+    const token = new Promise((done) => { resolve = done })
+    const request = crearClienteBackend('http://localhost:8080', () => token).get('/api/me', undefined, controller.signal)
+    controller.abort()
+    resolve('token-demo')
+    await expectAsync(request).toBeRejectedWith(controller.signal.reason)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  for (const method of ['get', 'post']) {
+    it(`${method}: transmite cancelacion a fetch y conserva su motivo`, async () => {
+      const controller = new AbortController()
+      let received
+      let started
+      const ready = new Promise((done) => { started = done })
+      globalThis.fetch = (_url, options) => new Promise((_resolve, reject) => {
+        received = options.signal
+        received.addEventListener('abort', () => reject(received.reason), { once: true })
+        started()
+      })
+      const request = crearClienteBackend('http://localhost:8080', () => null)[method]('/api/me', undefined, controller.signal)
+      await ready
+      controller.abort()
+      await expectAsync(request).toBeRejectedWith(controller.signal.reason)
+      expect(received.aborted).toBeTrue()
+    })
+  }
+
+  it('cancelar una lista detiene la paginacion aunque el transporte ignore la senal', async () => {
+    const controller = new AbortController()
+    const data = Array.from({ length: 100 }, (_, index) => ({ id: `12345678-1234-4123-8123-${String(index).padStart(12, '0')}`, estado: 'Evaluacion_Recibida', origen: 'EXTERNO' }))
+    const cliente = { get: jasmine.createSpy().and.callFake(async (_path, _params, signal) => {
+      expect(signal).toBe(controller.signal)
+      controller.abort()
+      return pagina(data, 1, 101)
+    }) }
+    await expectAsync(createApi(cliente).fetchSolicitudes(controller.signal)).toBeRejectedWith(controller.signal.reason)
+    expect(cliente.get).toHaveBeenCalledTimes(1)
+  })
+
   it('normaliza la base URL y construye la query', () => {
     expect(normalizarBase('http://localhost:8080/')).toBe('http://localhost:8080')
     expect(construirQuery({ page: 1, perPage: 25, vacio: '', nulo: null, indefinido: undefined })).toBe('?page=1&perPage=25')

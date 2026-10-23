@@ -13,9 +13,9 @@ require.cache[apiId] = { exports: {
   get usaFixtures() { return dependencies.demo },
   get supabase() { return dependencies.client },
   configurationError: null,
-  fetchPerfil: () => dependencies.fetchPerfil(),
-  fetchSolicitudes: () => dependencies.fetchSolicitudes(),
-  fetchPostulaciones: () => dependencies.fetchPostulaciones(),
+  fetchPerfil: (signal) => dependencies.fetchPerfil(signal),
+  fetchSolicitudes: (signal) => dependencies.fetchSolicitudes(signal),
+  fetchPostulaciones: (signal) => dependencies.fetchPostulaciones(signal),
 } }
 module.exports = {
   App: require('../App').default,

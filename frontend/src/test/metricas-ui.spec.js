@@ -211,7 +211,10 @@ describe('Inicio y metricas: limites de datos reales', () => {
     const request = deferred()
     dependencies.fetchMetricas.and.returnValue(request.promise)
     render()
+    const signal = dependencies.fetchMetricas.calls.first().args[0]
+    expect(signal.aborted).toBeFalse()
     act(() => root.render(null))
+    expect(signal.aborted).toBeTrue()
     await act(async () => request.resolve(agregados()))
     expect(host.textContent).toBe('')
   })
