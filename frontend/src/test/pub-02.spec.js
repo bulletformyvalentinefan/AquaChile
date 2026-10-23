@@ -33,4 +33,17 @@ describe('PUB-02 · anti-abuso', () => {
     const r = registrarIntento(viejos, AHORA)
     expect(r.permitido).toBeTrue()
   })
+
+  it('cuenta rechazos, bloquea al decimo intento y conserva 24h aunque pase la ventana', () => {
+    let current = { intentos: [], bloqueadoHasta: 0 }
+    for (let i = 0; i < 10; i++) current = registrarIntento(current.intentos, AHORA + i, current.bloqueadoHasta)
+    expect(current.bloqueo24h).toBeTrue()
+    expect(current.intentos.length).toBe(10)
+    const until = current.bloqueadoHasta
+    const oneHour = registrarIntento(current.intentos, AHORA + 3_600_000, until)
+    expect(oneHour.permitido).toBeFalse()
+    expect(oneHour.bloqueadoHasta).toBe(until)
+    expect(registrarIntento(current.intentos, until - 1, until).bloqueo24h).toBeTrue()
+    expect(registrarIntento(current.intentos, until, until)).toEqual({ permitido: true, bloqueo24h: false, intentos: [until], bloqueadoHasta: 0 })
+  })
 })

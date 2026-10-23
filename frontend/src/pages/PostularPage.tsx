@@ -1,7 +1,7 @@
 // Portal público de postulación — sin auth (ERS §4.1, RF-PUB-01/02).
 // Protecciones simuladas: honeypot, validación archivo/tamaño, rate-limit y
 // respuesta genérica que no revela si el correo ya postuló.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useToast } from '../components/useToast';
 import { Alert, Button, Card, Field, Input, Select } from '../components/ui';
 import { FAMILIAS_14 } from '../lib/constants';
@@ -19,7 +19,7 @@ export function PostularPage() {
   const [cv, setCV] = useState<File | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
   const [ok, setOk] = useState(false);
-  const [intentos, setIntentos] = useState<number[]>([]);
+  const limite = useRef({ intentos: [] as number[], bloqueadoHasta: 0 });
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -35,12 +35,13 @@ export function PostularPage() {
     e.preventDefault();
     if (!usaFixtures) { setErrores(['Envío temporalmente no disponible. La recepción de documentos está pendiente de habilitación.']); return; }
     if (honeypot) return; // bot: se ignora silenciosamente
-    const rate = registrarIntento(intentos, Date.now());
+    const rate = registrarIntento(limite.current.intentos, Date.now(), limite.current.bloqueadoHasta);
+    // El ref conserva cada submit aunque React aun no haya vuelto a pintar.
+    limite.current = { intentos: rate.intentos, bloqueadoHasta: rate.bloqueadoHasta };
     if (!rate.permitido) {
-      setErrores([rate.bloqueo24h ? 'Demasiados intentos. Bloqueo temporal 24h.' : 'Máximo 5 envíos por hora.']);
+      setErrores([rate.bloqueo24h ? 'Demo: demasiados intentos. Bloqueo local de 24h en esta sesion.' : 'Demo: maximo 5 intentos por hora.']);
       return;
     }
-    setIntentos(rate.intentos);
     const errs = validarPostulacion({ nombre, correo, familia, consentimiento: consent, archivoError });
     if (!cv) errs.push('Adjunta tu CV para continuar.');
     setErrores(errs);

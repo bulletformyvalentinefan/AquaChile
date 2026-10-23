@@ -279,6 +279,26 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('Postular demo cuenta submits seguidos y mantiene el bloqueo durante 24h', () => {
+    jasmine.clock().install()
+    jasmine.clock().mockDate(new Date('2026-10-23T12:00:00Z'))
+    try {
+      render(<PostularPage />)
+      const form = host.querySelector('form')
+      act(() => {
+        for (let i = 0; i < 10; i++) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      })
+      expect(host.textContent).toContain('Bloqueo local de 24h')
+      act(() => jasmine.clock().tick(3_600_000))
+      submit()
+      expect(host.textContent).toContain('Bloqueo local de 24h')
+      act(() => jasmine.clock().tick(23 * 3_600_000))
+      submit()
+      expect(host.textContent).not.toContain('Bloqueo local de 24h')
+      expect(host.textContent).toContain('Nombre incompleto')
+    } finally { jasmine.clock().uninstall() }
+  })
+
   it('Postular demo exige CV, rechaza invalido y permite solo exito simulado', () => {
     render(<PostularPage />)
     publicFields()

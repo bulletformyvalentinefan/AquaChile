@@ -38,7 +38,7 @@ describe('Reglas · límites y combinaciones', () => {
   it('al cumplirse una hora exacta un intento deja de contar sin mutar la entrada', () => {
     const anteriores = Object.freeze([0, 3_599_999])
     expect(registrarIntento(anteriores, 3_600_000)).toEqual({
-      permitido: true, bloqueo24h: false, intentos: [3_599_999, 3_600_000],
+      permitido: true, bloqueo24h: false, intentos: [3_599_999, 3_600_000], bloqueadoHasta: 0,
     })
   })
 

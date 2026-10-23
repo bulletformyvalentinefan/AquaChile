@@ -46,16 +46,17 @@ export function validarPostulacion(input: {
 }
 
 // --- PUB-02: anti-abuso (RF-PUB-02). Memoria + timestamps, testeable con reloj inyectado ---
-export function registrarIntento(intentosPrevios: number[], ahoraMs: number): {
+export function registrarIntento(intentosPrevios: number[], ahoraMs: number, bloqueadoHasta = 0): {
   permitido: boolean;
   bloqueo24h: boolean;
   intentos: number[];
+  bloqueadoHasta: number;
 } {
-  const ventana = intentosPrevios.filter((t) => ahoraMs - t < 3_600_000);
-  if (ventana.length >= 10) return { permitido: false, bloqueo24h: true, intentos: ventana };
-  if (ventana.length >= RATE_LIMITE_HORA)
-    return { permitido: false, bloqueo24h: false, intentos: ventana };
-  return { permitido: true, bloqueo24h: false, intentos: [...ventana, ahoraMs] };
+  if (ahoraMs < bloqueadoHasta) return { permitido: false, bloqueo24h: true, intentos: intentosPrevios, bloqueadoHasta };
+  // Tambien contamos los intentos rechazados, si no nunca llegamos al bloqueo.
+  const ventana = [...intentosPrevios.filter((t) => ahoraMs - t < 3_600_000), ahoraMs];
+  if (ventana.length >= 10) return { permitido: false, bloqueo24h: true, intentos: ventana, bloqueadoHasta: ahoraMs + 86_400_000 };
+  return { permitido: ventana.length <= RATE_LIMITE_HORA, bloqueo24h: false, intentos: ventana, bloqueadoHasta: 0 };
 }
 
 // --- PUB-03: TTL 15 días con anonimización (RF-PUB-03). Comparación en UTC ISO ---
