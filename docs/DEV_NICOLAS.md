@@ -92,3 +92,56 @@ los scripts internos. No se cambió la configuración global ni la del repositor
 La segunda entrega no añade endpoints inventados ni modifica migraciones. El
 flujo postular -> triar -> evaluar -> aprobar sigue pendiente de operaciones de
 negocio y almacenamiento; no se presenta esta suite como prueba de ese flujo.
+
+## Mejoras de frontend del 23-10-2026
+
+Rama: `nicolas-issues-mvp`, creada desde `origin/main` en `51a216c`.
+Los cambios de esta entrega no modifican backend, migraciones ni esquema de BDD.
+
+### Cambios realizados
+
+- El listado de la API ya no genera puntuaciones de 3. El detalle conectado avisa
+  que las notas y la evaluacion completa aun no estan disponibles.
+- Detalle lateral con dialog nativo, nombre accesible, cierre por Escape,
+  bloqueo del fondo, ciclo de Tab/Shift+Tab y restauracion del foco.
+- Tarjetas del Planner accesibles con Enter/Espacio y filtros con etiquetas.
+- Administracion en una columna en movil y dos en escritorio.
+- Pagina 404 publica con accesos de recuperacion, sin cargar datos internos.
+- Bandeja vuelve a la primera pagina al filtrar o limpiar y distingue lista
+  vacia, fallo de carga y busqueda sin coincidencias.
+- Cliente HTTP con mensajes de conexion/timeout y cancelacion de consultas de
+  perfil, listados y metricas. La paginacion se detiene al cancelar.
+- Aceptar una postulacion demo crea un expediente local, decision, evento y
+  notificacion en una sola accion. Repetirla no duplica la solicitud.
+- El limite demo cuenta tambien intentos rechazados y conserva el bloqueo local
+  de 24h. Sigue siendo una simulacion en memoria; recargar reinicia ese estado.
+
+### Verificacion de esta entrega
+
+Entorno: Windows, Node 26.2.0, pnpm 10.20.0 mediante npx y Chrome Headless 138.
+Dependencias instaladas con lockfile congelado, sin modificar manifiestos.
+
+- `pnpm check`: correcto; 277/277 Jasmine y 33/33 Node, politica de pruebas y build correctos.
+- Cobertura del alcance configurado: 100% lineas, sentencias, funciones y ramas.
+  No representa cobertura global de pantallas, sesion, store o cliente HTTP.
+- `pnpm test:e2e`: 22/22 correctas (11 escenarios en escritorio y movil).
+- Responsive de Administracion comprobado a 360 y 1440 px.
+- La primera prueba E2E del dialog detecto salida del foco a la barra de Chrome;
+  se corrigio el ciclo de teclado y la suite completa paso posteriormente.
+- Lint: sin errores; permanecen las cuatro advertencias previas de Auth/store.
+- No se ejecutaron pruebas Go en esta entrega: Go no esta disponible en PATH y
+  no hubo cambios del backend. No se hicieron operaciones remotas sobre Supabase.
+
+### Recorrido para revisar los cambios
+
+1. Desde `frontend/`, definir `$env:VITE_DATA_MODE = "fixtures"` en PowerShell
+   y ejecutar `pnpm dev` para iniciar la demo.
+2. En Triaje, aceptar una de las postulaciones pendientes como admin o analista.
+3. Buscar su nombre en Bandeja y comprobar que hay un solo expediente nuevo.
+4. Cambiar filtros y usar Limpiar filtros: se vuelve a la primera pagina.
+5. En Planner, enfocar una tarjeta y pulsar Enter o Espacio. Recorrer el detalle
+   con Tab/Shift+Tab y cerrarlo con Escape; el foco regresa a la tarjeta.
+6. Abrir una direccion inexistente y usar Ir a postular.
+
+Las pruebas de navegador usan API/Auth sinteticos locales. Las mejoras no
+habilitan escrituras reales, descargas privadas, correo ni integraciones M365.
