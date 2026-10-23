@@ -40,6 +40,20 @@ describe('Detalle modal: foco y cierre', () => {
     expect(document.activeElement).toBe(host.querySelector('button'))
   })
 
+  it('Tab y Shift+Tab recorren los extremos sin salir al navegador', () => {
+    const dialog = host.querySelector('dialog')
+    const first = dialog.querySelector('button')
+    const last = dialog.querySelector('input')
+    const backward = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    act(() => first.dispatchEvent(backward))
+    expect(backward.defaultPrevented).toBeTrue()
+    expect(document.activeElement).toBe(last)
+    const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    act(() => last.dispatchEvent(forward))
+    expect(forward.defaultPrevented).toBeTrue()
+    expect(document.activeElement).toBe(first)
+  })
+
   it('no cierra al pulsar contenido y si al pulsar fuera del panel', () => {
     const dialog = host.querySelector('dialog')
     spyOn(dialog, 'getBoundingClientRect').and.returnValue({ left: 100, right: 500, top: 0, bottom: 700 })

@@ -152,3 +152,40 @@ test('administracion conserva sus paneles sin desbordar en movil y escritorio', 
     else expect(second.x).toBeGreaterThan(first.x);
   }
 });
+
+test('el detalle del Planner mantiene el foco, cierra con Escape y no inventa puntuaciones', async ({ page }) => {
+  await login(page, '/planner');
+  const card = page.getByRole('button', { name: 'Ver detalle de Candidato E2E sintetico', exact: true });
+  await expect(card).toBeVisible();
+  await card.focus();
+  await card.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Candidato E2E sintetico', exact: true });
+  await expect(dialog).toBeVisible();
+  const close = dialog.getByRole('button', { name: 'Cerrar detalle', exact: true });
+  const last = dialog.getByRole('button', { name: 'Agendar / Enviar', exact: true });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await dialog.getByRole('button', { name: 'Informe selección', exact: true }).click();
+  await expect(dialog.getByText(/Evaluaci.n no disponible/)).toBeVisible();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toBeFocused();
+  await card.press('Space');
+  await expect(dialog).toBeVisible();
+  await close.click();
+  await expect(card).toBeFocused();
+});
+
+test('una direccion inexistente permite llegar al portal publico sin consultar datos internos', async ({ page, network }) => {
+  await page.goto('/ruta-inexistente');
+  await expect(page.getByRole('heading', { name: 'Página no encontrada', exact: true })).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole('link', { name: 'Ir a postular', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Postula a una oportunidad' })).toBeVisible();
+  expect(network.calls).toEqual([]);
+});
