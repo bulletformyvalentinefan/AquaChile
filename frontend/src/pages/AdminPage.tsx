@@ -21,7 +21,8 @@ export function AdminPage() {
       <h2 className="text-2xl font-semibold">Administración</h2>
       <p className="text-muted text-sm mt-1 mb-5">Gestión de plantilla genérica + auditoría. Solo rol Admin.</p>
 
-      <div className="grid gap-4" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,.8fr)' }}>
+      {/* En celular dejamos la auditoria debajo para no apretar el texto. */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)] gap-4 [&>div]:min-w-0 break-words">
         <Card>
           <h3 className="text-base font-semibold">Plantilla genérica “Informe selección”</h3>
           <p className="text-muted text-sm">Un template para las 14 familias (empresa no entrega el archivo). Escala 1-5 + evidencia citada.</p>

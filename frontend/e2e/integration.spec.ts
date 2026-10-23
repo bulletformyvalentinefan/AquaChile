@@ -135,3 +135,20 @@ test('double login submit sends only one auth POST', async ({ page, network }) =
   await expect(page.locator('input[value="Candidato E2E sintetico"]')).toBeVisible();
   expect(network.calls.filter((call) => call === 'POST /auth/v1/token')).toHaveLength(1);
 });
+
+test('administracion conserva sus paneles sin desbordar en movil y escritorio', async ({ page }) => {
+  await page.route('**/api/me', (route) => route.fulfill({ json: { id: 'synthetic-admin', email: 'e2e@example.invalid', nombre: 'Admin sintetico', rol: 'admin', permisos: ['usuarios:gestionar'] } }));
+  await login(page, '/admin');
+  const template = page.getByRole('heading', { name: /Plantilla gen.rica/ }).locator('..');
+  const audit = page.getByRole('heading', { name: 'Auditoría (eventos)', exact: true }).locator('..');
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(template).toBeVisible();
+    await expect(audit).toBeVisible();
+    await noOverflow(page);
+    const first = (await template.boundingBox())!;
+    const second = (await audit.boundingBox())!;
+    if (width === 360) expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+    else expect(second.x).toBeGreaterThan(first.x);
+  }
+});

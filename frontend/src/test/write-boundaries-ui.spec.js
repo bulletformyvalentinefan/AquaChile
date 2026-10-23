@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { StoreCtx } from '../lib/useStore'
 import { ToastProvider } from '../components/Toast'
 import { seedSolicitudes, seedPostulaciones } from '../lib/fixtures'
+import { AdminPage } from '../pages/AdminPage'
 
 import ui from './write-boundaries-mock.cjs'
 const { setFixtures, BandejaPage, PlannerPage, TriajePage, SolicitudNuevaPage, PostularPage, ArchivosPage, DetalleDrawer } = ui
@@ -53,6 +54,15 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
   afterEach(() => {
     act(() => root.unmount())
     host.remove()
+  })
+
+  it('Administracion conserva plantilla y eventos en el orden de lectura', () => {
+    state.eventos = [{ t: '10:00', texto: 'Expediente demo revisado' }]
+    render(<AdminPage />)
+    const headings = [...host.querySelectorAll('h3')].map((node) => node.textContent)
+    expect(headings[0]).toContain('Plantilla genérica')
+    expect(headings[1]).toBe('Auditoría (eventos)')
+    expect(host.textContent).toContain('10:00 — Expediente demo revisado')
   })
 
   it('Bandeja real es solo lectura y Excel no anuncia apertura', () => {
