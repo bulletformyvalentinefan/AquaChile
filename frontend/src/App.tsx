@@ -15,6 +15,7 @@ import { PlannerPage } from './pages/PlannerPage';
 import { PostularPage } from './pages/PostularPage';
 import { SolicitudNuevaPage } from './pages/SolicitudNuevaPage';
 import { TriajePage } from './pages/TriajePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 function Interno() {
   const auth = useAuth();
@@ -37,9 +38,9 @@ export default function App() {
                 <Route path="/archivos" element={<ArchivosPage />} />
                 <Route path="/metricas" element={<AuthGuard permisos={['metricas:ver']}><MetricasPage /></AuthGuard>} />
                 <Route path="/admin" element={<AuthGuard permisos={['usuarios:gestionar']}><AdminPage /></AuthGuard>} />
-                <Route path="*" element={<InicioPage />} />
               </Route>
             </Route>
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
       </ToastProvider>

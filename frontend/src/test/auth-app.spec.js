@@ -44,6 +44,19 @@ describe('App · rutas publicas y privadas', () => {
     expect(dependencies.fetchPostulaciones).not.toHaveBeenCalled()
   })
 
+  for (const demo of [false, true]) {
+    it(`ruta inexistente muestra 404 sin consultas internas (demo=${demo})`, async () => {
+      dependencies.demo = demo
+      await renderPath('/direccion-que-no-existe')
+      expect(host.querySelector('h1').textContent).toBe('Página no encontrada')
+      expect(dependencies.fetchSolicitudes).not.toHaveBeenCalled()
+      expect(dependencies.client.auth.getSession).not.toHaveBeenCalled()
+      expect(host.querySelector('a[href="/"]').textContent).toBe('Volver al inicio')
+      await act(async () => host.querySelector('a[href="/postular"]').click())
+      expect(host.textContent).toContain('Postula a una oportunidad')
+    })
+  }
+
   it('/bandeja exige login antes de consultar datos', async () => {
     await renderPath('/bandeja')
     expect(host.textContent).toContain('Iniciar sesion')
