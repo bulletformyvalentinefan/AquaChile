@@ -373,6 +373,37 @@ describe('BACKEND · cliente HTTP de la API Go', () => {
     expect(capturado.message).toBe('No autorizado')
   })
 
+  for (const [error, code] of [
+    [new DOMException('detalle tecnico', 'TimeoutError'), 'TIEMPO_AGOTADO'],
+    [new TypeError('Failed to fetch detalle tecnico'), 'SIN_CONEXION'],
+  ]) {
+    it(`traduce ${code} sin revelar detalles de red`, async () => {
+      globalThis.fetch = async () => { throw error }
+      try {
+        await crearClienteBackend('http://localhost:8080', () => null).get('/api/solicitudes')
+        fail('Debio rechazar la consulta')
+      } catch (captured) {
+        expect(captured).toBeInstanceOf(ErrorApi)
+        expect(captured.code).toBe(code)
+        expect(captured.status).toBe(0)
+        expect(captured.message).not.toContain('detalle tecnico')
+      }
+    })
+  }
+
+  it('tambien traduce un fallo de conexion al leer el cuerpo', async () => {
+    globalThis.fetch = async () => ({ text: async () => { throw new TypeError('red interrumpida') } })
+    await expectAsync(crearClienteBackend('http://localhost:8080', () => null).get('/api/solicitudes'))
+      .toBeRejectedWithError(ErrorApi, 'No se pudo conectar con el servidor. Revisa tu conexion e intenta nuevamente.')
+  })
+
+  for (const error of [new DOMException('Cancelado', 'AbortError'), new Error('Error inesperado')]) {
+    it(`conserva ${error.name} sin confundirlo con un error de conexion`, async () => {
+      globalThis.fetch = async () => { throw error }
+      await expectAsync(crearClienteBackend('http://localhost:8080', () => null).get('/api/solicitudes')).toBeRejectedWith(error)
+    })
+  }
+
   it('transporta el CV multipart sin fijar Content-Type ni serializar FormData', async () => {
     const id = '12345678-1234-7123-8123-123456789abc'
     let opciones

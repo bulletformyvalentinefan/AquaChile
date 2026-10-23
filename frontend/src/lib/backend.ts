@@ -93,14 +93,26 @@ export function crearClienteBackend(baseUrl: string, obtenerToken: ObtenerToken)
       body = JSON.stringify(cuerpo);
     }
 
-    const respuesta = await fetch(`${base}${ruta}${construirQuery(parametros)}`, {
-      method: metodo,
-      headers: cabeceras,
-      body,
-      signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
-    });
-
-    const texto = await respuesta.text();
+    let respuesta: Response;
+    let texto: string;
+    try {
+      respuesta = await fetch(`${base}${ruta}${construirQuery(parametros)}`, {
+        method: metodo,
+        headers: cabeceras,
+        body,
+        signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
+      });
+      texto = await respuesta.text();
+    } catch (error) {
+      // Estos fallos no tienen respuesta HTTP. El estado 0 los diferencia.
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        throw new ErrorApi('TIEMPO_AGOTADO', 'La consulta tardo demasiado. Intenta nuevamente.', 0);
+      }
+      if (error instanceof TypeError) {
+        throw new ErrorApi('SIN_CONEXION', 'No se pudo conectar con el servidor. Revisa tu conexion e intenta nuevamente.', 0);
+      }
+      throw error;
+    }
     let cuerpoRespuesta: unknown = null;
     if (texto) {
       try {
