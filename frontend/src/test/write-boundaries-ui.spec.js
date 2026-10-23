@@ -128,6 +128,28 @@ describe('UI: escrituras reales bloqueadas y demo explicita', () => {
     })
   }
 
+  for (const key of ['Enter', ' ']) {
+    it(`Planner abre detalle con ${JSON.stringify(key)} aun en solo lectura`, () => {
+      setFixtures(false)
+      render(<PlannerPage />)
+      const card = host.querySelector('[role=button][tabindex="0"]')
+      card.focus()
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      act(() => card.dispatchEvent(event))
+      expect(event.defaultPrevented).toBeTrue()
+      expect(host.querySelector('dialog').textContent).toContain(state.solicitudes[0].nombre)
+      expect(dispatch).not.toHaveBeenCalled()
+      click('✕')
+      expect(document.activeElement).toBe(card)
+    })
+  }
+
+  it('Planner no abre detalle con teclas de navegacion', () => {
+    render(<PlannerPage />)
+    act(() => host.querySelector('[role=button]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    expect(host.querySelector('dialog')).toBeNull()
+  })
+
   it('Triaje real bloquea aceptar y rechazar sin notificaciones ficticias', () => {
     setFixtures(false)
     render(<TriajePage />)

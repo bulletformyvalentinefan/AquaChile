@@ -93,10 +93,20 @@ export function PlannerPage() {
 function TaskCard({ d, draggable, onDragStart, onClick, done }: { d: Solicitud; draggable: boolean; onDragStart: () => void; onClick: () => void; done: boolean }) {
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Ver detalle de ${d.nombre}`}
       draggable={draggable}
       onDragStart={onDragStart}
       onClick={onClick}
-      className={`bg-paper border border-line rounded p-2.5 flex gap-2.5 cursor-grab active:cursor-grabbing hover:bg-surface shadow-sm border-l-[3px] ${done ? 'opacity-80 border-l-muted' : 'border-l-ink'}`}
+      onKeyDown={(event) => {
+        // Espacio no debe desplazar la pagina cuando abre una tarjeta.
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          if (!event.repeat) onClick();
+        }
+      }}
+      className={`bg-paper border border-line rounded p-2.5 flex gap-2.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink hover:bg-surface shadow-sm border-l-[3px] ${draggable ? 'cursor-grab active:cursor-grabbing' : ''} ${done ? 'opacity-80 border-l-muted' : 'border-l-ink'}`}
     >
       <span className={`w-4.5 h-4.5 rounded-full border-[1.5px] border-ink flex-shrink-0 mt-0.5 grid place-items-center ${done ? 'bg-ink text-paper' : ''}`} style={{ width: 18, height: 18 }}>
         {done && <span className="material-symbols-rounded text-[12px]">check</span>}
