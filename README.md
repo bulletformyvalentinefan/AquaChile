@@ -10,6 +10,7 @@ Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública co
 - `docs/ERS.md` v2.0 — última versión (entregable obligatorio).
 - `docs/ARQUITECTURA.md` — capas, modelo, roles y separación MVP/M365.
 - `docs/PRODUCTO_M365.md` — arquitectura de producto real: Postgres + Microsoft Graph + worker de sync, Teams, SharePoint, Planner, costos y fases.
+- `docs/M365_REFERENCIA_TECNICA.md` — restricciones verificadas de Graph, Planner, SharePoint, Teams, Excel, Exchange y Supabase, con fuentes oficiales.
 - `docs/ACCESO_M365_AQUACHILE.md` — dossier de acceso a Microsoft 365 para TI/Seguridad: permisos, recursos, piloto y responsabilidades.
 - `docs/COBERTURA_TESTING.md` — alcance, 10 casos Jasmine+Karma, mocks, análisis (entregable obligatorio).
 - `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md` — gobernanza de código con IA.

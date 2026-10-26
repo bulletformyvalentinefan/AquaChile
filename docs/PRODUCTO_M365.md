@@ -3,7 +3,7 @@
 > **Estado:** propuesta para revisión.
 > **Fecha:** 2026-10-26.
 > **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
-> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `ALCANCE_MVP.md` y `ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `ALCANCE_MVP.md` y `ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md) y las restricciones verificadas de Graph/Supabase están en [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md).
 > **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
 
 ## 0. Resumen ejecutivo
@@ -169,7 +169,7 @@ Recomendación:
 - Token cacheado (client credentials o delegado).
 - Reintentos con `Retry-After` para `429` y `503`.
 - Backoff exponencial con límite.
-- Upload sessions para archivos > 4 MB.
+- Upload sessions para archivos > 10 MB o conexiones inestables.
 - `ETag` / `If-Match` en Planner.
 - Paginación (`@odata.nextLink`) y delta (`@odata.deltaLink`).
 - Logs con `request-id` de Graph.
@@ -183,16 +183,22 @@ Validar los nombres exactos en la referencia de permisos de Microsoft Graph al m
 | Recurso | Permiso | Tipo | Nota |
 |---|---|---|---|
 | SSO | `openid`, `profile`, `email`, `offline_access` | Delegado | Sesión del usuario |
-| SharePoint | `Sites.Selected` | Aplicación | Autorizar solo el sitio de Reclutamiento |
+| SharePoint | `Sites.Selected` | Aplicación | Objetivo de mínimo privilegio; validar por endpoint |
+| SharePoint (si `Sites.Selected` no cubre) | `Files.ReadWrite.All` o `Sites.ReadWrite.All` | Aplicación | Solo con justificación; son más amplios |
 | Planner | `Tasks.ReadWrite.All` | Aplicación | Es de todo el tenant; requiere aprobación de Seguridad |
 | Planner alternativo | `Tasks.ReadWrite` | Delegado | Solo planes del usuario |
+| Excel | `Files.ReadWrite` | Delegado | **Obligatorio para escribir rangos**; app-only no soportado |
 | Correo | `Mail.Send` | Aplicación | Restringir con *application access policy* al buzón |
 | Teams | `OnlineMeetings.Read.All` | Aplicación | Leer reuniones |
-| Teams | `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones |
-| Teams | `OnlineMeetings.ReadWrite.All` | Aplicación | Solo si la app crea reuniones |
+| Teams | `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones; requiere application access policy |
+| Teams | `Calendars.ReadWrite` | Aplicación | Crear el evento de calendario con reunión online |
 | Usuarios | `User.Read.All` | Aplicación | Solo si se necesita resolver personas |
 
-**No pedir:** `Sites.FullControl.All`, `Sites.ReadWrite.All`, `Files.ReadWrite.All`, `Mail.ReadWrite`, `Directory.ReadWrite.All` salvo justificación excepcional.
+> **Restricción crítica — Excel:** `PATCH /drives/{drive-id}/items/{item-id}/workbook/worksheets/{sheet}/range(...)` **no soporta permisos de aplicación**. Solo acepta `Files.ReadWrite` delegado. Por lo tanto, el worker app-only no puede escribir Excel directamente. Opciones: OBO delegado, edición server-side del `.xlsx`, o Power Automate/Office Scripts. Ver [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md) §4.5.
+
+> **Restricción SharePoint:** la documentación por endpoint de crear carpeta, subir y copiar lista `Files.ReadWrite.All` o `Sites.ReadWrite.All`; no siempre lista `Sites.Selected`. Validar `Sites.Selected` en sandbox antes de asumirlo.
+
+**No pedir:** `Sites.FullControl.All`, `Mail.ReadWrite`, `Directory.ReadWrite.All` salvo justificación excepcional. `Sites.ReadWrite.All` y `Files.ReadWrite.All` solo si `Sites.Selected` no cubre una operación validada.
 
 ## 7. Planner
 
@@ -209,12 +215,16 @@ Validar los nombres exactos en la referencia de permisos de Microsoft Graph al m
 ### Sincronización
 
 - Graph **no ofrece change notifications de Planner** en la lista de recursos soportados.
-- El worker debe hacer **polling** de tareas/buckets cada 1–5 minutos.
+- **No hay delta de `plannerTask` en v1.0.**
+- `plannerUser: delta` existe solo en **beta** y solo **delegado** (`Tasks.Read`); no sirve para app-only.
+- `plannerBucket: delta` existe solo en **beta**; aplicación `Tasks.Read.All` o delegado `Tasks.Read`.
+- Para app-only, el worker debe hacer **polling** de tareas/buckets cada 1–5 minutos.
 - Alternativa opcional: Power Automate con trigger de Planner que llama a un webhook de la API.
 - Cada tarea de Planner tiene `@odata.etag`; hay que guardarlo.
 - Los `PATCH` y `DELETE` requieren `If-Match`.
 - Manejar `409` y `412`: releer, resolver y reintentar.
 - Guardar `planner_task_id`, `planner_etag`, `planner_bucket_id`, `last_synced_at`.
+- Respetar límites de Planner: 3.000 tareas activas y 9.000 tareas por plan, 200 buckets, 20 asignados y 20 checklist por tarea. Diseñar archivado/limpieza.
 
 ### Mapeo de estados
 
@@ -244,6 +254,7 @@ El informe completo, las notas y la evidencia viven en Postgres/SharePoint.
 - Un sitio dedicado: por ejemplo, “Reclutamiento”.
 - Una biblioteca dedicada: “Evaluaciones”.
 - `Sites.Selected` como permiso de aplicación, con autorización a nivel de sitio.
+- **Validar `Sites.Selected` en cada operación**: crear carpeta, subir, copiar, leer y delta. La documentación por endpoint lista `Files.ReadWrite.All`/`Sites.ReadWrite.All`; si `Sites.Selected` no cubre una operación, decidir entre delegado o permiso más amplio con justificación.
 - Estructura de carpetas propuesta: `Reclutamiento/[analista]/[año-mes]/[Apellido_Nombre - Cargo]/`.
 - IDs relevantes: `site_id`, `drive_id`, `folder_item_id`, `web_url`.
 
@@ -258,6 +269,14 @@ El informe completo, las notas y la evidencia viven en Postgres/SharePoint.
 - Crear enlaces de vista/edición.
 - Listar versiones.
 - Eliminar a papelera, nunca borrado duro.
+
+### Subida, copia y Excel
+
+- **Subida simple:** `PUT /drives/{drive-id}/items/{parent-id}:/{filename}:/content`, hasta 250 MB.
+- **Upload session:** para archivos >10 MiB o conexiones inestables; fragmentos <60 MiB y múltiplos de 320 KiB; respetar `expirationDateTime`; `507` si no hay cuota.
+- **Copia de plantillas:** `POST /drives/{drive-id}/items/{item-id}/copy` responde `202 Accepted` + `Location`; hay que monitorear. Límite de 30.000 items; no se retienen metadatos ni permisos; cross-geo app-only no soportado.
+- **Excel:** `PATCH .../workbook/worksheets/{sheet}/range(...)` **solo funciona con delegado `Files.ReadWrite`**. No hay app-only. Solo `.xlsx` (no `.xls`); sesiones persistentes expiran ~5 min de inactividad; rangos grandes se dividen; no se pueden escribir rangos ilimitados (`A:A`).
+- **Delta:** `GET /drives/{drive-id}/root/delta`; guardar `@odata.deltaLink`; `410 Gone` obliga a resync; trackear por `id`, no por path.
 
 ### Espacio y retención
 
@@ -296,9 +315,9 @@ Teams es el diferenciador más importante: permite unir **reunión → tarea de 
 ### Flujo propuesto
 
 1. La app crea la solicitud y la tarea de Planner.
-2. La app crea la reunión de Teams o vincula una existente.
+2. La app crea un **evento de calendario** con `isOnlineMeeting: true` y `onlineMeetingProvider: teamsForBusiness` (no una reunión suelta sin evento), o vincula una existente.
 3. Al terminar la reunión, Teams genera la transcripción (si la política está activa).
-4. El worker recibe el evento de transcripción o la consulta por polling.
+4. El worker descubre la transcripción con `callTranscript: delta` o consulta por reunión.
 5. Descarga el VTT, lo limpia y lo enlaza/guarda en SharePoint.
 6. Lo usa para prellenar el informe con LLM (opcional).
 7. Todo queda vinculado y visible en la app.
@@ -323,12 +342,24 @@ Teams es el diferenciador más importante: permite unir **reunión → tarea de 
 ### Permisos y políticas
 
 - `OnlineMeetings.Read.All` para leer la reunión.
-- `OnlineMeetingTranscript.Read.All` para leer la transcripción.
-- `OnlineMeetings.ReadWrite.All` si la app crea la reunión.
+- `OnlineMeetingTranscript.Read.All` para leer la transcripción y usar `callTranscript: delta`.
+- `Calendars.ReadWrite` para crear el evento con reunión online.
 - Consentimiento de administrador.
-- *Application access policy* para limitar el acceso a reuniones de reclutamiento.
+- ***Application access policy* obligatoria** para limitar el acceso a reuniones y transcripciones de los organizadores de reclutamiento. Sin ella, app-only devuelve `403 No application access policy found for this app`.
 - Política de transcripción de Teams activa.
+- Graph API access to transcripts habilitado por el tenant.
+- Speaker attribution habilitado si se necesitan nombres; si está deshabilitado, usar el formato sin speaker.
 - Retención de transcripciones definida por AquaChile.
+- La reunión debe estar asociada a un evento de calendario; `create onlineMeeting` sin evento no sirve para transcripciones.
+
+### Formatos y errores de transcripción
+
+- `text/vtt`: incluye timestamps y `<v Speaker>`; es el formato por defecto.
+- `application/vnd.microsoft.graph.transcript+text`: sin speaker; usar si el tenant deshabilita speaker attribution.
+- `403 GraphAccessToTranscriptsDisabled`: el tenant deshabilitó el acceso de Graph a transcripciones; no hay workaround.
+- `403 SpeakerAttributionNotAllowed`: reintentar con el formato sin speaker.
+- El `.docx` de transcripción está deprecado desde 2023.
+- `callTranscript: delta` permite descubrir transcripciones nuevas por organizador; es solo de aplicación y requiere application access policy.
 
 ### Vinculación
 
@@ -386,7 +417,9 @@ Si se usa:
 
 Supabase se puede mantener como **Postgres administrado**.
 
-- Para producción, plan pago: el free tier se pausa y no ofrece las garantías necesarias.
+- Para producción, plan Pro o superior: Free tiene 500 MB y se pausa tras 1 semana de inactividad.
+- Pro desde USD 25/mes; 8 GB de disco; backups diarios por 7 días.
+- PITR es add-on de ~USD 100/mes por 7 días; evaluar si el negocio lo requiere.
 - Backups automáticos y prueba de restauración.
 - RLS como defensa en profundidad; la API Go entra con rol privilegiado y además valida permisos.
 - Connection pooler para el backend.
@@ -409,6 +442,12 @@ Supabase se puede mantener como **Postgres administrado**.
 - Enviar correos.
 - Reintentar errores.
 - Reconciliar datos.
+
+> **Límite del worker con Excel:** la API de Excel no acepta app-only para `PATCH` de rangos. El worker puede crear carpetas, subir archivos y copiar plantillas con app-only, pero para escribir el informe debe:
+> 1. usar OBO delegado en una acción del evaluador; o
+> 2. editar el `.xlsx` en servidor (Open XML/excelize) y re-subirlo con app-only; o
+> 3. delegar en Power Automate/Office Scripts.
+> No diseñar un job app-only que haga `PATCH` de Excel: fallará.
 
 ### Outbox
 
@@ -480,7 +519,7 @@ Las migraciones deben ser revisadas por el rol de datos antes de aplicarse.
 ## 15. Seguridad y privacidad
 
 - **Mínimo privilegio** en Graph.
-- `Sites.Selected` en lugar de permisos globales.
+- `Sites.Selected` cuando cubra la operación; validar antes de asumirlo.
 - `Mail.Send` limitado por *application access policy*.
 - Secretos en vault o variables seguras; nunca en git.
 - Tokens delegados cifrados en reposo; no en el navegador.
@@ -510,6 +549,7 @@ Reglas:
 - Luego escritura en sitio/plan de prueba.
 - Luego producción con revisión de seguridad.
 - El tenant de desarrollo puede expirar; no es producción.
+- El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados; no asumir que el sandbox E5 es universal. Si no se califica, usar un trial o un sandbox acordado con TI.
 
 El detalle de qué pedir a TI está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
 
@@ -561,6 +601,14 @@ Valores aproximados, no cotización:
 
 Graph no cobra por llamada. El costo real está en el hosting, la base de datos, el monitoreo y el tiempo de operación.
 
+Notas de Supabase (verificadas en su documentación):
+
+- Free: 500 MB, se pausa tras 1 semana de inactividad; no sirve para producción.
+- Pro: desde USD 25/mes; 8 GB de disco; sin pausa; backups diarios por 7 días.
+- PITR: add-on de ~USD 100/mes por 7 días de retención.
+- Región `sa-east-1` (São Paulo) disponible; revisar residencia con Legal.
+- Los backups de base de datos no incluyen objetos de Storage.
+
 ## 18. Plan de entrega
 
 ### Fase 0 — Descubrimiento (1 semana)
@@ -586,7 +634,7 @@ Graph no cobra por llamada. El costo real está en el hosting, la base de datos,
 - Crear carpetas y subir CV/descriptor.
 - Copiar plantillas Word/Excel.
 - Crear/actualizar tareas de Planner.
-- Inyección de Excel por `cell_mapping`.
+- Inyección de Excel por `cell_mapping` (OBO delegado o edición server-side del `.xlsx`; no app-only).
 - Aprobación, correo y notificación.
 - Outbox, idempotencia y auditoría.
 - Entregable: flujo completo en sandbox.
@@ -624,9 +672,12 @@ Graph no cobra por llamada. El costo real está en el hosting, la base de datos,
 | Planner Premium no visible en Graph | Alto | Verificar licencia; adaptador Power Automate/Dataverse o tablero propio |
 | Planner sin webhooks | Medio | Polling cada 1–5 min; Power Automate opcional |
 | `Tasks.ReadWrite.All` es tenant-wide | Alto | Evaluar delegado; auditoría; aprobación de Seguridad |
-| SharePoint app-only con permisos amplios | Alto | `Sites.Selected` + sitio dedicado + revisión |
-| Transcripciones no habilitadas | Medio | Verificar política de Teams; fallback a notas manuales |
+| Excel no acepta app-only para escribir rangos | **Crítico** | OBO delegado, edición server-side del `.xlsx` o Power Automate; no prometer app-only |
+| `Sites.Selected` no cubre una operación | Alto | Validar por endpoint; fallback delegado o permiso más amplio justificado |
+| Transcripciones no habilitadas | Medio | Verificar política de Teams y Graph API access; fallback a notas manuales |
+| Falta application access policy de Teams | Alto | Configurarla para los organizadores; sin ella app-only da 403 |
 | Datos sensibles en transcripciones | Alto | Consentimiento, acceso restringido, retención, cifrado |
+| Developer Program no disponible | Medio | Trial o sandbox acordado con TI; no asumir E5 gratis |
 | Residencia de datos | Alto | Revisar con Legal; región de Supabase o Postgres en Chile |
 | Hosting en instancia personal | Medio | Contrato, hardening, backups, plan de migración |
 | Cupo de SharePoint | Medio | Estimación, alertas, retención, no copiar grabaciones |
@@ -639,7 +690,8 @@ Graph no cobra por llamada. El costo real está en el hosting, la base de datos,
 - No usar SharePoint como base de datos.
 - No usar Planner para guardar el informe completo.
 - No sincronizar dentro del request HTTP.
-- No dar permisos globales si existe `Sites.Selected`.
+- No asumir que `Sites.Selected` cubre todas las operaciones; validarlo.
+- No diseñar un job app-only que haga `PATCH` de Excel.
 - No pedir contraseñas de usuarios.
 - No guardar tokens en el navegador ni en git.
 - No usar datos reales en desarrollo.
@@ -663,6 +715,9 @@ Graph no cobra por llamada. El costo real está en el hosting, la base de datos,
 10. ¿Legal exige residencia de datos en Chile?
 11. ¿Se usará LLM para transcripciones? ¿Qué proveedor y con qué retención?
 12. ¿Cuál es la política de retención de CV, informes y transcripciones?
+13. ¿La escritura de Excel será por OBO delegado, edición server-side del `.xlsx` o Power Automate?
+14. ¿La app crea el evento de Teams con `isOnlineMeeting` o solo vincula reuniones existentes?
+15. ¿Se confirma que `Sites.Selected` cubre crear carpeta, subir, copiar y delta en el sandbox?
 
 ## 22. Referencias
 
@@ -671,7 +726,11 @@ Graph no cobra por llamada. El costo real está en el hosting, la base de datos,
 - [Microsoft Graph — Change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-overview)
 - [Microsoft Graph — Permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference)
 - [Microsoft Graph — SharePoint sites](https://learn.microsoft.com/en-us/graph/api/resources/sharepoint)
+- [Microsoft Graph — Excel overview](https://learn.microsoft.com/en-us/graph/api/resources/excel)
+- [Microsoft Graph — Update range](https://learn.microsoft.com/en-us/graph/api/range-update)
 - [Microsoft Graph — Teams transcripts](https://learn.microsoft.com/en-us/graph/api/resources/calltranscript)
+- [Microsoft Graph — callTranscript delta](https://learn.microsoft.com/en-us/graph/api/calltranscript-delta)
+- [Microsoft Graph — Create event](https://learn.microsoft.com/en-us/graph/api/user-post-events)
 - [Microsoft 365 Developer Program](https://developer.microsoft.com/microsoft-365/dev-program)
 
 Documentos internos:
@@ -681,3 +740,4 @@ Documentos internos:
 - [`REQUERIMIENTOS_MVP.md`](REQUERIMIENTOS_MVP.md)
 - [`CHECKLIST_ETAPA2.md`](CHECKLIST_ETAPA2.md)
 - [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md)
+- [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md)

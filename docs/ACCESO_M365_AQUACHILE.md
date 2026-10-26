@@ -4,6 +4,7 @@
 > **Fecha:** 2026-10-26.
 > **Objeto:** solicitar acceso acotado al tenant de Microsoft 365 de AquaChile para construir y operar la integración de Reclutamiento y Selección.
 > **Documento de arquitectura:** [`PRODUCTO_M365.md`](PRODUCTO_M365.md).
+> **Restricciones técnicas verificadas:** [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md).
 > **Regla:** no se solicitan contraseñas, credenciales personales ni permisos globales innecesarios.
 
 ## 0. Resumen
@@ -66,6 +67,7 @@ Los nombres exactos deben validarse contra la referencia de permisos de Microsof
 | Permiso | Tipo | Justificación |
 |---|---|---|
 | `Sites.Selected` | Aplicación | Acceso solo al sitio autorizado de Reclutamiento |
+| `Files.ReadWrite.All` o `Sites.ReadWrite.All` | Aplicación | Solo si el sandbox demuestra que `Sites.Selected` no cubre crear carpeta/subir/copiar. Se justificará por escrito. |
 
 Configuración adicional:
 
@@ -73,7 +75,17 @@ Configuración adicional:
 - Biblioteca dedicada: `Evaluaciones`.
 - Sin acceso a otros sitios.
 - Sin `Sites.FullControl.All`.
-- Sin `Sites.ReadWrite.All` salvo que `Sites.Selected` no cubra una operación necesaria; en ese caso se justificará por escrito.
+- Validar en sandbox cada operación app-only: crear carpeta, subir, copiar, leer y delta. La documentación por endpoint lista `Files.ReadWrite.All`/`Sites.ReadWrite.All`, no siempre `Sites.Selected`.
+
+### 3.2.1 Excel
+
+| Permiso | Tipo | Justificación |
+|---|---|---|
+| `Files.ReadWrite` | Delegado | **Obligatorio para escribir rangos de Excel**; la API no acepta app-only |
+
+- La actualización de rangos (`PATCH .../workbook/worksheets/.../range`) solo soporta permisos delegados.
+- Si se elige edición server-side del `.xlsx`, no se necesita este permiso para el worker, pero hay que probar que se preserve el formato.
+- Si se elige OBO delegado, el flujo se ejecuta en contexto del evaluador.
 
 ### 3.3 Planner
 
@@ -88,19 +100,26 @@ Nota: `Tasks.ReadWrite.All` es **de todo el tenant**. Si Seguridad no lo aprueba
 - Power Automate o polling con sesión de usuario para detectar cambios.
 - O dejar Planner fuera de la v1 y usar el tablero de la app.
 
+Planner no tiene change notifications en Graph y no hay delta de `plannerTask` en v1.0. El sync será por polling (o Power Automate). Además, Graph no expone planes Premium; verificar la licencia antes de aprobar el acceso.
+
 ### 3.4 Teams
 
 | Permiso | Tipo | Justificación |
 |---|---|---|
 | `OnlineMeetings.Read.All` | Aplicación | Leer detalles de reuniones |
-| `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones |
-| `OnlineMeetings.ReadWrite.All` | Aplicación | Solo si la app crea reuniones |
+| `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones y usar `callTranscript: delta` |
+| `Calendars.ReadWrite` | Aplicación | Crear el evento de calendario con reunión online (`isOnlineMeeting`) |
+| `OnlineMeetings.ReadWrite.All` | Aplicación | Opcional; solo si se crean reuniones sueltas. No usar si se crea evento. |
 
 Configuración adicional:
 
-- *Application access policy* para limitar el acceso a reuniones del equipo de reclutamiento.
+- ***Application access policy* obligatoria** para limitar el acceso a reuniones y transcripciones de los organizadores de reclutamiento.
+- La reunión debe estar asociada a un evento de calendario; `create onlineMeeting` sin evento no sirve para transcripciones.
 - Política de transcripción de Teams habilitada para los usuarios participantes.
+- Graph API access to transcripts habilitado por el tenant.
+- Speaker attribution habilitado si se necesitan nombres; si no, usar formato sin speaker.
 - Retención de transcripciones definida por AquaChile.
+- Aviso/consentimiento a participantes.
 
 ### 3.5 Exchange
 
@@ -122,17 +141,15 @@ Configuración adicional:
 
 Solo si no alcanza con los claims del token o con los datos ya sincronizados.
 
-### 3.7 Permisos que NO se solicitan
+### 3.7 Permisos que NO se solicitan por defecto
 
 - `Sites.FullControl.All`
-- `Sites.ReadWrite.All`
-- `Files.ReadWrite.All`
 - `Mail.ReadWrite`
 - `Directory.ReadWrite.All`
 - `User.ReadWrite.All`
 - Cualquier permiso de administración global.
 
-Si alguna operación los requiere, se justificará y se pedirá por separado.
+`Sites.ReadWrite.All`, `Files.ReadWrite.All` y `OnlineMeetings.ReadWrite.All` solo se pedirán si el sandbox demuestra que `Sites.Selected`/eventos de calendario no cubren la operación, y se justificarán por escrito.
 
 ## 4. Recursos y configuración necesarios
 
@@ -149,10 +166,15 @@ Si alguna operación los requiere, se justificará y se pedirá por separado.
 | `plan_id` / `group_id` | IDs de Graph | RRHH/TI |
 | Buckets | 4 estados del flujo | RRHH |
 | Buzón compartido | Remitente de informes | TI |
+| Application access policy de correo | Limitar `Mail.Send` al buzón | TI |
 | Política de transcripciones | Teams | TI |
+| Application access policy de Teams | Limitar reuniones/transcripciones a reclutamiento | TI |
+| Buzón/calendario del organizador | Crear eventos de Teams | TI/RRHH |
 | Usuarios de prueba | Analista, evaluador, jefatura | RRHH |
 | Sandbox | Sitio/plan/buzón de prueba | TI |
 | Contacto legal | Tratamiento de datos | Legal |
+
+> El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados. Si el proveedor no califica, el sandbox debe acordarse con TI o usarse un trial.
 
 ## 5. Modelo de identidad y propiedad
 
@@ -247,8 +269,8 @@ Las evaluaciones psicolaborales y las transcripciones pueden contener **datos se
 - La app lee correctamente el plan y la biblioteca.
 - Crear carpeta + subir CV + copiar plantillas funciona con idempotencia.
 - La tarea de Planner se crea y se mantiene sincronizada.
-- La transcripción se vincula a la evaluación.
-- El informe se prellena y el evaluador lo aprueba.
+- La reunión se crea como evento de Teams y la transcripción se vincula a la evaluación.
+- El informe se prellena con Excel mediante OBO delegado o edición server-side validada, y el evaluador lo aprueba.
 - El correo se envía solo al buzón autorizado.
 - No hay accesos indebidos ni datos en ambientes incorrectos.
 - Los errores de Graph se muestran y se reintentan.
@@ -348,15 +370,18 @@ Validar versión y permisos al momento de implementar.
 | Subir archivo | `PUT /drives/{drive-id}/items/{parent}:/{name}:/content` |
 | Upload session | `POST /drives/{drive-id}/items/{parent}:/{name}:/createUploadSession` |
 | Copiar plantilla | `POST /drives/{drive-id}/items/{item-id}/copy` |
-| Leer/actualizar Excel | `GET|PATCH /drives/{drive-id}/items/{item-id}/workbook/worksheets/{sheet}/range(...)` |
+| Leer Excel | `GET /drives/{drive-id}/items/{item-id}/workbook/worksheets/{sheet}/range(...)` |
+| Actualizar Excel | `PATCH .../range` — **solo delegado `Files.ReadWrite`** |
 | Delta SharePoint | `GET /drives/{drive-id}/root/delta` |
 | Planes | `GET /groups/{group-id}/planner/plans` |
 | Tareas | `GET /planner/plans/{plan-id}/tasks` |
 | Crear tarea | `POST /planner/tasks` |
 | Actualizar tarea | `PATCH /planner/tasks/{task-id}` con `If-Match` |
-| Reunión | `GET /onlineMeetings/{meeting-id}` |
-| Transcripciones | `GET /onlineMeetings/{meeting-id}/transcripts` |
-| Contenido de transcripción | `GET /onlineMeetings/{meeting-id}/transcripts/{transcript-id}/content` |
+| Crear reunión Teams | `POST /users/{user-id}/events` con `isOnlineMeeting: true` |
+| Reunión | `GET /users/{user-id}/onlineMeetings/{meeting-id}` |
+| Transcripciones | `GET /users/{user-id}/onlineMeetings/{meeting-id}/transcripts` |
+| Delta transcripciones | `GET /users/{user-id}/onlineMeetings/getAllTranscripts(meetingOrganizerUserId='...')/delta` |
+| Contenido de transcripción | `GET /users/{user-id}/onlineMeetings/{meeting-id}/transcripts/{transcript-id}/content` |
 | Enviar correo | `POST /users/{sender}/sendMail` |
 
 ## Apéndice C — Referencias
@@ -366,5 +391,8 @@ Validar versión y permisos al momento de implementar.
 - [Microsoft Graph — SharePoint](https://learn.microsoft.com/en-us/graph/api/resources/sharepoint)
 - [Microsoft Graph — Teams transcripts](https://learn.microsoft.com/en-us/graph/api/resources/calltranscript)
 - [Microsoft Graph — Change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-overview)
+- [Microsoft Graph — Excel update range](https://learn.microsoft.com/en-us/graph/api/range-update)
+- [Microsoft Graph — Create event](https://learn.microsoft.com/en-us/graph/api/user-post-events)
 - [Microsoft 365 Developer Program](https://developer.microsoft.com/microsoft-365/dev-program)
 - [`PRODUCTO_M365.md`](PRODUCTO_M365.md)
+- [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md)
