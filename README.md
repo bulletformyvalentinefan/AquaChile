@@ -1,5 +1,22 @@
 ﻿# AquaChile — Reclutamiento y Selección (MVP frontend Parcial 2 DSY1104)
 
+## Ejecución actual: demostración sin login
+
+La aplicación abre directamente con datos ficticios y selector de roles de demostración.
+No requiere cuenta, API, Supabase ni archivos `.env`. Las variables de conexión
+de despliegues anteriores no reactivan el acceso con contraseña.
+Las modificaciones son simuladas en memoria y se reinician al recargar.
+
+```powershell
+cd frontend
+npm.cmd exec --yes --package=pnpm@10 -- pnpm install --frozen-lockfile
+npm.cmd exec --yes --package=pnpm@10 -- pnpm dev
+```
+
+Abrir la URL indicada por Vite (normalmente http://localhost:5173).
+El backend y la documentación del modo conectado se conservan como trabajo
+previo; no forman parte de la ejecución actual de la interfaz.
+
 > **Alcance funcional vigente:** ver [matriz de alcance ARQ-01](docs/ALCANCE_MVP.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
 
 Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI.

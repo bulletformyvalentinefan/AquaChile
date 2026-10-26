@@ -30,7 +30,6 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } },
   ],
   webServer: [
-    { command: 'node e2e/server.mjs', url: 'http://127.0.0.1:4318/health', reuseExistingServer: false },
     {
       command: 'node node_modules/vite/bin/vite.js --host localhost --port 4317 --strictPort',
       url: 'http://localhost:4317',
