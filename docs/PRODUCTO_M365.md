@@ -1,0 +1,683 @@
+# Producto M365 — Arquitectura, integraciones y plan de puesta en marcha
+
+> **Estado:** propuesta para revisión.
+> **Fecha:** 2026-10-26.
+> **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
+> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `ALCANCE_MVP.md` y `ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+> **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
+
+## 0. Resumen ejecutivo
+
+AquaChile ya trabaja en Microsoft 365: SharePoint, Planner, Teams y Exchange. El producto no debe reemplazar esas herramientas; debe **orquestarlas** y agregar la capa que hoy no existe: trazabilidad, automatización, auditoría y aprobación humana.
+
+La arquitectura propuesta es:
+
+- **Postgres** como sistema de registro del negocio, los roles y la auditoría.
+- **Microsoft Graph** como capa de integración con Planner, SharePoint, Teams y Exchange.
+- **API Go** para autenticación, reglas de negocio y lectura/escritura.
+- **Worker Go** separado para sincronización, reintentos y tareas de larga duración.
+- **Entra ID** como identidad de los usuarios.
+- **SharePoint** como repositorio de archivos.
+- **Planner** como espejo de los estados, no como base de datos.
+- **Teams** como punto de entrada y fuente de transcripciones.
+- **Supabase** como Postgres administrado (no como dueño de los archivos).
+
+La idea central: el usuario sigue trabajando en Microsoft 365; la app hace el trabajo pesado, mantiene la trazabilidad y devuelve enlaces y notificaciones.
+
+## 1. Contexto y cambio de alcance
+
+El MVP actual es principalmente de **lectura**:
+
+- El frontend consume la API Go en modo `api`.
+- Las escrituras de negocio están deshabilitadas en modo real.
+- No hay Storage, documentos, evaluaciones persistidas, Planner real, SharePoint real, correo ni Teams.
+- Graph/SharePoint/Planner están explícitamente fuera de alcance en `ALCANCE_MVP.md`.
+
+La etapa de producto real cambia el alcance:
+
+| Tema | MVP académico | Producto real |
+|---|---|---|
+| Datos | Supabase + fixtures | Postgres real + SharePoint + Graph |
+| Identidad | Supabase Auth | Entra ID SSO |
+| Archivos | Pendientes | SharePoint |
+| Estados | Tablero local | Planner espejo + Postgres |
+| Reuniones | Simuladas | Teams + transcripciones |
+| Correo | Simulado | Exchange / `Mail.Send` |
+| Sync | No existe | Worker + outbox + reintentos |
+| Auditoría | Local | Postgres + eventos inmutables |
+
+El producto real tampoco es “migrar todo a Planner” ni “migrar todo a SharePoint”. Es una capa de orquestación entre sistemas que AquaChile ya usa.
+
+## 2. Principios de arquitectura
+
+1. **Postgres es la fuente de verdad** de solicitudes, evaluaciones, usuarios, roles, auditoría y estado de sincronización.
+2. **SharePoint es la fuente de verdad de los archivos** (CV, Word, Excel, transcripciones).
+3. **Planner es una proyección de estados**, no la base de datos del negocio.
+4. **Graph se llama desde la API y el worker**, nunca desde el navegador.
+5. **La sincronización es asíncrona**, con outbox, idempotencia y reintentos.
+6. **Mínimo privilegio** en Graph: `Sites.Selected`, permisos acotados y consentimiento de administrador.
+7. **Nada hardcodeado**: tenant, sitio, biblioteca, plan y buzón se configuran por workspace.
+8. **Humano al mando**: la IA propone, la persona aprueba.
+9. **Todo es observable y auditable**: request-id, sync-log, errores tipificados.
+10. **Portabilidad**: contenedores, configuración por entorno y sin estado local.
+
+## 3. Arquitectura objetivo
+
+```
+Usuario
+  │
+  ▼
+Entra ID (SSO con cuenta Microsoft)
+  │
+  ▼
+Frontend React  ──►  API Go (stateless)
+                        │
+          ┌─────────────┼──────────────────┐
+          ▼             ▼                  ▼
+      Postgres       Microsoft Graph     Worker Go
+   (negocio,        ├─ Planner           ├─ polling Planner
+    auditoría,      ├─ SharePoint        ├─ delta SharePoint
+    outbox,         ├─ Outlook           ├─ notificaciones Teams
+    sync state)     ├─ Teams             ├─ reintentos
+                    └─ LLM (opcional)    └─ outbox
+```
+
+### Componentes
+
+| Componente | Responsabilidad |
+|---|---|
+| Frontend React | Sesión, bandeja, planner espejo, detalle, archivos, administración de conexiones |
+| Entra ID | Identidad SSO; el rol se resuelve en Postgres |
+| API Go | Autenticación, autorización, reglas de negocio, lectura/escritura de Postgres |
+| Worker Go | Outbox, Graph, polling, delta, reintentos, correos, notificaciones |
+| Postgres / Supabase | Fuente de verdad, auditoría, outbox, estado de sync |
+| Microsoft Graph | API de Planner, SharePoint, Teams y Exchange |
+| SharePoint | Archivos y carpetas por candidato |
+| Planner | Espejo de los 4 estados |
+| LLM (opcional) | Extracción desde transcripción/notas con JSON schema y citas |
+| Observabilidad | Logs, métricas, alertas, panel de sync |
+
+### Por qué API y worker separados
+
+- Graph puede tardar, dar `429` o quedar temporalmente caído.
+- El usuario no debe esperar a que se cree una carpeta o se copie una plantilla.
+- El worker puede reintentar sin bloquear el request HTTP.
+- Se puede escalar o reiniciar el worker sin afectar la API.
+- Los errores de integración se ven en un panel, no en un `toast` genérico.
+
+No se necesita Kafka, Redis ni microservicios para el volumen esperado. Postgres + `FOR UPDATE SKIP LOCKED` es suficiente para la cola de sincronización.
+
+## 4. Quién manda en cada dato
+
+| Dato | Fuente de verdad | Copia / proyección |
+|---|---|---|
+| Solicitud de evaluación | Postgres | Planner (tarea) |
+| Evaluación, notas, competencias, síntesis | Postgres | Word/Excel en SharePoint |
+| Estado del flujo | Postgres | Planner (bucket) |
+| Archivos CV, descriptor, Word, Excel | SharePoint | Metadatos en Postgres |
+| Transcripción de Teams | Teams / SharePoint | Metadatos y enlace en Postgres |
+| Roles y permisos de la app | Postgres | — |
+| Permisos de archivos | SharePoint / Entra | — |
+| Auditoría | Postgres | — |
+| Notificaciones | Postgres | Outlook / Teams |
+| Configuración de integración | Postgres | — |
+
+Regla de conflicto propuesta:
+
+- **Contenido y auditoría:** manda Postgres.
+- **Archivos:** manda SharePoint.
+- **Estado:** manda Postgres; si alguien mueve la tarjeta en Planner, el worker lo lee y lo registra como transición auditada.
+- **Nunca** se hace una escritura silenciosa que pise un cambio humano sin dejar evento.
+
+## 5. Identidad y acceso
+
+### Entra ID como identidad principal
+
+- Los usuarios entran con su cuenta Microsoft.
+- La app valida el token de Entra ID.
+- El rol se resuelve en `usuarios`, no en el token ni en `user_metadata`.
+- Se agregan `entra_oid` y `entra_tid` a `usuarios`.
+- Supabase Auth puede mantenerse como fallback para usuarios que no sean de Microsoft, pero no es la identidad principal.
+
+### Acceso delegado vs acceso de aplicación
+
+| Modelo | Cómo funciona | Cuándo usarlo |
+|---|---|---|
+| Delegado | La app actúa como el usuario; el usuario autoriza | Acciones del usuario, Planner cuando seguridad no acepta permisos globales |
+| Aplicación | La app actúa como ella misma; el administrador autoriza | Worker, SharePoint, correo, sincronización en segundo plano |
+
+Recomendación:
+
+- **SSO con Entra ID** para todos.
+- **App-only acotado** para SharePoint y correo.
+- **Planner:** app-only `Tasks.ReadWrite.All` solo si Seguridad lo aprueba; si no, delegado `Tasks.ReadWrite` + Power Automate o polling con sesión de usuario.
+- **Nunca** pedir contraseñas de usuarios.
+
+### Registro de aplicación
+
+- Para el piloto: **app single-tenant en el tenant de AquaChile**.
+- Si el producto se vende a más empresas: evaluar multi-tenant.
+- El registro debe ser propiedad de AquaChile; el proveedor solo lo opera.
+- Secreto o certificado en un vault, con rotación.
+- Consentimiento de administrador para permisos de aplicación.
+- Revisar Conditional Access y PIM: pueden bloquear la app o exigir exclusiones.
+
+## 6. Microsoft Graph
+
+### Capacidades que debe tener el cliente Graph
+
+- Token cacheado (client credentials o delegado).
+- Reintentos con `Retry-After` para `429` y `503`.
+- Backoff exponencial con límite.
+- Upload sessions para archivos > 4 MB.
+- `ETag` / `If-Match` en Planner.
+- Paginación (`@odata.nextLink`) y delta (`@odata.deltaLink`).
+- Logs con `request-id` de Graph.
+- Errores tipificados: `GRAPH_429`, `GRAPH_5XX`, `GRAPH_403`, `ITEM_NOT_FOUND`, `CELL_MAPPING_INVALID`.
+- Métricas de latencia y tasa de error.
+
+### Permisos propuestos
+
+Validar los nombres exactos en la referencia de permisos de Microsoft Graph al momento de implementar.
+
+| Recurso | Permiso | Tipo | Nota |
+|---|---|---|---|
+| SSO | `openid`, `profile`, `email`, `offline_access` | Delegado | Sesión del usuario |
+| SharePoint | `Sites.Selected` | Aplicación | Autorizar solo el sitio de Reclutamiento |
+| Planner | `Tasks.ReadWrite.All` | Aplicación | Es de todo el tenant; requiere aprobación de Seguridad |
+| Planner alternativo | `Tasks.ReadWrite` | Delegado | Solo planes del usuario |
+| Correo | `Mail.Send` | Aplicación | Restringir con *application access policy* al buzón |
+| Teams | `OnlineMeetings.Read.All` | Aplicación | Leer reuniones |
+| Teams | `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones |
+| Teams | `OnlineMeetings.ReadWrite.All` | Aplicación | Solo si la app crea reuniones |
+| Usuarios | `User.Read.All` | Aplicación | Solo si se necesita resolver personas |
+
+**No pedir:** `Sites.FullControl.All`, `Sites.ReadWrite.All`, `Files.ReadWrite.All`, `Mail.ReadWrite`, `Directory.ReadWrite.All` salvo justificación excepcional.
+
+## 7. Planner
+
+### Básico vs Premium
+
+- La API de Graph de Planner está pensada para **planes básicos**.
+- La documentación de Microsoft indica que los planes y tareas **Premium no están disponibles** en la API de Graph.
+- Antes de implementar hay que verificar qué licencia/plan tiene AquaChile.
+- Si es Premium, el producto no debe romperse: se usa un adaptador `planner_mode`:
+  - `basic_graph`: integración directa.
+  - `premium_power_automate`: Power Automate o Dataverse como puente.
+  - `disabled`: Planner queda fuera y el tablero vive en la app.
+
+### Sincronización
+
+- Graph **no ofrece change notifications de Planner** en la lista de recursos soportados.
+- El worker debe hacer **polling** de tareas/buckets cada 1–5 minutos.
+- Alternativa opcional: Power Automate con trigger de Planner que llama a un webhook de la API.
+- Cada tarea de Planner tiene `@odata.etag`; hay que guardarlo.
+- Los `PATCH` y `DELETE` requieren `If-Match`.
+- Manejar `409` y `412`: releer, resolver y reintentar.
+- Guardar `planner_task_id`, `planner_etag`, `planner_bucket_id`, `last_synced_at`.
+
+### Mapeo de estados
+
+| Postgres / app | Planner |
+|---|---|
+| Evaluación Recibida | Bucket “Evaluación Recibida” |
+| Entrevista Agendada | Bucket “Entrevista Agendada” |
+| Entrevista Realizada | Bucket “Entrevista Realizada” |
+| Informe Enviado | Bucket “Informe enviado” + `percentComplete: 100` |
+
+### Contenido
+
+Planner no es un repositorio de informes. Guardar en Planner solo:
+
+- título de la tarea;
+- bucket/estado;
+- fechas;
+- asignados;
+- enlace a la app y a SharePoint.
+
+El informe completo, las notas y la evidencia viven en Postgres/SharePoint.
+
+## 8. SharePoint
+
+### Configuración
+
+- Un sitio dedicado: por ejemplo, “Reclutamiento”.
+- Una biblioteca dedicada: “Evaluaciones”.
+- `Sites.Selected` como permiso de aplicación, con autorización a nivel de sitio.
+- Estructura de carpetas propuesta: `Reclutamiento/[analista]/[año-mes]/[Apellido_Nombre - Cargo]/`.
+- IDs relevantes: `site_id`, `drive_id`, `folder_item_id`, `web_url`.
+
+### Operaciones
+
+- Crear carpeta.
+- Subir CV y descriptor.
+- Copiar plantillas Word/Excel por familia.
+- Leer contenido de Word/VTT.
+- Actualizar celdas de Excel por `cell_mapping`.
+- Mover/renombrar.
+- Crear enlaces de vista/edición.
+- Listar versiones.
+- Eliminar a papelera, nunca borrado duro.
+
+### Espacio y retención
+
+Estimación por evaluación:
+
+| Documento | Tamaño aproximado |
+|---|---|
+| CV | 1–5 MB |
+| Descriptor | 1–5 MB |
+| Word | 100 KB |
+| Excel | 100 KB |
+| Transcripción | 50–200 KB |
+| **Total** | **~3–10 MB** |
+
+Con 755 evaluaciones: **~2–8 GB**. SharePoint empresarial normalmente tiene 1 TB o más, pero hay que revisar la cuota real del tenant.
+
+Recomendaciones:
+
+- No copiar grabaciones de Teams; solo enlazarlas.
+- No duplicar la transcripción si ya vive en Teams/OneDrive; decidir entre enlace o copia auditada.
+- Definir retención y limpieza de versiones.
+- Alertas de cuota.
+- No guardar PII en nombres de archivo más allá de lo necesario.
+
+### Permisos
+
+- La app crea archivos con su identidad de servicio; revisar cómo aparecen `createdBy`/`lastModifiedBy`.
+- Si se usa una cuenta de servicio, documentarla y rotar sus credenciales.
+- Los archivos heredan permisos de la biblioteca; no crear enlaces públicos.
+- La app no debe ser dueña de los permisos de SharePoint: esos siguen en Microsoft 365.
+
+## 9. Teams y reuniones
+
+Teams es el diferenciador más importante: permite unir **reunión → tarea de Planner → carpeta de SharePoint → informe**.
+
+### Flujo propuesto
+
+1. La app crea la solicitud y la tarea de Planner.
+2. La app crea la reunión de Teams o vincula una existente.
+3. Al terminar la reunión, Teams genera la transcripción (si la política está activa).
+4. El worker recibe el evento de transcripción o la consulta por polling.
+5. Descarga el VTT, lo limpia y lo enlaza/guarda en SharePoint.
+6. Lo usa para prellenar el informe con LLM (opcional).
+7. Todo queda vinculado y visible en la app.
+
+### Modelo de datos `reuniones`
+
+| Campo | Uso |
+|---|---|
+| `id` | UUID interno |
+| `solicitud_id` | Relación con la evaluación |
+| `planner_task_id` | Tarea espejo |
+| `teams_meeting_id` | ID de la reunión en Graph |
+| `join_web_url` | Enlace para abrir en Teams |
+| `organizer_id` | Organizador |
+| `started_at`, `ended_at` | Fechas |
+| `transcript_id` | ID de transcripción |
+| `transcript_status` | `pendiente`, `disponible`, `error` |
+| `transcript_web_url` | Enlace a Teams/SharePoint |
+| `sharepoint_item_id` | Documento en SharePoint |
+| `created_at` | Auditoría |
+
+### Permisos y políticas
+
+- `OnlineMeetings.Read.All` para leer la reunión.
+- `OnlineMeetingTranscript.Read.All` para leer la transcripción.
+- `OnlineMeetings.ReadWrite.All` si la app crea la reunión.
+- Consentimiento de administrador.
+- *Application access policy* para limitar el acceso a reuniones de reclutamiento.
+- Política de transcripción de Teams activa.
+- Retención de transcripciones definida por AquaChile.
+
+### Vinculación
+
+- Si la app crea la reunión, guarda el `onlineMeetingId` y la relación es automática.
+- Si los usuarios crean la reunión manualmente en Teams, no hay relación automática: ofrecer “Vincular reunión” por organizador, fecha y asunto.
+- No intentar adivinar por similitud de nombres sin confirmación humana.
+
+### Legal y consentimiento
+
+- Avisar a los participantes que la reunión se transcribe.
+- Definir base legal y política interna.
+- Las transcripciones pueden contener datos sensibles.
+- Restringir acceso a reclutamiento.
+- Definir retención y borrado.
+- No usar transcripciones reales en desarrollo.
+
+## 10. Exchange
+
+No hay que montar un Exchange nuevo. Si AquaChile tiene Microsoft 365, ya tiene Exchange Online.
+
+- Usar un buzón compartido: `seleccion@...` o `reclutamiento@...`.
+- `Mail.Send` como permiso de aplicación.
+- *Application access policy* para limitar el permiso a ese buzón.
+- Verificar licenciamiento del buzón compartido con TI.
+- En desarrollo, usar el buzón del tenant de pruebas.
+- No usar cuentas personales ni SMTP casero.
+- Si no hay buzón disponible, la app puede funcionar con notificaciones de Teams y enlaces; el correo queda como fase posterior.
+
+## 11. Power Automate
+
+Recomendación: **no hacerlo dependencia de la v1**.
+
+Cuándo sí:
+
+- Planner es Premium y Graph no lo ve.
+- Se necesitan eventos de Planner casi en tiempo real.
+- Usuarios de negocio quieren editar flujos sin tocar código.
+- Se quieren aprobaciones o recordatorios sin desarrollar.
+
+Cuándo no:
+
+- Para reemplazar el worker.
+- Para lógica de negocio crítica.
+- Para escribir en Postgres.
+- Para sincronizar todo.
+
+Si se usa:
+
+- El flujo llama a un webhook de la API.
+- La API valida un secreto y la idempotencia.
+- Se registra el evento y se responde rápido.
+- Power Automate no debe ser la única fuente de verdad.
+
+## 12. Postgres y Supabase
+
+Supabase se puede mantener como **Postgres administrado**.
+
+- Para producción, plan pago: el free tier se pausa y no ofrece las garantías necesarias.
+- Backups automáticos y prueba de restauración.
+- RLS como defensa en profundidad; la API Go entra con rol privilegiado y además valida permisos.
+- Connection pooler para el backend.
+- Región: revisar requisitos legales. `sa-east-1` está en São Paulo; si Legal exige Chile, evaluar otra región o un Postgres en Chile.
+- Supabase Auth puede mantenerse o reemplazarse por Entra ID.
+- Supabase Storage no es necesario si los archivos van a SharePoint; puede usarse solo para temporales.
+- Monitoreo de conexiones, tamaño y consultas lentas.
+
+## 13. Worker y sincronización
+
+### Jobs del worker
+
+- Procesar `sync_outbox`.
+- Crear carpetas y subir archivos a SharePoint.
+- Copiar plantillas.
+- Crear/actualizar tareas de Planner.
+- Hacer polling de Planner.
+- Hacer delta de SharePoint.
+- Procesar notificaciones de transcripciones de Teams.
+- Enviar correos.
+- Reintentar errores.
+- Reconciliar datos.
+
+### Outbox
+
+Tabla propuesta `sync_outbox`:
+
+| Campo | Uso |
+|---|---|
+| `id` | UUID |
+| `aggregate_type` | `solicitud`, `evaluacion`, `documento`, `reunion` |
+| `aggregate_id` | UUID del agregado |
+| `operation` | `crear_carpeta`, `subir_cv`, `crear_tarea_planner`, etc. |
+| `payload` | JSON |
+| `status` | `pendiente`, `procesando`, `ok`, `error` |
+| `attempts` | Número de intentos |
+| `next_attempt_at` | Backoff |
+| `last_error` | Error tipificado |
+| `created_at`, `updated_at` | Auditoría |
+
+El worker toma filas con `FOR UPDATE SKIP LOCKED`. No se necesita Redis.
+
+### Idempotencia
+
+- Cada operación tiene una clave idempotente.
+- Si se reintenta, no se duplica la carpeta, la tarea ni el correo.
+- Guardar IDs externos apenas se crean.
+- Si Graph creó algo pero falló la respuesta, reconciliar antes de reintentar.
+
+### Estados de sync en la UI
+
+- `PENDIENTE_SYNC`
+- `CREANDO_CARPETA`
+- `SUBIDO_A_SHAREPOINT`
+- `PLANNER_OK`
+- `ERROR_SYNC`
+- `SINCRONIZADO`
+
+La UI debe mostrar el estado real y un botón “Reintentar” cuando corresponda. Nunca mostrar “guardado” si Graph todavía no confirmó.
+
+### Conflictos
+
+- Planner: `ETag`/`If-Match`; ante `409/412`, releer y decidir.
+- SharePoint: delta + `eTag`; no sobrescribir cambios humanos sin auditoría.
+- Teams: la transcripción es inmutable; si se reemplaza, guardar versión.
+- Postgres: transacciones y `version` en solicitudes/evaluaciones.
+
+## 14. Evolución del modelo de datos
+
+Además del esquema actual:
+
+| Tabla / columna | Uso |
+|---|---|
+| `usuarios.entra_oid`, `usuarios.entra_tid` | Identidad Microsoft |
+| `workspaces_microsoft` | Tenant, sitio, biblioteca, plan, buzón, buckets |
+| `conexiones_microsoft` | Tokens delegados cifrados, si se usan |
+| `solicitudes_evaluacion.sharepoint_folder_id` | Carpeta del candidato |
+| `solicitudes_evaluacion.sharepoint_folder_url` | Enlace |
+| `solicitudes_evaluacion.planner_task_id` | Tarea espejo |
+| `solicitudes_evaluacion.planner_etag` | Control de concurrencia |
+| `solicitudes_evaluacion.sync_estado` | Estado de sincronización |
+| `solicitudes_evaluacion.last_sync_at` | Última sincronización |
+| `documentos.proveedor` | `sharepoint` o `supabase` |
+| `documentos.drive_id`, `item_id`, `web_url`, `etag` | Referencia externa |
+| `reuniones` | Reunión, transcripción y vínculos |
+| `sync_outbox` | Cola de operaciones |
+| `sync_log` | Historial de intentos y errores |
+
+Las migraciones deben ser revisadas por el rol de datos antes de aplicarse.
+
+## 15. Seguridad y privacidad
+
+- **Mínimo privilegio** en Graph.
+- `Sites.Selected` en lugar de permisos globales.
+- `Mail.Send` limitado por *application access policy*.
+- Secretos en vault o variables seguras; nunca en git.
+- Tokens delegados cifrados en reposo; no en el navegador.
+- Auditoría con actor real y `request-id`.
+- PII minimizada; no usar datos reales en desarrollo.
+- Las evaluaciones psicolaborales pueden ser **datos sensibles**; requieren acceso restringido, retención y base legal.
+- NDA, contrato de tratamiento de datos y anexo de seguridad.
+- Plan de respuesta a incidentes.
+- Revisar Ley 19.628 y Ley 21.719 (vigencia diciembre 2026).
+- Revisar residencia de datos con Legal.
+- Backups cifrados y prueba de restauración.
+- Registro de accesos y revisiones periódicas.
+
+## 16. Ambientes y acceso
+
+| Ambiente | Tenant | Datos | Uso |
+|---|---|---|---|
+| Desarrollo | Tenant propio de desarrollo (Microsoft 365 Developer Program) | Sintéticos | Construir y probar Graph |
+| Sandbox | Tenant de AquaChile | Controlados / anonimizados | Validar permisos y flujos |
+| Producción | Tenant de AquaChile | Reales | Operación |
+
+Reglas:
+
+- No usar producción para desarrollo.
+- No usar el tenant de desarrollo para datos de AquaChile.
+- Empezar en solo lectura.
+- Luego escritura en sitio/plan de prueba.
+- Luego producción con revisión de seguridad.
+- El tenant de desarrollo puede expirar; no es producción.
+
+El detalle de qué pedir a TI está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+
+## 17. Hosting y costos
+
+### Desarrollo y piloto
+
+- Tu instancia actual puede alojar la API y el worker.
+- Dockerizar API y worker.
+- Postgres en Supabase.
+- Archivos en SharePoint.
+- TLS con Caddy/Traefik.
+- Secretos fuera del repositorio.
+- Backups de Postgres.
+- Monitoreo básico.
+
+Requisitos mínimos de la instancia para un piloto:
+
+- 2 vCPU, 2–4 GB RAM.
+- Disco suficiente para logs temporales, no para archivos.
+- IP fija o DNS dinámico.
+- Firewall y SSH con llaves.
+- Actualizaciones automáticas de seguridad.
+
+### Producción
+
+- La instancia debe estar endurecida.
+- O usar Render, Fly.io, Cloud Run o Azure Container Apps.
+- El diseño debe ser portable: contenedores, configuración por entorno, sin estado local.
+- No usar el free tier de Supabase para producción.
+- No usar Vercel Hobby para uso comercial; evaluar plan Pro.
+
+### Costos referenciales
+
+Valores aproximados, no cotización:
+
+| Componente | Desarrollo | Piloto | Producción |
+|---|---|---|---|
+| Microsoft 365 | Developer Program | Licencias de AquaChile | Licencias de AquaChile |
+| Graph API | Gratis | Gratis | Gratis |
+| Backend/worker | Instancia/local | ~USD 10–40/mes | ~USD 50–200/mes |
+| Postgres | Supabase free | Supabase Pro ~USD 25/mes | Supabase Pro/Team o Azure PG |
+| Frontend | Vercel Hobby | Vercel Pro ~USD 20/mes | Vercel Pro |
+| Dominio/TLS | — | ~USD 10–15/año | ~USD 10–15/año |
+| Monitoreo | Free tiers | Free/barato | ~USD 20–100/mes |
+| Power Automate | No | Opcional | Opcional |
+| LLM | Opcional | Opcional | Opcional |
+| **Total** | **~USD 0–20/mes** | **~USD 50–100/mes** | **~USD 100–300/mes + soporte** |
+
+Graph no cobra por llamada. El costo real está en el hosting, la base de datos, el monitoreo y el tiempo de operación.
+
+## 18. Plan de entrega
+
+### Fase 0 — Descubrimiento (1 semana)
+
+- Confirmar tenant, licencias, Planner básico/Premium, SharePoint, Teams y Exchange.
+- Identificar sitio, biblioteca, plan, buckets y buzón.
+- Revisar seguridad, legal y residencia de datos.
+- Probar en Graph Explorer y tenant de desarrollo.
+- Entregable: inventario, matriz de permisos, ADR y riesgos.
+
+### Fase 1 — Conexión y lectura (2–3 semanas)
+
+- Entra ID SSO.
+- Registro de app y consentimiento.
+- Connection wizard para configurar workspace.
+- Lectura de Planner, SharePoint y Teams.
+- Enlaces a Planner/SharePoint/Teams.
+- Shell de Teams tab (opcional).
+- Entregable: demo read-only con datos de sandbox.
+
+### Fase 2 — Escritura y automatización (3–4 semanas)
+
+- Crear carpetas y subir CV/descriptor.
+- Copiar plantillas Word/Excel.
+- Crear/actualizar tareas de Planner.
+- Inyección de Excel por `cell_mapping`.
+- Aprobación, correo y notificación.
+- Outbox, idempotencia y auditoría.
+- Entregable: flujo completo en sandbox.
+
+### Fase 3 — Sync bidireccional y migración (2–3 semanas)
+
+- Polling de Planner.
+- Delta de SharePoint.
+- Transcripciones de Teams.
+- Manejo de conflictos con ETag.
+- Importación de Excel/Planner/SharePoint existentes.
+- Reporte de reconciliación.
+- Entregable: sync estable y migración validada.
+
+### Fase 4 — Piloto (2–3 semanas)
+
+- 3–5 usuarios reales.
+- Un sitio y un plan controlados.
+- Métricas: tiempo ahorrado, errores, adopción.
+- Revisión de seguridad.
+- Entregable: informe de piloto y decisión de producción.
+
+### Fase 5 — Producción
+
+- Hardening, backups, monitoreo y alertas.
+- Teams tab y capacitación.
+- Documentación operativa.
+- Plan de salida y revocación.
+- Entregable: operación estable y soporte.
+
+## 19. Riesgos y mitigaciones
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Planner Premium no visible en Graph | Alto | Verificar licencia; adaptador Power Automate/Dataverse o tablero propio |
+| Planner sin webhooks | Medio | Polling cada 1–5 min; Power Automate opcional |
+| `Tasks.ReadWrite.All` es tenant-wide | Alto | Evaluar delegado; auditoría; aprobación de Seguridad |
+| SharePoint app-only con permisos amplios | Alto | `Sites.Selected` + sitio dedicado + revisión |
+| Transcripciones no habilitadas | Medio | Verificar política de Teams; fallback a notas manuales |
+| Datos sensibles en transcripciones | Alto | Consentimiento, acceso restringido, retención, cifrado |
+| Residencia de datos | Alto | Revisar con Legal; región de Supabase o Postgres en Chile |
+| Hosting en instancia personal | Medio | Contrato, hardening, backups, plan de migración |
+| Cupo de SharePoint | Medio | Estimación, alertas, retención, no copiar grabaciones |
+| Acceso tardío de TI | Alto | Tenant de desarrollo, mocks, configuración por workspace |
+| Adopción de usuarios | Medio | Teams tab, enlaces, notificaciones, capacitación |
+| Scope creep | Alto | Fases y criterios de salida |
+
+## 20. Lo que no se debe hacer
+
+- No usar SharePoint como base de datos.
+- No usar Planner para guardar el informe completo.
+- No sincronizar dentro del request HTTP.
+- No dar permisos globales si existe `Sites.Selected`.
+- No pedir contraseñas de usuarios.
+- No guardar tokens en el navegador ni en git.
+- No usar datos reales en desarrollo.
+- No hacer doble escritura sin outbox/idempotencia.
+- No asumir que Planner Premium funciona con Graph.
+- No depender de Power Automate para la lógica central.
+- No usar el free tier de Supabase en producción.
+- No prometer integración real sin acceso al tenant.
+
+## 21. Decisiones abiertas
+
+1. ¿El producto es solo para AquaChile (single-tenant) o multiempresa?
+2. ¿Planner es básico o Premium?
+3. ¿Seguridad aprueba `Tasks.ReadWrite.All` o vamos por delegado/Power Automate?
+4. ¿La app crea las reuniones de Teams o solo las vincula?
+5. ¿Qué buzón compartido se usará para los correos?
+6. ¿Se mantiene Supabase Auth o se reemplaza por Entra ID?
+7. ¿El frontend será web, Teams tab o ambos?
+8. ¿Dónde se aloja producción y quién la mantiene?
+9. ¿Cuál es el presupuesto mensual del piloto y de producción?
+10. ¿Legal exige residencia de datos en Chile?
+11. ¿Se usará LLM para transcripciones? ¿Qué proveedor y con qué retención?
+12. ¿Cuál es la política de retención de CV, informes y transcripciones?
+
+## 22. Referencias
+
+- [Microsoft Graph — Planner overview](https://learn.microsoft.com/en-us/graph/api/resources/planner-overview)
+- [Microsoft Graph — Create plannerTask](https://learn.microsoft.com/en-us/graph/api/planner-post-tasks)
+- [Microsoft Graph — Change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-overview)
+- [Microsoft Graph — Permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference)
+- [Microsoft Graph — SharePoint sites](https://learn.microsoft.com/en-us/graph/api/resources/sharepoint)
+- [Microsoft Graph — Teams transcripts](https://learn.microsoft.com/en-us/graph/api/resources/calltranscript)
+- [Microsoft 365 Developer Program](https://developer.microsoft.com/microsoft-365/dev-program)
+
+Documentos internos:
+
+- [`ALCANCE_MVP.md`](ALCANCE_MVP.md)
+- [`ARQUITECTURA.md`](ARQUITECTURA.md)
+- [`REQUERIMIENTOS_MVP.md`](REQUERIMIENTOS_MVP.md)
+- [`CHECKLIST_ETAPA2.md`](CHECKLIST_ETAPA2.md)
+- [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md)

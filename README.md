@@ -9,6 +9,8 @@ Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública co
 - `backend/` — API Go: salud, sesión, catálogos, listados, métricas y recepción pública parcial. Storage y mutaciones internas siguen pendientes.
 - `docs/ERS.md` v2.0 — última versión (entregable obligatorio).
 - `docs/ARQUITECTURA.md` — capas, modelo, roles y separación MVP/M365.
+- `docs/PRODUCTO_M365.md` — arquitectura de producto real: Postgres + Microsoft Graph + worker de sync, Teams, SharePoint, Planner, costos y fases.
+- `docs/ACCESO_M365_AQUACHILE.md` — dossier de acceso a Microsoft 365 para TI/Seguridad: permisos, recursos, piloto y responsabilidades.
 - `docs/COBERTURA_TESTING.md` — alcance, 10 casos Jasmine+Karma, mocks, análisis (entregable obligatorio).
 - `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md` — gobernanza de código con IA.
 - `docs/MANUAL_PRESENTACION.md` — guion individual 60%.
@@ -55,5 +57,5 @@ IE2.1.1 Estructura React sólida — `frontend/`, README sec. 2-3. IE2.1.2 Props
 ## 6. Entregables AVA
 1. Enlace GitHub público de este repo. 2. ZIP del proyecto (`git archive` o carpeta comprimida). 3. `docs/ERS.md`. 4. `docs/COBERTURA_TESTING.md`.
 
-## 7. Alcance final (1 mes, fuera de nota actual)
-Graph/SharePoint/Planner reales, Turnstile, antivirus, RLS productiva, LLM de inyección. Bloqueantes en `CHECKLIST_ETAPA2.md`.
+## 7. Producto real M365 (nueva etapa)
+La arquitectura para la etapa de producto real está en [`docs/PRODUCTO_M365.md`](docs/PRODUCTO_M365.md): Postgres como fuente de verdad, Microsoft Graph como capa de integración y un worker de sincronización separado. La solicitud de acceso a TI/Seguridad, con permisos y plan de piloto, está en [`docs/ACCESO_M365_AQUACHILE.md`](docs/ACCESO_M365_AQUACHILE.md). Los bloqueantes históricos del MVP siguen en `docs/CHECKLIST_ETAPA2.md`.
