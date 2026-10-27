@@ -30,7 +30,7 @@ interno. El selector de roles existe únicamente en demo.
 
 Las escrituras sin contrato HTTP o almacenamiento privado están bloqueadas en
 modo real. Los botones demo solo modifican memoria. Ver el alcance y los
-bloqueos en [DEV_NICOLAS.md](../docs/DEV_NICOLAS.md).
+bloqueos en [docs/frontend/DEV_NICOLAS.md](../docs/frontend/DEV_NICOLAS.md).
 
 ## Configuración
 
@@ -84,7 +84,7 @@ completo de negocio. Los resultados temporales no se versionan.
 
 ## Cuentas de prueba
 
-Las seis cuentas de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean y provisionan con:
+Las seis cuentas de `docs/backend/REQUERIMIENTOS_MVP.md` §4.2 se crean y provisionan con:
 
 ```bash
 set -a; . ../.env; set +a

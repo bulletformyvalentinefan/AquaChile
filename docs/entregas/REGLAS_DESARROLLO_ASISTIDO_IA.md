@@ -19,7 +19,7 @@ Prohibido: `.env` y cualquier secreto, `frontend/karma.conf.js` sin revisión de
 5. Seguridad: no pegar secretos, tokens, correos reales ni CV reales en prompts. Solo fixtures (`Marcos T.`, `CV_MarcosT_ficticio.pdf`).
 6. Formulario público: todo input se trata como hostil. Validar tipo/tamaño de archivo, normalizar texto, no reflejar correo sin enmascarar, respuestas genéricas.
 7. TTL y rate-limit: la lógica vive en `lib/` y es testeable con reloj mockeado; nunca depende solo del cliente para producción final.
-8. Prohibido inventar APIs: si el contrato Graph/Supabase no existe en `ARQUITECTURA.md`, se usa el mock de `lib/api.ts` y se documenta como pendiente.
+8. Prohibido inventar APIs: si el contrato Graph/Supabase no existe en `docs/arquitectura/ARQUITECTURA.md`, se usa el mock de `lib/api.ts` y se documenta como pendiente.
 
 ## 4. Criterios de rechazo automático
 Test en rojo, cobertura bajo umbral, secreto detectado, PII real, dependencia sin declarar en `package.json`, cambio de esquema sin migración.

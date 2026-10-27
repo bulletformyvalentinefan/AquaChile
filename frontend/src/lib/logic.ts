@@ -1,5 +1,5 @@
 // Lógica pura y testeable (sin DOM ni red).
-// Diseñada para los 10 specs Jasmine+Karma de docs/COBERTURA_TESTING.md.
+// Diseñada para los 10 specs Jasmine+Karma de docs/frontend/COBERTURA_TESTING.md.
 // Cada función es importable por separado en frontend/src/test/*.spec.js.
 
 import type {

@@ -36,7 +36,7 @@ histórica del MVP inicial: **no reaplicarlos** sobre la base conectada (REQ-DB-
 
 ## 3. Cuentas de prueba
 
-Las seis cuentas de prueba de `docs/REQUERIMIENTOS_MVP.md` §4.2 se crean en
+Las seis cuentas de prueba de `docs/backend/REQUERIMIENTOS_MVP.md` §4.2 se crean en
 Supabase Auth y se provisionan en la tabla `usuarios`:
 
 ```bash

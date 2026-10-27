@@ -5,7 +5,7 @@
 > Estrategia doble vía: Vía 1 = nota segura (100% rúbrica) · Vía 2 = extensión premium (requiere sandbox E5, fuera de rúbrica).
 > Decisiones Vía 2: SharePoint biblioteca (no OneDrive personal), ver vía SharePoint (embedLink + Ver en Drive), borrado solo a papelera, sync por delta poll 2–5 min (webhooks como evolución).
 >
-> **Nota 2026-10-26:** este documento conserva el contexto del MVP académico y de la Vía 2. Para la etapa de **producto real** (Postgres + Microsoft Graph + worker de sync, SSO con Entra ID, Teams/SharePoint/Planner/Exchange y plan de costos), ver [`PRODUCTO_M365.md`](PRODUCTO_M365.md) y [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+> **Nota 2026-10-26:** este documento conserva el contexto del MVP académico y de la Vía 2. Para la etapa de **producto real** (Postgres + Microsoft Graph + worker de sync, SSO con Entra ID, Teams/SharePoint/Planner/Exchange y plan de costos), ver [`docs/producto-m365/PRODUCTO_M365.md`](../producto-m365/PRODUCTO_M365.md) y [`docs/producto-m365/ACCESO_M365_AQUACHILE.md`](../producto-m365/ACCESO_M365_AQUACHILE.md).
 
 ## 1. Business case
 

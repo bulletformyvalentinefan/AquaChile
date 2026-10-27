@@ -1,6 +1,6 @@
 # CHECKLIST — Bloqueantes Etapa2 (F3 inyección real)
 
-> Fuente: `CONTEXTO.md §5` + `ARQUITECTURA.md §3-4` + `FLUJO.md §4`. Sin esto, Vía 1 funciona, F3 no.
+> Fuente: `docs/arquitectura/CONTEXTO.md §5` + `docs/arquitectura/ARQUITECTURA.md §3-4` + `docs/arquitectura/FLUJO.md §4`. Sin esto, Vía 1 funciona, F3 no.
 
 ## A. Imprescindibles (bloquean código Go + Graph)
 
@@ -15,7 +15,7 @@
   - Sin esto NO codificar `PATCH /workbook/worksheets/range`.
 
 - [ ] **Catálogo oficial 14 familias validado**
-  - Cotejar lista `CONTEXTO.md` (operativo → gerente de unidad) contra RRHH. Fijar normalización trim/case/sin acentos.
+  - Cotejar lista `docs/arquitectura/CONTEXTO.md` (operativo → gerente de unidad) contra RRHH. Fijar normalización trim/case/sin acentos.
   - Definir `FAMILIA_NO_CATALOGADA` → plantilla genérica.
 
 - [ ] **Tenant sandbox E5 dev aislado**
@@ -37,7 +37,7 @@
 
 ## C. Trazabilidad (recrear en repo, 1 tarde)
 
-- [ ] `docs/ADR-001` (SharePoint biblioteca vs OneDrive) — decisión ya tomada en `ARQUITECTURA.md:6`, solo formalizar.
+- [ ] `docs/ADR-001` (SharePoint biblioteca vs OneDrive) — decisión ya tomada en `docs/arquitectura/ARQUITECTURA.md:6`, solo formalizar.
 - [ ] `docs/ADR-002` (sync delta poll 2-5min vs webhooks) + `ADR-003` (borrado a papelera 93d, jamás duro).
 - [ ] `docs/system-prompt.md` LLM `temp 0.2 json_schema` + regla `Evidencia insuficiente, no inventa` + citas obligatorias.
 - [ ] `inspiracion/` capturas: Planner 4 cols, PowerBI 5 visuales, Teams transcript — solo screenshots sin PII.

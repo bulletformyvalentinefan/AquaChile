@@ -2,7 +2,7 @@
 
 > **Fecha:** 2026-10-27.
 > **Estado:** propuesta para revisión.
-> **Complementa:** [`PRODUCTO_M365.md`](PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+> **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
 > **Contexto:** traduce las 3 etapas del "Proyecto: Automatización del Proceso de Evaluación Psicolaboral" (documento del cliente) a un diseño implementable sobre nuestra arquitectura Postgres + Graph + worker.
 
 ## 0. Mapeo: proyecto del cliente → nuestra arquitectura
@@ -258,5 +258,5 @@ Pitch: **demo gratis, producción por uso** (centavos por informe; Copilot ofici
 - [Microsoft Graph — Excel update range](https://learn.microsoft.com/en-us/graph/api/range-update)
 - [Microsoft Graph — Create event](https://learn.microsoft.com/en-us/graph/api/user-post-events)
 - [Microsoft 365 plans (Business)](https://www.microsoft.com/en-us/microsoft-365/business/compare-all-microsoft-365-business-products)
-- [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md)
-- [`PRODUCTO_M365.md`](PRODUCTO_M365.md)
+- [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md)
+- [`PRODUCTO_M365.md`](./PRODUCTO_M365.md)

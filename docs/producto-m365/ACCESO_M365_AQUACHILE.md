@@ -3,8 +3,8 @@
 > **Estado:** borrador para revisión con TI/Seguridad, RRHH y Legal.
 > **Fecha:** 2026-10-26.
 > **Objeto:** solicitar acceso acotado al tenant de Microsoft 365 de AquaChile para construir y operar la integración de Reclutamiento y Selección.
-> **Documento de arquitectura:** [`PRODUCTO_M365.md`](PRODUCTO_M365.md).
-> **Restricciones técnicas verificadas:** [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md).
+> **Documento de arquitectura:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md).
+> **Restricciones técnicas verificadas:** [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md).
 > **Regla:** no se solicitan contraseñas, credenciales personales ni permisos globales innecesarios.
 
 ## 0. Resumen
@@ -174,7 +174,7 @@ Solo si no alcanza con los claims del token o con los datos ya sincronizados.
 | Sandbox | Sitio/plan/buzón de prueba | TI |
 | Contacto legal | Tratamiento de datos | Legal |
 
-> El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados. Alternativa verificada: un **trial de Microsoft 365 Business (1 mes, con tarjeta)** como tenant de desarrollo nuevo. Checklist de puesta en marcha del trial en [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md) §9.
+> El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados. Alternativa verificada: un **trial de Microsoft 365 Business (1 mes, con tarjeta)** como tenant de desarrollo nuevo. Checklist de puesta en marcha del trial en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md) §9.
 
 ## 5. Modelo de identidad y propiedad
 
@@ -394,5 +394,5 @@ Validar versión y permisos al momento de implementar.
 - [Microsoft Graph — Excel update range](https://learn.microsoft.com/en-us/graph/api/range-update)
 - [Microsoft Graph — Create event](https://learn.microsoft.com/en-us/graph/api/user-post-events)
 - [Microsoft 365 Developer Program](https://developer.microsoft.com/microsoft-365/dev-program)
-- [`PRODUCTO_M365.md`](PRODUCTO_M365.md)
-- [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md)
+- [`PRODUCTO_M365.md`](./PRODUCTO_M365.md)
+- [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md)

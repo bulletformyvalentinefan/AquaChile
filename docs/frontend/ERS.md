@@ -6,7 +6,7 @@ Versión: 2.0 (última versión, entrega Parcial 2).
 Fecha: 29-09-2026.
 Equipo: Vicente Herrera (Líder Técnico de Proyecto), Nicolás (Analista Programador), Jeremy (Administrador de Base de Datos).
 Alcance de esta versión: frontend MVP con datos simulados. Sin integración real a M365/Graph en esta etapa.
-Documentos relacionados: `CONTEXTO.md`, `ARQUITECTURA.md`, `FLUJO.md`, `docs/COBERTURA_TESTING.md`, `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
+Documentos relacionados: `docs/arquitectura/CONTEXTO.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/frontend/COBERTURA_TESTING.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
 ---
 
@@ -95,7 +95,7 @@ Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `
 
 * **IE2.1.1.** `frontend/` Vite+React+TS corre con pnpm, estructura `app/features/components/lib` documentada en README, 5 vistas funcionales con datos simulados.
 * **IE2.1.2.** Cada componente declara props tipadas y estados; diseño Tailwind verifica en 360px y 1440px (capturas en informe).
-* **IE2.2.1.** 10 specs listadas en `docs/COBERTURA_TESTING.md` sección 3, todas en verde con Karma+Jasmine.
+* **IE2.2.1.** 10 specs listadas en `docs/frontend/COBERTURA_TESTING.md` sección 3, todas en verde con Karma+Jasmine.
 * **IE2.3.1.** `karma.conf.js` + mocks + reporte `coverage/` + análisis en sección 4-6 del documento de cobertura.
 
 ## 9. Trazabilidad rúbrica-requisito-componente-prueba
@@ -113,7 +113,7 @@ Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `
 ## 10. Supuestos, restricciones y riesgos
 
 1. Datos 100% ficticios (fixture Marcos T. y lote 70). Prohibido subir PII o archivos reales.
-2. Sin tenant E5 disponible: Graph/SharePoint/Planner son mocks con contrato documentado en `ARQUITECTURA.md`.
+2. Sin tenant E5 disponible: Graph/SharePoint/Planner son mocks con contrato documentado en `docs/arquitectura/ARQUITECTURA.md`.
 3. Captcha real (Turnstile) y antivirus quedan para fase final por costo y tiempo; en MVP se implementan honeypot + validación + rate-limit simulado.
 4. Riesgo Karma+React (webpack/babel): mitigado con configuración mínima y 1 tarde reservada.
 5. `index.html` de raíz es prototipo v0 no evaluable; la entrega evaluable es `frontend/`.

@@ -2,7 +2,7 @@
 
 > **Fecha de revisión:** 2026-10-26.
 > **Método:** lectura de documentación oficial de Microsoft Learn y Supabase Docs. No se accedió a ningún tenant ni se ejecutaron llamadas reales.
-> **Uso:** complementa [`PRODUCTO_M365.md`](PRODUCTO_M365.md) y [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md).
+> **Uso:** complementa [`PRODUCTO_M365.md`](./PRODUCTO_M365.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
 > **Advertencia:** Microsoft Graph cambia. Antes de implementar, validar versión, permisos y comportamiento en un sandbox. Las URLs de referencia están al final.
 
 ## 0. Hallazgos que cambian el diseño

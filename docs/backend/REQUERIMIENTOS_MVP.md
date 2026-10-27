@@ -1,7 +1,7 @@
 # REQUERIMIENTOS — MVP funcional AquaChile
 
 > **Estado:** decisiones de arquitectura **aprobadas** por el Líder Técnico (ARQ-02, ARQ-03, ARQ-04). Las decisiones que dependen del rol de datos siguen `por confirmar` y se cierran con Jeremy (DB-02, DB-03, DB-05, DB-07).
-> **Fuente:** `docs/ALCANCE_MVP.md`, `docs/ERS.md`, `docs/ARQUITECTURA.md`, `docs/FLUJO.md`, `docs/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).
+> **Fuente:** `docs/arquitectura/ALCANCE_MVP.md`, `docs/frontend/ERS.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).
 > **Uso:** listado consumible para convertir en issues, contratos de API, migraciones y pruebas. No reemplaza al ERS ni al ALCANCE; los complementa y cubre lo que hoy queda **fuera del tablero**.
 >
 > **Convención de IDs:** `REQ-<AREA>-NN`. Cada requisito indica si ya está cubierto por una tarea del tablero o si es **nuevo**.
@@ -264,7 +264,7 @@ Convenciones generales:
 | REQ-BE-12 | Pruebas unitarias de handlers y de reglas; pruebas de integración contra Supabase de pruebas. | propuesto | DEV-08 / nuevo |
 | REQ-BE-13 | Documento OpenAPI (`backend/openapi.yaml`) como contrato consumible por el frontend. | propuesto | ARQ-03 / nuevo |
 
-> Nota: `docs/CHECKLIST_ETAPA2.md` dice “sin Docker”. El backend puede desplegarse como binario nativo; Docker queda opcional.
+> Nota: `docs/producto-m365/CHECKLIST_ETAPA2.md` dice “sin Docker”. El backend puede desplegarse como binario nativo; Docker queda opcional.
 
 ---
 
@@ -375,10 +375,10 @@ Convenciones generales:
 
 | ID | Requisito | Estado | Cubierto por |
 |---|---|---|---|
-| REQ-DOC-01 | Actualizar `ERS.md` al alcance vigente (hoy sigue declarando demo simulada). | propuesto | **nuevo** (DOC-01) |
+| REQ-DOC-01 | Actualizar `docs/frontend/ERS.md` al alcance vigente (hoy sigue declarando demo simulada). | propuesto | **nuevo** (DOC-01) |
 | REQ-DOC-02 | Actualizar `README.md` (quitar “pendiente backend”, “datos simulados”, guía real de ejecución). | propuesto | **nuevo** |
-| REQ-DOC-03 | Actualizar `COBERTURA_TESTING.md` con las capas nuevas (API Go, integración, E2E, RLS). | propuesto | **nuevo** |
-| REQ-DOC-04 | `MANUAL_PRESENTACION.md` alineado al MVP funcional. | propuesto | **nuevo** |
+| REQ-DOC-03 | Actualizar `docs/frontend/COBERTURA_TESTING.md` con las capas nuevas (API Go, integración, E2E, RLS). | propuesto | **nuevo** |
+| REQ-DOC-04 | `docs/entregas/MANUAL_PRESENTACION.md` alineado al MVP funcional. | propuesto | **nuevo** |
 | REQ-DOC-05 | Matriz de evidencia final por requisito y responsable. | propuesto | **nuevo** |
 
 ---
@@ -435,7 +435,7 @@ Convenciones generales:
 
 ## 17. Fuera de alcance (fase M365)
 
-Graph/SharePoint/Planner externo, correo Exchange, Teams/Copilot, inyección LLM a Excel, Turnstile, antivirus y licencias E5. Ver `docs/ALCANCE_MVP.md` §4 y `docs/CHECKLIST_ETAPA2.md`.
+Graph/SharePoint/Planner externo, correo Exchange, Teams/Copilot, inyección LLM a Excel, Turnstile, antivirus y licencias E5. Ver `docs/arquitectura/ALCANCE_MVP.md` §4 y `docs/producto-m365/CHECKLIST_ETAPA2.md`.
 
 ---
 
