@@ -174,7 +174,7 @@ Solo si no alcanza con los claims del token o con los datos ya sincronizados.
 | Sandbox | Sitio/plan/buzón de prueba | TI |
 | Contacto legal | Tratamiento de datos | Legal |
 
-> El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados. Si el proveedor no califica, el sandbox debe acordarse con TI o usarse un trial.
+> El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados. Alternativa verificada: un **trial de Microsoft 365 Business (1 mes, con tarjeta)** como tenant de desarrollo nuevo. Checklist de puesta en marcha del trial en [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md) §9.
 
 ## 5. Modelo de identidad y propiedad
 
@@ -191,7 +191,7 @@ Solo si no alcanza con los claims del token o con los datos ya sincronizados.
 
 | Ambiente | Tenant | Datos | Permisos |
 |---|---|---|---|
-| Desarrollo | Tenant propio del proveedor (Microsoft 365 Developer Program) | Sintéticos | App de desarrollo |
+| Desarrollo | Tenant nuevo de prueba (trial M365 o Developer Program) | Sintéticos | App de desarrollo |
 | Sandbox | Tenant de AquaChile | Controlados / anonimizados | App de pruebas, solo sitio/plan de prueba |
 | Producción | Tenant de AquaChile | Reales | App de producción, tras aprobación |
 

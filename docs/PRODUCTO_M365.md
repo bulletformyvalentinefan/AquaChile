@@ -3,7 +3,7 @@
 > **Estado:** propuesta para revisión.
 > **Fecha:** 2026-10-26.
 > **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
-> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `ALCANCE_MVP.md` y `ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md) y las restricciones verificadas de Graph/Supabase están en [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md).
+> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `ALCANCE_MVP.md` y `ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](ACCESO_M365_AQUACHILE.md), las restricciones verificadas de Graph/Supabase en [`M365_REFERENCIA_TECNICA.md`](M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md).
 > **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
 
 ## 0. Resumen ejecutivo
@@ -94,7 +94,7 @@ Frontend React  ──►  API Go (stateless)
 | Microsoft Graph | API de Planner, SharePoint, Teams y Exchange |
 | SharePoint | Archivos y carpetas por candidato |
 | Planner | Espejo de los 4 estados |
-| LLM (opcional) | Extracción desde transcripción/notas con JSON schema y citas |
+| LLM (opcional) | Extracción desde transcripción/notas con JSON schema y citas — pipeline detallado en [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md) |
 | Observabilidad | Logs, métricas, alertas, panel de sync |
 
 ### Por qué API y worker separados
@@ -319,7 +319,7 @@ Teams es el diferenciador más importante: permite unir **reunión → tarea de 
 3. Al terminar la reunión, Teams genera la transcripción (si la política está activa).
 4. El worker descubre la transcripción con `callTranscript: delta` o consulta por reunión.
 5. Descarga el VTT, lo limpia y lo enlaza/guarda en SharePoint.
-6. Lo usa para prellenar el informe con LLM (opcional).
+6. Lo usa para prellenar el informe con LLM (pipeline VTT → JSON → Excel en [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md)).
 7. Todo queda vinculado y visible en la app.
 
 ### Modelo de datos `reuniones`
@@ -713,7 +713,7 @@ Notas de Supabase (verificadas en su documentación):
 8. ¿Dónde se aloja producción y quién la mantiene?
 9. ¿Cuál es el presupuesto mensual del piloto y de producción?
 10. ¿Legal exige residencia de datos en Chile?
-11. ¿Se usará LLM para transcripciones? ¿Qué proveedor y con qué retención?
+11. ¿Se usará LLM para transcripciones? **Decidido:** sí, con `LLM_MODE` (`mock`/`free` con MiMo-V2.6-Flash para demo / `cheap` OpenRouter para producción) — ver [`MOTOR_INFORME_IA.md`](MOTOR_INFORME_IA.md). Queda confirmar retención y si el tier gratuito es invocable desde la API Go.
 12. ¿Cuál es la política de retención de CV, informes y transcripciones?
 13. ¿La escritura de Excel será por OBO delegado, edición server-side del `.xlsx` o Power Automate?
 14. ¿La app crea el evento de Teams con `isOnlineMeeting` o solo vincula reuniones existentes?
