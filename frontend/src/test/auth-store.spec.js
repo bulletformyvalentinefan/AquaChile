@@ -33,13 +33,12 @@ describe('Auth y store · aislamiento de sesion', () => {
   const render = async (element) => { await act(async () => root.render(element)); await flushTimers() }
   const state = () => JSON.parse(host.querySelector('output').textContent)
 
-  it('solo fixtures explicitos habilitan demo; configuracion invalida sigue en API', () => {
-    expect(resolveDataConfig({ VITE_DATA_MODE: 'fixtures' })).toEqual({ mode: 'fixtures', url: '', error: null })
-    expect(resolveDataConfig({})).toEqual({ mode: 'api', url: '', error: 'Configura VITE_API_URL para usar la API.' })
-    expect(resolveDataConfig({ VITE_DATA_MODE: 'api' })).toEqual({ mode: 'api', url: '', error: 'Configura VITE_API_URL para usar la API.' })
-    expect(resolveDataConfig({ VITE_API_URL: 'https://api.example.test/' }).error).toBeNull()
-    expect(resolveDataConfig({ VITE_DATA_MODE: 'api', VITE_API_URL: 'https://api.example.test/' })).toEqual({ mode: 'api', url: 'https://api.example.test', error: null })
-    expect(resolveDataConfig({ VITE_DATA_MODE: 'typo', VITE_API_URL: 'https://api.example.test' }).error).toBe('VITE_DATA_MODE debe ser api o fixtures.')
+  it('la demo no necesita variables y configuraciones antiguas no reactivan el login', () => {
+    for (const env of [{}, { VITE_DATA_MODE: 'fixtures' }, { VITE_DATA_MODE: 'api' },
+      { VITE_DATA_MODE: 'api', VITE_API_URL: 'https://api.example.test/' },
+      { VITE_DATA_MODE: 'typo', VITE_SUPABASE_URL: 'https://auth.example.test' }]) {
+      expect(resolveDataConfig(env)).toEqual({ mode: 'fixtures', url: '', error: null })
+    }
   })
 
   it('no carga triaje sin permiso ni permite cambiar el rol real', async () => {

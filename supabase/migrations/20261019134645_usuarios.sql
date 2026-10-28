@@ -33,30 +33,30 @@ $$;
 
 -- Provisiona el perfil interno cuando el usuario ya existe en Supabase Auth.
 -- No crea el usuario en Auth (eso lo hace la administración o un job).
-create or replace function public.provisionar_usuario(
+CREATE OR REPLACE FUNCTION public.provisionar_usuario(
   p_email text,
   p_nombre text,
   p_rol rol_usuario
-) returns public.usuarios
-language plpgsql security definer set search_path = public as $$
-declare
+) RETURNS public.usuarios
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
+DECLARE
   v_id uuid;
   v_usuario public.usuarios;
-begin
-  select id into v_id from auth.users where email = p_email;
-  if v_id is null then
-    raise exception 'No existe usuario de Auth con email %', p_email using errcode = 'P0002';
-  end if;
+BEGIN
+  SELECT id INTO v_id FROM auth.users WHERE email = p_email;
+  IF v_id IS NULL THEN
+    RAISE EXCEPTION 'No existe usuario de Auth con email %', p_email USING errcode = 'P0002';
+  END IF;
 
-  insert into public.usuarios (id, email, nombre, rol, activo)
-  values (v_id, p_email, p_nombre, p_rol, true)
-  on conflict (id) do update
-    set email = excluded.email,
-        nombre = excluded.nombre,
-        rol = excluded.rol,
+  INSERT INTO public.usuarios (id, email, nombre, rol, activo)
+  VALUES (v_id, p_email, p_nombre, p_rol, true)
+  ON CONFLICT (id) DO UPDATE
+    SET email = EXCLUDED.email,
+        nombre = EXCLUDED.nombre,
+        rol = EXCLUDED.rol,
         activo = true
-  returning * into v_usuario;
+  RETURNING * INTO v_usuario;
 
-  return v_usuario;
-end;
+  RETURN v_usuario;
+END;
 $$;

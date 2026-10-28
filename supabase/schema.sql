@@ -125,9 +125,13 @@ create trigger solicitudes_updated
 before update on solicitudes_evaluacion
 for each row execute function set_updated_at();
 
--- --- RLS: habilitar y denegar por defecto (productiva pendiente) ---------
-alter table postulaciones_publicas enable row level security;
-alter table solicitudes_evaluacion enable row level security;
-alter table candidatos enable row level security;
-alter table eventos enable row level security;
--- Sin políticas: solo service role accede. RLS por analista/rol en fase final.
+-- --- RLS: habilitar y denegar por defecto (todas las tablas) -------------
+ALTER TABLE familias_cargo_plantillas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE estados_flujo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE candidatos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE postulaciones_publicas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE solicitudes_evaluacion ENABLE ROW LEVEL SECURITY;
+ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;
+
+-- Sin políticas aquí: por defecto nadie accede vía Data API salvo Service Role.
+-- Las políticas de lectura/escritura se aplican en el script de políticas.

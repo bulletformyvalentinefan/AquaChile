@@ -19,3 +19,7 @@ grant usage, select on all sequences in schema public to service_role;
 -- Las funciones son la vía de escritura crítica: fuera del alcance de anon/PUBLIC.
 revoke execute on all functions in schema public from public, anon;
 grant execute on all functions in schema public to authenticated, service_role;
+
+-- Revocar purga pública/autenticada y dejarla solo para service_role (Cron)
+REVOKE EXECUTE ON FUNCTION public.purgar_postulaciones(TIMESTAMPTZ) FROM PUBLIC, authenticated;
+GRANT EXECUTE ON FUNCTION public.purgar_postulaciones(TIMESTAMPTZ) TO service_role;
