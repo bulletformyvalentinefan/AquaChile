@@ -24,6 +24,7 @@ Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública co
 ## 1. Estructura actual
 - `frontend/` — Vite + React + TypeScript + Tailwind CSS (pnpm). Rutas: `/postular`, `/`, `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin`.
 - `backend/` — API Go: salud, sesión, catálogos, listados, métricas y recepción pública parcial. Storage y mutaciones internas siguen pendientes.
+- `API/` — documentación de la API backend propia: contrato REST, integración con Microsoft Graph, worker, jobs, IA y despliegue. Ver [`API/README.md`](API/README.md).
 - `docs/` — documentación en 5 carpetas; índice en [`docs/README.md`](docs/README.md):
   - `docs/arquitectura/` — ARQUITECTURA, ALCANCE_MVP, CONTEXTO, FLUJO (decisiones y alcance).
   - `docs/backend/` — REQUERIMIENTOS_MVP (contrato API, modelo de datos, seguridad).
