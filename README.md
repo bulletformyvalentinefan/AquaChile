@@ -1,76 +1,53 @@
-﻿# AquaChile — Reclutamiento y Selección (MVP frontend Parcial 2 DSY1104)
+﻿# AquaChile · Reclutamiento y Selección
 
-## Ejecución actual: demostración sin login
+Proyecto VcM Duoc UC (DSY1104). Es una aplicación web gratuita que centraliza la evaluación psicolaboral y reemplaza la operación dispersa en Forms, Excel, Planner y Power BI. No necesita licencias de Microsoft 365.
 
-La aplicación abre directamente con datos ficticios y selector de roles de demostración.
-No requiere cuenta, API, Supabase ni archivos `.env`. Las variables de conexión
-de despliegues anteriores no reactivan el acceso con contraseña.
-Las modificaciones son simuladas en memoria y se reinician al recargar.
+| Antes (M365) | Ahora |
+|---|---|
+| Microsoft Forms (12 campos) | `/solicitud/nueva`: formulario con validaciones |
+| Excel de control | `/bandeja`: tabla con búsqueda y filtros (tabla `solicitudes` en Supabase) |
+| Planner (4 etapas) | `/planner`: Kanban Recibida → Agendada → Realizada → Informe enviado |
+| Power BI | `/metricas`: KPI y gráficos calculados en vivo |
 
-```powershell
-cd frontend
-npm.cmd exec --yes --package=pnpm@10 -- pnpm install --frozen-lockfile
-npm.cmd exec --yes --package=pnpm@10 -- pnpm dev
-```
+## Stack
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS + React Router
+- **Base de datos:** Supabase (Postgres, plan gratuito)
+- **Tests:** Vitest + Testing Library (jsdom)
+- **Gestor de paquetes:** pnpm
 
-Abrir la URL indicada por Vite (normalmente http://localhost:5173).
-El backend y la documentación del modo conectado se conservan como trabajo
-previo; no forman parte de la ejecución actual de la interfaz.
-
-> **Alcance funcional vigente:** ver [matriz de alcance ARQ-01](docs/ALCANCE_MVP.md). Desde `frontend/`, ejecutar `pnpm install --frozen-lockfile` y `pnpm check` (Node 22.18+, pnpm 10 y Chrome). CI valida lint, tests, cobertura y build en PR y tras el merge, sin Docker ni credenciales de producción. Las secciones de entrega siguientes conservan el contexto original del MVP.
-
-Proyecto VcM Duoc UC. Centraliza la etapa psicolaboral: postulación pública con protección y TTL, triaje del Analista, solicitud de 12 campos, Planner de 4 estados, archivos, informe de selección y métricas réplica PowerBI.
-
-## 1. Estructura actual
-- `frontend/` — Vite + React + TypeScript + Tailwind CSS (pnpm). Rutas: `/postular`, `/`, `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin`.
-- `backend/` — API Go: salud, sesión, catálogos, listados, métricas y recepción pública parcial. Storage y mutaciones internas siguen pendientes.
-- `docs/ERS.md` v2.0 — última versión (entregable obligatorio).
-- `docs/ARQUITECTURA.md` — capas, modelo, roles y separación MVP/M365.
-- `docs/COBERTURA_TESTING.md` — alcance, 10 casos Jasmine+Karma, mocks, análisis (entregable obligatorio).
-- `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md` — gobernanza de código con IA.
-- `docs/MANUAL_PRESENTACION.md` — guion individual 60%.
-- `supabase/` — esquema y seed ficticios del MVP inicial. El modelo de datos del MVP funcional (migraciones, RLS y funciones) es alcance del Administrador de Base de Datos (issues DB-02, DB-03 y DB-07) y no forma parte de este repositorio todavía.
-- `index.html` — prototipo visual v0, entrada viva de Vercel (`/`). No es el MVP React evaluable.
-- `legacy/prototipo-v0-index.html` — copia de referencia congelada del mismo prototipo.
-
-## 2. Tecnologías y cómo se usan
-| Capa | Tecnología | Uso |
-|---|---|---|
-| Frontend | React 18 + Vite + TypeScript + Tailwind CSS + React Router (pnpm) | Componentes con props/estados, diseño responsivo 360px/1440px |
-| Pruebas | Karma 6 + Jasmine 5 + webpack/babel + coverage-istanbul + Go testing | specs, mocks de api/reloj/fetch, cobertura mayor a 80%, pruebas unitarias del API |
-| Datos | Supabase Postgres 15 (solo metadata) + fixtures locales | Tablas postulaciones, candidatos, solicitudes, plantillas, estados, eventos |
-| Backend | Go 1.24 (`backend/`) | `/healthz`, `/readyz`, `/api/me`, listados, catálogos, métricas y endpoints públicos; el rol se resuelve en el servidor |
-| Público | `/postular` sin auth | 5 envíos/hora por IP, honeypot, CV max 5MB, TTL 15 días con anonimización |
-
-## 3. Cómo correr (taller de alto cómputo)
-```
-cd frontend
+## Cómo correr
+```bash
 pnpm install
-pnpm dev        # http://localhost:5173
-pnpm test       # Karma ChromeHeadless, 10/10
-pnpm test:coverage  # genera frontend/coverage/
+pnpm dev             # http://localhost:5173
+pnpm test            # tests con Vitest
+pnpm test:coverage   # tests + reporte de cobertura (coverage/)
+pnpm build           # build de producción
 ```
 
-El backend Go es opcional para la demo: sin `DATABASE_URL` arranca con los
-repositorios en memoria y `USUARIOS_DEMO`. Con `DATABASE_URL` exige el esquema
-versionado de datos (DB-02).
+Sin configurar nada, la app funciona con **datos locales de ejemplo** guardados en `localStorage`.
 
+## Conectar Supabase
+1. Crea un proyecto en [supabase.com](https://supabase.com) (plan gratis).
+2. En **SQL Editor**, ejecuta `supabase/schema.sql` y después `supabase/seed.sql`.
+3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings → API).
+4. Reinicia `pnpm dev`. El pie de página debe decir "Conectado a Supabase".
+
+> Las políticas de `schema.sql` son **solo para la demo** con datos ficticios: permiten leer y escribir con la anon key. Antes de usar datos reales hay que agregar login (Supabase Auth) y restringir el acceso al equipo de Reclutamiento.
+
+## Estructura
 ```
-cd backend
-go test ./... -skip '^TestIntegracion'
-go run ./cmd/api
+src/
+  lib/
+    constants.ts          catálogos del caso (reclutadores, familias, estados…)
+    types.ts              tipos de dominio
+    solicitudes.ts        reglas de negocio puras (validación, filtros, métricas)
+    repositorio.ts        acceso a datos: Supabase o localStorage
+    SolicitudesContext.tsx  estado global + acciones
+  components/             UI reutilizable (ui.tsx, Layout, charts)
+  pages/                  una página por ruta
+  **/*.test.ts(x)         tests junto al código
+supabase/                 schema.sql y seed.sql
+docs/                     requerimientos y contexto del caso
 ```
 
-## 4. Quién hace qué
-- **Vicente Herrera — Líder Técnico de Proyecto.** Diseño de la solución, arquitectura frontend escalable, sistema responsivo, ERS y trazabilidad rúbrica. Defiende IE2.1.3.
-- **Nicolás — Analista Programador.** Implementa componentes bajo reglas IA, configura Karma/Jasmine, 10 pruebas, mocks y cobertura. Defiende IE2.1.4 parcial, IE2.2.2, IE2.3.2.
-- **Jeremy — Administrador de Base de Datos.** Modelo, `schema.sql`, `seed.sql` ficticio, `expires_at` y purga TTL, métricas 755. Defiende datos y métricas.
-
-## 5. Trazabilidad a rúbrica
-IE2.1.1 Estructura React sólida — `frontend/`, README sec. 2-3. IE2.1.2 Props/estados + Tailwind — ERS sec. 8, `features/`, `components/ui/`. IE2.2.1 10 pruebas — `docs/COBERTURA_TESTING.md` sec. 3. IE2.3.1 Proceso completo — mismo doc sec. 2, 4-6. Presentación — `docs/MANUAL_PRESENTACION.md`.
-
-## 6. Entregables AVA
-1. Enlace GitHub público de este repo. 2. ZIP del proyecto (`git archive` o carpeta comprimida). 3. `docs/ERS.md`. 4. `docs/COBERTURA_TESTING.md`.
-
-## 7. Alcance final (1 mes, fuera de nota actual)
-Graph/SharePoint/Planner reales, Turnstile, antivirus, RLS productiva, LLM de inyección. Bloqueantes en `CHECKLIST_ETAPA2.md`.
+Todos los datos son ficticios. No subir CV ni información personal real.
