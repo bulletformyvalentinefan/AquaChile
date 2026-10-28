@@ -1,0 +1,16 @@
+// Endpoints de /api/solicitudes.
+import { Router } from 'express';
+import { exigirRol } from '../../middleware/sesion.js';
+import { crearControladorSolicitudes } from './solicitudes.controller.js';
+import type { ServicioSolicitudes } from './solicitudes.service.js';
+
+export function rutasSolicitudes(servicio: ServicioSolicitudes): Router {
+  const c = crearControladorSolicitudes(servicio);
+  const r = Router();
+  r.get('/', c.listar);
+  r.get('/:id', c.obtener);
+  r.post('/', exigirRol('admin', 'analista'), c.crear);
+  r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
+  r.patch('/:id/estado', exigirRol('admin', 'evaluador'), c.cambiarEstado);
+  return r;
+}

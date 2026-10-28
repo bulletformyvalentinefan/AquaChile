@@ -1,0 +1,45 @@
+// Aplicación Express. Recibe los repositorios para poder usar falsos en los tests.
+import cors from 'cors';
+import express from 'express';
+import { config } from './config.js';
+import { manejarErrores } from './errores.js';
+import { cargarSesion } from './middleware/sesion.js';
+import { rutasAuth } from './modules/auth/auth.routes.js';
+import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
+import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
+import { rutasDashboard } from './modules/dashboard/dashboard.routes.js';
+import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
+import type { RepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
+import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes.js';
+import { crearServicioSolicitudes } from './modules/solicitudes/solicitudes.service.js';
+import type { RepoUsuarios } from './modules/usuarios/usuarios.repository.js';
+import { rutasUsuarios } from './modules/usuarios/usuarios.routes.js';
+
+export interface Repositorios {
+  solicitudes: RepoSolicitudes;
+  candidatos: RepoCandidatos;
+  usuarios: RepoUsuarios;
+}
+
+export function crearApp(repos: Repositorios) {
+  const app = express();
+  app.use(cors({ origin: config.corsOrigin }));
+  app.use(express.json());
+  app.use(cargarSesion);
+
+  app.get('/api/salud', (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.use('/api/auth', rutasAuth());
+  app.use('/api/usuarios', rutasUsuarios(repos.usuarios));
+  app.use('/api/candidatos', rutasCandidatos(repos.candidatos));
+  app.use('/api/solicitudes', rutasSolicitudes(crearServicioSolicitudes(repos)));
+  app.use('/api/evaluaciones', rutasEvaluaciones());
+  app.use('/api/dashboard', rutasDashboard());
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Ruta no encontrada' });
+  });
+  app.use(manejarErrores);
+  return app;
+}
