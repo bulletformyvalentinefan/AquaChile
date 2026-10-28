@@ -322,6 +322,15 @@ Teams es el diferenciador más importante: permite unir **reunión → tarea de 
 6. Lo usa para prellenar el informe con LLM (pipeline VTT → JSON → Excel en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md)).
 7. Todo queda vinculado y visible en la app.
 
+### Asistente pre-entrevista (no audio en vivo)
+
+- **Decisión:** no se analiza audio en tiempo real. No hay bot, captura de micrófono ni streaming.
+- Antes/al inicio de la entrevista, la API carga CV + descriptor + pauta y hace una **llamada síncrona corta** al LLM.
+- El LLM devuelve 5 brechas y 5 preguntas de profundización; la UI las muestra en un panel lateral.
+- El evaluador toma notas en la app o en el Word enlazado.
+- El análisis de la conversación es **post-reunión**, sobre el VTT de Teams (ver [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md) §9.1).
+- No prometer "análisis en vivo" en la demo: en vivo solo se muestran preguntas sugeridas.
+
 ### Modelo de datos `reuniones`
 
 | Campo | Uso |
@@ -537,8 +546,8 @@ Las migraciones deben ser revisadas por el rol de datos antes de aplicarse.
 
 | Ambiente | Tenant | Datos | Uso |
 |---|---|---|---|
-| Desarrollo | Tenant propio de desarrollo (Microsoft 365 Developer Program) | Sintéticos | Construir y probar Graph |
-| Sandbox | Tenant de AquaChile | Controlados / anonimizados | Validar permisos y flujos |
+| Desarrollo / sandbox | Trial **Microsoft 365 Business Premium** (30 días, hasta 25 licencias) | Sintéticos | Construir, probar Graph y validar Conditional Access/Defender/Purview |
+| Sandbox con AquaChile | Tenant de AquaChile (sitio/plan/buzón de prueba) | Controlados / anonimizados | Validar permisos y flujos reales |
 | Producción | Tenant de AquaChile | Reales | Operación |
 
 Reglas:
@@ -548,8 +557,12 @@ Reglas:
 - Empezar en solo lectura.
 - Luego escritura en sitio/plan de prueba.
 - Luego producción con revisión de seguridad.
-- El tenant de desarrollo puede expirar; no es producción.
-- El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados; no asumir que el sandbox E5 es universal. Si no se califica, usar un trial o un sandbox acordado con TI.
+- El trial puede expirar; no es producción.
+- **Estrategia de costo:** trial Business Premium para tener Entra ID P1, Defender for Office 365 P1, Defender for Business y Purview DLP/Information Protection. Al vencer, si se quiere mantener el tenant de práctica, bajar a **1 licencia Business Basic (~USD 7/mes)**; confirmar términos con Microsoft.
+- **Desactivar la renovación automática** del trial para evitar cobros.
+- El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados; no asumir que el sandbox E5 es universal. Si no se califica, usar el trial o un sandbox acordado con TI.
+- **Graph API no cobra por llamada**, pero no todos los features están en Basic: Planner Premium no está en Graph, las transcripciones de Teams dependen de política + application access policy, y Purview/Defender no son APIs de Graph.
+- El asistente de entrevista es **pre-entrevista** (CV + descriptor + pauta); no hay análisis de audio en vivo. El VTT se procesa después de la reunión.
 
 El detalle de qué pedir a TI está en [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
 
@@ -588,7 +601,7 @@ Valores aproximados, no cotización:
 
 | Componente | Desarrollo | Piloto | Producción |
 |---|---|---|---|
-| Microsoft 365 | Developer Program | Licencias de AquaChile | Licencias de AquaChile |
+| Microsoft 365 | Trial Business Premium (USD 0 por 30 días) | Licencias de AquaChile; si se mantiene sandbox, 1 Basic ~USD 7/mes | Licencias de AquaChile |
 | Graph API | Gratis | Gratis | Gratis |
 | Backend/worker | Instancia/local | ~USD 10–40/mes | ~USD 50–200/mes |
 | Postgres | Supabase free | Supabase Pro ~USD 25/mes | Supabase Pro/Team o Azure PG |
@@ -600,6 +613,15 @@ Valores aproximados, no cotización:
 | **Total** | **~USD 0–20/mes** | **~USD 50–100/mes** | **~USD 100–300/mes + soporte** |
 
 Graph no cobra por llamada. El costo real está en el hosting, la base de datos, el monitoreo y el tiempo de operación.
+
+Notas de licenciamiento (verificadas en la matriz oficial de Microsoft 365 para empresas):
+
+- **Business Basic** incluye SharePoint Plan 1, Planner, Teams, Exchange Plan 1 y Power Automate cloud flows. Es suficiente para la integración Graph, pero no agrega Entra ID P1 ni Defender/Purview.
+- **Business Standard** agrega apps de escritorio; no cambia los endpoints de Graph.
+- **Business Premium** agrega Entra ID P1, Defender for Office 365 P1, Defender for Business y Purview DLP/Information Protection. Es el plan recomendado para el **trial**, porque permite probar Conditional Access y etiquetas de sensibilidad/DLP.
+- El **trial** es de 30 días con hasta 25 licencias y requiere tarjeta. **Desactivar la renovación automática**. Al cancelar se borran los datos; al convertir a pago se conservan (confirmar términos con Microsoft).
+- **Post-trial:** si se quiere mantener el tenant de práctica, 1 licencia Business Basic (~USD 7/mes). Confirmar con Microsoft que el tenant y la app registration sobreviven al cambio.
+- "Graph API incluida en todos los planes" es correcto para la API, pero **no para todos los features**: Planner Premium no está en Graph, las transcripciones de Teams requieren política + application access policy, y Purview/Defender no son APIs de Graph.
 
 Notas de Supabase (verificadas en su documentación):
 

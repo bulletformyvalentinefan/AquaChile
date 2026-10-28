@@ -1,6 +1,6 @@
 # Motor de informe con IA — Pipeline VTT → JSON → Excel
 
-> **Fecha:** 2026-10-27.
+> **Fecha:** 2026-10-28.
 > **Estado:** propuesta para revisión.
 > **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
 > **Contexto:** traduce las 3 etapas del "Proyecto: Automatización del Proceso de Evaluación Psicolaboral" (documento del cliente) a un diseño implementable sobre nuestra arquitectura Postgres + Graph + worker.
@@ -11,7 +11,7 @@
 |---|---|---|
 | **Etapa 1** — Al recibir Forms: crear carpeta, guardar CV, copiar plantillas por familia | API Go recibe solicitud → `sync_outbox` → worker Graph: carpeta + CV + `copy` de Excel/Word | Fase 2 |
 | **Etapa 2** — Copilot analiza y rellena el Excel del informe por celda | VTT de Teams → contexto → LLM (JSON schema) → validación Go → escritura en Excel por `cell_mapping` | **Fase 3 (este doc)** |
-| **Etapa 3** — Asistente en vivo que sugiere preguntas | Asistente propio en la app: CV + descriptor + pauta → preguntas sugeridas (sin transcripción, funciona en vivo) | Fase 4 |
+| **Etapa 3** — Asistente en vivo que sugiere preguntas | Asistente **pre-entrevista** en la app: CV + descriptor + pauta → 5 brechas + 5 preguntas sugeridas. No analiza audio en vivo. | Fase 4 |
 | (implicito) Estado en Planner + correo al analista | Worker Graph: bucket Planner + `sendMail` | Fase 2 |
 | Forms como entrada | Nuestro formulario `/postular` o `/solicitud/nueva` reemplaza Forms (o se recibe por webhook como fase posterior) | Fase 1–2 |
 
@@ -141,7 +141,7 @@ Cumple el pendiente `CHECKLIST_ETAPA2 §C` ("system-prompt.md con temp 0.2, json
 | `asistente-entrevista` | CV + pauta → preguntas sugeridas (Etapa 3) | Fase 4 |
 | `validador-informe` | 2ª pasada: verifica que cada cita existe en el VTT (anti-alucinación) | Fase 4 |
 
-## 5. Modelos (verificados 2026-10-27) y `LLM_MODE`
+## 5. Modelos (verificados 2026-10-28) y `LLM_MODE`
 
 | Modelo | Costo input/output por M tokens | Uso |
 |---|---|---|
@@ -206,29 +206,120 @@ Reglas:
 
 ## 9. Sandbox para practicar (trial Microsoft 365)
 
-Al crear un trial de Microsoft 365 (Business Basic/Standard/Premium, prueba de 1 mes con tarjeta):
+Al crear un trial de Microsoft 365:
 
 - **Un tenant = un directorio.** No se crea una cuenta por servicio: SharePoint, Teams, Exchange, Planner, Forms, Power Automate y Entra vienen incluidos y comparten los mismos usuarios.
-- **Plan suficiente:** Business Basic (USD 7/user/mes) cubre todo lo que la integración necesita (SharePoint Plan 1, Teams, Planner, Exchange, Forms, Power Automate cloud flows). Premium agrega Defender/Intune/Purview, innecesario para Graph.
-- **Graph no cobra por llamadas** ni exige licencia extra: si el servicio existe en el tenant, Graph lo usa.
+- **Plan recomendado para el trial: Business Premium** (30 días, hasta 25 licencias). Además de SharePoint/Teams/Planner/Exchange, incluye **Entra ID P1, Defender for Office 365 P1, Defender for Business y Purview DLP/Information Protection**, que permiten probar Conditional Access, Safe Links/Attachments y etiquetas de sensibilidad — justo lo que puede afectar al worker y a la subida de CVs/plantillas.
+- **Post-trial:** si se quiere mantener el tenant de práctica, pasar a **1 licencia Business Basic (~USD 7/mes)**. Business Basic incluye SharePoint Plan 1, Planner, Teams, Exchange Plan 1 y Power Automate cloud flows. **Confirmar términos vigentes con Microsoft antes de asumirlo.**
+- **Graph no cobra por llamadas** ni exige licencia extra, pero **no todos los features están disponibles en Basic**: Planner Premium no está en Graph, las transcripciones de Teams dependen de política + app access policy, y Purview/Defender no son APIs de Graph.
 
 ### Checklist de puesta en marcha (~1 hora)
 
 1. Crear trial (1 admin Global Admin + tarjeta) → anotar `tenant_id`. Dominio `xxx.onmicrosoft.com`.
-2. Visitar SharePoint/Teams/Outlook una vez para provisionar servicios.
-3. Crear 4 usuarios de prueba (`analista1`, `evaluador1`, `jefatura1`, `admin1`) — reciben licencia automáticamente.
-4. Teams Admin → política de reuniones con **transcripción ON** y **speaker attribution ON**.
-5. Entra ID → App registration (single tenant) → permisos → **admin consent**.
-6. Configurar **application access policy** (Teams transcripciones + buzón `Mail.Send`) con PowerShell.
-7. Graph Explorer: listar drives, plan, tareas, enviar correo de prueba → guardar `request-id`.
-8. Correr la matriz de 18 pruebas de `M365_REFERENCIA_TECNICA.md` §10.
+2. **Desactivar la renovación automática** en `admin.microsoft.com` para no pasar a pago.
+3. Visitar SharePoint/Teams/Outlook una vez para provisionar servicios.
+4. Crear 4 usuarios de prueba (`analista1`, `evaluador1`, `jefatura1`, `admin1`) — reciben licencia automáticamente.
+5. Teams Admin → política de reuniones con **transcripción ON** y **speaker attribution ON**.
+6. Entra ID → App registration (single tenant) → permisos → **admin consent**.
+7. Configurar **application access policy** (Teams transcripciones + buzón `Mail.Send`) con PowerShell.
+8. Graph Explorer: listar drives, plan, tareas, enviar correo de prueba → guardar `request-id`.
+9. Probar los escenarios exclusivos de Premium: Conditional Access, Safe Links/Attachments y etiqueta de sensibilidad/DLP sobre un archivo de prueba.
+10. Correr la matriz de 18 pruebas de `M365_REFERENCIA_TECNICA.md` §10.
 
 ### Reglas del trial
 
-- Se renueva **automáticamente a pago**; cancelar desde el admin center antes de vencer.
+- Se renueva **automáticamente a pago**; cancelar o desactivar renovación antes de vencer.
 - Al vencer/cancelar **se borran los datos**: sandbox desechable, solo datos sintéticos, exportar antes.
+- Si se convierte a pago (por ejemplo, 1 licencia Basic), los datos del tenant se conservan; confirmar con Microsoft.
 - Es un tenant **nuevo**, distinto al de AquaChile. La validación real con sus sitios/plan/transcripciones va después en su tenant (ver `ACCESO_M365_AQUACHILE.md`).
 - 30 días alcanzan para las fases 0–1 (validación de Graph + demo del motor de informe).
+
+
+## 9.1 Flujo operativo de llamadas — asistente pre-entrevista y pipeline post-reunión
+
+### Decisión clave
+
+**No se analiza audio en tiempo real.** Se descarta la ingesta de audio con bots/Azure Communication Services por costo y complejidad. El soporte durante la llamada se limita a:
+
+1. **Antes/al inicio:** generación de preguntas con CV + descriptor + pauta (llamada síncrona corta al LLM).
+2. **Durante:** el evaluador toma notas en la app o en el Word enlazado.
+3. **Después:** análisis asíncrono del VTT de Teams y prellenado del informe.
+
+```
+[1. Aprovisionamiento] → [2. Pre-entrevista] → [3. Entrevista] → [4. Post-reunión]
+• evento Teams          • CV + cargo          • notas del evaluador  • VTT Teams
+• carpeta SharePoint    • LLM detecta brechas • preguntas sugeridas  • LLM + citas
+• plantillas + Planner  • 5 preguntas clave   • sin captura de audio • Excel + Planner
+```
+
+### Paso 1 — Aprovisionamiento automático
+
+- La API Go crea el evento de Teams: `POST /users/{id}/events` con `isOnlineMeeting: true` y `onlineMeetingProvider: teamsForBusiness`.
+- El worker crea la carpeta en SharePoint: `/Reclutamiento/[Año-Mes]/[Candidato_Cargo]/`.
+- Copia el CV, el descriptor de cargo, la pauta de evaluación y un documento de notas en blanco.
+- Crea la tarea en Planner en el bucket `Evaluación Recibida` o `Entrevista Agendada`.
+- Registra IDs externos (`sharepoint_folder_id`, `planner_task_id`, `teams_meeting_id`) y eventos de auditoría.
+
+### Paso 2 — Asistente de preguntas pre-entrevista
+
+- El evaluador abre el expediente en la app antes de la reunión.
+- La API carga CV, descriptor y pauta.
+- Llamada **síncrona corta** al LLM:
+
+  > "Analiza este CV contra este descriptor de cargo. Identifica 5 brechas técnicas o conductuales y genera 5 preguntas clave de profundización."
+
+- La UI muestra un panel lateral con las preguntas recomendadas. El evaluador las usa como guía; puede ignorarlas o editarlas.
+- No hay captura de micrófono, bot ni streaming. La llamada usa el mismo `LLM_MODE` (`free`/`cheap`/`mock`).
+- Respuesta esperada: JSON con `brechas[]` y `preguntas[]`; se valida en Go antes de mostrarse.
+
+### Paso 3 — Entrevista y notas humanas
+
+- La reunión ocurre en Teams con transcripción activa (política del tenant).
+- El evaluador toma notas cualitativas en el panel de la app o en el Word enlazado en SharePoint.
+- No se procesa audio en vivo; el valor está en las preguntas sugeridas y en el análisis posterior.
+
+### Paso 4 — Pipeline post-reunión
+
+1. La reunión termina y Teams genera el VTT (`text/vtt`, con `<v Speaker>` si speaker attribution está activo).
+2. El worker detecta la transcripción con `callTranscript: delta` o listado por reunión.
+3. Consolida contexto: VTT + notas + CV + descriptor + pauta + skill `entrevista-psicolaboral`.
+4. El LLM genera el JSON con citas (ver §3).
+5. Validación en Go: schema, timestamps existentes y anti-alucinación.
+6. Prellena Excel (`cell_mapping`) vía OBO delegado o edición server-side; nunca app-only.
+7. Actualiza Planner a `Informe Enviado`, envía correo por Exchange y registra auditoría.
+8. El evaluador revisa y aprueba (HITL) antes del cierre definitivo.
+
+### Permisos y endpoints de la integración
+
+| Servicio | Endpoint / acción | Permiso | Tipo |
+|---|---|---|---|
+| SSO | `GET /me` | `User.Read` | Delegado |
+| SSO | Sesión OIDC | `openid`, `profile`, `email`, `offline_access` | Delegado |
+| SharePoint | `POST /drives/{id}/items/{parent}/children` | `Sites.Selected` (validar por endpoint) | Aplicación |
+| SharePoint | `PUT .../content`, `POST .../copy` | `Files.ReadWrite.All` o `Sites.ReadWrite.All` si `Sites.Selected` no cubre | Aplicación |
+| Planner | `PATCH /planner/tasks/{id}` | `Tasks.ReadWrite.All` | Aplicación |
+| Teams | `POST /users/{id}/events` (`isOnlineMeeting`) | `Calendars.ReadWrite` | Aplicación |
+| Teams VTT | `GET /users/{id}/onlineMeetings/{id}/transcripts/{id}/content` | `OnlineMeetingTranscript.Read.All` + application access policy | Aplicación |
+| Excel | `PATCH .../workbook/worksheets/{sheet}/range` | `Files.ReadWrite` | **Delegado** |
+| Exchange | `POST /users/{sender}/sendMail` | `Mail.Send` + application access policy | Aplicación |
+
+> `openid/profile/email` no son permisos de Graph: son scopes OIDC de la sesión. Para `GET /me` se necesita `User.Read` delegado.
+
+### Gobernanza de IA
+
+- **Prompts stateless:** cada llamada se construye solo con los documentos y el VTT del `solicitud_id`; no hay memoria global entre candidatos.
+- **Sin reentrenamiento:** producción debe usar proveedor con **Zero Data Retention (ZDR)** o acuerdo comercial. Los tiers gratuitos se usan **solo con datos sintéticos**.
+- **Aislamiento:** RLS en PostgreSQL por `solicitud_id` y `evaluador_id`; el worker valida el alcance antes de leer/escribir.
+- **Logs:** guardar `request-id`/`llm_request_id`, nunca la transcripción completa ni PII.
+- **Retención:** definir cuánto se guardan VTT, notas e informes; borrar/anonimizar según política.
+- **HITL:** la IA sugiere; el evaluador aprueba. Ninguna categoría se finaliza automáticamente.
+
+### Notas de implementación
+
+- El asistente pre-entrevista **no reemplaza** la transcripción ni el análisis post-reunión.
+- Si no hay VTT (reunión sin transcripción), el flujo cae a notas manuales y estado `Entrevista Realizada (sin transcripción)`.
+- Si el LLM falla o no valida, la UI muestra `ERROR_LLM` y el evaluador completa el informe a mano.
+- No prometer "análisis en vivo" en la demo: lo que se muestra en vivo son las preguntas sugeridas, no el procesamiento de la conversación.
 
 ## 10. Plan de fases actualizado
 
@@ -246,10 +337,11 @@ Pitch: **demo gratis, producción por uso** (centavos por informe; Copilot ofici
 ## 11. Decisiones abiertas
 
 1. **Excel:** ¿OBO delegado o edición server-side? (Impacta la Fase 3.)
-2. ¿La Etapa 3 (asistente de preguntas) entra en este plan o es fase posterior?
+2. **Asistente:** decidido que sea **pre-entrevista** (CV + descriptor + pauta, sin audio en vivo). Queda definir el prompt exacto y el formato del panel.
 3. ¿El modelo gratis de OpenCode es invocable desde la API Go? (Prueba de 15 min en sandbox.)
 4. ¿El formulario de entrada sigue siendo Forms del cliente o usamos nuestro `/postular`? (Recomendado: el nuestro; Forms sería fase posterior con webhook.)
 5. Confirmar que la demo usa **solo datos sintéticos** (fixture Marcos T. / VTT inventado).
+6. ¿Se mantiene el trial en Business Premium y luego se baja a 1 licencia Business Basic, o se cancela al vencer? (Confirmar términos con Microsoft.)
 
 ## 12. Fuentes
 

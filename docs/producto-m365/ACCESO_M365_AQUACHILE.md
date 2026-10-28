@@ -46,6 +46,7 @@ La solicitud está diseñada para empezar en **solo lectura**, luego escribir en
 | Copiar plantillas Word/Excel | Sandbox |
 | Crear/actualizar tareas de Planner | Sandbox |
 | Leer transcripciones de reuniones | Sandbox |
+| Generar preguntas pre-entrevista (CV + descriptor + pauta) | Sandbox |
 | Enviar correos desde buzón compartido | Sandbox |
 | Todo lo anterior en producción | Solo tras aprobación |
 
@@ -61,6 +62,9 @@ Los nombres exactos deben validarse contra la referencia de permisos de Microsof
 | `profile` | Delegado | Nombre y datos básicos del usuario |
 | `email` | Delegado | Correo del usuario |
 | `offline_access` | Delegado | Renovación de sesión, si se usa acceso delegado |
+| `User.Read` | Delegado | Leer `GET /me` (perfil del usuario) |
+
+> `openid`, `profile` y `email` son scopes OIDC de la sesión, **no permisos de Graph**. Para `GET /me` se necesita `User.Read` delegado.
 
 ### 3.2 SharePoint
 
@@ -191,7 +195,7 @@ Solo si no alcanza con los claims del token o con los datos ya sincronizados.
 
 | Ambiente | Tenant | Datos | Permisos |
 |---|---|---|---|
-| Desarrollo | Tenant nuevo de prueba (trial M365 o Developer Program) | Sintéticos | App de desarrollo |
+| Desarrollo | Trial **Microsoft 365 Business Premium** (30 días, hasta 25 licencias) | Sintéticos | App de desarrollo; probar Conditional Access/Defender/Purview |
 | Sandbox | Tenant de AquaChile | Controlados / anonimizados | App de pruebas, solo sitio/plan de prueba |
 | Producción | Tenant de AquaChile | Reales | App de producción, tras aprobación |
 
@@ -202,6 +206,7 @@ Reglas:
 - El sandbox tiene sitio, plan y buzón separados.
 - La app de sandbox no puede tocar producción.
 - Los secretos son distintos por ambiente.
+- **Trial:** Business Premium da Entra ID P1, Defender y Purview; desactivar la renovación automática. Al vencer se borran los datos. Si se mantiene el tenant de práctica, bajar a 1 licencia Business Basic (~USD 7/mes) y confirmar términos con Microsoft.
 
 ## 7. Datos, seguridad y cumplimiento
 
@@ -230,6 +235,9 @@ Las evaluaciones psicolaborales y las transcripciones pueden contener **datos se
 - Plan de respuesta a incidentes.
 - Borrado/anonimización según retención.
 - No uso de datos reales en desarrollo.
+- **Prompts stateless:** cada llamada al LLM usa solo los documentos y el VTT del `solicitud_id`; sin memoria global entre candidatos.
+- **Sin reentrenamiento:** producción con proveedor ZDR o acuerdo comercial. Tiers gratuitos solo con datos sintéticos.
+- **RLS por `solicitud_id`/`evaluador_id`** y logs sin transcripción completa ni PII.
 
 ### Marco legal
 
@@ -269,6 +277,7 @@ Las evaluaciones psicolaborales y las transcripciones pueden contener **datos se
 - La app lee correctamente el plan y la biblioteca.
 - Crear carpeta + subir CV + copiar plantillas funciona con idempotencia.
 - La tarea de Planner se crea y se mantiene sincronizada.
+- El asistente pre-entrevista genera 5 brechas + 5 preguntas con CV + descriptor + pauta, sin audio en vivo.
 - La reunión se crea como evento de Teams y la transcripción se vincula a la evaluación.
 - El informe se prellena con Excel mediante OBO delegado o edición server-side validada, y el evaluador lo aprueba.
 - El correo se envía solo al buzón autorizado.

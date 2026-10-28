@@ -19,6 +19,7 @@ Estos puntos salieron de la documentación oficial y afectan decisiones ya tomad
 | 6 | **El Microsoft 365 Developer Program actual exige Visual Studio Professional/Enterprise o programas calificados.** | No asumir sandbox E5 gratuito universal. |
 | 7 | **Supabase Free se pausa tras una semana de inactividad; Pro cuesta desde USD 25/mes.** | No usar Free para producción ni para un piloto con usuarios reales. |
 | 8 | **Graph usa `429` + `Retry-After` y recomienda delta/change notifications en vez de polling agresivo.** | El cliente Graph debe implementar backoff y usar delta donde exista. |
+| 9 | **Business Basic incluye Graph, SharePoint Plan 1, Planner, Teams y Exchange; Premium agrega Entra ID P1, Defender y Purview.** | El trial Premium permite probar Conditional Access/DLP; para producción, verificar qué features dependen de licencia. |
 
 ## 1. Autenticación y permisos
 
@@ -485,6 +486,50 @@ Content-Type: application/json
   - trial de Microsoft 365,
   - sandbox de AquaChile,
   - tenant de pruebas acordado con TI.
+
+## 8.1 Licencias, trial y límites por plan
+
+### Qué incluye cada plan Business
+
+| Capacidad | Basic | Standard | Premium |
+|---|---|---|---|
+| SharePoint Plan 1 | ✅ | ✅ | ✅ |
+| Planner / To Do / Lists | ✅ | ✅ | ✅ |
+| Teams (reuniones, grabación, transcripciones) | ✅ | ✅ | ✅ |
+| Exchange Plan 1 (buzón y `sendMail`) | ✅ | ✅ | ✅ |
+| Power Automate cloud flows | ✅ | ✅ | ✅ |
+| Apps de escritorio Word/Excel/PowerPoint | ❌ (web/mobile) | ✅ | ✅ |
+| Entra ID P1 (Conditional Access) | ❌ (Free) | ❌ (Free) | ✅ |
+| Defender for Office 365 P1 | ❌ | ❌ | ✅ |
+| Defender for Business | ❌ | ❌ | ✅ |
+| Purview DLP / Information Protection | ❌ | ❌ | ✅ |
+
+### Graph API y licencias
+
+- **Graph API no cobra por request** y está disponible con los planes Business.
+- **No todos los features están disponibles en Basic**:
+  - Planner Premium no está expuesto en Graph (ver §3).
+  - Las transcripciones de Teams requieren política del tenant + *application access policy* (ver §5).
+  - Purview/Defender son productos de compliance/seguridad, no endpoints de Graph.
+  - Algunas APIs avanzadas de compliance pueden requerir licencias adicionales.
+- Por lo tanto: “Graph API incluida en todos los planes” es correcto para la API, pero **no para todos los features**.
+
+### Trial de 30 días
+
+- **Business Premium** es el mejor trial técnico: permite probar Entra ID P1, Conditional Access, Defender/Safe Links/Attachments y Purview DLP/etiquetas de sensibilidad.
+- Trial típico: 30 días, hasta 25 licencias, requiere tarjeta.
+- **Desactivar la renovación automática** en `admin.microsoft.com` para evitar el cobro.
+- Al cancelar/vencer, **los datos del tenant se eliminan**. Si se convierte a pago, se conservan (confirmar términos vigentes).
+- Post-trial: si se quiere mantener el tenant de práctica, **1 licencia Business Basic (~USD 7/mes)**. Confirmar con Microsoft que el tenant y la app registration sobreviven al cambio.
+- El tenant del trial es **nuevo** y no contiene datos de AquaChile. Solo datos sintéticos.
+
+### Qué probar en el trial por ser Premium
+
+1. **Conditional Access:** verificar que el worker con client credentials y los tokens delegados no sean bloqueados por políticas de IP/dispositivo.
+2. **Defender for Office 365:** subir CV/plantillas y confirmar que Safe Attachments/Safe Links no bloqueen ni demoren el flujo.
+3. **Purview:** aplicar una etiqueta de sensibilidad o política DLP a un archivo de prueba y validar cómo se comporta Graph al leer/escribir.
+4. **Teams:** transcripción + speaker attribution + application access policy.
+5. **Excel:** confirmar que la escritura de rangos requiere delegado (`Files.ReadWrite`), no app-only.
 
 ## 9. Impacto en la arquitectura
 

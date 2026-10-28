@@ -32,7 +32,7 @@
 | Documento | Qué contiene |
 |---|---|
 | [PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) | Arquitectura del producto: Postgres + Microsoft Graph + worker de sync, costos y fases |
-| [MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Pipeline VTT → contexto → JSON → Excel, modelos gratuitos (MiMo) y sandbox trial |
+| [MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Flujo de llamadas: asistente pre-entrevista (CV + pauta), pipeline VTT → JSON → Excel, modelos gratuitos, trial Premium y gobernanza IA |
 | [M365_REFERENCIA_TECNICA.md](producto-m365/M365_REFERENCIA_TECNICA.md) | Restricciones verificadas de Graph/Planner/SharePoint/Teams/Excel/Supabase con fuentes |
 | [ACCESO_M365_AQUACHILE.md](producto-m365/ACCESO_M365_AQUACHILE.md) | Solicitud de acceso para TI/Seguridad: permisos, recursos y plan de piloto |
 | [CHECKLIST_ETAPA2.md](producto-m365/CHECKLIST_ETAPA2.md) | Bloqueantes históricos de la Vía 2 (plantillas, cell_mapping, tenant) |
