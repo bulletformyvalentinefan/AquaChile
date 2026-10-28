@@ -1,62 +1,88 @@
-﻿# AquaChile · Reclutamiento y Selección
+﻿# AquaChile · Gestión de Evaluaciones Psicolaborales
 
-Proyecto VcM Duoc UC (DSY1104). Es una aplicación web gratuita que centraliza la evaluación psicolaboral y reemplaza la operación dispersa en Forms, Excel, Planner y Power BI. No necesita licencias de Microsoft 365.
+MVP académico Full Stack (DSY1104 Full Stack II, proyecto VcM). Centraliza el registro de candidatos, las solicitudes de evaluación psicolaboral, su seguimiento por estado y el resultado de cada evaluación.
 
-| Antes (M365) | Ahora |
-|---|---|
-| Microsoft Forms (12 campos) | `/solicitud/nueva`: formulario con validaciones |
-| Excel de control | `/bandeja`: tabla con búsqueda y filtros (tabla `solicitudes` en Supabase) |
-| Planner (4 etapas) | `/planner`: Kanban Recibida → Agendada → Realizada → Informe enviado |
-| Power BI | `/metricas`: KPI y gráficos calculados en vivo |
+> Prototipo académico con **datos 100% ficticios**. No es un sistema productivo de AquaChile.
 
-## Stack
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS + React Router
-- **Base de datos:** Supabase (Postgres, plan gratuito)
-- **Tests:** Vitest + Testing Library (jsdom)
-- **Gestor de paquetes:** pnpm
+## Arquitectura
 
-## Cómo correr
+```
+React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  PostgreSQL (Supabase)
+     frontend/                      backend/                            database/
+```
+
+- **frontend/**: React, TypeScript, Vite, Tailwind CSS y React Router. Habla con la API a través de `src/api/`.
+- **backend/**: Express con TypeScript. Cada módulo separa modelo y validación, repositorio (SQL), servicio (reglas), controlador y rutas.
+- **database/**: `schema.sql` (tablas) y `seed.sql` (datos ficticios).
+
+## Funcionalidades
+
+| Código | Requisito | Módulo |
+|---|---|---|
+| RF01 | Ingreso simple con usuarios y roles simulados | auth |
+| RF02–RF03 | Registrar, editar y consultar candidatos | candidatos |
+| RF04–RF05 | Crear solicitudes con cargo, familia, fecha y responsable | solicitudes |
+| RF06–RF07 | Listado, detalle, búsqueda y filtros de solicitudes | solicitudes |
+| RF08 | Estados Pendiente → En proceso → Finalizada | solicitudes |
+| RF09 | Registrar fecha, resultado y observaciones de la evaluación | evaluaciones |
+| RF10 | Dashboard con indicadores | dashboard |
+
+## Requisitos
+
+- Node.js 22 o superior
+- pnpm 10 (`corepack enable` lo activa)
+- Un proyecto gratuito en [Supabase](https://supabase.com), o cualquier PostgreSQL
+
+## Puesta en marcha
+
 ```bash
 pnpm install
-pnpm dev             # http://localhost:5173
-pnpm test            # tests con Vitest
-pnpm test:coverage   # tests + reporte de cobertura (coverage/)
-pnpm build           # build de producción
 ```
 
-Sin configurar nada, la app funciona con **datos locales de ejemplo** guardados en `localStorage`.
+1. Copia `backend/.env.example` como `backend/.env` y completa `DATABASE_URL`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
+2. Crea las tablas y carga los datos de ejemplo. **Ojo: borra las tablas existentes.**
+   ```bash
+   pnpm --filter backend db:init
+   ```
+3. Levanta frontend y backend:
+   ```bash
+   pnpm dev
+   ```
+   - Frontend: http://localhost:5173
+   - API: http://localhost:3000/api/salud
 
-## Conectar Supabase
-1. Crea un proyecto en [supabase.com](https://supabase.com) (plan gratis).
-2. En **SQL Editor**, ejecuta `supabase/schema.sql` y después `supabase/seed.sql`.
-3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings → API).
-4. Reinicia `pnpm dev`. El pie de página debe decir "Conectado a Supabase".
+## Tests
 
-### Etapa 1: carpeta y documentos automáticos
-Cuando se envía el formulario, el sistema crea la carpeta `reclutador/mes/candidato - cargo/` en Supabase Storage. Ahí sube el CV y el descriptor, y copia el informe Excel y la pauta Word que corresponden a la familia de cargo (`src/lib/plantillas.ts`).
-
-1. En el **SQL Editor**, ejecuta `supabase/etapa1-documentos.sql`. Crea los buckets privados `documentos` y `plantillas` y la tabla `documentos`.
-2. En **Storage → plantillas**, sube los 6 archivos de la carpeta `plantillas/` a la raíz del bucket, sin subcarpetas.
-3. Para regenerar las plantillas de demo, ejecuta `pnpm plantillas`.
-
-Si algún paso falla, la solicitud igual se guarda. En el detalle se ve qué falta y aparece el botón "Completar carpeta" para reintentar.
-
-> Las políticas de `schema.sql` son **solo para la demo** con datos ficticios: permiten leer y escribir con la anon key. Antes de usar datos reales hay que agregar login (Supabase Auth) y restringir el acceso al equipo de Reclutamiento.
-
-## Estructura
-```
-src/
-  lib/
-    constants.ts          catálogos del caso (reclutadores, familias, estados…)
-    types.ts              tipos de dominio
-    solicitudes.ts        reglas de negocio puras (validación, filtros, métricas)
-    repositorio.ts        acceso a datos: Supabase o localStorage
-    SolicitudesContext.tsx  estado global + acciones
-  components/             UI reutilizable (ui.tsx, Layout, charts)
-  pages/                  una página por ruta
-  **/*.test.ts(x)         tests junto al código
-supabase/                 schema.sql y seed.sql
-docs/                     requerimientos y contexto del caso
+```bash
+pnpm -r test
 ```
 
-Todos los datos son ficticios. No subir CV ni información personal real.
+- **Backend:** Vitest + Supertest, con repositorios en memoria (no necesita base de datos).
+- **Frontend:** Vitest + Testing Library, con la API simulada.
+
+## API
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/salud` | Estado de la API |
+| GET | `/api/usuarios?rol=` | Usuarios, por ejemplo los evaluadores |
+| GET | `/api/candidatos` | Listado de candidatos |
+| GET | `/api/solicitudes?q=&estado=&familia=&responsableId=&desde=&hasta=` | Listado con filtros |
+| GET | `/api/solicitudes/:id` | Detalle |
+| POST | `/api/solicitudes` | Crear (nace en *Pendiente*) |
+| PUT | `/api/solicitudes/:id` | Editar cargo, familia, responsable u observaciones |
+| PATCH | `/api/solicitudes/:id/estado` | Cambiar estado |
+
+Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+
+## Equipo
+
+| Integrante | Rol | Módulos |
+|---|---|---|
+| Nicolás Irarrázabal | Analista Programador | Base del proyecto, solicitudes |
+| Vicente Herrera | Líder Técnico | Candidatos, ingreso y roles |
+| Jeremy | Administrador de Base de Datos | Evaluaciones, dashboard, base de datos y despliegue |
+
+## Fuera del alcance
+
+Integraciones con Microsoft 365 (Forms, Power Automate, Planner, OneDrive/SharePoint), Copilot y generación de informes con IA. Quedan como evolución futura.

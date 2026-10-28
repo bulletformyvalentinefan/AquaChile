@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test-build:
-    name: Tests (Vitest) + Build
+    name: Tests + Build (frontend y backend)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,8 +27,8 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Tests + cobertura
-        run: pnpm test:coverage
+      - name: Tests
+        run: pnpm -r test
 
       - name: Build
-        run: pnpm build
+        run: pnpm -r build
