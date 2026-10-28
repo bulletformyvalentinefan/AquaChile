@@ -1,0 +1,117 @@
+// Listado de solicitudes con búsqueda y filtros (RF06, RF07).
+import { Link, useSearchParams } from 'react-router-dom';
+import { apiSolicitudes } from '../api/solicitudes';
+import { apiUsuarios } from '../api/usuarios';
+import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } from '../components/ui';
+import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
+import type { FiltrosSolicitud } from '../lib/types';
+import { useCarga } from '../lib/useCarga';
+
+const CLAVES = ['q', 'estado', 'familia', 'responsableId', 'desde', 'hasta'] as const;
+
+export function SolicitudesPage() {
+  const [params, setParams] = useSearchParams();
+  const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
+  const clave = params.toString();
+
+  const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar(filtros), [clave]);
+  const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
+
+  const setFiltro = (k: string, v: string) => {
+    const p = new URLSearchParams(params);
+    if (v) p.set(k, v);
+    else p.delete(k);
+    setParams(p, { replace: true });
+  };
+  const hayFiltros = CLAVES.some((k) => params.get(k));
+
+  return (
+    <>
+      <PageHeader
+        title="Solicitudes de evaluación"
+        subtitle={solicitudes ? `${solicitudes.length} solicitud${solicitudes.length === 1 ? '' : 'es'}` : undefined}
+        actions={
+          hayFiltros && (
+            <Button variant="ghost" sm onClick={() => setParams({}, { replace: true })}>
+              Limpiar filtros
+            </Button>
+          )
+        }
+      />
+
+      <Card className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Input aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q} onChange={(e) => setFiltro('q', e.target.value)} />
+        <Select aria-label="Filtrar por estado" value={filtros.estado} onChange={(e) => setFiltro('estado', e.target.value)}>
+          <option value="">Todos los estados</option>
+          {ESTADOS_SOLICITUD.map((e) => (
+            <option key={e}>{e}</option>
+          ))}
+        </Select>
+        <Select aria-label="Filtrar por familia" value={filtros.familia} onChange={(e) => setFiltro('familia', e.target.value)}>
+          <option value="">Todas las familias</option>
+          {FAMILIAS_CARGO.map((f) => (
+            <option key={f}>{f}</option>
+          ))}
+        </Select>
+        <Select aria-label="Filtrar por responsable" value={filtros.responsableId} onChange={(e) => setFiltro('responsableId', e.target.value)}>
+          <option value="">Todos los responsables</option>
+          {responsables?.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nombre}
+            </option>
+          ))}
+        </Select>
+        <Input aria-label="Desde" type="date" value={filtros.desde} onChange={(e) => setFiltro('desde', e.target.value)} />
+        <Input aria-label="Hasta" type="date" value={filtros.hasta} onChange={(e) => setFiltro('hasta', e.target.value)} />
+      </Card>
+
+      {error && (
+        <Alert tone="err">
+          {error}{' '}
+          <button className="underline" onClick={() => void recargar()}>
+            Reintentar
+          </button>
+        </Alert>
+      )}
+
+      {!error && <Card className="p-0 overflow-x-auto">
+        {cargando ? (
+          <Empty>Cargando…</Empty>
+        ) : !solicitudes?.length ? (
+          <Empty>{hayFiltros ? 'No hay solicitudes que coincidan con los filtros.' : 'Aún no hay solicitudes.'}</Empty>
+        ) : (
+          <table className="w-full text-[13px]">
+            <thead className="text-left text-xs text-muted uppercase tracking-wide">
+              <tr className="border-b border-line">
+                <th className="px-4 py-3 font-medium">Candidato</th>
+                <th className="px-4 py-3 font-medium">Cargo</th>
+                <th className="px-4 py-3 font-medium hidden lg:table-cell">Familia</th>
+                <th className="px-4 py-3 font-medium hidden md:table-cell">Responsable</th>
+                <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
+                <th className="px-4 py-3 font-medium">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {solicitudes.map((s) => (
+                <tr key={s.id} className="border-b border-line last:border-0 hover:bg-surface">
+                  <td className="px-4 py-3">
+                    <Link to={`/solicitudes/${s.id}`} className="font-medium hover:underline">
+                      {s.candidatoNombre}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">{s.cargo}</td>
+                  <td className="px-4 py-3 hidden lg:table-cell">{s.familia}</td>
+                  <td className="px-4 py-3 hidden md:table-cell">{s.responsableNombre ?? <span className="text-muted">Sin asignar</span>}</td>
+                  <td className="px-4 py-3 hidden sm:table-cell">{s.fechaSolicitud}</td>
+                  <td className="px-4 py-3">
+                    <EstadoChip estado={s.estado} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>}
+    </>
+  );
+}
