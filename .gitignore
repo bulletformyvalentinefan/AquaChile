@@ -26,3 +26,7 @@ coverage/
 supabase/.temp/
 playwright-report/
 test-results/
+
+# Local, no se sube
+TAREAS-EQUIPO.md
+.claude/
