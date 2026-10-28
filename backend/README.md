@@ -1,7 +1,7 @@
 # Backend — AquaChile MVP funcional
 
 API HTTP en Go para el MVP funcional de Reclutamiento y Selección.
-Contrato y alcance en [`docs/REQUERIMIENTOS_MVP.md`](../docs/REQUERIMIENTOS_MVP.md).
+Contrato y alcance en [`docs/backend/REQUERIMIENTOS_MVP.md`](../docs/backend/REQUERIMIENTOS_MVP.md).
 
 ## Requisitos
 

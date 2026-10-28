@@ -18,6 +18,8 @@ No se necesita `.env.local`. Las variables antiguas `VITE_DATA_MODE`,
 Los adaptadores y componentes del modo conectado se conservan como código
 previo, con sus pruebas unitarias, pero no se utilizan para conectar la demo.
 
+El modo conectado y sus bloqueos se conservan como referencia en [docs/frontend/DEV_NICOLAS.md](../docs/frontend/DEV_NICOLAS.md).
+
 ## Comandos (PowerShell)
 
 ```powershell

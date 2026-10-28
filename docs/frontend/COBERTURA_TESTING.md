@@ -74,7 +74,7 @@ Reportes: `frontend/coverage/index.html` y `frontend/coverage/lcov.info`. CI gua
 
 ### Evidencia local de esta actualización
 
-Los resultados de esta rama se registran en [DEV_NICOLAS.md](DEV_NICOLAS.md).
+Los resultados de esta rama se registran en [DEV_NICOLAS.md](./DEV_NICOLAS.md).
 Las pruebas UI nuevas no amplían por sí solas el alcance de instrumentación.
 No confundir un porcentaje alto de estos seis módulos con cobertura de toda la aplicación.
 

@@ -7,7 +7,7 @@ Responsable: @bulletformyvalentinefan (arquitecto). Revisan: @jereib (datos) y @
 
 Esto ya no se trata como demo con datos simulados. Todos los apartados deben funcionar de extremo a extremo contra Supabase según los contratos que definan ARQ-02/ARQ-03: lo que la UI anuncia como guardado, aceptado, movido o enviado debe estar persistido y ser verificable tras recargar. Queda prohibido mostrar éxitos ficticios (toast sin operación real, memoria local presentada como persistencia, fixtures presentados como datos conectados).
 
- Referencias: `docs/ERS.md §1`, `docs/ARQUITECTURA.md §2`, `docs/FLUJO.md`, `docs/CONTEXTO.md`, `docs/CHECKLIST_ETAPA2.md`, `docs/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
+ Referencias: `docs/frontend/ERS.md §1`, `docs/arquitectura/ARQUITECTURA.md §2`, `docs/arquitectura/FLUJO.md`, `docs/arquitectura/CONTEXTO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
 ## 2. Contradicciones resueltas
 
@@ -36,11 +36,11 @@ Esto ya no se trata como demo con datos simulados. Todos los apartados deben fun
 
 ## 4. Explícitamente fuera (fase futura M365)
 
-Graph Drive, biblioteca SharePoint, sincronización con Planner externo, envío de correo Exchange, Teams/transcripción/Copilot, inyección LLM a celdas Excel, captcha de pago y antivirus. Bloqueantes: sandbox E5, driveId y cuenta de prueba con consentimiento, plantillas anonimizadas por familia, `cell_mapping` validados y fixture de prueba (`docs/CHECKLIST_ETAPA2.md`). No bloquean el alcance funcional salvo decisión explícita de ARQ-01. Identidad (Supabase Auth u otra) la deciden ARQ-02/ARQ-04; Entra ID sigue fuera hasta entonces.
+Graph Drive, biblioteca SharePoint, sincronización con Planner externo, envío de correo Exchange, Teams/transcripción/Copilot, inyección LLM a celdas Excel, captcha de pago y antivirus. Bloqueantes: sandbox E5, driveId y cuenta de prueba con consentimiento, plantillas anonimizadas por familia, `cell_mapping` validados y fixture de prueba (`docs/producto-m365/CHECKLIST_ETAPA2.md`). No bloquean el alcance funcional salvo decisión explícita de ARQ-01. Identidad (Supabase Auth u otra) la deciden ARQ-02/ARQ-04; Entra ID sigue fuera hasta entonces.
 
 ## 5. Gobernanza
 
-Implementa Nico, valida datos Jeremy, aprueba arquitectura el arquitecto (`docs/REGLAS_DESARROLLO_ASISTIDO_IA.md §1–5`). Un cambio, una prueba; commits semánticos; sin secretos, tokens, PII ni CV reales; cambios de esquema solo con migración revisada y validación en Supabase de pruebas, nunca escrituras de prueba en el proyecto conectado.
+Implementa Nico, valida datos Jeremy, aprueba arquitectura el arquitecto (`docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md §1–5`). Un cambio, una prueba; commits semánticos; sin secretos, tokens, PII ni CV reales; cambios de esquema solo con migración revisada y validación en Supabase de pruebas, nunca escrituras de prueba en el proyecto conectado.
 
 ## 6. Cierre de ARQ-01
 
