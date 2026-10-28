@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOLICITUDES_EJEMPLO } from './datos-ejemplo';
 import { calcularMetricas, diasEntre, esValida, filtrarSolicitudes, normalizar, siguienteEstado, SOLICITUD_VACIA, validarSolicitud } from './solicitudes';
+import { archivo } from '../test/utils';
 import type { SolicitudInput } from './types';
 
 const valida: SolicitudInput = {
@@ -12,8 +13,8 @@ const valida: SolicitudInput = {
   cargo: 'Operaria',
   ubicacion: 'Planta Calbuco',
   ceco: '1234',
-  cvNombre: 'cv.pdf',
-  descriptorNombre: 'descriptor.pdf',
+  cv: archivo('cv.pdf'),
+  descriptor: archivo('descriptor.pdf'),
 };
 
 describe('validarSolicitud', () => {
@@ -25,14 +26,20 @@ describe('validarSolicitud', () => {
   it('marca todos los obligatorios cuando el formulario está vacío', () => {
     const e = validarSolicitud(SOLICITUD_VACIA);
     expect(Object.keys(e).sort()).toEqual(
-      ['candidato', 'cargo', 'ceco', 'cvNombre', 'descriptorNombre', 'familia', 'origen', 'reclutador', 'ubicacion'].sort(),
+      ['candidato', 'cargo', 'ceco', 'cv', 'descriptor', 'familia', 'origen', 'reclutador', 'ubicacion'].sort(),
     );
   });
 
   it('rechaza CECO no numérico y CV que no es PDF/Word', () => {
-    const e = validarSolicitud({ ...valida, ceco: 'AB12', cvNombre: 'foto.png' });
+    const e = validarSolicitud({ ...valida, ceco: 'AB12', cv: archivo('foto.png') });
     expect(e.ceco).toMatch(/numérico/);
-    expect(e.cvNombre).toMatch(/PDF o Word/);
+    expect(e.cv).toMatch(/PDF o Word/);
+  });
+
+  it('rechaza archivos de más de 5 MB o vacíos', () => {
+    const e = validarSolicitud({ ...valida, cv: archivo('cv.pdf', 5 * 1024 * 1024 + 1), descriptor: archivo('d.docx', 0) });
+    expect(e.cv).toMatch(/5 MB/);
+    expect(e.descriptor).toMatch(/vacío/);
   });
 
   it('exige nombre de al menos 3 caracteres sin contar espacios', () => {

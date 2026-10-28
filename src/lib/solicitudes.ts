@@ -1,4 +1,5 @@
 // Reglas de negocio puras (sin React ni Supabase) para poder testearlas directo.
+import { validarArchivo } from './carpetas';
 import { CATEGORIAS, ESTADOS, FAMILIAS_CARGO } from './constants';
 import type { Categoria, Estado, Filtros, Solicitud, SolicitudInput } from './types';
 
@@ -11,8 +12,8 @@ export const SOLICITUD_VACIA: SolicitudInput = {
   ubicacion: '',
   requiereReferencias: false,
   ceco: '',
-  cvNombre: '',
-  descriptorNombre: '',
+  cv: null,
+  descriptor: null,
   aspectos: '',
   esReferido: false,
 };
@@ -28,9 +29,10 @@ export function validarSolicitud(s: SolicitudInput): Errores {
   if (!s.cargo.trim()) e.cargo = 'Ingresa el nombre del cargo';
   if (!s.ubicacion) e.ubicacion = 'Selecciona la ubicación';
   if (!/^\d{3,10}$/.test(s.ceco.trim())) e.ceco = 'El CECO debe ser numérico (3 a 10 dígitos)';
-  if (!s.cvNombre) e.cvNombre = 'Adjunta el CV';
-  else if (!/\.(pdf|docx?)$/i.test(s.cvNombre)) e.cvNombre = 'El CV debe ser PDF o Word';
-  if (!s.descriptorNombre) e.descriptorNombre = 'Adjunta el descriptor de cargo';
+  const cv = validarArchivo(s.cv, 'CV');
+  if (cv) e.cv = cv;
+  const descriptor = validarArchivo(s.descriptor, 'descriptor de cargo');
+  if (descriptor) e.descriptor = descriptor;
   return e;
 }
 

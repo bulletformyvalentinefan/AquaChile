@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { crearRepositorioLocal } from '../lib/repositorio';
-import { renderConApp, storageEnMemoria } from '../test/utils';
+import { SolicitudesProvider } from '../lib/SolicitudesContext';
+import { archivo, renderConApp, storageEnMemoria } from '../test/utils';
 import { BandejaPage } from './BandejaPage';
 import { DetallePage } from './DetallePage';
 import { MetricasPage } from './MetricasPage';
@@ -101,5 +103,45 @@ describe('MetricasPage', () => {
     renderConApp(<MetricasPage />);
     expect(await screen.findByText('2.3 días')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '3 evaluados' })).toBeInTheDocument();
+  });
+});
+
+describe('Carpeta del candidato en el detalle', () => {
+  it('crea la carpeta al adjuntar CV y descriptor', async () => {
+    renderConApp(<DetallePage />, { ruta: '/x/ej-6', patron: '/x/:id' });
+    const u = userEvent.setup();
+
+    expect(await screen.findByText('Carpeta aún no creada')).toBeInTheDocument();
+    expect(screen.getAllByText('Falta')).toHaveLength(4);
+    const crear = screen.getByRole('button', { name: 'Crear carpeta' });
+    expect(crear).toBeDisabled();
+
+    await u.upload(screen.getByLabelText(/Adjuntar CV/), archivo('cv.pdf'));
+    await u.upload(screen.getByLabelText(/Adjuntar Descriptor/), archivo('desc.docx'));
+    await u.click(crear);
+
+    expect(await screen.findByText('documentos/Camila Munoz/2026-10/Catalina Ortiz - Asistente de remuneraciones/')).toBeInTheDocument();
+    expect(screen.queryByText('Falta')).not.toBeInTheDocument();
+    expect(screen.getByText(/Informe psicolaboral.xlsx/)).toBeInTheDocument();
+  });
+
+  it('valida el archivo antes de permitir completar', async () => {
+    renderConApp(<DetallePage />, { ruta: '/x/ej-6', patron: '/x/:id' });
+    await userEvent.upload(await screen.findByLabelText(/Adjuntar CV/), archivo('foto.png'), { applyAccept: false });
+    expect(screen.getByText('El CV debe ser PDF o Word')).toBeInTheDocument();
+  });
+
+  it('muestra los errores que llegaron al crear la solicitud', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/x/ej-6', state: { erroresCarpeta: ['Pauta de entrevista (Word): sin conexión'] } }]}>
+        <SolicitudesProvider repositorio={crearRepositorioLocal(storageEnMemoria())}>
+          <Routes>
+            <Route path="/x/:id" element={<DetallePage />} />
+          </Routes>
+        </SolicitudesProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('La carpeta quedó incompleta.')).toBeInTheDocument();
+    expect(screen.getByText('Pauta de entrevista (Word): sin conexión')).toBeInTheDocument();
   });
 });

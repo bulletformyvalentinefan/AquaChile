@@ -32,6 +32,15 @@ Sin configurar nada, la app funciona con **datos locales de ejemplo** guardados 
 3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings → API).
 4. Reinicia `pnpm dev`. El pie de página debe decir "Conectado a Supabase".
 
+### Etapa 1: carpeta y documentos automáticos
+Cuando se envía el formulario, el sistema crea la carpeta `reclutador/mes/candidato - cargo/` en Supabase Storage. Ahí sube el CV y el descriptor, y copia el informe Excel y la pauta Word que corresponden a la familia de cargo (`src/lib/plantillas.ts`).
+
+1. En el **SQL Editor**, ejecuta `supabase/etapa1-documentos.sql`. Crea los buckets privados `documentos` y `plantillas` y la tabla `documentos`.
+2. En **Storage → plantillas**, sube los 6 archivos de la carpeta `plantillas/` a la raíz del bucket, sin subcarpetas.
+3. Para regenerar las plantillas de demo, ejecuta `pnpm plantillas`.
+
+Si algún paso falla, la solicitud igual se guarda. En el detalle se ve qué falta y aparece el botón "Completar carpeta" para reintentar.
+
 > Las políticas de `schema.sql` son **solo para la demo** con datos ficticios: permiten leer y escribir con la anon key. Antes de usar datos reales hay que agregar login (Supabase Auth) y restringir el acceso al equipo de Reclutamiento.
 
 ## Estructura

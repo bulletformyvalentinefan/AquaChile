@@ -17,8 +17,8 @@ export interface SolicitudInput {
   ubicacion: Ubicacion | '';
   requiereReferencias: boolean;
   ceco: string;
-  cvNombre: string;
-  descriptorNombre: string;
+  cv: File | null;
+  descriptor: File | null;
   aspectos: string;
   esReferido: boolean;
 }
@@ -43,9 +43,27 @@ export interface Solicitud {
   fechaEntrevista: string | null; // YYYY-MM-DD
   fechaEnvio: string | null; // YYYY-MM-DD
   categoria: Categoria | null;
+  carpeta: string | null; // ruta en el bucket `documentos`
 }
 
-export type SolicitudCambios = Partial<Pick<Solicitud, 'estado' | 'fechaEntrevista' | 'fechaEnvio' | 'categoria'>>;
+export type TipoDocumento = 'cv' | 'descriptor' | 'informe' | 'pauta';
+
+export interface Documento {
+  id: string;
+  solicitudId: string;
+  tipo: TipoDocumento;
+  ruta: string;
+  nombre: string;
+  bytes: number | null;
+  creadoEn: string;
+}
+
+export interface ArchivosSolicitud {
+  cv?: File | null;
+  descriptor?: File | null;
+}
+
+export type SolicitudCambios = Partial<Pick<Solicitud, 'estado' | 'fechaEntrevista' | 'fechaEnvio' | 'categoria' | 'carpeta'>>;
 
 export interface Filtros {
   texto: string;

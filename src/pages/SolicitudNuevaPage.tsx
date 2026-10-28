@@ -30,8 +30,8 @@ export function SolicitudNuevaPage() {
     setEnviando(true);
     setErrorServidor(null);
     try {
-      const nueva = await crear(form);
-      navigate(`/solicitud/${nueva.id}`);
+      const { solicitud, erroresCarpeta } = await crear(form);
+      navigate(`/solicitud/${solicitud.id}`, { state: { erroresCarpeta } });
     } catch (err) {
       setErrorServidor(err instanceof Error ? err.message : 'No se pudo guardar la solicitud');
       setEnviando(false);
@@ -105,12 +105,12 @@ export function SolicitudNuevaPage() {
             <Input {...aria('ceco')} inputMode="numeric" value={form.ceco} onChange={(e) => set('ceco', e.target.value)} />
           </Field>
 
-          <Field label="9. CV (PDF o Word)" htmlFor="cvNombre" required error={errores.cvNombre}>
-            <Input {...aria('cvNombre')} type="file" accept=".pdf,.doc,.docx" className="pt-2.5" onChange={(e) => set('cvNombre', e.target.files?.[0]?.name ?? '')} />
+          <Field label="9. CV (PDF o Word, máx. 5 MB)" htmlFor="cv" required error={errores.cv}>
+            <Input {...aria('cv')} type="file" accept=".pdf,.doc,.docx" className="pt-2.5" onChange={(e) => set('cv', e.target.files?.[0] ?? null)} />
           </Field>
 
-          <Field label="10. Descriptor de cargo" htmlFor="descriptorNombre" required error={errores.descriptorNombre}>
-            <Input {...aria('descriptorNombre')} type="file" className="pt-2.5" onChange={(e) => set('descriptorNombre', e.target.files?.[0]?.name ?? '')} />
+          <Field label="10. Descriptor de cargo (PDF o Word, máx. 5 MB)" htmlFor="descriptor" required error={errores.descriptor}>
+            <Input {...aria('descriptor')} type="file" accept=".pdf,.doc,.docx" className="pt-2.5" onChange={(e) => set('descriptor', e.target.files?.[0] ?? null)} />
           </Field>
 
           <Field label="11. Aspectos a indagar" htmlFor="aspectos" className="md:col-span-2">
@@ -135,7 +135,7 @@ export function SolicitudNuevaPage() {
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
-              {enviando ? 'Guardando…' : 'Enviar solicitud'}
+              {enviando ? 'Creando carpeta…' : 'Enviar solicitud'}
             </Button>
           </div>
         </form>

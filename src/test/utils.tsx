@@ -6,6 +6,10 @@ import { crearRepositorioLocal, type Repositorio } from '../lib/repositorio';
 import { SolicitudesProvider } from '../lib/SolicitudesContext';
 import type { Solicitud } from '../lib/types';
 
+export function archivo(nombre: string, bytes = 10): File {
+  return new File([new Uint8Array(bytes)], nombre);
+}
+
 export function storageEnMemoria(inicial?: Solicitud[]): Storage {
   const m = new Map<string, string>();
   if (inicial) m.set('aquachile.solicitudes', JSON.stringify(inicial));

@@ -10,6 +10,7 @@ const base = {
   fechaEntrevista: null,
   fechaEnvio: null,
   categoria: null,
+  carpeta: null,
 } satisfies Partial<Solicitud>;
 
 export const SOLICITUDES_EJEMPLO: Solicitud[] = [

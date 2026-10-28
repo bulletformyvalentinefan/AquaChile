@@ -1,6 +1,7 @@
 // Detalle de una solicitud: datos del formulario + avance de estado y cierre del informe.
 import { useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { CarpetaCandidato } from '../components/CarpetaCandidato';
 import { Alert, Button, Card, EstadoChip, Field, Input, PageHeader, Select } from '../components/ui';
 import { CATEGORIAS, ESTADOS } from '../lib/constants';
 import { useSolicitudes } from '../lib/SolicitudesContext';
@@ -18,6 +19,7 @@ function Dato({ label, children }: { label: string; children: ReactNode }) {
 
 export function DetallePage() {
   const { id } = useParams();
+  const { state } = useLocation() as { state: { erroresCarpeta?: string[] } | null };
   const { solicitudes, cargando } = useSolicitudes();
   const s = solicitudes.find((x) => x.id === id);
 
@@ -41,14 +43,15 @@ export function DetallePage() {
             <Dato label="CECO">{s.ceco}</Dato>
             <Dato label="Requiere referencias">{s.requiereReferencias ? 'Sí' : 'No'}</Dato>
             <Dato label="Recibida">{s.creadaEn.slice(0, 10)}</Dato>
-            <Dato label="CV">{s.cvNombre}</Dato>
-            <Dato label="Descriptor">{s.descriptorNombre}</Dato>
             <div className="sm:col-span-2">
               <Dato label="Aspectos a indagar">{s.aspectos}</Dato>
             </div>
           </dl>
         </Card>
         <PanelEstado key={s.id + s.estado} solicitud={s} />
+        <div className="lg:col-span-2">
+          <CarpetaCandidato solicitud={s} erroresIniciales={state?.erroresCarpeta} />
+        </div>
       </div>
     </>
   );

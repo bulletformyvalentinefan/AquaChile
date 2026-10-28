@@ -1,7 +1,7 @@
 // Estado global de solicitudes: carga desde el repositorio y expone acciones a las páginas.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { crearRepositorio, type Repositorio } from './repositorio';
-import type { Solicitud, SolicitudCambios, SolicitudInput } from './types';
+import { crearRepositorio, type Repositorio, type ResultadoCarpeta } from './repositorio';
+import type { ArchivosSolicitud, Documento, Solicitud, SolicitudCambios, SolicitudInput } from './types';
 
 interface Valor {
   solicitudes: Solicitud[];
@@ -9,8 +9,13 @@ interface Valor {
   error: string | null;
   modo: Repositorio['modo'];
   recargar: () => Promise<void>;
-  crear: (input: SolicitudInput) => Promise<Solicitud>;
+  // Guarda la solicitud y arma su carpeta. Si la carpeta queda incompleta la
+  // solicitud igual se guarda y se informan los errores para reintentar.
+  crear: (input: SolicitudInput) => Promise<{ solicitud: Solicitud; erroresCarpeta: string[] }>;
   actualizar: (id: string, cambios: SolicitudCambios) => Promise<void>;
+  listarDocumentos: (solicitudId: string) => Promise<Documento[]>;
+  prepararCarpeta: (s: Solicitud, archivos: ArchivosSolicitud) => Promise<ResultadoCarpeta>;
+  urlDescarga: (doc: Documento) => Promise<string | null>;
 }
 
 const Ctx = createContext<Valor | null>(null);
@@ -37,13 +42,27 @@ export function SolicitudesProvider({ children, repositorio }: { children: React
     void recargar();
   }, [recargar]);
 
+  const prepararCarpeta = useCallback(
+    async (s: Solicitud, archivos: ArchivosSolicitud) => {
+      const r = await repo.prepararCarpeta(s, archivos);
+      setSolicitudes((prev) => prev.map((x) => (x.id === s.id ? { ...x, carpeta: r.carpeta } : x)));
+      return r;
+    },
+    [repo],
+  );
+
   const crear = useCallback(
     async (input: SolicitudInput) => {
       const nueva = await repo.crear(input);
       setSolicitudes((prev) => [nueva, ...prev]);
-      return nueva;
+      try {
+        const r = await prepararCarpeta(nueva, { cv: input.cv, descriptor: input.descriptor });
+        return { solicitud: { ...nueva, carpeta: r.carpeta }, erroresCarpeta: r.errores };
+      } catch (e) {
+        return { solicitud: nueva, erroresCarpeta: [e instanceof Error ? e.message : 'No se pudo crear la carpeta'] };
+      }
     },
-    [repo],
+    [repo, prepararCarpeta],
   );
 
   const actualizar = useCallback(
@@ -55,8 +74,19 @@ export function SolicitudesProvider({ children, repositorio }: { children: React
   );
 
   const valor = useMemo(
-    () => ({ solicitudes, cargando, error, modo: repo.modo, recargar, crear, actualizar }),
-    [solicitudes, cargando, error, repo.modo, recargar, crear, actualizar],
+    () => ({
+      solicitudes,
+      cargando,
+      error,
+      modo: repo.modo,
+      recargar,
+      crear,
+      actualizar,
+      listarDocumentos: repo.listarDocumentos,
+      prepararCarpeta,
+      urlDescarga: repo.urlDescarga,
+    }),
+    [solicitudes, cargando, error, repo, recargar, crear, actualizar, prepararCarpeta],
   );
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
