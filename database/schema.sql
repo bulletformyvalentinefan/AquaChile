@@ -48,13 +48,23 @@ create index solicitudes_estado_idx      on public.solicitudes (estado);
 create index solicitudes_responsable_idx on public.solicitudes (responsable_id);
 create index solicitudes_fecha_idx       on public.solicitudes (fecha_solicitud);
 
--- TODO: tabla `evaluaciones` (RF09). Campos mínimos según el caso:
---   id, solicitud_id (FK a solicitudes), fecha_evaluacion, resultado,
---   observaciones, estado, creado_en, actualizado_en.
---   Definir si una solicitud tiene una o varias evaluaciones (unique en solicitud_id).
+-- Evaluaciones psicolaborales (RF09). Una solicitud tiene a lo más una evaluación.
+create table public.evaluaciones (
+  id                uuid primary key default gen_random_uuid(),
+  solicitud_id      uuid not null unique references public.solicitudes (id) on delete cascade,
+  fecha_evaluacion  date not null default current_date,
+  resultado         text not null check (resultado in ('Recomendado', 'Recomendado con observaciones', 'No recomendado')),
+  observaciones     text not null default '',
+  estado            text not null default 'Borrador' check (estado in ('Borrador', 'Completada')),
+  creado_en         timestamptz not null default now(),
+  actualizado_en    timestamptz not null default now()
+);
+
+create index evaluaciones_estado_idx on public.evaluaciones (estado);
 
 -- Solo el backend accede a la base. Con RLS activo y sin políticas, la API pública
 -- de Supabase (anon key) no puede leer ni escribir estas tablas.
-alter table public.usuarios    enable row level security;
-alter table public.candidatos  enable row level security;
-alter table public.solicitudes enable row level security;
+alter table public.usuarios     enable row level security;
+alter table public.candidatos   enable row level security;
+alter table public.solicitudes  enable row level security;
+alter table public.evaluaciones enable row level security;
