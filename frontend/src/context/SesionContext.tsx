@@ -1,19 +1,43 @@
-// Sesión del usuario (RF01). Mientras no exista login se usa un administrador de demo.
-import { createContext, useContext, useState, type ReactNode } from 'react';
+// Sesión del usuario (RF01). El login es simulado con usuarios ficticios.
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { apiAuth } from '../api/auth';
+import { borrarSesion, guardarSesion, leerSesion } from '../lib/sesion';
 import type { Rol, Usuario } from '../lib/types';
 
 interface Sesion {
-  usuario: Usuario;
-  // TODO: iniciarSesion(correo) y cerrarSesion(), contra POST /api/auth/login.
+  usuario: Usuario | null;
+  iniciarSesion: (correo: string) => Promise<void>;
+  cerrarSesion: () => void;
 }
-
-const USUARIO_DEMO: Usuario = { id: '00000000-0000-4000-8000-000000000001', nombre: 'Admin Demo', correo: 'admin@demo.cl', rol: 'admin' };
 
 const Ctx = createContext<Sesion | null>(null);
 
-export function SesionProvider({ children, usuario = USUARIO_DEMO }: { children: ReactNode; usuario?: Usuario }) {
-  const [actual] = useState(usuario);
-  return <Ctx.Provider value={{ usuario: actual }}>{children}</Ctx.Provider>;
+export function SesionProvider({ children, usuario: usuarioInicial }: { children: ReactNode; usuario?: Usuario }) {
+  const [usuario, setUsuario] = useState<Usuario | null>(() => usuarioInicial ?? leerSesion());
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Sin sesión, cualquier ruta interna vuelve al login.
+  useEffect(() => {
+    if (usuarioInicial) return;
+    if (!usuario && location.pathname !== '/login') navigate('/login', { replace: true });
+  }, [usuario, usuarioInicial, location.pathname, navigate]);
+
+  async function iniciarSesion(correo: string) {
+    const autenticado = await apiAuth.login(correo);
+    setUsuario(autenticado);
+    guardarSesion(autenticado);
+    navigate('/', { replace: true });
+  }
+
+  function cerrarSesion() {
+    setUsuario(null);
+    borrarSesion();
+    navigate('/login', { replace: true });
+  }
+
+  return <Ctx.Provider value={{ usuario, iniciarSesion, cerrarSesion }}>{children}</Ctx.Provider>;
 }
 
 export function useSesion(): Sesion {

@@ -8,6 +8,7 @@ import { useCarga } from '../lib/useCarga';
 export function CandidatosPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
 
@@ -26,7 +27,7 @@ export function CandidatosPage() {
         title="Candidatos"
         subtitle={candidatos ? `${candidatos.length} candidato${candidatos.length === 1 ? '' : 's'}` : undefined}
         actions={
-          puede(usuario.rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar candidato</Button>
+          puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar candidato</Button>
         }
       />
 
@@ -75,7 +76,7 @@ export function CandidatosPage() {
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
                     <td className="px-4 py-3">
-                      {puede(usuario.rol, 'editarCandidato') ? (
+                      {puede(rol, 'editarCandidato') ? (
                         <Link to={`/candidatos/${c.id}`} className="underline">
                           Editar
                         </Link>

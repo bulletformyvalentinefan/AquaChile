@@ -17,6 +17,7 @@ export function CandidatoFormPage() {
   const editando = Boolean(id);
   const navigate = useNavigate();
   const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const { datos, cargando, error } = useCarga(() => (id ? apiCandidatos.obtener(id) : Promise.resolve(null)), [id]);
 
   const [form, setForm] = useState<NuevoCandidato>(VACIO);
@@ -36,7 +37,7 @@ export function CandidatoFormPage() {
     });
   }, [datos]);
 
-  if (!puede(usuario.rol, 'editarCandidato')) {
+  if (!puede(rol, 'editarCandidato')) {
     return (
       <Alert tone="err">
         No tienes permisos para registrar o editar candidatos.{' '}
