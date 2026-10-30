@@ -1,7 +1,9 @@
-import type { ESTADOS_SOLICITUD, FAMILIAS_CARGO, ROLES } from './catalogos';
+import type { ESTADOS_EVALUACION, ESTADOS_SOLICITUD, FAMILIAS_CARGO, RESULTADOS_EVALUACION, ROLES } from './catalogos';
 
 export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+export type ResultadoEvaluacion = (typeof RESULTADOS_EVALUACION)[number];
+export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[number];
 export type Rol = (typeof ROLES)[number];
 
 export interface Usuario {
@@ -61,4 +63,29 @@ export interface FiltrosSolicitud {
   responsableId?: string;
   desde?: string;
   hasta?: string;
+}
+
+export interface Evaluacion {
+  id: string;
+  solicitudId: string;
+  fechaEvaluacion: string; // YYYY-MM-DD
+  resultado: ResultadoEvaluacion;
+  observaciones: string;
+  estado: EstadoEvaluacion;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface FormularioEvaluacion {
+  fechaEvaluacion: string;
+  resultado: ResultadoEvaluacion | '';
+  observaciones: string;
+  estado: EstadoEvaluacion;
+}
+
+export interface IndicadoresDashboard {
+  totalCandidatos: number;
+  pendientes: number;
+  enProceso: number;
+  finalizadas: number;
 }
