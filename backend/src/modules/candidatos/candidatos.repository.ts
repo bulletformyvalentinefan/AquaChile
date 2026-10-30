@@ -1,11 +1,12 @@
 // Acceso a datos de candidatos (RF02, RF03).
 import type { Consultar } from '../../db.js';
-import type { Candidato } from './candidatos.model.js';
+import type { CambiosCandidato, Candidato, FiltrosCandidato, NuevoCandidato } from './candidatos.model.js';
 
 export interface RepoCandidatos {
-  listar(): Promise<Candidato[]>;
+  listar(filtros?: FiltrosCandidato): Promise<Candidato[]>;
   obtener(id: string): Promise<Candidato | null>;
-  // TODO: crear(datos) e actualizar(id, cambios).
+  crear(datos: NuevoCandidato): Promise<Candidato>;
+  actualizar(id: string, cambios: CambiosCandidato): Promise<Candidato | null>;
 }
 
 const SELECT = `
@@ -13,13 +14,54 @@ const SELECT = `
          creado_en as "creadoEn", actualizado_en as "actualizadoEn"
     from candidatos`;
 
+// Campo del modelo → columna en la tabla (solo los editables).
+const COLUMNAS: Record<string, string> = {
+  nombre: 'nombre',
+  correo: 'correo',
+  telefono: 'telefono',
+  cargo: 'cargo',
+  familia: 'familia',
+};
+
 export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
-  return {
-    listar: () => consultar<Candidato>(`${SELECT} order by nombre`),
+  const repo: RepoCandidatos = {
+    async listar(filtros = {}) {
+      const params: unknown[] = [];
+      const condiciones: string[] = [];
+      if (filtros.q) {
+        const q = `$${params.push(`%${filtros.q}%`)}`;
+        condiciones.push(`(nombre ilike ${q} or correo ilike ${q})`);
+      }
+      const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
+      return consultar<Candidato>(`${SELECT}${where} order by nombre`, params);
+    },
 
     async obtener(id) {
       const [fila] = await consultar<Candidato>(`${SELECT} where id = $1`, [id]);
       return fila ?? null;
     },
+
+    async crear(d) {
+      const [{ id }] = await consultar<{ id: string }>(
+        `insert into candidatos (nombre, correo, telefono, cargo, familia)
+         values ($1, $2, $3, $4, $5) returning id`,
+        [d.nombre, d.correo, d.telefono, d.cargo, d.familia],
+      );
+      return (await repo.obtener(id))!;
+    },
+
+    async actualizar(id, cambios) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const sets = Object.entries(cambios)
+        .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
+        .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+      const filas = await consultar<{ id: string }>(
+        `update candidatos set ${[...sets, 'actualizado_en = now()'].join(', ')} where id = ${p(id)} returning id`,
+        params,
+      );
+      return filas.length ? repo.obtener(id) : null;
+    },
   };
+  return repo;
 }
