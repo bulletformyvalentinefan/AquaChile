@@ -52,7 +52,12 @@ El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id
 pnpm install
 ```
 
-1. Copia `backend/.env.example` como `backend/.env` y completa `DATABASE_URL`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
+1. Crea `backend/.env` con `DATABASE_URL`, `PORT` y `CORS_ORIGIN`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
+   ```env
+   DATABASE_URL=postgresql://...
+   PORT=3000
+   CORS_ORIGIN=http://localhost:5173
+   ```
 2. Crea las tablas y carga los datos de ejemplo. **Ojo: borra las tablas existentes.**
    ```bash
    pnpm --filter backend db:init
