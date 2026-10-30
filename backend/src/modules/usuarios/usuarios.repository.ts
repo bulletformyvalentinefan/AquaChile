@@ -12,6 +12,7 @@ export interface Usuario {
 export interface RepoUsuarios {
   listar(rol?: Rol): Promise<Usuario[]>;
   obtener(id: string): Promise<Usuario | null>;
+  obtenerPorCorreo(correo: string): Promise<Usuario | null>;
 }
 
 export function crearRepoUsuarios(consultar: Consultar): RepoUsuarios {
@@ -23,6 +24,11 @@ export function crearRepoUsuarios(consultar: Consultar): RepoUsuarios {
 
     async obtener(id) {
       const [fila] = await consultar<Usuario>('select id, nombre, correo, rol from usuarios where id = $1', [id]);
+      return fila ?? null;
+    },
+
+    async obtenerPorCorreo(correo) {
+      const [fila] = await consultar<Usuario>('select id, nombre, correo, rol from usuarios where lower(correo) = lower($1)', [correo]);
       return fila ?? null;
     },
   };

@@ -4,8 +4,8 @@ import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidat
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
 
-export const EVALUADORA: Usuario = { id: '00000000-0000-4000-8000-000000000003', nombre: 'Elena Evaluadora', correo: 'e@demo.cl', rol: 'evaluador' };
-export const ANALISTA: Usuario = { id: '00000000-0000-4000-8000-000000000002', nombre: 'Ana Analista', correo: 'a@demo.cl', rol: 'analista' };
+export const EVALUADORA: Usuario = { id: '00000000-0000-4000-8000-000000000003', nombre: 'Elena Evaluadora', correo: 'evaluador@demo.cl', rol: 'evaluador' };
+export const ANALISTA: Usuario = { id: '00000000-0000-4000-8000-000000000002', nombre: 'Ana Analista', correo: 'analista@demo.cl', rol: 'analista' };
 export const ADMIN: Usuario = { id: '00000000-0000-4000-8000-000000000001', nombre: 'Admin Demo', correo: 'admin@demo.cl', rol: 'admin' };
 export const JEFATURA: Usuario = { id: '00000000-0000-4000-8000-000000000005', nombre: 'Julia Jefatura', correo: 'jefatura@demo.cl', rol: 'jefatura' };
 
@@ -83,6 +83,7 @@ export function reposEnMemoria(inicial: Solicitud[] = []): Repositorios & { dato
     usuarios: {
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,
+      obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,
     },
     solicitudes: {
       listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado),

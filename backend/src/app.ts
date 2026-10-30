@@ -31,7 +31,7 @@ export function crearApp(repos: Repositorios) {
   app.get('/api/salud', (_req, res) => {
     res.json({ ok: true });
   });
-  app.use('/api/auth', rutasAuth());
+  app.use('/api/auth', rutasAuth(repos.usuarios));
   app.use('/api/usuarios', rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
   app.use('/api/solicitudes', rutasSolicitudes(crearServicioSolicitudes(repos)));
