@@ -73,6 +73,8 @@ pnpm -r test
 - **Backend:** Vitest + Supertest, con repositorios en memoria (no necesita base de datos).
 - **Frontend:** Vitest + Testing Library, con la API simulada.
 
+La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TESTS.md).
+
 ## API
 
 | Método | Ruta | Descripción |
