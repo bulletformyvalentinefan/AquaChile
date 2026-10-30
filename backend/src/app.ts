@@ -7,6 +7,7 @@ import { cargarSesion } from './middleware/sesion.js';
 import { rutasAuth } from './modules/auth/auth.routes.js';
 import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
+import { crearServicioCandidatos } from './modules/candidatos/candidatos.service.js';
 import { rutasDashboard } from './modules/dashboard/dashboard.routes.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
 import type { RepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
@@ -32,7 +33,7 @@ export function crearApp(repos: Repositorios) {
   });
   app.use('/api/auth', rutasAuth());
   app.use('/api/usuarios', rutasUsuarios(repos.usuarios));
-  app.use('/api/candidatos', rutasCandidatos(repos.candidatos));
+  app.use('/api/candidatos', rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
   app.use('/api/solicitudes', rutasSolicitudes(crearServicioSolicitudes(repos)));
   app.use('/api/evaluaciones', rutasEvaluaciones());
   app.use('/api/dashboard', rutasDashboard());

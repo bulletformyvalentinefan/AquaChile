@@ -116,9 +116,8 @@ describe('API general', () => {
     expect((await request(app).get('/api/no-existe')).status).toBe(404);
   });
 
-  it('los endpoints pendientes responden 501', async () => {
+  it('el dashboard sigue pendiente', async () => {
     const app = crearApp(reposEnMemoria());
     expect((await request(app).get('/api/dashboard')).status).toBe(501);
-    expect((await request(app).post('/api/candidatos').send({})).status).toBe(501);
   });
 });
