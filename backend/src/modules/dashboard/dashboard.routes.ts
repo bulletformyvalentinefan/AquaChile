@@ -1,11 +1,11 @@
 // Endpoint de /api/dashboard (RF10).
 import { Router } from 'express';
-import { noImplementado } from '../../errores.js';
+import type { RepoDashboard } from './dashboard.repository.js';
 
-// TODO: devolver los indicadores del caso calculados con SQL:
-//   { totalCandidatos, pendientes, enProceso, finalizadas }
-export function rutasDashboard(): Router {
+export function rutasDashboard(repo: RepoDashboard): Router {
   const r = Router();
-  r.get('/', noImplementado);
+  r.get('/', async (_req, res) => {
+    res.json(await repo.obtener());
+  });
   return r;
 }

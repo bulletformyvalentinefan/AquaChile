@@ -59,7 +59,8 @@ export function evaluacion(extra: Partial<Evaluacion> = {}): Evaluacion {
 }
 
 // PostgreSQL devuelve 23505 al violar el unique de correo.
-function errorDuplicado(): never {  throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
+function errorDuplicado(): never {
+  throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
 }
 
 export function reposEnMemoria(
@@ -103,6 +104,14 @@ export function reposEnMemoria(
         candidatosDatos[i] = { ...candidatosDatos[i], ...cambios, actualizadoEn: '2026-10-02T00:00:00Z' };
         return candidatosDatos[i];
       },
+    },
+    dashboard: {
+      obtener: async () => ({
+        totalCandidatos: candidatosDatos.length,
+        pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
+        enProceso: datos.filter((s) => s.estado === 'En proceso').length,
+        finalizadas: datos.filter((s) => s.estado === 'Finalizada').length,
+      }),
     },
     evaluaciones: {
       listar: async (solicitudId) => evaluacionesDatos.filter((e) => !solicitudId || e.solicitudId === solicitudId),
