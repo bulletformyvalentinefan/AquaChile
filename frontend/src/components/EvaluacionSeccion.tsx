@@ -1,10 +1,156 @@
 // Sección "Evaluación" dentro del detalle de una solicitud (RF09).
-import type { Solicitud } from '../lib/types';
-import { EnConstruccion } from './EnConstruccion';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { ErrorApi, mensajeError } from '../api/cliente';
+import { apiEvaluaciones } from '../api/evaluaciones';
+import { puede, useSesion } from '../context/SesionContext';
+import { ESTADOS_EVALUACION, RESULTADOS_EVALUACION } from '../lib/catalogos';
+import type { FormularioEvaluacion, Solicitud } from '../lib/types';
+import { useCarga } from '../lib/useCarga';
+import { hoyIso, validarEvaluacion, type Errores } from '../lib/validaciones';
+import { Alert, Button, Card, Chip, Empty, Field, Input, Select, Textarea } from './ui';
 
-// TODO: mostrar la evaluación de la solicitud y un formulario para registrarla
-// (fecha de evaluación, resultado, observaciones y estado) usando api/evaluaciones.ts.
-export function EvaluacionSeccion({ solicitud }: { solicitud: Solicitud }) {
-  void solicitud;
-  return <EnConstruccion titulo="Evaluación" />;
+const VACIO: FormularioEvaluacion = { fechaEvaluacion: '', resultado: '', observaciones: '', estado: 'Borrador' };
+
+function Dato({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <dt className="text-xs text-muted uppercase tracking-wide">{label}</dt>
+      <dd className="mt-0.5">{children || '—'}</dd>
+    </div>
+  );
+}
+
+export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitud; onCambio?: () => void }) {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const puedeEditar = puede(rol, 'editarEvaluacion');
+  const { datos, cargando, error, recargar } = useCarga(() => apiEvaluaciones.listarPorSolicitud(solicitud.id), [solicitud.id]);
+  const evaluacion = datos?.[0] ?? null;
+
+  const [form, setForm] = useState<FormularioEvaluacion>({ ...VACIO, fechaEvaluacion: hoyIso() });
+  const [intentado, setIntentado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [erroresServidor, setErroresServidor] = useState<Errores<FormularioEvaluacion>>({});
+
+  useEffect(() => {
+    setForm(
+      evaluacion
+        ? {
+            fechaEvaluacion: evaluacion.fechaEvaluacion,
+            resultado: evaluacion.resultado,
+            observaciones: evaluacion.observaciones,
+            estado: evaluacion.estado,
+          }
+        : { ...VACIO, fechaEvaluacion: hoyIso() },
+    );
+    setIntentado(false);
+    setErrorServidor(null);
+    setErroresServidor({});
+  }, [evaluacion?.id, evaluacion?.actualizadoEn]);
+
+  const errores = { ...(intentado ? validarEvaluacion(form) : {}), ...erroresServidor };
+  const set = <K extends keyof FormularioEvaluacion>(k: K, v: FormularioEvaluacion[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErroresServidor((e) => ({ ...e, [k]: undefined }));
+  };
+  const aria = (k: keyof FormularioEvaluacion) => ({
+    id: k,
+    'aria-invalid': Boolean(errores[k]),
+    'aria-describedby': errores[k] ? `${k}-error` : undefined,
+  });
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setIntentado(true);
+    if (Object.keys(validarEvaluacion(form)).length) return;
+    setEnviando(true);
+    setErrorServidor(null);
+    try {
+      if (evaluacion) await apiEvaluaciones.actualizar(evaluacion.id, form);
+      else await apiEvaluaciones.crear({ ...form, solicitudId: solicitud.id });
+      await recargar();
+      onCambio?.();
+    } catch (err) {
+      setErrorServidor(mensajeError(err));
+      if (err instanceof ErrorApi) setErroresServidor(err.campos);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const puedeRegistrar = puedeEditar && !evaluacion && solicitud.estado !== 'Pendiente';
+  const mostrarFormulario = puedeEditar && (Boolean(evaluacion) || puedeRegistrar);
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="font-semibold">Evaluación</h2>
+        {evaluacion && <Chip solid={evaluacion.estado === 'Completada'}>{evaluacion.estado}</Chip>}
+      </div>
+
+      {cargando && <Empty>Cargando…</Empty>}
+      {error && <Alert tone="err">{error}</Alert>}
+
+      {!cargando && !error && !evaluacion && (
+        <Empty>
+          {solicitud.estado === 'Pendiente'
+            ? 'La evaluación estará disponible cuando la solicitud esté En proceso.'
+            : 'Aún no hay evaluación registrada.'}
+        </Empty>
+      )}
+
+      {evaluacion && (
+        <dl className="grid gap-4 sm:grid-cols-2 text-[13px] mb-5">
+          <Dato label="Fecha">{evaluacion.fechaEvaluacion}</Dato>
+          <Dato label="Resultado">{evaluacion.resultado}</Dato>
+          <Dato label="Observaciones" className="sm:col-span-2">
+            {evaluacion.observaciones}
+          </Dato>
+        </dl>
+      )}
+
+      {mostrarFormulario && (
+        <>
+          {errorServidor && <Alert tone="err">{errorServidor}</Alert>}
+          <form noValidate onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2 pt-4 border-t border-line">
+            <Field label="Fecha de evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
+              <Input {...aria('fechaEvaluacion')} type="date" value={form.fechaEvaluacion} onChange={(e) => set('fechaEvaluacion', e.target.value)} />
+            </Field>
+
+            <Field label="Resultado" htmlFor="resultado" required error={errores.resultado}>
+              <Select {...aria('resultado')} value={form.resultado} onChange={(e) => set('resultado', e.target.value as FormularioEvaluacion['resultado'])}>
+                <option value="">Selecciona…</option>
+                {RESULTADOS_EVALUACION.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Estado" htmlFor="estado" required error={errores.estado}>
+              <Select {...aria('estado')} value={form.estado} onChange={(e) => set('estado', e.target.value as FormularioEvaluacion['estado'])}>
+                {ESTADOS_EVALUACION.map((e) => (
+                  <option key={e}>{e}</option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Observaciones" htmlFor="observaciones" error={errores.observaciones} className="md:col-span-2">
+              <Textarea {...aria('observaciones')} rows={3} value={form.observaciones} onChange={(e) => set('observaciones', e.target.value)} />
+            </Field>
+
+            <div className="md:col-span-2 flex justify-end">
+              <Button type="submit" disabled={enviando}>
+                {enviando ? 'Guardando…' : evaluacion ? 'Guardar evaluación' : 'Registrar evaluación'}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
+
+      {!puedeEditar && evaluacion && (
+        <p className="text-xs text-muted">Solo un evaluador o administrador puede modificar la evaluación.</p>
+      )}
+    </Card>
+  );
 }

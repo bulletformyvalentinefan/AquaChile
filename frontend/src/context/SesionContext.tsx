@@ -48,7 +48,7 @@ export function useSesion(): Sesion {
 
 // Permisos por rol según el caso (sección 4.3). La UI oculta lo que el rol no puede hacer;
 // el backend también lo valida.
-export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'editarSolicitud' | 'crearCandidato' | 'editarCandidato'): boolean {
+export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'editarSolicitud' | 'crearCandidato' | 'editarCandidato' | 'editarEvaluacion'): boolean {
   switch (accion) {
     case 'crearSolicitud':
     case 'editarSolicitud':
@@ -56,6 +56,7 @@ export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'ed
     case 'editarCandidato':
       return rol === 'admin' || rol === 'analista';
     case 'cambiarEstado':
+    case 'editarEvaluacion':
       return rol === 'admin' || rol === 'evaluador';
   }
 }

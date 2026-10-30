@@ -29,7 +29,7 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
 
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
-  const { datos: s, setDatos, cargando, error } = useCarga(() => apiSolicitudes.obtener(id), [id]);
+  const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
 
   if (cargando) return <p>Cargando…</p>;
   if (error || !s)
@@ -61,7 +61,7 @@ export function SolicitudDetallePage() {
         </Card>
         <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
         <div className="lg:col-span-2">
-          <EvaluacionSeccion solicitud={s} />
+          <EvaluacionSeccion solicitud={s} onCambio={recargar} />
         </div>
       </div>
     </>
