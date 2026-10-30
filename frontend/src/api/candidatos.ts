@@ -1,7 +1,21 @@
-import type { Candidato } from '../lib/types';
-import { pedir } from './cliente';
+import type { Candidato, NuevoCandidato } from '../lib/types';
+import { pedir, query } from './cliente';
+
+// Convierte el formulario al formato de la API (sin espacios sobrantes).
+function aCuerpo(d: NuevoCandidato) {
+  return {
+    nombre: d.nombre.trim(),
+    correo: d.correo.trim().toLowerCase(),
+    telefono: d.telefono.trim(),
+    cargo: d.cargo.trim(),
+    familia: d.familia,
+  };
+}
 
 export const apiCandidatos = {
-  listar: () => pedir<Candidato[]>('/api/candidatos'),
-  // TODO: obtener(id), crear(datos) y actualizar(id, datos) contra /api/candidatos.
+  listar: (q = '') => pedir<Candidato[]>(`/api/candidatos${query({ q })}`),
+  obtener: (id: string) => pedir<Candidato>(`/api/candidatos/${id}`),
+  crear: (datos: NuevoCandidato) => pedir<Candidato>('/api/candidatos', { method: 'POST', body: JSON.stringify(aCuerpo(datos)) }),
+  actualizar: (id: string, datos: NuevoCandidato) =>
+    pedir<Candidato>(`/api/candidatos/${id}`, { method: 'PUT', body: JSON.stringify(aCuerpo(datos)) }),
 };
