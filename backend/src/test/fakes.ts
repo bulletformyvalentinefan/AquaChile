@@ -20,6 +20,11 @@ export const CANDIDATO: Candidato = {
   actualizadoEn: '2026-10-01T00:00:00Z',
 };
 
+// Cabecera de sesión para las peticiones autenticadas en los tests.
+export function como(usuario: Usuario = ANALISTA) {
+  return { 'x-usuario-id': usuario.id };
+}
+
 export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
   return {
     id: '20000000-0000-4000-8000-000000000001',

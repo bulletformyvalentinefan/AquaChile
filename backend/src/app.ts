@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { config } from './config.js';
 import { manejarErrores } from './errores.js';
-import { cargarSesion } from './middleware/sesion.js';
+import { cargarSesion, exigirSesion } from './middleware/sesion.js';
 import { rutasAuth } from './modules/auth/auth.routes.js';
 import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
@@ -26,17 +26,17 @@ export function crearApp(repos: Repositorios) {
   const app = express();
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json());
-  app.use(cargarSesion);
+  app.use(cargarSesion(repos.usuarios));
 
   app.get('/api/salud', (_req, res) => {
     res.json({ ok: true });
   });
   app.use('/api/auth', rutasAuth(repos.usuarios));
-  app.use('/api/usuarios', rutasUsuarios(repos.usuarios));
-  app.use('/api/candidatos', rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
-  app.use('/api/solicitudes', rutasSolicitudes(crearServicioSolicitudes(repos)));
-  app.use('/api/evaluaciones', rutasEvaluaciones());
-  app.use('/api/dashboard', rutasDashboard());
+  app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
+  app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes(repos)));
+  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones());
+  app.use('/api/dashboard', exigirSesion, rutasDashboard());
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' });
