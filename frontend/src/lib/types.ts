@@ -22,6 +22,14 @@ export interface Candidato {
   actualizadoEn: string;
 }
 
+export interface NuevoCandidato {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo | '';
+}
+
 export interface Solicitud {
   id: string;
   candidatoId: string;

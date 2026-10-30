@@ -18,8 +18,9 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const { usuario } = useSesion();
+  const { usuario, cerrarSesion } = useSesion();
   const [q, setQ] = useState('');
+  if (!usuario) return null;
   const nav = NAV.filter((item) => item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud'));
 
   return (
@@ -39,12 +40,17 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="p-3 border-t border-line flex items-center gap-2.5">
-          <Avatar name={usuario.nombre} />
-          <div className="min-w-0">
-            <div className="text-[13px] font-medium truncate">{usuario.nombre}</div>
-            <div className="text-xs text-muted capitalize">{usuario.rol}</div>
+        <div className="p-3 border-t border-line">
+          <div className="flex items-center gap-2.5">
+            <Avatar name={usuario.nombre} />
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium truncate">{usuario.nombre}</div>
+              <div className="text-xs text-muted capitalize">{usuario.rol}</div>
+            </div>
           </div>
+          <Button variant="ghost" sm className="mt-2 w-full" onClick={cerrarSesion}>
+            Cerrar sesión
+          </Button>
         </div>
       </aside>
 
@@ -85,6 +91,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 {item.label}
               </NavLink>
             ))}
+            <button type="button" onClick={cerrarSesion} className={linkCls({ isActive: false })}>
+              Cerrar sesión
+            </button>
           </nav>
         </header>
 

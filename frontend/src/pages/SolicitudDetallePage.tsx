@@ -70,13 +70,14 @@ export function SolicitudDetallePage() {
 
 function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
   const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
   const [responsableId, setResponsableId] = useState(s.responsableId ?? '');
   const [observaciones, setObservaciones] = useState(s.observaciones);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
-  const editable = s.estado !== 'Finalizada' && puede(usuario.rol, 'editarSolicitud');
+  const editable = s.estado !== 'Finalizada' && puede(rol, 'editarSolicitud');
   const huboCambios = responsableId !== (s.responsableId ?? '') || observaciones !== s.observaciones;
   const paso = ESTADOS_SOLICITUD.indexOf(s.estado);
 
@@ -104,7 +105,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
       </ol>
       {error && <Alert tone="err">{error}</Alert>}
 
-      {puede(usuario.rol, 'cambiarEstado') && siguientes(s.estado).length > 0 && (
+      {puede(rol, 'cambiarEstado') && siguientes(s.estado).length > 0 && (
         <div className="flex flex-wrap gap-2 mb-5">
           {siguientes(s.estado).map((estado) => (
             <Button

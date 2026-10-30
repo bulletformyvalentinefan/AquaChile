@@ -1,20 +1,15 @@
 // Endpoints de /api/candidatos.
 import { Router } from 'express';
-import { noImplementado } from '../../errores.js';
-import type { RepoCandidatos } from './candidatos.repository.js';
+import { exigirRol } from '../../middleware/sesion.js';
+import { crearControladorCandidatos } from './candidatos.controller.js';
+import type { ServicioCandidatos } from './candidatos.service.js';
 
-export function rutasCandidatos(repo: RepoCandidatos): Router {
+export function rutasCandidatos(servicio: ServicioCandidatos): Router {
+  const c = crearControladorCandidatos(servicio);
   const r = Router();
-
-  // El formulario de solicitudes usa este listado para elegir al candidato.
-  r.get('/', async (_req, res) => {
-    res.json(await repo.listar());
-  });
-
-  // TODO: implementar con servicio + controlador (ver módulo solicitudes).
-  r.get('/:id', noImplementado); // detalle de un candidato
-  r.post('/', noImplementado); // registrar candidato (201)
-  r.put('/:id', noImplementado); // editar candidato
-
+  r.get('/', c.listar);
+  r.get('/:id', c.obtener);
+  r.post('/', exigirRol('admin', 'analista'), c.crear);
+  r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
   return r;
 }

@@ -27,6 +27,19 @@ React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  Postgre
 | RF09 | Registrar fecha, resultado y observaciones de la evaluación | evaluaciones |
 | RF10 | Dashboard con indicadores | dashboard |
 
+## Ingreso y roles
+
+La aplicación abre en `/login`. Los usuarios son ficticios y se cargan con `database/seed.sql`:
+
+| Correo | Rol | Puede |
+|---|---|---|
+| `admin@demo.cl` | admin | Todo, incluido crear y editar candidatos |
+| `analista@demo.cl` | analista | Crear y editar candidatos y solicitudes |
+| `evaluador@demo.cl` | evaluador | Consultar y gestionar evaluaciones |
+| `jefatura@demo.cl` | jefatura | Solo lectura |
+
+El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id` en cada petición. Es una **simulación académica**: no hay contraseñas ni autenticación real. El backend valida el header y responde `401` sin sesión o `403` si el rol no corresponde.
+
 ## Requisitos
 
 - Node.js 22 o superior
@@ -64,16 +77,20 @@ pnpm -r test
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/salud` | Estado de la API |
+| GET | `/api/salud` | Estado de la API (pública) |
+| POST | `/api/auth/login` | Ingreso con `{ correo }` (pública) |
 | GET | `/api/usuarios?rol=` | Usuarios, por ejemplo los evaluadores |
-| GET | `/api/candidatos` | Listado de candidatos |
+| GET | `/api/candidatos?q=` | Listado y búsqueda por nombre o correo |
+| GET | `/api/candidatos/:id` | Detalle de un candidato |
+| POST | `/api/candidatos` | Registrar candidato (admin, analista) |
+| PUT | `/api/candidatos/:id` | Editar candidato (admin, analista) |
 | GET | `/api/solicitudes?q=&estado=&familia=&responsableId=&desde=&hasta=` | Listado con filtros |
 | GET | `/api/solicitudes/:id` | Detalle |
 | POST | `/api/solicitudes` | Crear (nace en *Pendiente*) |
 | PUT | `/api/solicitudes/:id` | Editar cargo, familia, responsable u observaciones |
 | PATCH | `/api/solicitudes/:id/estado` | Cambiar estado |
 
-Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+Todas las rutas salvo `/api/salud` y `/api/auth/login` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
 
 ## Equipo
 

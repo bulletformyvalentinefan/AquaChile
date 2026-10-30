@@ -1,4 +1,6 @@
-// Modelo de candidato (RF02, RF03).
+// Modelo y validaciones de un candidato (RF02, RF03).
+import { z } from 'zod';
+import { FAMILIAS_CARGO } from '../../catalogos.js';
 
 export interface Candidato {
   id: string;
@@ -11,9 +13,32 @@ export interface Candidato {
   actualizadoEn: string;
 }
 
-// TODO: esquemas zod para crear y editar un candidato (ver solicitudes.model.ts como ejemplo).
-//   - nombre: obligatorio, mínimo 3 caracteres
-//   - correo: obligatorio, formato válido, único
-//   - telefono: obligatorio, formato chileno (+56 9 XXXX XXXX)
-//   - cargo: obligatorio
-//   - familia: una de FAMILIAS_CARGO (catalogos.ts)
+const nombre = z
+  .string()
+  .trim()
+  .min(3, { error: 'El nombre debe tener al menos 3 caracteres' })
+  .max(120, { error: 'Máximo 120 caracteres' });
+const correo = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: 'Ingresa un correo válido' }));
+const telefono = z
+  .string()
+  .trim()
+  .regex(/^\+56 9 \d{4} \d{4}$/, { error: 'Usa el formato +56 9 XXXX XXXX' });
+const cargo = z.string().trim().min(2, { error: 'Ingresa el cargo' }).max(120, { error: 'Máximo 120 caracteres' });
+const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
+
+export const crearCandidatoSchema = z.object({ nombre, correo, telefono, cargo, familia });
+export type NuevoCandidato = z.infer<typeof crearCandidatoSchema>;
+
+export const actualizarCandidatoSchema = crearCandidatoSchema
+  .partial()
+  .refine((d) => Object.keys(d).length > 0, { error: 'No hay cambios para guardar' });
+export type CambiosCandidato = z.infer<typeof actualizarCandidatoSchema>;
+
+export const filtrosCandidatosSchema = z.object({
+  q: z.string().trim().max(120, { error: 'Máximo 120 caracteres' }).optional(),
+});
+export type FiltrosCandidato = z.infer<typeof filtrosCandidatosSchema>;

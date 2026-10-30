@@ -1,4 +1,5 @@
 // Cliente HTTP hacia el backend. Todas las llamadas de la app pasan por aquí.
+import { leerSesion } from '../lib/sesion';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -14,11 +15,12 @@ export class ErrorApi extends Error {
 
 export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   let res: Response;
+  const headers = new Headers(opciones.headers);
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const sesion = leerSesion();
+  if (sesion) headers.set('x-usuario-id', sesion.id);
   try {
-    res = await fetch(`${API_URL}${ruta}`, {
-      ...opciones,
-      headers: { 'Content-Type': 'application/json', ...opciones.headers },
-    });
+    res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
   } catch {
     throw new ErrorApi(0, 'No se pudo conectar con el servidor. ¿Está corriendo el backend?');
   }

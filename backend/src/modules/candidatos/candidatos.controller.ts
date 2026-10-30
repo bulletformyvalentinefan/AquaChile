@@ -1,0 +1,31 @@
+// Controladores HTTP de candidatos: validan la petición, llaman al servicio y responden.
+import type { RequestHandler } from 'express';
+import { z } from 'zod';
+import { noEncontrado } from '../../errores.js';
+import { actualizarCandidatoSchema, crearCandidatoSchema, filtrosCandidatosSchema } from './candidatos.model.js';
+import type { ServicioCandidatos } from './candidatos.service.js';
+
+const idSchema = z.uuid();
+
+// Un id con formato inválido no puede existir: se responde 404, no 400.
+function leerId(id: unknown): string {
+  const r = idSchema.safeParse(id);
+  if (!r.success) throw noEncontrado('Candidato');
+  return r.data;
+}
+
+export function crearControladorCandidatos(servicio: ServicioCandidatos) {
+  const listar: RequestHandler = async (req, res) => {
+    res.json(await servicio.listar(filtrosCandidatosSchema.parse(req.query)));
+  };
+  const obtener: RequestHandler = async (req, res) => {
+    res.json(await servicio.obtener(leerId(req.params.id)));
+  };
+  const crear: RequestHandler = async (req, res) => {
+    res.status(201).json(await servicio.crear(crearCandidatoSchema.parse(req.body)));
+  };
+  const actualizar: RequestHandler = async (req, res) => {
+    res.json(await servicio.actualizar(leerId(req.params.id), actualizarCandidatoSchema.parse(req.body)));
+  };
+  return { listar, obtener, crear, actualizar };
+}
