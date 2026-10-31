@@ -4,118 +4,31 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # No cancelar las verificaciones post-merge de main.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  e2e:
-    name: Browser (synthetic API)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-
-      - name: Instalar navegador
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Aceptacion local con datos ficticios
-        run: pnpm test:e2e
-
-  test:
-    name: Tests (Karma + Jasmine)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      VITE_DATA_MODE: fixtures
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Validar herramientas de testing y comprobación Supabase
-        run: pnpm test:tooling
-
-      - name: Pruebas unitarias + cobertura
-        run: pnpm test
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
-
-      - name: Subir reporte de cobertura
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage
-          path: frontend/coverage
-          if-no-files-found: error
-          retention-days: 14
-
-  build:
-    name: Build
-    needs: test
+  test-build:
+    name: Tests + Build (frontend y backend)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      # CI valida compilación sin credenciales ni permisos de producción.
-      VITE_DATA_MODE: fixtures
     steps:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Build de producción
-        run: pnpm build
+      - name: Tests
+        run: pnpm -r test
+
+      - name: Build
+        run: pnpm -r build

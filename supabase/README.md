@@ -1,84 +1,76 @@
-# Supabase — conexión AquaChile
+# Supabase
 
-Proyecto: `wuozsunuzfrgbzakuqbv` · Región: **sa-east-1 (São Paulo, pooler IPv4)**.
+El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es la fuente de verdad del esquema y de los datos ficticios.
 
-## 1. Por qué pooler y no el host directo
+## Estructura
 
-`db.wuozsunuzfrgbzakuqbv.supabase.co` resuelve **solo a IPv6**; en entornos sin IPv6
-da `Network is unreachable`. Se usa el pooler IPv4 de Supavisor:
-
-```
-host: aws-0-sa-east-1.pooler.supabase.com
-port: 5432            # modo sesión (DDL/migraciones). 6543 = transacción
-database: postgres
-user: postgres.wuozsunuzfrgbzakuqbv
-password: <SUPABASE_DB_PASSWORD>   # nunca en el repo
+```text
+supabase/
+  migrations/   Cambios versionados del esquema
+  seed.sql      Datos ficticios para demo
+  config.toml   Configuración del CLI
 ```
 
-La contraseña y la URL de conexión viven en el `.env` de la raíz del repositorio.
+## Linkear el proyecto
 
-## 2. Aplicar esquema y seed
-
-**Fuente de verdad: `supabase/migrations/`** (ver su `README.md`). Aplicar en orden
-numérico sobre un proyecto de pruebas limpio. Los archivos usan el formato
-`<timestamp>_nombre.sql`, así que el CLI los aplica en orden y registra cada uno
-en `supabase_migrations.schema_migrations`:
+La contraseña se toma de `backend/.env`; no se escribe en el repositorio.
 
 ```bash
-cd ..                       # raíz del repositorio
-pnpm install
-set -a; . ./.env; set +a    # DATABASE_URL apunta al pooler
-pnpm db:push
+set -a
+source backend/.env
+set +a
+
+export SUPABASE_DB_PASSWORD="$DATABASE_PASSWORD"
+npx supabase link --project-ref wuozsunuzfrgbzakuqbv
 ```
 
-Los archivos `schema.sql`, `seed.sql` y `policies_demo.sql` quedan como referencia
-histórica del MVP inicial: **no reaplicarlos** sobre la base conectada (REQ-DB-11).
+## Aplicar migraciones
 
-## 3. Cuentas de prueba
-
-Las seis cuentas de prueba de `docs/backend/REQUERIMIENTOS_MVP.md` §4.2 se crean en
-Supabase Auth y se provisionan en la tabla `usuarios`:
+Revisar primero y luego aplicar:
 
 ```bash
-set -a; . ./.env; set +a
-node frontend/scripts/provision-demo-users.mjs
+npx supabase db push --linked --dry-run
+npx supabase db push --linked
 ```
 
-El script requiere `DEMO_PASSWORD` explícita y solo imprime un resumen sin
-identidades. Crea o localiza cuentas Auth; revisar aparte sus perfiles en
-`public.usuarios` antes de probar RLS. No ejecutarlo como una comprobación local.
+## Cargar datos ficticios
 
-## 4. Frontend
+El seed solo funciona si las tablas de la aplicación están vacías. Si hay datos, aborta para no mezclar demo con datos reales.
 
-El frontend **no** consulta Supabase: pide los datos a la API Go. Solo usa
-Supabase Auth para la sesión. En `frontend/.env.local` (gitignored, ver
-`frontend/.env.example`):
-
-```
-VITE_API_URL=http://localhost:8080
-VITE_DATA_MODE=api
-VITE_SUPABASE_URL=https://wuozsunuzfrgbzakuqbv.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-publishable-key del dashboard>
+```bash
+npx supabase db query --linked --file supabase/seed.sql
 ```
 
-Solo `VITE_DATA_MODE=fixtures` activa datos demo. Sin modo explícito se intenta
-usar API; una URL ausente o una configuración inválida muestran error, sin
-fallback a fixtures.
+Para vaciar solo una base de demo:
 
-## 5. RLS
+```sql
+truncate table
+  public.evaluaciones,
+  public.solicitudes,
+  public.postulaciones,
+  public.candidatos,
+  public.usuarios
+restart identity cascade;
+```
 
-`migrations/20261019134648_rls.sql` habilita RLS por rol y pertenencia: `anon` no
-accede a tablas de negocio, `authenticated` opera bajo políticas (analista → lo
-propio, evaluador → lo asignado, jefatura → lectura, admin → todo). La API Go entra
-con el rol privilegiado de la base y además valida el rol en Go. `policies_demo.sql`
-es **histórico** (MVP sin auth).
+## Crear una migración nueva
 
-`frontend/scripts/supabase-smoke.mjs` verifica las dos cosas: que el esquema está
-migrado y que `anon` sigue sin acceso a las tablas de negocio.
+```bash
+npx supabase migration new nombre_del_cambio
+```
 
-## 6. Tablas legacy
+Editar el archivo creado y aplicar con `db push`.
 
-El esquema anterior (`supabase/schema.sql`) usaba nombres de columna distintos
-(`analista_solicitante`, `eventos.actor`). Las migraciones son idempotentes, así
-que aplicarlas sobre ese esquema deja esas tablas sin migrar: hay que partir de
-un proyecto limpio o borrar antes el esquema anterior.
+## Verificar
+
+```bash
+npx supabase migration list
+npx supabase db advisors --linked
+```
+
+## Reglas
+
+- No ejecutar `supabase db reset` esperando afectar Supabase remoto: resetea la base local.
+- No ejecutar `db push --include-seed` sobre producción.
+- No usar `supabase start` para este proyecto: el backend trabaja contra el proyecto remoto.
+- Mantener `backend/.env` fuera de Git.

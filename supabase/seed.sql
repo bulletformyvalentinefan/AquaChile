@@ -1,61 +1,55 @@
--- ============================================================================
--- Seed ficticio AquaChile (sin PII real). Carga el catálogo canónico 14 y
--- datos demo para métricas réplica PowerBI (755 evaluados, timing 2 días).
--- Ejecutar tras supabase/schema.sql.
--- ============================================================================
+-- Datos ficticios para demo y pruebas.
+-- Solo se ejecuta sobre una base vacía: si existe cualquier registro, aborta.
+-- Para recargar: vaciar las tablas de la aplicación y ejecutar este archivo.
 
--- Catálogo canónico 14 familias (ERS §4.3)
-insert into familias_cargo_plantillas (nombre_familia) values
-  ('OPERATIVO'),
-  ('OPERATIVO CALIFICADO'),
-  ('OPERATIVO CALIFICADO AM'),
-  ('ADMINISTRATIVO'),
-  ('TÉCNICO B C'),
-  ('TÉCNICO A'),
-  ('PROFESIONAL B C'),
-  ('PROFESIONAL A'),
-  ('PROFESIONAL B'),
-  ('SUPERVISOR A'),
-  ('JEFATURA'),
-  ('SUBGERENTE'),
-  ('GERENTE'),
-  ('GERENTE DE UNIDAD')
-on conflict (nombre_familia) do nothing;
+do $$
+begin
+  if exists (select 1 from public.usuarios)
+     or exists (select 1 from public.candidatos)
+     or exists (select 1 from public.solicitudes)
+     or exists (select 1 from public.evaluaciones)
+     or exists (select 1 from public.postulaciones) then
+    raise exception 'Seed omitido: la base ya contiene datos. Vacía las tablas de demo antes de ejecutarlo.';
+  end if;
+end;
+$$;
 
--- Estados de flujo (espejo Planner)
-insert into estados_flujo (id, nombre, orden) values
-  (1, 'Evaluacion_Recibida', 1),
-  (2, 'Entrevista_Agendada', 2),
-  (3, 'Entrevista_Realizada', 3),
-  (4, 'Informe_Enviado', 4)
-on conflict (id) do nothing;
+begin;
 
--- Candidatos demo
-insert into candidatos (nombre_completo, origen) values
-  ('FELIPE ANDRADE', 'EXTERNO'),
-  ('TOMÁS HERRERA', 'EXTERNO'),
-  ('PABLO ARAYA', 'INTERNO'),
-  ('CAROLINA MÉNDEZ', 'EXTERNO');
+insert into public.usuarios (id, nombre, correo, rol) values
+  ('00000000-0000-4000-8000-000000000001', 'Administrador',        'admin@demo.cl',     'admin'),
+  ('00000000-0000-4000-8000-000000000002', 'Ana Analista',         'analista@demo.cl',  'analista'),
+  ('00000000-0000-4000-8000-000000000003', 'Elena Evaluadora',     'evaluador@demo.cl', 'evaluador'),
+  ('00000000-0000-4000-8000-000000000004', 'Ernesto Evaluador',    'evaluador2@demo.cl','evaluador'),
+  ('00000000-0000-4000-8000-000000000005', 'Julia Jefatura',       'jefatura@demo.cl',  'jefatura')
+on conflict do nothing;
 
--- Postulaciones públicas demo (2 pendientes, 1 expirada, 1 aceptada, 1 rechazada)
-insert into postulaciones_publicas
-  (nombre_completo, correo_hash, cargo_interes, familia_cargo, cv_ref, estado, ip_hash, created_at, expires_at, decided_by, decided_at, motivo_rechazo)
-values
-  ('Camila Rojas', 'sha256_demo_1', 'OPERADOR DE MÁQUINA', 'OPERATIVO CALIFICADO AM', 'CV_camila.pdf', 'PENDIENTE', 'ip_demo_1', now() - interval '1 day', now() + interval '14 days', null, null, null),
-  ('Diego Paredes', 'sha256_demo_2', 'TÉCNICO B C', 'TÉCNICO B C', 'CV_diego.pdf', 'PENDIENTE', 'ip_demo_2', now() - interval '2 day', now() + interval '13 days', null, null, null),
-  ('Ana Cárdenas', 'sha256_demo_3', 'ADMINISTRATIVO', 'ADMINISTRATIVO', null, 'EXPIRADA', 'ip_demo_3', now() - interval '30 day', now() - interval '15 days', null, null, null),
-  ('Luis Fuentes', 'sha256_demo_4', 'SUPERVISOR A', 'SUPERVISOR A', 'CV_luis.pdf', 'ACEPTADA', 'ip_demo_4', now() - interval '9 day', now() + interval '6 days', 'Valentina Paredes', now(), null),
-  ('Sara Molina', 'sha256_demo_5', 'OPERARIO', 'OPERATIVO', 'CV_sara.pdf', 'RECHAZADA', 'ip_demo_5', now() - interval '11 day', now() + interval '4 days', 'Valentina Paredes', now(), 'Perfil no calza con cargo');
+insert into public.candidatos (id, nombre, correo, telefono, cargo, familia) values
+  ('10000000-0000-4000-8000-000000000001', 'Pedro Ficticio',  'pedro.ficticio@correo.test',  '+56 9 1111 1111', 'Operador de planta',       'Operativo'),
+  ('10000000-0000-4000-8000-000000000002', 'María Ejemplo',   'maria.ejemplo@correo.test',   '+56 9 2222 2222', 'Ingeniera de procesos',    'Profesional B C'),
+  ('10000000-0000-4000-8000-000000000003', 'Lucas Prueba',    'lucas.prueba@correo.test',    '+56 9 3333 3333', 'Técnico de mantención',    'Técnico B C'),
+  ('10000000-0000-4000-8000-000000000004', 'Sofía Simulada',  'sofia.simulada@correo.test',  '+56 9 4444 4444', 'Supervisora de turno',     'Supervisor A'),
+  ('10000000-0000-4000-8000-000000000005', 'Diego Inventado', 'diego.inventado@correo.test', '+56 9 5555 5555', 'Asistente administrativo', 'Administrativo'),
+  ('10000000-0000-4000-8000-000000000006', 'Valeria Demo',    'valeria.demo@correo.test',    '+56 9 6666 6666', 'Jefa de producción',       'Jefatura')
+on conflict do nothing;
 
--- Solicitudes internas demo (ligadas a candidatos)
-insert into solicitudes_evaluacion
-  (candidato_id, analista_solicitante, reclutador_asignado, familia_cargo, nombre_cargo, ubicacion, ceco, origen, estado, fecha_solicitud, fecha_entrevista, fecha_envio, categoria)
-values
-  ((select id from candidatos where nombre_completo='FELIPE ANDRADE'), 'Fernanda Soto', 'Camila Muñoz', 'OPERATIVO CALIFICADO AM', 'OPERADOR DE MÁQUINA', 'PLANTA PUERTO NATALES', '40120', 'EXTERNO', 'Evaluacion_Recibida', current_date, null, null, null),
-  ((select id from candidatos where nombre_completo='TOMÁS HERRERA'), 'Valentina Paredes', 'Belén del Río', 'SUPERVISOR A', 'SUPERVISOR A', 'OFICINA CENTRAL', '40210', 'EXTERNO', 'Entrevista_Agendada', current_date - 3, '09/09 12:30', null, null),
-  ((select id from candidatos where nombre_completo='PABLO ARAYA'), 'Diego Fuentes', 'Cristóbal Bunster', 'PROFESIONAL B', 'PROFESIONAL B', 'PLANTA CALBUCO', '40330', 'INTERNO', 'Entrevista_Realizada', current_date - 5, '05/09 10:00', null, null),
-  ((select id from candidatos where nombre_completo='CAROLINA MÉNDEZ'), 'Valentina Paredes', 'Carolina Hott', 'TÉCNICO B C', 'TÉCNICO B C', 'PLANTA MAGALLANES', '40440', 'EXTERNO', 'Informe_Enviado', current_date - 8, '01/09 09:00', current_date - 2, 'Recomendado');
+insert into public.solicitudes (id, candidato_id, cargo, familia, fecha_solicitud, estado, responsable_id, observaciones) values
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Operador de planta',        'Operativo',       '2026-10-01', 'Finalizada', '00000000-0000-4000-8000-000000000003', 'Evaluación completada sin observaciones.'),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002', 'Ingeniera de procesos',     'Profesional B C', '2026-10-08', 'Finalizada', '00000000-0000-4000-8000-000000000004', ''),
+  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', 'Técnico de mantención',     'Técnico B C',     '2026-10-15', 'En proceso', '00000000-0000-4000-8000-000000000003', 'Entrevista agendada.'),
+  ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000004', 'Supervisora de turno',      'Supervisor A',    '2026-10-20', 'En proceso', '00000000-0000-4000-8000-000000000004', ''),
+  ('20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000005', 'Asistente administrativo',  'Administrativo',  '2026-10-24', 'Pendiente',  null,                                   'Falta asignar responsable.'),
+  ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000006', 'Jefa de producción',        'Jefatura',        '2026-10-27', 'Pendiente',  '00000000-0000-4000-8000-000000000003', '')
+on conflict do nothing;
 
--- Evento de auditoría inicial
-insert into eventos (from_estado, to_estado, actor, payload)
-values ('Seed', 'Evaluacion_Recibida', 'sistema', '{"nota":"seed ficticio cargado"}');
+insert into public.evaluaciones (id, solicitud_id, fecha_evaluacion, resultado, observaciones, estado) values
+  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '2026-10-05', 'Recomendado', 'Cumple con el perfil del cargo.', 'Completada'),
+  ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '2026-10-12', 'Recomendado con observaciones', 'Se sugiere reforzar inducción en seguridad.', 'Completada')
+on conflict do nothing;
+
+insert into public.postulaciones (id, nombre, correo, telefono, cargo, familia, mensaje) values
+  ('40000000-0000-4000-8000-000000000001', 'Camila Rojas', 'camila.rojas@correo.test', '+56 9 7777 1111', 'Operador/a de planta', 'Operativo', 'Me interesa trabajar en la planta de Puerto Montt.'),
+  ('40000000-0000-4000-8000-000000000002', 'Matías Silva', 'matias.silva@correo.test', '+56 9 8888 2222', 'Técnico/a de mantención', 'Técnico B C', 'Tengo experiencia en mantención industrial.')
+on conflict do nothing;
+
+commit;

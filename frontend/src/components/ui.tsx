@@ -1,9 +1,9 @@
-// Componentes UI reutilizables con props tipadas (IE2.1.2).
+// Componentes UI reutilizables con props tipadas.
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { avatarColor, iniciales } from '../lib/ui';
+import type { EstadoSolicitud } from '../lib/types';
 
-// --- Button ---
 type BtnVariant = 'solid' | 'ghost';
+
 export function Button({
   variant = 'solid',
   sm = false,
@@ -11,25 +11,24 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; sm?: boolean }) {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium whitespace-nowrap transition disabled:opacity-40 disabled:cursor-not-allowed h-10 px-5 text-[13px]';
+    'inline-flex items-center justify-center gap-2 rounded-none font-medium whitespace-nowrap transition disabled:opacity-40 disabled:cursor-not-allowed';
+  const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
   const styles =
     variant === 'solid'
-      ? 'bg-ink text-paper hover:bg-[#383633] active:scale-[.98]'
-      : 'bg-paper text-ink border-[1.5px] border-ink hover:bg-[#f5f5f5]';
-  return <button className={`${base} ${sm ? 'h-8 px-3 text-[11px]' : ''} ${styles} ${className}`} {...rest} />;
+      ? 'bg-ink text-bone hover:bg-[#2b2926] active:translate-y-px'
+      : 'bg-transparent text-ink border border-ink hover:bg-linen';
+  return <button type="button" className={`${base} ${size} ${styles} ${className}`} {...rest} />;
 }
 
-// --- Card ---
 export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <div className={`bg-paper border border-line rounded-xl p-5 ${className}`}>{children}</div>;
+  return <div className={`bg-paper border border-line p-5 ${className}`}>{children}</div>;
 }
 
-// --- Chip ---
 export function Chip({ solid = false, children, className = '' }: { solid?: boolean; children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full h-8 px-3.5 text-xs font-medium border whitespace-nowrap ${
-        solid ? 'bg-ink text-paper border-ink' : 'bg-paper text-muted border-line'
+      className={`inline-flex items-center gap-1.5 rounded-full h-7 px-3 text-xs font-medium border whitespace-nowrap ${
+        solid ? 'bg-ink text-bone border-ink' : 'bg-transparent text-bark border-line'
       } ${className}`}
     >
       {children}
@@ -37,12 +36,32 @@ export function Chip({ solid = false, children, className = '' }: { solid?: bool
   );
 }
 
-// --- Avatar ---
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+// Solo el último estado se destaca en sólido.
+export function EstadoChip({ estado }: { estado: EstadoSolicitud }) {
+  return <Chip solid={estado === 'Finalizada'}>{estado}</Chip>;
+}
+
+const PALETA = ['#000000', '#2b2926', '#6a6965', '#8b8982', '#3d3b37'];
+
+export function iniciales(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(' ')
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  let h = 0;
+  for (const ch of name) h += ch.charCodeAt(0);
   return (
     <span
-      className="inline-flex items-center justify-center rounded-full text-paper font-semibold flex-shrink-0"
-      style={{ width: size, height: size, background: avatarColor(name), fontSize: size * 0.34 }}
+      className="inline-flex items-center justify-center rounded-full text-bone font-medium flex-shrink-0"
+      style={{ width: size, height: size, background: PALETA[h % PALETA.length], fontSize: size * 0.36 }}
       title={name}
     >
       {iniciales(name)}
@@ -50,68 +69,79 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
-// --- Alert ---
-export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'err'; children: ReactNode }) {
-  const map = {
-    info: 'bg-surface',
-    warn: 'border-l-dashed bg-paper',
-    err: 'bg-ink text-paper border-ink',
-  } as const;
+export function Alert({ tone = 'info', children }: { tone?: 'info' | 'err'; children: ReactNode }) {
+  const cls = tone === 'err' ? 'bg-danger-bg border-l-danger text-danger' : 'bg-linen border-l-ink';
   return (
-    <div className={`rounded-xl border border-line border-l-4 border-l-ink px-4 py-3 text-[13px] mb-3 ${map[tone]}`}>
+    <div role={tone === 'err' ? 'alert' : 'status'} className={`border border-line border-l-2 px-4 py-3 text-[13px] mb-4 ${cls}`}>
       {children}
     </div>
   );
 }
 
-// --- Field ---
 export function Field({
   label,
+  htmlFor,
   required = false,
-  hint,
+  error,
   className = '',
   children,
 }: {
   label: string;
+  htmlFor: string;
   required?: boolean;
-  hint?: ReactNode;
+  error?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <label className={`flex flex-col gap-1.5 ${className}`}>
-      <span className="text-xs font-medium text-ink uppercase tracking-wide">
-        {label} {required && <b className="text-ink">*</b>}
-      </span>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={htmlFor} className="text-[11px] font-medium text-ink uppercase tracking-[0.12em]">
+        {label} {required && <b aria-hidden>*</b>}
+      </label>
       {children}
-      {hint && <span className="text-xs text-muted font-mono">{hint}</span>}
-    </label>
-  );
-}
-
-const inputCls =
-  'border border-line rounded-md h-11 px-3.5 text-sm bg-paper text-ink w-full outline-none hover:border-ink focus:border-ink focus:border-2 focus-visible:outline-none';
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${inputCls} ${props.className ?? ''}`} />;
-}
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${inputCls} ${props.className ?? ''}`} />;
-}
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={`${inputCls} !h-auto py-3 ${props.className ?? ''}`} />;
-}
-
-// --- KPI ---
-export function Kpi({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="bg-surface border border-line rounded-xl px-6 py-5">
-      <small className="text-muted text-xs">{label}</small>
-      <b className="block text-[26px] font-semibold text-ink mt-1">{value}</b>
+      {error && (
+        <span id={`${htmlFor}-error`} className="text-xs text-danger">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
 
-// --- Empty ---
+const inputCls =
+  'border border-line rounded-none h-11 px-3.5 text-[14px] bg-paper text-ink w-full outline-none hover:border-ink focus:border-ink aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-bg';
+
+export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`${inputCls} ${className}`} />;
+}
+export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${inputCls} ${className}`} />;
+}
+export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`${inputCls} !h-auto py-3 ${className}`} />;
+}
+
+export function Kpi({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="bg-surface border-t border-ink px-5 py-4">
+      <small className="text-bark text-xs">{label}</small>
+      <b className="block text-[26px] font-normal text-ink mt-1 tracking-[-0.03em]">{value}</b>
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="text-center py-8 text-muted text-sm">{children}</div>;
+  return <div className="text-center py-8 text-bark text-sm">{children}</div>;
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+      <div>
+        <h1 className="font-display text-3xl font-normal tracking-[-0.03em] text-ink">{title}</h1>
+        {subtitle && <p className="text-bark text-[13px] mt-1">{subtitle}</p>}
+      </div>
+      {actions}
+    </div>
+  );
 }

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aquachile-config
+  namespace: aquachile
+data:
+  NODE_ENV: production
+  PORT: "3000"
+  TRUST_PROXY: "1"
+  # El frontend y la API comparten dominio; se deja explícito por si se
+  # consume la API desde otro origen.
+  CORS_ORIGIN: https://aquachile.plop.blog

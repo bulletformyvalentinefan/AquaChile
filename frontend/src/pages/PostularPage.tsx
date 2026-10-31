@@ -1,105 +1,209 @@
-// Portal público de postulación — sin auth (ERS §4.1, RF-PUB-01/02).
-// Protecciones simuladas: honeypot, validación archivo/tamaño, rate-limit y
-// respuesta genérica que no revela si el correo ya postuló.
-import { useState } from 'react';
-import { useToast } from '../components/useToast';
-import { Alert, Button, Card, Field, Input, Select } from '../components/ui';
-import { FAMILIAS_14 } from '../lib/constants';
-import { usaFixtures } from '../lib/api';
-import { registrarIntento, validarArchivoCV, validarPostulacion } from '../lib/logic';
+import { useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ErrorApi, mensajeError } from '../api/cliente';
+import { apiPostulaciones } from '../api/postulaciones';
+import { PublicLayout } from '../components/PublicLayout';
+import { Alert, Field, Input, Select, Textarea } from '../components/ui';
+import { FAMILIAS_CARGO } from '../lib/catalogos';
+import type { NuevaPostulacion } from '../lib/types';
+import { validarPostulacion, type Errores } from '../lib/validaciones';
+import { VACANTES, vacantePorCargo } from '../lib/vacantes';
+
+const VACIO: NuevaPostulacion = {
+  nombre: '',
+  correo: '',
+  telefono: '',
+  cargo: '',
+  familia: '',
+  mensaje: '',
+  cvUrl: '',
+  consentimiento: false,
+};
 
 export function PostularPage() {
-  const toast = useToast();
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
-  const [familia, setFamilia] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [honeypot, setHoneypot] = useState('');
-  const [archivoError, setArchivoError] = useState<string | null>(null);
-  const [cv, setCV] = useState<File | null>(null);
-  const [errores, setErrores] = useState<string[]>([]);
-  const [ok, setOk] = useState(false);
-  const [intentos, setIntentos] = useState<number[]>([]);
+  const [params] = useSearchParams();
+  const cargoInicial = params.get('cargo') ?? '';
+  const vacanteInicial = vacantePorCargo(cargoInicial);
+  const [form, setForm] = useState<NuevaPostulacion>({
+    ...VACIO,
+    cargo: cargoInicial,
+    familia: vacanteInicial?.familia ?? '',
+  });
+  const [website, setWebsite] = useState('');
+  const [intentado, setIntentado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [erroresServidor, setErroresServidor] = useState<Errores<NuevaPostulacion>>({});
+  const [codigo, setCodigo] = useState<string | null>(null);
 
-  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    setCV(file ?? null);
-    if (!file) {
-      setArchivoError(null);
-      return;
-    }
-    setArchivoError(validarArchivoCV(file.name, file.size, file.type));
-  }
+  const vacante = vacantePorCargo(form.cargo);
+  const errores = { ...(intentado ? validarPostulacion(form) : {}), ...erroresServidor };
+  const set = <K extends keyof NuevaPostulacion>(k: K, v: NuevaPostulacion[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErroresServidor((e) => ({ ...e, [k]: undefined }));
+  };
+  const aria = (k: keyof NuevaPostulacion) => ({
+    id: k,
+    'aria-invalid': Boolean(errores[k]),
+    'aria-describedby': errores[k] ? `${k}-error` : undefined,
+  });
 
-  function enviar(e: React.FormEvent) {
+  const elegirCargo = (cargo: string) => {
+    const v = vacantePorCargo(cargo);
+    setForm((f) => ({ ...f, cargo, familia: v?.familia ?? f.familia }));
+    setErroresServidor((e) => ({ ...e, cargo: undefined }));
+  };
+
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!usaFixtures) { setErrores(['Envío temporalmente no disponible. La recepción de documentos está pendiente de habilitación.']); return; }
-    if (honeypot) return; // bot: se ignora silenciosamente
-    const rate = registrarIntento(intentos, Date.now());
-    if (!rate.permitido) {
-      setErrores([rate.bloqueo24h ? 'Demasiados intentos. Bloqueo temporal 24h.' : 'Máximo 5 envíos por hora.']);
-      return;
+    setIntentado(true);
+    if (Object.keys(validarPostulacion(form)).length > 0) return;
+    setEnviando(true);
+    setErrorServidor(null);
+    try {
+      const respuesta = await apiPostulaciones.crear(form, website);
+      setCodigo(respuesta.codigo);
+    } catch (err) {
+      setErrorServidor(mensajeError(err));
+      if (err instanceof ErrorApi) setErroresServidor(err.campos);
+    } finally {
+      setEnviando(false);
     }
-    setIntentos(rate.intentos);
-    const errs = validarPostulacion({ nombre, correo, familia, consentimiento: consent, archivoError });
-    if (!cv) errs.push('Adjunta tu CV para continuar.');
-    setErrores(errs);
-    if (errs.length > 0) return;
-    setOk(true);
-    toast('Demo: postulación simulada, no enviada.');
   }
 
-  if (ok) {
+  if (codigo) {
     return (
-      <div className="max-w-xl mx-auto py-16 px-4 text-center">
-        <h1 className="text-2xl font-semibold">Demo: postulación simulada</h1>
-        <p className="text-muted mt-2">No se enviaron datos ni se almacenó tu CV. Esta simulación no ingresa una postulación al proceso de selección.</p>
-      </div>
+      <PublicLayout>
+        <section className="mx-auto max-w-[720px] px-5 py-24 lg:py-32">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Postulación recibida</p>
+          <h1 className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] font-normal leading-[0.96] tracking-[-0.045em] text-ink">
+            Gracias por querer crecer con nosotros.
+          </h1>
+          <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
+            Recibimos tus antecedentes. El equipo de Reclutamiento y Selección revisará tu postulación y te contactará si avanzas en el proceso.
+          </p>
+          <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
+          <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
+            Volver al inicio
+          </Link>
+        </section>
+      </PublicLayout>
     );
   }
 
   return (
-    <div className="max-w-xl mx-auto py-10 px-4">
-      <div className="mb-6">
-        <div className="text-base font-semibold">AquaChile</div>
-        <small className="text-xs text-muted">Reclutamiento y Selección · Portal de postulación</small>
-      </div>
-      <h1 className="text-2xl font-semibold">Postula a una oportunidad</h1>
-      <p className="text-muted text-sm mt-1 mb-5">Completa el formulario. Tratamos tus datos con confidencialidad.</p>
-      <Alert tone="info">{usaFixtures ? 'Demo: envío simulado. No se guardan ni envían tus datos o documentos.' : 'Envío temporalmente no disponible. La recepción de documentos está pendiente de habilitación.'}</Alert>
+    <PublicLayout>
+      <section className="mx-auto grid max-w-[1200px] lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="px-5 py-14 lg:px-8 lg:py-20">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Trabaja en AquaChile</p>
+          <h1 className="mt-5 max-w-[9ch] font-display text-[clamp(3rem,6vw,5rem)] font-normal leading-[0.94] tracking-[-0.045em] text-ink">
+            Postula a una oportunidad.
+          </h1>
+          <p className="mt-7 max-w-[30rem] text-[18px] leading-[1.5] text-bark">
+            Cuéntanos quién eres y qué te gustaría hacer. Revisaremos tus antecedentes con confidencialidad y te contactaremos si tu perfil avanza.
+          </p>
+          <div className="mt-10 space-y-4 border-t border-pebble pt-6 text-[14px] text-bark">
+            <p><span className="font-medium text-ink">01.</span> Completa tus datos y el cargo de interés.</p>
+            <p><span className="font-medium text-ink">02.</span> Revisamos tu postulación.</p>
+            <p><span className="font-medium text-ink">03.</span> Si avanzamos, conversamos contigo.</p>
+          </div>
+          <a
+            href="https://trabajos.aquachile.com/search/?createNewAlert=false&q="
+            target="_blank"
+            rel="noreferrer"
+            className="mt-8 inline-block text-[14px] text-ink underline decoration-pebble underline-offset-4 hover:decoration-ink"
+          >
+            Ver todas las ofertas vigentes ↗
+          </a>
+          <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
+            Tus datos se usan exclusivamente para este proceso de selección. No compartimos tu información con terceros.
+          </p>
+        </div>
 
-      {errores.length > 0 && <Alert tone="err">{errores.map((e, i) => <div key={i}>{e}</div>)}</Alert>}
+        <div className="bg-linen px-5 py-10 md:px-10 lg:py-16">
+          <h2 className="font-display text-[30px] font-normal tracking-[-0.03em] text-ink">Formulario de postulación</h2>
+          <p className="mt-1 text-[13px] text-bark">Los campos con * son obligatorios.</p>
 
-      <Card>
-        <form onSubmit={enviar} className="grid gap-4">
-          <Field label="Nombre completo" required>
-            <Input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Camila Rojas" />
-          </Field>
-          <Field label="Correo" required>
-            <Input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="tucorreo@dominio.cl" />
-          </Field>
-          <Field label="Familia de cargo" required>
-            <Select value={familia} onChange={(e) => setFamilia(e.target.value)}>
-              <option value="">Seleccionar…</option>
-              {FAMILIAS_14.map((f) => <option key={f}>{f}</option>)}
-            </Select>
-          </Field>
-          <Field label="CV (PDF/DOC, máx 5MB)" required hint={archivoError ?? cv?.name ?? 'Ningún archivo seleccionado'}>
-            <input type="file" accept=".pdf,.doc,.docx" onChange={onFile} className="border border-line rounded-md p-2 text-sm bg-paper" />
-          </Field>
+          {errorServidor && <div className="mt-5"><Alert tone="err">{errorServidor}</Alert></div>}
+          {intentado && Object.keys(validarPostulacion(form)).length > 0 && (
+            <div className="mt-5"><Alert tone="err">Revisa los campos marcados antes de enviar.</Alert></div>
+          )}
 
-          {/* honeypot invisible */}
-          <input tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} name="website" className="hidden" aria-hidden />
+          <form noValidate onSubmit={onSubmit} className="mt-7 grid gap-5 md:grid-cols-2">
+            <Field label="Nombre completo" htmlFor="nombre" required error={errores.nombre} className="md:col-span-2">
+              <Input {...aria('nombre')} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" />
+            </Field>
+            <Field label="Correo" htmlFor="correo" required error={errores.correo}>
+              <Input {...aria('correo')} type="email" value={form.correo} onChange={(e) => set('correo', e.target.value)} autoComplete="email" />
+            </Field>
+            <Field label="Teléfono" htmlFor="telefono" required error={errores.telefono}>
+              <Input {...aria('telefono')} type="tel" placeholder="+56 9 1234 5678" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} autoComplete="tel" />
+            </Field>
+            <Field label="Vacante de interés" htmlFor="cargo" required error={errores.cargo}>
+              <Select {...aria('cargo')} value={form.cargo} onChange={(e) => elegirCargo(e.target.value)}>
+                <option value="">Selecciona una vacante</option>
+                {VACANTES.map((v) => (
+                  <option key={v.id} value={v.cargo}>{v.cargo} · {v.ubicacion}</option>
+                ))}
+                <option value="Postulación espontánea">Postulación espontánea</option>
+              </Select>
+            </Field>
+            <Field label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
+              <Select {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
+                <option value="">Selecciona…</option>
+                {FAMILIAS_CARGO.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </Select>
+            </Field>
+            {vacante && (
+              <p className="md:col-span-2 -mt-2 text-[12px] text-bark">
+                {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
+              </p>
+            )}
+            <Field label="Enlace a tu CV (opcional)" htmlFor="cvUrl" error={errores.cvUrl} className="md:col-span-2">
+              <Input {...aria('cvUrl')} type="url" placeholder="https://..." value={form.cvUrl} onChange={(e) => set('cvUrl', e.target.value)} />
+            </Field>
+            <Field label="Cuéntanos sobre ti" htmlFor="mensaje" error={errores.mensaje} className="md:col-span-2">
+              <Textarea {...aria('mensaje')} rows={4} value={form.mensaje} onChange={(e) => set('mensaje', e.target.value)} />
+            </Field>
 
-          <label className="flex gap-2 items-start text-[13px]">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-            <span>Acepto el tratamiento de mis datos personales para el proceso de selección.</span>
-          </label>
+            <input
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              name="website"
+              className="hidden"
+              aria-hidden
+            />
 
-          <Button type="submit" disabled={!usaFixtures}>{usaFixtures ? 'Simular postulación' : 'Envío no disponible'}</Button>
-          {usaFixtures && <p className="text-xs text-muted">Demo: validación local de archivo y límite de intentos en esta sesión; no son protecciones de un servicio real.</p>}
-        </form>
-      </Card>
-    </div>
+            <label className="md:col-span-2 flex items-start gap-3 text-[13px] leading-relaxed text-bark">
+              <input
+                type="checkbox"
+                checked={form.consentimiento}
+                onChange={(e) => set('consentimiento', e.target.checked)}
+                aria-invalid={Boolean(errores.consentimiento)}
+                className="mt-0.5 h-4 w-4 accent-black"
+              />
+              <span>
+                Acepto el tratamiento de mis datos personales para el proceso de selección de AquaChile. *
+                {errores.consentimiento && <span className="mt-1 block text-xs text-danger">{errores.consentimiento}</span>}
+              </span>
+            </label>
+
+            <div className="md:col-span-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={enviando}
+                className="inline-flex h-12 items-center border border-ink px-7 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone disabled:opacity-40"
+              >
+                {enviando ? 'Enviando…' : 'Enviar postulación'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </PublicLayout>
   );
 }

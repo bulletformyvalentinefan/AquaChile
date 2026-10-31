@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Secretos de Kubernetes
+k8s/secret.yaml
+k8s/*.secret.yaml
+
 # Dependencias
 node_modules/
 
@@ -26,3 +30,7 @@ coverage/
 supabase/.temp/
 playwright-report/
 test-results/
+
+# Local, no se sube
+TAREAS-EQUIPO.md
+.claude/

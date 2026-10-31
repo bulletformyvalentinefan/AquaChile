@@ -1,0 +1,108 @@
+// Aplicación Express. Recibe los repositorios para poder usar falsos en los tests.
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { config } from './config.js';
+import { manejarErrores } from './errores.js';
+import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
+import { cargarSesion, exigirSesion } from './middleware/sesion.js';
+import { rutasAuth } from './modules/auth/auth.routes.js';
+import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
+import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
+import { crearServicioCandidatos } from './modules/candidatos/candidatos.service.js';
+import { rutasDashboard } from './modules/dashboard/dashboard.routes.js';
+import type { RepoDashboard } from './modules/dashboard/dashboard.repository.js';
+import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
+import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
+import { crearServicioEvaluaciones } from './modules/evaluaciones/evaluaciones.service.js';
+import type { RepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
+import { rutasPostulaciones, rutasPublicasPostulaciones } from './modules/postulaciones/postulaciones.routes.js';
+import { crearServicioPostulaciones } from './modules/postulaciones/postulaciones.service.js';
+import type { RepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
+import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes.js';
+import { crearServicioSolicitudes } from './modules/solicitudes/solicitudes.service.js';
+import type { RepoUsuarios } from './modules/usuarios/usuarios.repository.js';
+import { rutasUsuarios } from './modules/usuarios/usuarios.routes.js';
+
+export interface Repositorios {
+  solicitudes: RepoSolicitudes;
+  candidatos: RepoCandidatos;
+  usuarios: RepoUsuarios;
+  evaluaciones: RepoEvaluaciones;
+  dashboard: RepoDashboard;
+  postulaciones: RepoPostulaciones;
+}
+
+export interface OpcionesApp {
+  verificarBase?: () => Promise<boolean>;
+}
+
+export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
+
+  app.use(helmet());
+
+  // Solo se habilita CORS si hay orígenes configurados. En producción el
+  // frontend y la API comparten dominio, así que no se necesitan cabeceras CORS.
+  if (config.corsOrigenes.length > 0) {
+    app.use(
+      cors({
+        origin: (origen, callback) => {
+          if (!origen || config.corsOrigenes.includes(origen)) return callback(null, true);
+          return callback(null, false);
+        },
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'x-usuario-id'],
+        maxAge: 86400,
+      }),
+    );
+  }
+
+  app.use(express.json({ limit: '100kb' }));
+
+  // Log mínimo para `kubectl logs`. Se omiten los health checks para no llenar
+  // el log con las probes de Kubernetes.
+  if (config.nodeEnv !== 'test') {
+    app.use((req, res, next) => {
+      if (req.path.startsWith('/api/salud')) return next();
+      const inicio = Date.now();
+      res.on('finish', () => {
+        console.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - inicio}ms`);
+      });
+      next();
+    });
+  }
+
+  app.get('/api/salud', (_req, res) => {
+    res.json({ ok: true, servicio: 'aquachile-api' });
+  });
+
+  app.get('/api/salud/ready', async (_req, res) => {
+    const baseOk = await (opciones.verificarBase ?? (async () => true))();
+    if (!baseOk) {
+      res.status(503).json({ ok: false, error: 'Base de datos no disponible' });
+      return;
+    }
+    res.json({ ok: true, base: 'ok' });
+  });
+
+  app.use(cargarSesion(repos.usuarios));
+
+  app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
+  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones(repos)));
+  app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
+  app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes(repos)));
+  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones(repos)));
+  app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
+  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones(repos)));
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Ruta no encontrada' });
+  });
+  app.use(manejarErrores);
+  return app;
+}

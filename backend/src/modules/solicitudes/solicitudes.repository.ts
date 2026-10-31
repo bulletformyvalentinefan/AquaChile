@@ -1,0 +1,77 @@
+// Acceso a datos de solicitudes (SQL). El servicio solo conoce la interfaz.
+import type { Consultar } from '../../db.js';
+import type { CambiosSolicitud, FiltrosSolicitud, NuevaSolicitud, Solicitud } from './solicitudes.model.js';
+
+export interface RepoSolicitudes {
+  listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
+  obtener(id: string): Promise<Solicitud | null>;
+  crear(datos: NuevaSolicitud): Promise<Solicitud>;
+  actualizar(id: string, cambios: CambiosSolicitud & { estado?: Solicitud['estado'] }): Promise<Solicitud | null>;
+}
+
+const SELECT = `
+  select s.id, s.candidato_id as "candidatoId", c.nombre as "candidatoNombre",
+         s.cargo, s.familia, to_char(s.fecha_solicitud, 'YYYY-MM-DD') as "fechaSolicitud",
+         s.estado, s.responsable_id as "responsableId", u.nombre as "responsableNombre",
+         s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn"
+    from solicitudes s
+    join candidatos c on c.id = s.candidato_id
+    left join usuarios u on u.id = s.responsable_id`;
+
+// Campo del modelo → columna en la tabla (solo los editables).
+const COLUMNAS: Record<string, string> = {
+  cargo: 'cargo',
+  familia: 'familia',
+  responsableId: 'responsable_id',
+  observaciones: 'observaciones',
+  estado: 'estado',
+};
+
+export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
+  const repo: RepoSolicitudes = {
+    async listar(f) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const condiciones: string[] = [];
+      if (f.q) {
+        const q = p(`%${f.q}%`);
+        condiciones.push(`(c.nombre ilike ${q} or s.cargo ilike ${q})`);
+      }
+      if (f.estado) condiciones.push(`s.estado = ${p(f.estado)}`);
+      if (f.familia) condiciones.push(`s.familia = ${p(f.familia)}`);
+      if (f.responsableId) condiciones.push(`s.responsable_id = ${p(f.responsableId)}`);
+      if (f.desde) condiciones.push(`s.fecha_solicitud >= ${p(f.desde)}`);
+      if (f.hasta) condiciones.push(`s.fecha_solicitud <= ${p(f.hasta)}`);
+      const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
+      return consultar<Solicitud>(`${SELECT}${where} order by s.fecha_solicitud desc, s.creado_en desc`, params);
+    },
+
+    async obtener(id) {
+      const [fila] = await consultar<Solicitud>(`${SELECT} where s.id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async crear(d) {
+      const [{ id }] = await consultar<{ id: string }>(
+        `insert into solicitudes (candidato_id, cargo, familia, fecha_solicitud, responsable_id, observaciones)
+         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6) returning id`,
+        [d.candidatoId, d.cargo, d.familia, d.fechaSolicitud ?? null, d.responsableId ?? null, d.observaciones],
+      );
+      return (await repo.obtener(id))!;
+    },
+
+    async actualizar(id, cambios) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const sets = Object.entries(cambios)
+        .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
+        .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+      const filas = await consultar<{ id: string }>(
+        `update solicitudes set ${[...sets, 'actualizado_en = now()'].join(', ')} where id = ${p(id)} returning id`,
+        params,
+      );
+      return filas.length ? repo.obtener(id) : null;
+    },
+  };
+  return repo;
+}

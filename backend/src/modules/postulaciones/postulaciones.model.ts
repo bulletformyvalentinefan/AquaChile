@@ -1,0 +1,52 @@
+// Modelo y validaciones de una postulación recibida desde el portal público.
+import { z } from 'zod';
+import { FAMILIAS_CARGO } from '../../catalogos.js';
+
+export const ESTADOS_POSTULACION = ['Pendiente', 'Aceptada', 'Rechazada'] as const;
+export type EstadoPostulacion = (typeof ESTADOS_POSTULACION)[number];
+
+export interface Postulacion {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: string;
+  mensaje: string;
+  cvUrl: string | null;
+  estado: EstadoPostulacion;
+  consentimientoEn: string;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+const nombre = z.string().trim().min(3, { error: 'Ingresa tu nombre completo' }).max(120, { error: 'Máximo 120 caracteres' });
+const correo = z.string().trim().toLowerCase().pipe(z.email({ error: 'Ingresa un correo válido' }));
+const telefono = z.string().trim().regex(/^\+56 9 \d{4} \d{4}$/, { error: 'Usa el formato +56 9 XXXX XXXX' });
+const cargo = z.string().trim().min(2, { error: 'Selecciona o escribe un cargo' }).max(120, { error: 'Máximo 120 caracteres' });
+const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
+const mensaje = z.string().trim().max(1000, { error: 'Máximo 1000 caracteres' }).default('');
+const cvUrl = z
+  .string()
+  .trim()
+  .max(500, { error: 'Máximo 500 caracteres' })
+  .refine((v) => !v || /^https?:\/\//i.test(v), { error: 'Ingresa un enlace válido' })
+  .optional();
+
+export const crearPostulacionSchema = z.object({
+  nombre,
+  correo,
+  telefono,
+  cargo,
+  familia,
+  mensaje,
+  cvUrl,
+  consentimiento: z.literal(true, { error: 'Debes aceptar el tratamiento de tus datos' }),
+  website: z.string().optional(),
+});
+export type NuevaPostulacion = z.infer<typeof crearPostulacionSchema>;
+
+export const filtrosPostulacionSchema = z.object({
+  estado: z.enum(ESTADOS_POSTULACION).optional(),
+});
+export type FiltrosPostulacion = z.infer<typeof filtrosPostulacionSchema>;

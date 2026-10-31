@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+.idea
+
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+**/.env
+**/.env.*
+!**/.env.example
+
+supabase/.temp
+docs
+*.md

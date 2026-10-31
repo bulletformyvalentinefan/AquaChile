@@ -1,0 +1,62 @@
+// Acceso a datos de evaluaciones (RF09). El servicio solo conoce la interfaz.
+import type { Consultar } from '../../db.js';
+import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from './evaluaciones.model.js';
+
+export interface RepoEvaluaciones {
+  listar(solicitudId?: string): Promise<Evaluacion[]>;
+  obtener(id: string): Promise<Evaluacion | null>;
+  crear(datos: NuevaEvaluacion): Promise<Evaluacion>;
+  actualizar(id: string, cambios: CambiosEvaluacion): Promise<Evaluacion | null>;
+}
+
+const SELECT = `
+  select id, solicitud_id as "solicitudId",
+         to_char(fecha_evaluacion, 'YYYY-MM-DD') as "fechaEvaluacion",
+         resultado, observaciones, estado,
+         creado_en as "creadoEn", actualizado_en as "actualizadoEn"
+    from evaluaciones`;
+
+// Campo del modelo → columna en la tabla (solo los editables).
+const COLUMNAS: Record<string, string> = {
+  fechaEvaluacion: 'fecha_evaluacion',
+  resultado: 'resultado',
+  observaciones: 'observaciones',
+  estado: 'estado',
+};
+
+export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
+  const repo: RepoEvaluaciones = {
+    async listar(solicitudId) {
+      const where = solicitudId ? ' where solicitud_id = $1' : '';
+      return consultar<Evaluacion>(`${SELECT}${where} order by creado_en desc`, solicitudId ? [solicitudId] : []);
+    },
+
+    async obtener(id) {
+      const [fila] = await consultar<Evaluacion>(`${SELECT} where id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async crear(d) {
+      const [{ id }] = await consultar<{ id: string }>(
+        `insert into evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado)
+         values ($1, coalesce($2::date, current_date), $3, $4, $5) returning id`,
+        [d.solicitudId, d.fechaEvaluacion ?? null, d.resultado, d.observaciones, d.estado],
+      );
+      return (await repo.obtener(id))!;
+    },
+
+    async actualizar(id, cambios) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const sets = Object.entries(cambios)
+        .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
+        .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+      const filas = await consultar<{ id: string }>(
+        `update evaluaciones set ${[...sets, 'actualizado_en = now()'].join(', ')} where id = ${p(id)} returning id`,
+        params,
+      );
+      return filas.length ? repo.obtener(id) : null;
+    },
+  };
+  return repo;
+}

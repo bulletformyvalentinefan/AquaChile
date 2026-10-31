@@ -1,63 +1,122 @@
-// Tipos centrales — espejo de ERS §6 (resumen lógico).
-// Fuente canónica: docs/ERS.md. Sin PII real, todo fixture.
+import type { ESTADOS_EVALUACION, ESTADOS_SOLICITUD, FAMILIAS_CARGO, RESULTADOS_EVALUACION, ROLES } from './catalogos';
 
-export type Rol = 'analista' | 'evaluador' | 'jefatura' | 'admin';
-export type Origen = 'EXTERNO' | 'INTERNO';
-export type EstadoPostulacion = 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA' | 'EXPIRADA';
-export type EstadoFlujo =
-  | 'Evaluación Recibida'
-  | 'Entrevista Agendada'
-  | 'Entrevista Realizada'
-  | 'Informe enviado';
-export type Categoria = 'Recomendado' | 'Recomendado con observaciones' | 'No recomendado' | '';
+export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
+export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+export type ResultadoEvaluacion = (typeof RESULTADOS_EVALUACION)[number];
+export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[number];
+export type Rol = (typeof ROLES)[number];
 
-export interface PostulacionPublica {
-  id: string; // UUID de negocio; nunca number
-  nombreCompleto: string;
-  correoHash: string;
-  cargoInteres: string;
-  familiaCargo: string;
-  cvRef: string | null;
-  estado: EstadoPostulacion;
-  motivoRechazo: string;
-  ipHash: string;
-  createdAt: string; // ISO UTC
-  expiresAt: string; // ISO UTC
-  decidedBy: string;
-  decidedAt: string;
+export interface Usuario {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: Rol;
+}
+
+export interface Candidato {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface NuevoCandidato {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo | '';
 }
 
 export interface Solicitud {
-  id: string; // UUID de negocio; nunca number
-  nombre: string;
-  reclutador: string;
-  analista: string;
-  origen: Origen;
-  familia: string;
+  id: string;
+  candidatoId: string;
+  candidatoNombre: string;
   cargo: string;
-  ubicacion: string;
-  requiereRef: 'SÍ' | 'NO';
-  ceco: string;
-  cv: string;
-  descriptor: string;
-  aspectos: string;
-  referido: 'SÍ' | 'NO' | '';
-  mes: string;
-  fechaSol: string;
-  fechaEntrev: string;
-  fechaEnvio: string;
-  categoria: Categoria;
-  ajuste: 'ALTO' | 'MEDIO' | 'BAJO' | '';
-  estado: EstadoFlujo;
-  notas: string;
-  scores: number[];
-  evidencia: string;
-  sintesis: string;
-  fortalezas: string;
-  brechas: string;
+  familia: FamiliaCargo;
+  fechaSolicitud: string; // YYYY-MM-DD
+  estado: EstadoSolicitud;
+  responsableId: string | null;
+  responsableNombre: string | null;
+  observaciones: string;
+  creadoEn: string;
+  actualizadoEn: string;
 }
 
-export interface Evento {
-  t: string;
-  texto: string;
+export interface NuevaSolicitud {
+  candidatoId: string;
+  cargo: string;
+  familia: FamiliaCargo | '';
+  fechaSolicitud: string;
+  responsableId: string;
+  observaciones: string;
+}
+
+export interface FiltrosSolicitud {
+  q?: string;
+  estado?: EstadoSolicitud | '';
+  familia?: FamiliaCargo | '';
+  responsableId?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+export type EstadoPostulacion = 'Pendiente' | 'Aceptada' | 'Rechazada';
+
+export interface Postulacion {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo;
+  mensaje: string;
+  cvUrl: string | null;
+  estado: EstadoPostulacion;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface NuevaPostulacion {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo | '';
+  mensaje: string;
+  cvUrl: string;
+  consentimiento: boolean;
+}
+
+export interface RespuestaPostulacion {
+  codigo: string;
+}
+
+export interface Evaluacion {
+  id: string;
+  solicitudId: string;
+  fechaEvaluacion: string; // YYYY-MM-DD
+  resultado: ResultadoEvaluacion;
+  observaciones: string;
+  estado: EstadoEvaluacion;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface FormularioEvaluacion {
+  fechaEvaluacion: string;
+  resultado: ResultadoEvaluacion | '';
+  observaciones: string;
+  estado: EstadoEvaluacion;
+}
+
+export interface IndicadoresDashboard {
+  totalCandidatos: number;
+  pendientes: number;
+  enProceso: number;
+  finalizadas: number;
 }
