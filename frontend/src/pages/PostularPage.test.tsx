@@ -17,7 +17,7 @@ async function completar() {
   await u.type(screen.getByLabelText(/Nombre completo/), 'Camila Rojas');
   await u.type(screen.getByLabelText(/Correo/), 'camila@correo.test');
   await u.type(screen.getByLabelText(/Teléfono/), '+56 9 7777 7777');
-  await u.selectOptions(screen.getByLabelText(/Vacante de interés/), 'Operador/a de planta');
+  await u.selectOptions(screen.getByLabelText(/Vacante de interés/), 'Técnico Mantenimiento Proceso');
   await u.click(screen.getByRole('checkbox'));
   return u;
 }
@@ -40,14 +40,14 @@ describe('PostularPage', () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
     const u = await completar();
     await u.click(screen.getByRole('button', { name: 'Enviar postulación' }));
-    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Operador/a de planta', consentimiento: true }), ''));
+    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Técnico Mantenimiento Proceso', consentimiento: true }), ''));
     expect(await screen.findByText(/ABC12345/)).toBeInTheDocument();
   });
 
   it('preselecciona la vacante desde la URL', () => {
-    renderEn(<PostularPage />, { ruta: '/postular?cargo=T%C3%A9cnico%2Fa%20de%20mantenci%C3%B3n' });
-    expect(screen.getByLabelText(/Vacante de interés/)).toHaveValue('Técnico/a de mantención');
-    expect(screen.getByLabelText(/Familia de cargo/)).toHaveValue('Técnico B C');
+    renderEn(<PostularPage />, { ruta: '/postular?cargo=T%C3%A9cnico%20Mantenimiento%20Proceso' });
+    expect(screen.getByLabelText(/Vacante de interés/)).toHaveValue('Técnico Mantenimiento Proceso');
+    expect(screen.getByLabelText(/Tipo de cargo/)).toHaveValue('Técnico B C');
   });
 
   it('muestra el error del backend', async () => {

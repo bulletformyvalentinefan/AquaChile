@@ -3,32 +3,31 @@ import { Link } from 'react-router-dom';
 
 function Marca() {
   return (
-    <Link to="/" className="inline-flex items-baseline gap-1.5" aria-label="AquaChile, ir al inicio">
-      <span className="font-display text-[26px] font-semibold leading-none tracking-tight text-ocean">AquaChile</span>
-      <span className="h-1.5 w-1.5 rounded-full bg-aqua" aria-hidden />
+    <Link to="/" className="inline-flex items-center" aria-label="AquaChile, ir al inicio">
+      <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
     </Link>
   );
 }
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-sand text-ink">
-      <header className="sticky top-0 z-40 border-b border-ocean/10 bg-ice/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 lg:px-8">
+    <div className="min-h-screen bg-bone text-ink">
+      <header className="sticky top-0 z-40 bg-bone">
+        <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-6 px-5 lg:px-8">
           <Marca />
-          <nav className="hidden items-center gap-7 text-[13px] font-medium text-ocean/80 md:flex" aria-label="Navegación pública">
-            <a href="/#nosotros" className="hover:text-ocean">Quiénes somos</a>
-            <a href="/#pilares" className="hover:text-ocean">Producción responsable</a>
-            <a href="/#vacantes" className="hover:text-ocean">Vacantes</a>
-            <a href="/#proceso" className="hover:text-ocean">Cómo postular</a>
+          <nav className="hidden items-center gap-7 text-[14px] text-ink/80 md:flex" aria-label="Navegación pública">
+            <a href="/#empresa" className="hover:text-ink hover:underline hover:underline-offset-4">La empresa</a>
+            <a href="/#areas" className="hover:text-ink hover:underline hover:underline-offset-4">Áreas</a>
+            <a href="/#vacantes" className="hover:text-ink hover:underline hover:underline-offset-4">Vacantes</a>
+            <a href="/#proceso" className="hover:text-ink hover:underline hover:underline-offset-4">Proceso</a>
           </nav>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="hidden text-[13px] font-medium text-ocean/70 hover:text-ocean sm:block">
+            <Link to="/login" className="hidden text-[13px] text-bark hover:text-ink sm:block">
               Acceso interno
             </Link>
             <Link
               to="/postular"
-              className="inline-flex h-10 items-center rounded-full bg-ocean px-5 text-[13px] font-semibold text-white transition hover:bg-deep"
+              className="inline-flex h-9 items-center rounded-full border border-ink px-5 text-[13px] font-medium text-ink transition hover:bg-ink hover:text-bone"
             >
               Postular
             </Link>
@@ -38,33 +37,43 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
-      <footer className="bg-deep text-ice">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
+      <footer className="bg-bone">
+        <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 md:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-8">
           <div>
-            <div className="font-display text-3xl font-semibold tracking-tight">AquaChile</div>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ice/70">
-              Cultivamos salmón en el sur de Chile, con una producción responsable y cercana a las comunidades donde trabajamos.
+            <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
+            <p className="mt-5 max-w-xs text-[14px] leading-relaxed text-bark">
+              Una empresa nacida en el sur de Chile. Personas que cuidan el territorio, el trabajo bien hecho y lo que hacemos.
             </p>
           </div>
-          <div className="text-sm text-ice/70">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-aqua">Explora</p>
+          <div className="text-[14px] text-bark">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">Explora</p>
             <ul className="space-y-2">
-              <li><a className="hover:text-white" href="/#nosotros">Quiénes somos</a></li>
-              <li><a className="hover:text-white" href="/#vacantes">Vacantes</a></li>
-              <li><Link className="hover:text-white" to="/postular">Postular</Link></li>
+              <li><a className="hover:text-ink" href="/#empresa">La empresa</a></li>
+              <li><a className="hover:text-ink" href="/#areas">Áreas</a></li>
+              <li><a className="hover:text-ink" href="/#vacantes">Vacantes</a></li>
+              <li><a className="hover:text-ink" href="/#proceso">Proceso</a></li>
             </ul>
           </div>
-          <div className="text-sm text-ice/70">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-aqua">Contacto</p>
+          <div className="text-[14px] text-bark">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">Postula</p>
+            <ul className="space-y-2">
+              <li><Link className="hover:text-ink" to="/postular">Formulario</Link></li>
+              <li><a className="hover:text-ink" href="https://trabajos.aquachile.com/search/?createNewAlert=false&q=" target="_blank" rel="noreferrer">Todas las ofertas</a></li>
+              <li><Link className="hover:text-ink" to="/login">Acceso interno</Link></li>
+            </ul>
+          </div>
+          <div className="text-[14px] text-bark">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">Contacto</p>
             <p>Puerto Montt, Chile</p>
             <p className="mt-2">Reclutamiento y Selección</p>
-            <Link to="/login" className="mt-4 inline-block underline underline-offset-4 hover:text-white">
-              Acceso equipo
-            </Link>
+            <a className="mt-4 inline-block underline underline-offset-4 hover:text-ink" href="https://es.aquachile.com/" target="_blank" rel="noreferrer">
+              aquachile.com
+            </a>
           </div>
         </div>
-        <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-ice/50 lg:px-8">
-          © {new Date().getFullYear()} AquaChile. Todos los derechos reservados.
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 pb-7 text-[12px] text-bark lg:px-8">
+          <span>© {new Date().getFullYear()} AquaChile. Todos los derechos reservados.</span>
+          <span>Portal de empleo</span>
         </div>
       </footer>
     </div>

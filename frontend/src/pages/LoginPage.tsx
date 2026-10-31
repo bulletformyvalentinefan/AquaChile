@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Select } from '../components/ui';
+import { Alert, Button, Field, Select } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 
 const USUARIOS = [
@@ -33,15 +33,32 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center p-4 bg-ocean">
-      <div className="w-full max-w-md">
-        <Link to="/" className="inline-flex items-baseline gap-1.5 mb-6" aria-label="AquaChile, volver al sitio">
-          <span className="font-display text-3xl font-semibold tracking-tight text-white">AquaChile</span>
-          <span className="h-1.5 w-1.5 rounded-full bg-aqua" aria-hidden />
+    <div className="grid min-h-screen bg-bone lg:grid-cols-2">
+      <aside className="hidden flex-col justify-between bg-linen p-12 lg:flex">
+        <Link to="/" aria-label="AquaChile, volver al sitio">
+          <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
         </Link>
-        <Card className="w-full">
-          <h1 className="text-2xl font-semibold text-ocean">Acceso interno</h1>
-          <p className="text-muted text-[13px] mt-1 mb-5">Reclutamiento y Selección. Selecciona tu cuenta para continuar.</p>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Reclutamiento y Selección</p>
+          <p className="mt-5 max-w-[12ch] font-display text-[clamp(2.8rem,4vw,4.2rem)] font-normal leading-[0.95] tracking-[-0.045em] text-ink">
+            El trabajo empieza por las personas.
+          </p>
+          <p className="mt-6 max-w-[26rem] text-[15px] leading-[1.6] text-bark">
+            Acceso interno para revisar postulaciones, gestionar candidatos y acompañar los procesos de evaluación.
+          </p>
+        </div>
+        <p className="text-[12px] text-bark">© {new Date().getFullYear()} AquaChile</p>
+      </aside>
+
+      <main className="flex items-center px-5 py-12 md:px-12">
+        <div className="w-full max-w-md">
+          <Link to="/" className="mb-8 inline-flex lg:hidden" aria-label="AquaChile, volver al sitio">
+            <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
+          </Link>
+          <h1 className="font-display text-[42px] font-normal tracking-[-0.04em] text-ink">Acceso interno</h1>
+          <p className="mt-2 mb-7 text-[14px] leading-relaxed text-bark">
+            Selecciona tu cuenta para continuar.
+          </p>
 
           {error && <Alert tone="err">{error}</Alert>}
 
@@ -55,16 +72,16 @@ export function LoginPage() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit" disabled={enviando}>
+            <Button type="submit" variant="ghost" disabled={enviando} className="w-full">
               {enviando ? 'Ingresando…' : 'Ingresar'}
             </Button>
           </form>
 
-          <Link to="/" className="mt-5 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
+          <Link to="/" className="mt-6 inline-block text-[12px] text-bark underline underline-offset-4 hover:text-ink">
             Volver al sitio de AquaChile
           </Link>
-        </Card>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

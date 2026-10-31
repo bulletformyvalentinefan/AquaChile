@@ -1,19 +1,20 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderEn } from '../test/utils';
+import { VACANTES } from '../lib/vacantes';
 import { LandingPage } from './LandingPage';
 
 describe('LandingPage', () => {
   it('muestra el hero y el llamado a postular', () => {
     renderEn(<LandingPage />, { ruta: '/' });
-    expect(screen.getByRole('heading', { name: /Crece donde nace/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Postula ahora' })).toHaveAttribute('href', '/postular');
+    expect(screen.getByRole('heading', { name: /Trabaja donde nace/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Postular ahora' })).toHaveAttribute('href', '/postular');
   });
 
   it('muestra las vacantes abiertas', () => {
     renderEn(<LandingPage />, { ruta: '/' });
-    expect(screen.getByRole('heading', { name: 'Vacantes abiertas.' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Postular a este cargo/ })).toHaveLength(4);
+    expect(screen.getByRole('heading', { name: 'Vacantes vigentes.' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Postular aquí' })).toHaveLength(VACANTES.length);
   });
 
   it('explica el proceso de postulación', () => {
@@ -24,6 +25,6 @@ describe('LandingPage', () => {
 
   it('enlaza al acceso interno', () => {
     renderEn(<LandingPage />, { ruta: '/' });
-    expect(screen.getByRole('link', { name: 'Acceso interno' })).toHaveAttribute('href', '/login');
+    expect(screen.getAllByRole('link', { name: 'Acceso interno' })[0]).toHaveAttribute('href', '/login');
   });
 });

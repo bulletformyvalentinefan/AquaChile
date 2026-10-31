@@ -21,7 +21,7 @@ function renderApp(ruta: string, conSesion = false) {
 describe('App', () => {
   it('abre la landing pública', () => {
     renderApp('/');
-    expect(screen.getByRole('heading', { name: /Crece donde nace/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Trabaja donde nace/ })).toBeInTheDocument();
   });
 
   it('abre el formulario público', () => {

@@ -1,23 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #211f1d;
-  --color-paper: #fbfaf8;
-  --color-surface: #f3f1ed;
-  --color-line: #e4e1da;
-  --color-muted: #716e68;
-  --color-muted2: #a8a49c;
-  --color-canvas: #eceae6;
-  --color-danger: #b3261e;
-  --color-danger-bg: #fdf3f2;
-  --color-ocean: #00344f;
-  --color-deep: #002437;
-  --color-aqua: #19b7b0;
-  --color-ice: #eaf6f5;
-  --color-coral: #f26d5b;
-  --color-sand: #f6f1e7;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --color-ink: #000000;
+  --color-paper: #fcf9ee;
+  --color-surface: #f2efe3;
+  --color-line: #bcbab2;
+  --color-muted: #6a6965;
+  --color-muted2: #8b8982;
+  --color-canvas: #fcf9ee;
+  --color-bone: #fcf9ee;
+  --color-linen: #f2efe3;
+  --color-pebble: #bcbab2;
+  --color-bark: #6a6965;
+  --color-mint: #d6f0e0;
+  --color-blush: #f8d6cc;
+  --color-peach: #f5dcc8;
+  --color-danger: #8a3b2e;
+  --color-danger-bg: #f7e8e4;
+  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 }
 
@@ -26,10 +27,12 @@ html {
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-bone);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 14px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
 }
 
 #root {
@@ -37,13 +40,13 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ocean);
+  outline: 1.5px solid var(--color-ink);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--color-aqua);
-  color: white;
+  background: var(--color-ink);
+  color: var(--color-bone);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,4 +54,3 @@ body {
     scroll-behavior: auto;
   }
 }
-

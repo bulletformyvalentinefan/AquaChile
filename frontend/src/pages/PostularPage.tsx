@@ -36,6 +36,7 @@ export function PostularPage() {
   const [erroresServidor, setErroresServidor] = useState<Errores<NuevaPostulacion>>({});
   const [codigo, setCodigo] = useState<string | null>(null);
 
+  const vacante = vacantePorCargo(form.cargo);
   const errores = { ...(intentado ? validarPostulacion(form) : {}), ...erroresServidor };
   const set = <K extends keyof NuevaPostulacion>(k: K, v: NuevaPostulacion[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -48,8 +49,8 @@ export function PostularPage() {
   });
 
   const elegirCargo = (cargo: string) => {
-    const vacante = vacantePorCargo(cargo);
-    setForm((f) => ({ ...f, cargo, familia: vacante?.familia ?? f.familia }));
+    const v = vacantePorCargo(cargo);
+    setForm((f) => ({ ...f, cargo, familia: v?.familia ?? f.familia }));
     setErroresServidor((e) => ({ ...e, cargo: undefined }));
   };
 
@@ -73,14 +74,16 @@ export function PostularPage() {
   if (codigo) {
     return (
       <PublicLayout>
-        <section className="mx-auto max-w-2xl px-5 py-24 text-center lg:py-32">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-aqua">Postulación recibida</p>
-          <h1 className="mt-4 font-display text-4xl leading-tight tracking-[-0.03em] text-ocean md:text-5xl">Gracias por querer crecer con nosotros.</h1>
-          <p className="mx-auto mt-6 max-w-lg text-[15px] leading-relaxed text-ink/70">
+        <section className="mx-auto max-w-[720px] px-5 py-24 lg:py-32">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Postulación recibida</p>
+          <h1 className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] font-normal leading-[0.96] tracking-[-0.045em] text-ink">
+            Gracias por querer crecer con nosotros.
+          </h1>
+          <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
             Recibimos tus antecedentes. El equipo de Reclutamiento y Selección revisará tu postulación y te contactará si avanzas en el proceso.
           </p>
-          <p className="mt-6 text-sm text-ink/60">Código de referencia: <strong className="text-ocean">{codigo}</strong></p>
-          <Link to="/" className="mt-8 inline-flex h-11 items-center rounded-full bg-ocean px-6 text-sm font-semibold text-white">
+          <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
+          <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
             Volver al inicio
           </Link>
         </section>
@@ -90,33 +93,43 @@ export function PostularPage() {
 
   return (
     <PublicLayout>
-      <section className="mx-auto grid max-w-[1280px] gap-12 px-5 py-14 lg:grid-cols-[0.85fr_1.15fr] lg:px-8 lg:py-20">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean/60">Trabaja en AquaChile</p>
-          <h1 className="mt-4 font-display text-4xl leading-[1.02] tracking-[-0.035em] text-ocean md:text-6xl">Postula a una oportunidad.</h1>
-          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-ink/70">
+      <section className="mx-auto grid max-w-[1200px] lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="px-5 py-14 lg:px-8 lg:py-20">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Trabaja en AquaChile</p>
+          <h1 className="mt-5 max-w-[9ch] font-display text-[clamp(3rem,6vw,5rem)] font-normal leading-[0.94] tracking-[-0.045em] text-ink">
+            Postula a una oportunidad.
+          </h1>
+          <p className="mt-7 max-w-[30rem] text-[18px] leading-[1.5] text-bark">
             Cuéntanos quién eres y qué te gustaría hacer. Revisaremos tus antecedentes con confidencialidad y te contactaremos si tu perfil avanza.
           </p>
-          <div className="mt-10 space-y-5 border-t border-ocean/15 pt-6 text-sm text-ink/65">
-            <p><span className="font-semibold text-ocean">01.</span> Completa tus datos y el cargo de interés.</p>
-            <p><span className="font-semibold text-ocean">02.</span> Revisamos tu postulación.</p>
-            <p><span className="font-semibold text-ocean">03.</span> Si avanzamos, conversamos contigo.</p>
+          <div className="mt-10 space-y-4 border-t border-pebble pt-6 text-[14px] text-bark">
+            <p><span className="font-medium text-ink">01.</span> Completa tus datos y el cargo de interés.</p>
+            <p><span className="font-medium text-ink">02.</span> Revisamos tu postulación.</p>
+            <p><span className="font-medium text-ink">03.</span> Si avanzamos, conversamos contigo.</p>
           </div>
-          <p className="mt-10 text-xs leading-relaxed text-ink/50">
+          <a
+            href="https://trabajos.aquachile.com/search/?createNewAlert=false&q="
+            target="_blank"
+            rel="noreferrer"
+            className="mt-8 inline-block text-[14px] text-ink underline decoration-pebble underline-offset-4 hover:decoration-ink"
+          >
+            Ver todas las ofertas vigentes ↗
+          </a>
+          <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
             Tus datos se usan exclusivamente para este proceso de selección. No compartimos tu información con terceros.
           </p>
         </div>
 
-        <div className="bg-white p-6 shadow-[0_24px_70px_-40px_rgba(0,36,55,0.45)] md:p-9">
-          <h2 className="text-xl font-semibold text-ocean">Formulario de postulación</h2>
-          <p className="mt-1 text-sm text-ink/55">Los campos con * son obligatorios.</p>
+        <div className="bg-linen px-5 py-10 md:px-10 lg:py-16">
+          <h2 className="font-display text-[30px] font-normal tracking-[-0.03em] text-ink">Formulario de postulación</h2>
+          <p className="mt-1 text-[13px] text-bark">Los campos con * son obligatorios.</p>
 
           {errorServidor && <div className="mt-5"><Alert tone="err">{errorServidor}</Alert></div>}
           {intentado && Object.keys(validarPostulacion(form)).length > 0 && (
             <div className="mt-5"><Alert tone="err">Revisa los campos marcados antes de enviar.</Alert></div>
           )}
 
-          <form noValidate onSubmit={onSubmit} className="mt-6 grid gap-5 md:grid-cols-2">
+          <form noValidate onSubmit={onSubmit} className="mt-7 grid gap-5 md:grid-cols-2">
             <Field label="Nombre completo" htmlFor="nombre" required error={errores.nombre} className="md:col-span-2">
               <Input {...aria('nombre')} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" />
             </Field>
@@ -135,7 +148,7 @@ export function PostularPage() {
                 <option value="Postulación espontánea">Postulación espontánea</option>
               </Select>
             </Field>
-            <Field label="Familia de cargo" htmlFor="familia" required error={errores.familia}>
+            <Field label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
               <Select {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
                 <option value="">Selecciona…</option>
                 {FAMILIAS_CARGO.map((f) => (
@@ -143,6 +156,11 @@ export function PostularPage() {
                 ))}
               </Select>
             </Field>
+            {vacante && (
+              <p className="md:col-span-2 -mt-2 text-[12px] text-bark">
+                {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
+              </p>
+            )}
             <Field label="Enlace a tu CV (opcional)" htmlFor="cvUrl" error={errores.cvUrl} className="md:col-span-2">
               <Input {...aria('cvUrl')} type="url" placeholder="https://..." value={form.cvUrl} onChange={(e) => set('cvUrl', e.target.value)} />
             </Field>
@@ -160,13 +178,13 @@ export function PostularPage() {
               aria-hidden
             />
 
-            <label className="md:col-span-2 flex items-start gap-3 text-[13px] leading-relaxed text-ink/70">
+            <label className="md:col-span-2 flex items-start gap-3 text-[13px] leading-relaxed text-bark">
               <input
                 type="checkbox"
                 checked={form.consentimiento}
                 onChange={(e) => set('consentimiento', e.target.checked)}
                 aria-invalid={Boolean(errores.consentimiento)}
-                className="mt-0.5 h-4 w-4 accent-[#00344f]"
+                className="mt-0.5 h-4 w-4 accent-black"
               />
               <span>
                 Acepto el tratamiento de mis datos personales para el proceso de selección de AquaChile. *
@@ -178,7 +196,7 @@ export function PostularPage() {
               <button
                 type="submit"
                 disabled={enviando}
-                className="inline-flex h-11 items-center rounded-full bg-ocean px-7 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-40"
+                className="inline-flex h-12 items-center border border-ink px-7 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone disabled:opacity-40"
               >
                 {enviando ? 'Enviando…' : 'Enviar postulación'}
               </button>
