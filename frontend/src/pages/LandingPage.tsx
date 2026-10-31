@@ -38,9 +38,9 @@ export function LandingPage() {
               Somos una empresa nacida en el sur de Chile. Cultivamos salmón con una mirada responsable y llevamos la nobleza de nuestro territorio a las mesas del mundo.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/#vacantes" className="inline-flex h-12 items-center rounded-full bg-aqua px-6 text-sm font-semibold text-deep transition hover:bg-white">
+              <a href="#vacantes" className="inline-flex h-12 items-center rounded-full bg-aqua px-6 text-sm font-semibold text-deep transition hover:bg-white">
                 Ver vacantes
-              </Link>
+              </a>
               <Link to="/postular" className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10">
                 Postula ahora
               </Link>
@@ -74,9 +74,9 @@ export function LandingPage() {
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink/70">
               Nos mueve el espíritu emprendedor, la sencillez y el trabajo bien hecho. Si compartes esa forma de ver las cosas, este puede ser tu lugar.
             </p>
-            <Link to="/#vacantes" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-ocean underline decoration-aqua decoration-2 underline-offset-4">
+            <a href="#vacantes" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-ocean underline decoration-aqua decoration-2 underline-offset-4">
               Conoce las oportunidades <span aria-hidden>→</span>
-            </Link>
+            </a>
           </div>
           <figure className="relative">
             <img src="/img/quienes-somos.webp" alt="Personas trabajando en AquaChile" loading="lazy" className="aspect-[4/3] w-full object-cover" />

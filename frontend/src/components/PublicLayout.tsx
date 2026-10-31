@@ -17,10 +17,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 lg:px-8">
           <Marca />
           <nav className="hidden items-center gap-7 text-[13px] font-medium text-ocean/80 md:flex" aria-label="Navegación pública">
-            <Link to="/#nosotros" className="hover:text-ocean">Quiénes somos</Link>
-            <Link to="/#pilares" className="hover:text-ocean">Producción responsable</Link>
-            <Link to="/#vacantes" className="hover:text-ocean">Vacantes</Link>
-            <Link to="/#proceso" className="hover:text-ocean">Cómo postular</Link>
+            <a href="/#nosotros" className="hover:text-ocean">Quiénes somos</a>
+            <a href="/#pilares" className="hover:text-ocean">Producción responsable</a>
+            <a href="/#vacantes" className="hover:text-ocean">Vacantes</a>
+            <a href="/#proceso" className="hover:text-ocean">Cómo postular</a>
           </nav>
           <div className="flex items-center gap-4">
             <Link to="/login" className="hidden text-[13px] font-medium text-ocean/70 hover:text-ocean sm:block">
@@ -49,8 +49,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div className="text-sm text-ice/70">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-aqua">Explora</p>
             <ul className="space-y-2">
-              <li><Link className="hover:text-white" to="/#nosotros">Quiénes somos</Link></li>
-              <li><Link className="hover:text-white" to="/#vacantes">Vacantes</Link></li>
+              <li><a className="hover:text-white" href="/#nosotros">Quiénes somos</a></li>
+              <li><a className="hover:text-white" href="/#vacantes">Vacantes</a></li>
               <li><Link className="hover:text-white" to="/postular">Postular</Link></li>
             </ul>
           </div>
