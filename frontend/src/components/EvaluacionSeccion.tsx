@@ -79,7 +79,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
     }
   }
 
-  const puedeRegistrar = puedeEditar && !evaluacion && solicitud.estado !== 'Pendiente';
+  const puedeRegistrar = puedeEditar && !evaluacion && solicitud.estado === 'En proceso';
   const mostrarFormulario = puedeEditar && (Boolean(evaluacion) || puedeRegistrar);
 
   return (

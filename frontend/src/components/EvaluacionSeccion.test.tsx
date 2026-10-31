@@ -21,6 +21,12 @@ describe('EvaluacionSeccion', () => {
     expect(screen.queryByRole('button', { name: 'Registrar evaluación' })).not.toBeInTheDocument();
   });
 
+  it('no ofrece registrar en una solicitud finalizada sin evaluación', async () => {
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'Finalizada' })} />, { rol: 'evaluador' });
+    expect(await screen.findByText('Aún no hay evaluación registrada.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar evaluación' })).not.toBeInTheDocument();
+  });
+
   it('registra una evaluación con el resultado elegido', async () => {
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
     await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
