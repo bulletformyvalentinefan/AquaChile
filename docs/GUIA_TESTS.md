@@ -5,7 +5,7 @@
 **4 o 5 tests por pantalla.** Un test debe probar una sola idea y leerse en menos de un minuto.
 
 - Archivo por pantalla: `CandidatosPage.test.tsx`.
-- Menos de 50 líneas por archivo.
+- Menos de 65 líneas por archivo.
 - Nombres en español y descriptivos.
 - Sin comentarios línea por línea.
 - Sin snapshots ni pruebas de clases CSS.
@@ -131,7 +131,7 @@ Usa `como(ANALISTA)` o `como(EVALUADORA)` para probar roles.
 - [ ] `getByRole` o `getByLabelText` antes que `querySelector`.
 - [ ] `await` en `userEvent` y `findBy`.
 - [ ] API simulada con `vi.mock`.
-- [ ] Menos de 50 líneas por archivo.
+- [ ] Menos de 65 líneas por archivo.
 - [ ] `pnpm -r test` y `pnpm -r build` en verde.
 
 ## Comandos
@@ -145,6 +145,6 @@ pnpm -r build
 
 ## Estado actual
 
-Las pruebas anteriores se eliminaron para reescribirlas con este formato. Vitest tiene `passWithNoTests` activo para que `pnpm -r test` no falle mientras no haya tests. Cuando existan pruebas, esa opción se puede quitar.
+Las pantallas internas y públicas tienen entre 4 y 5 tests, y los módulos del backend siguen la misma regla. `passWithNoTests` ya no está activo: si no hay tests, el comando falla.
 
 Las pruebas antiguas quedaron en el historial de Git (commit `c1c105d`) por si hay que recuperar algún caso.

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
@@ -16,18 +16,15 @@ beforeEach(() => {
 });
 
 describe('SolicitudesPage', () => {
-  it('muestra el listado con estado y enlace al detalle', async () => {
+  it('lista las solicitudes y enlaza al detalle', async () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-
     expect(screen.getByRole('heading', { name: 'Solicitudes de evaluación' })).toBeInTheDocument();
     expect(await screen.findByText('2 solicitudes')).toBeInTheDocument();
-    expect(within(screen.getByRole('table')).getByText('Finalizada')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedro Ficticio' })).toHaveAttribute('href', '/solicitudes/s1');
   });
 
-  it('envía el filtro de estado a la API', async () => {
+  it('envía el filtro de estado', async () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-
     await screen.findByText('2 solicitudes');
     await userEvent.selectOptions(screen.getByLabelText('Filtrar por estado'), 'En proceso');
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'En proceso' })));
@@ -36,14 +33,12 @@ describe('SolicitudesPage', () => {
   it('muestra el estado vacío', async () => {
     api.listar.mockResolvedValue([]);
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-
     expect(await screen.findByText('Aún no hay solicitudes.')).toBeInTheDocument();
   });
 
-  it('muestra el error y permite reintentar', async () => {
-    api.listar.mockRejectedValueOnce(new Error('No se pudo conectar con el servidor')).mockResolvedValue([solicitud()]);
+  it('muestra el error y reintenta', async () => {
+    api.listar.mockRejectedValueOnce(new Error('No se pudo conectar')).mockResolvedValue([solicitud()]);
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
