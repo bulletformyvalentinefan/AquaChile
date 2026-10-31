@@ -1,3 +1,7 @@
-// TODO: llamada a GET /api/dashboard (RF10) que devuelve
-//   { totalCandidatos, pendientes, enProceso, finalizadas }.
-export const apiDashboard = {};
+// Llamada a GET /api/dashboard (RF10).
+import type { IndicadoresDashboard } from '../lib/types';
+import { pedir } from './cliente';
+
+export const apiDashboard = {
+  obtener: () => pedir<IndicadoresDashboard>('/api/dashboard'),
+};

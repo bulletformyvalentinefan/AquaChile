@@ -2,6 +2,8 @@ import { crearApp } from './app.js';
 import { config } from './config.js';
 import { consultar } from './db.js';
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
+import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js';
+import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
 
@@ -9,6 +11,8 @@ const app = crearApp({
   solicitudes: crearRepoSolicitudes(consultar),
   candidatos: crearRepoCandidatos(consultar),
   usuarios: crearRepoUsuarios(consultar),
+  evaluaciones: crearRepoEvaluaciones(consultar),
+  dashboard: crearRepoDashboard(consultar),
 });
 
 app.listen(config.port, () => {

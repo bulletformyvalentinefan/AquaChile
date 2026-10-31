@@ -1,6 +1,6 @@
-// Validaciones del formulario de solicitud (el backend vuelve a validar).
-import { FAMILIAS_CARGO } from './catalogos';
-import type { NuevaSolicitud, NuevoCandidato } from './types';
+// Validaciones de los formularios (el backend vuelve a validar).
+import { ESTADOS_EVALUACION, FAMILIAS_CARGO, RESULTADOS_EVALUACION } from './catalogos';
+import type { FormularioEvaluacion, NuevaSolicitud, NuevoCandidato } from './types';
 
 export type Errores<T> = Partial<Record<keyof T, string>>;
 
@@ -35,4 +35,14 @@ export function validarSolicitud(s: NuevaSolicitud): Errores<NuevaSolicitud> {
 
 export function hoyIso(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+export function validarEvaluacion(e: FormularioEvaluacion): Errores<FormularioEvaluacion> {
+  const errores: Errores<FormularioEvaluacion> = {};
+  if (!e.fechaEvaluacion) errores.fechaEvaluacion = 'Ingresa la fecha de evaluación';
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(e.fechaEvaluacion)) errores.fechaEvaluacion = 'Fecha inválida';
+  if (!(RESULTADOS_EVALUACION as readonly string[]).includes(e.resultado)) errores.resultado = 'Selecciona un resultado';
+  if (e.observaciones.length > 1000) errores.observaciones = 'Máximo 1000 caracteres';
+  if (!(ESTADOS_EVALUACION as readonly string[]).includes(e.estado)) errores.estado = 'Selecciona un estado';
+  return errores;
 }

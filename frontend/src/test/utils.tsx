@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SesionProvider } from '../context/SesionContext';
-import type { Candidato, Rol, Solicitud, Usuario } from '../lib/types';
+import type { Candidato, Evaluacion, Rol, Solicitud, Usuario } from '../lib/types';
 
 export const EVALUADORA: Usuario = { id: '00000000-0000-4000-8000-000000000003', nombre: 'Elena Evaluadora', correo: 'e@demo.cl', rol: 'evaluador' };
 
@@ -38,6 +38,20 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
 
 export function usuarioCon(rol: Rol): Usuario {
   return { id: `u-${rol}`, nombre: `Usuario ${rol}`, correo: `${rol}@demo.cl`, rol };
+}
+
+export function evaluacion(extra: Partial<Evaluacion> = {}): Evaluacion {
+  return {
+    id: 'e1',
+    solicitudId: 's1',
+    fechaEvaluacion: '2026-10-05',
+    resultado: 'Recomendado',
+    observaciones: '',
+    estado: 'Borrador',
+    creadoEn: '2026-10-05T00:00:00Z',
+    actualizadoEn: '2026-10-05T00:00:00Z',
+    ...extra,
+  };
 }
 
 export function renderEn(ui: ReactElement, { ruta = '/', patron = '*', rol = 'admin' as Rol } = {}) {

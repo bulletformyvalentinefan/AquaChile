@@ -1,6 +1,7 @@
 // Repositorios en memoria para testear servicios y rutas sin base de datos.
 import type { Repositorios } from '../app.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
+import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
 
@@ -43,20 +44,39 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
   };
 }
 
+export function evaluacion(extra: Partial<Evaluacion> = {}): Evaluacion {
+  return {
+    id: '30000000-0000-4000-8000-000000000001',
+    solicitudId: '20000000-0000-4000-8000-000000000001',
+    fechaEvaluacion: '2026-10-05',
+    resultado: 'Recomendado',
+    observaciones: '',
+    estado: 'Borrador',
+    creadoEn: '2026-10-05T00:00:00Z',
+    actualizadoEn: '2026-10-05T00:00:00Z',
+    ...extra,
+  };
+}
+
 // PostgreSQL devuelve 23505 al violar el unique de correo.
 function errorDuplicado(): never {
   throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
 }
 
-export function reposEnMemoria(inicial: Solicitud[] = []): Repositorios & { datos: Solicitud[]; candidatosDatos: Candidato[] } {
+export function reposEnMemoria(
+  inicial: Solicitud[] = [],
+): Repositorios & { datos: Solicitud[]; candidatosDatos: Candidato[]; evaluacionesDatos: Evaluacion[] } {
   const datos = [...inicial];
   const candidatosDatos = [CANDIDATO];
+  const evaluacionesDatos: Evaluacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
   let n = datos.length;
   let nCandidato = candidatosDatos.length;
+  let nEvaluacion = evaluacionesDatos.length;
   return {
     datos,
     candidatosDatos,
+    evaluacionesDatos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -83,6 +103,34 @@ export function reposEnMemoria(inicial: Solicitud[] = []): Repositorios & { dato
         }
         candidatosDatos[i] = { ...candidatosDatos[i], ...cambios, actualizadoEn: '2026-10-02T00:00:00Z' };
         return candidatosDatos[i];
+      },
+    },
+    dashboard: {
+      obtener: async () => ({
+        totalCandidatos: candidatosDatos.length,
+        pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
+        enProceso: datos.filter((s) => s.estado === 'En proceso').length,
+        finalizadas: datos.filter((s) => s.estado === 'Finalizada').length,
+      }),
+    },
+    evaluaciones: {
+      listar: async (solicitudId) => evaluacionesDatos.filter((e) => !solicitudId || e.solicitudId === solicitudId),
+      obtener: async (id) => evaluacionesDatos.find((e) => e.id === id) ?? null,
+      async crear(d: NuevaEvaluacion) {
+        nEvaluacion += 1;
+        const e = evaluacion({
+          ...d,
+          id: `30000000-0000-4000-8000-${String(nEvaluacion).padStart(12, '0')}`,
+          fechaEvaluacion: d.fechaEvaluacion ?? '2026-10-28',
+        });
+        evaluacionesDatos.push(e);
+        return e;
+      },
+      async actualizar(id, cambios: CambiosEvaluacion) {
+        const i = evaluacionesDatos.findIndex((e) => e.id === id);
+        if (i < 0) return null;
+        evaluacionesDatos[i] = { ...evaluacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
+        return evaluacionesDatos[i];
       },
     },
     usuarios: {

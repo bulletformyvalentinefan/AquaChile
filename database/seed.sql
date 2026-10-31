@@ -24,4 +24,11 @@ insert into public.solicitudes (candidato_id, cargo, familia, fecha_solicitud, e
   ('10000000-0000-4000-8000-000000000005', 'Asistente administrativo','Administrativo', '2026-10-24', 'Pendiente',  null,                                   'Falta asignar responsable.'),
   ('10000000-0000-4000-8000-000000000006', 'Jefa de producción',     'Jefatura',        '2026-10-27', 'Pendiente',  '00000000-0000-4000-8000-000000000003', '');
 
--- TODO: agregar evaluaciones de ejemplo cuando exista la tabla `evaluaciones`.
+-- Evaluaciones de las solicitudes finalizadas (RF09).
+insert into public.evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado)
+select id, '2026-10-05', 'Recomendado', 'Cumple con el perfil del cargo.', 'Completada'
+  from public.solicitudes where candidato_id = '10000000-0000-4000-8000-000000000001';
+
+insert into public.evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado)
+select id, '2026-10-12', 'Recomendado con observaciones', 'Se sugiere reforzar inducción en seguridad.', 'Completada'
+  from public.solicitudes where candidato_id = '10000000-0000-4000-8000-000000000002';

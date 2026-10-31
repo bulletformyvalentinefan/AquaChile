@@ -96,8 +96,35 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 | POST | `/api/solicitudes` | Crear (nace en *Pendiente*) |
 | PUT | `/api/solicitudes/:id` | Editar cargo, familia, responsable u observaciones |
 | PATCH | `/api/solicitudes/:id/estado` | Cambiar estado |
+| GET | `/api/evaluaciones?solicitudId=` | Evaluación registrada de una solicitud |
+| POST | `/api/evaluaciones` | Registrar evaluación (admin, evaluador) |
+| PUT | `/api/evaluaciones/:id` | Actualizar evaluación (admin, evaluador) |
+| GET | `/api/dashboard` | Indicadores del proceso (RF10) |
 
 Todas las rutas salvo `/api/salud` y `/api/auth/login` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+
+## Despliegue
+
+El MVP se puede publicar gratis con el backend en [Render](https://render.com) y el frontend en [Vercel](https://vercel.com).
+
+### Backend en Render
+
+1. Crea un **Web Service** desde el repositorio y elige el plan **free**.
+2. Build command: `pnpm install && pnpm --filter backend build`.
+3. Start command: `pnpm --filter backend start`.
+4. Configura las variables de entorno:
+   - `DATABASE_URL`: cadena de Supabase (**Connect → Session pooler → URI**).
+   - `CORS_ORIGIN`: URL pública del frontend en Vercel.
+5. El archivo [`render.yaml`](render.yaml) deja la configuración lista para desplegar como Blueprint.
+
+### Frontend en Vercel
+
+1. Importa el repositorio y define `frontend` como **Root Directory**.
+2. Framework preset: **Vite**. Build command `pnpm build`, output `dist`.
+3. Variable `VITE_API_URL` con la URL pública del backend en Render.
+4. [`frontend/vercel.json`](frontend/vercel.json) redirige las rutas de React Router a `index.html`.
+
+Después del primer despliegue, ejecuta `pnpm --filter backend db:init` apuntando a la base de Supabase para crear las tablas y cargar los datos ficticios.
 
 ## Equipo
 
