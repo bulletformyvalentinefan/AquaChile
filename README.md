@@ -26,6 +26,13 @@ React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  Postgre
 | RF09 | Registrar fecha, resultado y observaciones de la evaluación | evaluaciones |
 | RF10 | Dashboard con indicadores | dashboard |
 
+## Portal público
+
+- `/` es la landing de empleo: presenta la empresa, las áreas, las vacantes vigentes y el proceso de selección.
+- `/postular` recibe postulaciones sin login, con consentimiento, honeypot y enlace opcional al CV.
+- Las vacantes visibles se mantienen en `frontend/src/lib/vacantes.ts` a partir de las ofertas publicadas en `trabajos.aquachile.com`. El enlace “Ver todas las ofertas” siempre apunta al portal oficial.
+- `/postulaciones` es la bandeja interna donde admin y analista aceptan o rechazan postulaciones.
+
 ## Ingreso y roles
 
 El sitio público abre en `/`. El acceso interno está en `/login`; las cuentas de demostración se cargan con `database/seed.sql`:
