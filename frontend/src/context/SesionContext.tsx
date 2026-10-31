@@ -1,4 +1,4 @@
-// Sesión del usuario (RF01). El login es simulado con usuarios ficticios.
+// Sesión del usuario (RF01). Acceso interno con cuentas de demostración.
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiAuth } from '../api/auth';

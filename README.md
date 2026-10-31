@@ -1,8 +1,6 @@
-﻿# AquaChile · Gestión de Evaluaciones Psicolaborales
+﻿# AquaChile · Reclutamiento y Evaluaciones
 
-MVP académico Full Stack (DSY1104 Full Stack II, proyecto VcM). Centraliza el registro de candidatos, las solicitudes de evaluación psicolaboral, su seguimiento por estado y el resultado de cada evaluación.
-
-> Prototipo académico con **datos 100% ficticios**. No es un sistema productivo de AquaChile.
+Aplicación de reclutamiento y evaluación psicolaboral para AquaChile. Integra un portal público de postulaciones, la revisión interna de antecedentes, la gestión de candidatos y el seguimiento de evaluaciones.
 
 ## Arquitectura
 
@@ -13,13 +11,14 @@ React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  Postgre
 
 - **frontend/**: React, TypeScript, Vite, Tailwind CSS y React Router. Habla con la API a través de `src/api/`.
 - **backend/**: Express con TypeScript. Cada módulo separa modelo y validación, repositorio (SQL), servicio (reglas), controlador y rutas.
-- **database/**: `schema.sql` (tablas) y `seed.sql` (datos ficticios).
+- **database/**: `schema.sql` (tablas) y `seed.sql` (datos de ejemplo).
 
 ## Funcionalidades
 
 | Código | Requisito | Módulo |
 |---|---|---|
-| RF01 | Ingreso simple con usuarios y roles simulados | auth |
+| RF-PUB | Landing pública y postulación en línea | portal público |
+| RF01 | Ingreso interno con usuarios y roles | auth |
 | RF02–RF03 | Registrar, editar y consultar candidatos | candidatos |
 | RF04–RF05 | Crear solicitudes con cargo, familia, fecha y responsable | solicitudes |
 | RF06–RF07 | Listado, detalle, búsqueda y filtros de solicitudes | solicitudes |
@@ -29,16 +28,16 @@ React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  Postgre
 
 ## Ingreso y roles
 
-La aplicación abre en `/login`. Los usuarios son ficticios y se cargan con `database/seed.sql`:
+El sitio público abre en `/`. El acceso interno está en `/login`; las cuentas de demostración se cargan con `database/seed.sql`:
 
 | Correo | Rol | Puede |
 |---|---|---|
 | `admin@demo.cl` | admin | Todo, incluido crear y editar candidatos |
-| `analista@demo.cl` | analista | Crear y editar candidatos y solicitudes |
+| `analista@demo.cl` | analista | Revisar postulaciones, crear y editar candidatos y solicitudes |
 | `evaluador@demo.cl` | evaluador | Consultar y gestionar evaluaciones |
 | `jefatura@demo.cl` | jefatura | Solo lectura |
 
-El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id` en cada petición. Es una **simulación académica**: no hay contraseñas ni autenticación real. El backend valida el header y responde `401` sin sesión o `403` si el rol no corresponde.
+El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id` en cada petición. El backend valida el header y responde `401` sin sesión o `403` si el rol no corresponde.
 
 ## Requisitos
 
@@ -86,7 +85,11 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 |---|---|---|
 | GET | `/api/salud` | Estado de la API (pública) |
 | POST | `/api/auth/login` | Ingreso con `{ correo }` (pública) |
+| POST | `/api/public/postulaciones` | Postulación desde el portal público (pública) |
 | GET | `/api/usuarios?rol=` | Usuarios, por ejemplo los evaluadores |
+| GET | `/api/postulaciones?estado=` | Postulaciones para revisión (admin, analista) |
+| PATCH | `/api/postulaciones/:id/aceptar` | Aceptar y crear candidato + solicitud (admin, analista) |
+| PATCH | `/api/postulaciones/:id/rechazar` | Rechazar postulación (admin, analista) |
 | GET | `/api/candidatos?q=` | Listado y búsqueda por nombre o correo |
 | GET | `/api/candidatos/:id` | Detalle de un candidato |
 | POST | `/api/candidatos` | Registrar candidato (admin, analista) |
@@ -102,11 +105,11 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 | PUT | `/api/evaluaciones/:id` | Actualizar evaluación (admin, evaluador) |
 | GET | `/api/dashboard` | Indicadores del proceso (RF10) |
 
-Todas las rutas salvo `/api/salud` y `/api/auth/login` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+Todas las rutas salvo `/api/salud`, `/api/auth/login` y `/api/public/postulaciones` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
 
 ## Despliegue
 
-El MVP se puede publicar gratis con el backend en [Render](https://render.com) y el frontend en [Vercel](https://vercel.com).
+La aplicación se puede publicar gratis con el backend en [Render](https://render.com) y el frontend en [Vercel](https://vercel.com).
 
 ### Backend en Render
 
@@ -125,7 +128,7 @@ El MVP se puede publicar gratis con el backend en [Render](https://render.com) y
 3. Variable `VITE_API_URL` con la URL pública del backend en Render.
 4. El mismo archivo redirige las rutas de React Router a `index.html`.
 
-Después del primer despliegue, ejecuta `pnpm --filter backend db:init` apuntando a la base de Supabase para crear las tablas y cargar los datos ficticios.
+Después del primer despliegue, ejecuta `pnpm --filter backend db:init` apuntando a la base de Supabase para crear las tablas y cargar los datos de ejemplo.
 
 ## Equipo
 
