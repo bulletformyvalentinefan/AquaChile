@@ -38,7 +38,7 @@ Al terminar quedan en carpeta: transcripción `.vtt` + Word con apuntes.
 
 ## 5. Consola Web, Auditoría y Cierre
 
-Psicóloga entra a React (Vercel, Realtime):
+Psicóloga entra a React (k3s, Realtime):
 - Dashboard kanban + tabla `nombre|cargo|familia|estado|folder|updated_at`, filtros `status/familia/q`, semáforo `APTO/MEDIO/BAJO`, banner ERROR expandible.
 - Detalle 2 col: izq metadata + links SP (preview `embedLink`, no Excel editable) + der `sintesis/fortalezas/brechas/ajuste` editables pre-aprobación.
 - Botón `Aprobar y Enviar` (sticky en detalle + acción rápida en tarjeta kanban solo si `PENDIENTE_VALIDACION`, rol psicólogo, con confirm + muestra destinatario): `POST /evaluaciones/{id}/aprobar` → `GET` Excel final → `POST /users/seleccion@empresa.cl/sendMail` (adjunto o link si >3MB) → `COMPLETADO_ENVIADO` + `eventos.actor` → `PATCH /planner/tasks/{id} {percentComplete:100}` (columna Informe enviado). Frontend nunca escribe status directo. Jefatura solo lectura.

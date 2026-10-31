@@ -9,10 +9,10 @@ Solo el Analista Programador ejecuta código generado con IA. La IA propone, el 
 
 ## 2. Alcance permitido
 Permitido: `frontend/src/**`, `frontend/src/test/**`, `supabase/seed.sql` (solo datos ficticios), `docs/**`.
-Prohibido: `.env` y cualquier secreto, `frontend/karma.conf.js` sin revisión del Líder, dependencias fuera de pnpm, PII real, archivos binarios de clientes, cambios de modelo sin visto bueno del Administrador de Base de Datos.
+Prohibido: `.env` y cualquier secreto, cambios en la configuración de Vitest sin revisión del Líder, dependencias fuera de pnpm, PII real, archivos binarios de clientes, cambios de modelo sin visto bueno del Administrador de Base de Datos.
 
 ## 3. Reglas operativas
-1. Un cambio, una prueba: todo componente nuevo o modificado incluye o actualiza su spec Jasmine.
+1. Un cambio, una prueba: todo componente nuevo o modificado incluye o actualiza su prueba Vitest.
 2. Prompt versionado: cada bloque generado con IA se registra en el mensaje de commit (`prompt: <objetivo>`, `reglas aplicadas`).
 3. Validación previa: `pnpm test` local en verde antes de push. Push con test en rojo se revierte.
 4. Formato: Conventional Commits (`feat(frontend):`, `test(frontend):`, `docs(ers):`, `fix(triaje):`).

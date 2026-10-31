@@ -1,43 +1,29 @@
-# Frontend — AquaChile demo
+# Frontend — AquaChile
 
-Interfaz React + TypeScript + Vite de Reclutamiento y Selección.
+Interfaz React + TypeScript + Vite para el portal público y la gestión interna de reclutamiento y evaluaciones.
 
-## Acceso y datos
+## Desarrollo
 
-La aplicación funciona en **modo demostración permanente, sin login**.
-Todas las rutas abren sin cuenta ni contraseña. El selector de roles permite
-explorar la demostración; no representa una autorización de usuarios reales.
+Requisitos: Node.js 22 o superior y pnpm 10.
 
-Los datos son ficticios y los cambios se mantienen solo en memoria: recargar
-restablece la demostración. No se envían documentos, correos ni cambios a
-Microsoft 365, Supabase o la API Go.
-
-No se necesita `.env.local`. Las variables antiguas `VITE_DATA_MODE`,
-`VITE_API_URL` y `VITE_SUPABASE_*` no reactivan la conexión ni el login.
-`src/lib/api.ts` conecta directamente los fixtures y no crea un cliente Auth.
-Los adaptadores y componentes del modo conectado se conservan como código
-previo, con sus pruebas unitarias, pero no se utilizan para conectar la demo.
-
-El modo conectado y sus bloqueos se conservan como referencia en [docs/frontend/DEV_NICOLAS.md](../docs/frontend/DEV_NICOLAS.md).
-
-## Comandos (PowerShell)
-
-```powershell
-npm.cmd exec --yes --package=pnpm@10 -- pnpm install --frozen-lockfile
-npm.cmd exec --yes --package=pnpm@10 -- pnpm dev
-npm.cmd exec --yes --package=pnpm@10 -- pnpm check
-npm.cmd exec --yes --package=pnpm@10 -- pnpm test:e2e
+```bash
+pnpm install
+pnpm dev
 ```
 
-`check` ejecuta lint, pruebas de herramientas, Karma y compilación.
-La compilación genera `dist/`; `pnpm preview` permite verla localmente.
+Vite sirve la aplicación en `http://localhost:5173` y redirige `/api` al backend en `http://localhost:3000`.
 
-## Pruebas en navegador
+## Tests y build
 
-Playwright inicia Vite en `localhost:4317` y comprueba el acceso directo a
-las pantallas sin login ni solicitudes a servicios externos, en escritorio
-y móvil. Inyecta variables antiguas de API para verificar que no reactiven
-la autenticación. No necesita un servidor de datos ni cuentas de prueba.
+```bash
+pnpm test           # Vitest + Testing Library
+pnpm test:watch     # modo interactivo
+pnpm test:coverage  # reporte de cobertura
+pnpm build          # tsc --noEmit && vite build
+```
 
-En Windows utiliza Chrome instalado. También admite `CHROME_BIN`; si no hay
-navegador disponible, ejecutar `pnpm exec playwright install chromium`.
+Las pruebas no necesitan base de datos ni servicios externos. El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md).
+
+## API
+
+El cliente usa rutas relativas (`/api`). En desarrollo, Vite las redirige al backend; en producción, el Ingress de k3s envía `/api` al servicio de la API.

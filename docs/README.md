@@ -24,7 +24,7 @@
 | Documento | Qué contiene |
 |---|---|
 | [ERS.md](frontend/ERS.md) | Especificación de requisitos de software v2.0 (entregable obligatorio) |
-| [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Alcance de pruebas, 10 specs Jasmine+Karma, mocks y análisis (entregable obligatorio) |
+| [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Alcance de pruebas Vitest de frontend y backend, comandos y CI (entregable obligatorio) |
 | [DEV_NICOLAS.md](frontend/DEV_NICOLAS.md) | Avance por issue de desarrollo, seguridad y verificación |
 
 ## `producto-m365/` — integración con Microsoft 365 (etapa de producto real)
