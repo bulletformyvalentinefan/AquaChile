@@ -1,6 +1,6 @@
 // Validaciones de los formularios (el backend vuelve a validar).
 import { ESTADOS_EVALUACION, FAMILIAS_CARGO, RESULTADOS_EVALUACION } from './catalogos';
-import type { FormularioEvaluacion, NuevaSolicitud, NuevoCandidato } from './types';
+import type { FormularioEvaluacion, NuevaPostulacion, NuevaSolicitud, NuevoCandidato } from './types';
 
 export type Errores<T> = Partial<Record<keyof T, string>>;
 
@@ -45,4 +45,17 @@ export function validarEvaluacion(e: FormularioEvaluacion): Errores<FormularioEv
   if (e.observaciones.length > 1000) errores.observaciones = 'Máximo 1000 caracteres';
   if (!(ESTADOS_EVALUACION as readonly string[]).includes(e.estado)) errores.estado = 'Selecciona un estado';
   return errores;
+}
+
+export function validarPostulacion(p: NuevaPostulacion): Errores<NuevaPostulacion> {
+  const e: Errores<NuevaPostulacion> = {};
+  if (p.nombre.trim().length < 3) e.nombre = 'Ingresa tu nombre completo';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo.trim())) e.correo = 'Ingresa un correo válido';
+  if (!/^\+56 9 \d{4} \d{4}$/.test(p.telefono.trim())) e.telefono = 'Usa el formato +56 9 XXXX XXXX';
+  if (p.cargo.trim().length < 2) e.cargo = 'Selecciona o escribe un cargo';
+  if (!(FAMILIAS_CARGO as readonly string[]).includes(p.familia)) e.familia = 'Selecciona una familia de cargo';
+  if (p.mensaje.length > 1000) e.mensaje = 'Máximo 1000 caracteres';
+  if (p.cvUrl.trim() && !/^https?:\/\/.+/i.test(p.cvUrl.trim())) e.cvUrl = 'Ingresa un enlace válido';
+  if (!p.consentimiento) e.consentimiento = 'Debes aceptar el tratamiento de tus datos';
+  return e;
 }

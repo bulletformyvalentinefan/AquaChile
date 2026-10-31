@@ -9,8 +9,7 @@ import { LoginPage } from './LoginPage';
 
 const api = vi.hoisted(() => ({ login: vi.fn() }));
 vi.mock('../api/auth', () => ({ apiAuth: api }));
-
-const ADMIN: Usuario = { id: '00000000-0000-4000-8000-000000000001', nombre: 'Admin Demo', correo: 'admin@demo.cl', rol: 'admin' };
+const ADMIN: Usuario = { id: '1', nombre: 'Administrador', correo: 'admin@demo.cl', rol: 'admin' };
 
 function renderLogin(usuario?: Usuario) {
   return render(
@@ -18,7 +17,7 @@ function renderLogin(usuario?: Usuario) {
       <SesionProvider usuario={usuario}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<p>Inicio</p>} />
+          <Route path="/panel" element={<p>Panel</p>} />
         </Routes>
       </SesionProvider>
     </MemoryRouter>,
@@ -28,33 +27,31 @@ function renderLogin(usuario?: Usuario) {
 beforeEach(() => vi.clearAllMocks());
 
 describe('LoginPage', () => {
-  it('muestra los usuarios de demo', () => {
+  it('muestra las cuentas internas', () => {
     renderLogin();
-    expect(screen.getByRole('option', { name: /Admin Demo/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Administrador/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Ana Analista/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Elena Evaluadora/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Julia Jefatura/ })).toBeInTheDocument();
   });
 
-  it('inicia sesión con el correo elegido', async () => {
+  it('inicia sesión', async () => {
     api.login.mockResolvedValue(ADMIN);
     renderLogin();
-
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-    expect(await screen.findByText('Inicio')).toBeInTheDocument();
+    expect(await screen.findByText('Panel')).toBeInTheDocument();
     expect(api.login).toHaveBeenCalledWith('admin@demo.cl');
   });
 
-  it('muestra el error si el correo no existe', async () => {
+  it('muestra el error de acceso', async () => {
     api.login.mockRejectedValue(new ErrorApi(401, 'No existe un usuario con ese correo'));
     renderLogin();
-
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No existe un usuario con ese correo');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No existe un usuario');
   });
 
-  it('redirige al inicio si ya hay sesión', () => {
+  it('redirige si ya hay sesión', () => {
     renderLogin(ADMIN);
-    expect(screen.getByText('Inicio')).toBeInTheDocument();
+    expect(screen.getByText('Panel')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 // Sesión del usuario (RF01). El login es simulado con usuarios ficticios.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiAuth } from '../api/auth';
 import { borrarSesion, guardarSesion, leerSesion } from '../lib/sesion';
 import type { Rol, Usuario } from '../lib/types';
@@ -16,19 +16,12 @@ const Ctx = createContext<Sesion | null>(null);
 export function SesionProvider({ children, usuario: usuarioInicial }: { children: ReactNode; usuario?: Usuario }) {
   const [usuario, setUsuario] = useState<Usuario | null>(() => usuarioInicial ?? leerSesion());
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // Sin sesión, cualquier ruta interna vuelve al login.
-  useEffect(() => {
-    if (usuarioInicial) return;
-    if (!usuario && location.pathname !== '/login') navigate('/login', { replace: true });
-  }, [usuario, usuarioInicial, location.pathname, navigate]);
 
   async function iniciarSesion(correo: string) {
     const autenticado = await apiAuth.login(correo);
     setUsuario(autenticado);
     guardarSesion(autenticado);
-    navigate('/', { replace: true });
+    navigate('/panel', { replace: true });
   }
 
   function cerrarSesion() {
@@ -48,12 +41,13 @@ export function useSesion(): Sesion {
 
 // Permisos por rol según el caso (sección 4.3). La UI oculta lo que el rol no puede hacer;
 // el backend también lo valida.
-export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'editarSolicitud' | 'crearCandidato' | 'editarCandidato' | 'editarEvaluacion'): boolean {
+export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'editarSolicitud' | 'crearCandidato' | 'editarCandidato' | 'editarEvaluacion' | 'revisarPostulaciones'): boolean {
   switch (accion) {
     case 'crearSolicitud':
     case 'editarSolicitud':
     case 'crearCandidato':
     case 'editarCandidato':
+    case 'revisarPostulaciones':
       return rol === 'admin' || rol === 'analista';
     case 'cambiarEstado':
     case 'editarEvaluacion':

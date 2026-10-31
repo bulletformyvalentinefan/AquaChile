@@ -1,11 +1,12 @@
 // Layout interno: sidebar (escritorio) / barra superior (móvil) + buscador.
 import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion } from '../context/SesionContext';
 import { Avatar, Button, Chip } from './ui';
 
 const NAV = [
-  { to: '/', label: 'Inicio', icon: 'home', end: true },
+  { to: '/panel', label: 'Inicio', icon: 'home', end: true },
+  { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox' },
   { to: '/candidatos', label: 'Candidatos', icon: 'group' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment' },
   { to: '/solicitudes/nueva', label: 'Nueva solicitud', icon: 'note_add' },
@@ -21,7 +22,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const { usuario, cerrarSesion } = useSesion();
   const [q, setQ] = useState('');
   if (!usuario) return null;
-  const nav = NAV.filter((item) => item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud'));
+  const nav = NAV.filter(
+    (item) =>
+      (item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud')) &&
+      (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')),
+  );
 
   return (
     <div className="flex min-h-screen">
@@ -99,9 +104,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">{children}</main>
 
-        <footer className="px-4 md:px-8 pb-6 text-xs text-muted flex flex-wrap gap-2 items-center">
-          <Chip>MVP académico · datos ficticios</Chip>
-          <span>DSY1104 Full Stack II</span>
+        <footer className="px-4 md:px-8 pb-6 text-xs text-muted flex flex-wrap gap-3 items-center">
+          <Chip>AquaChile · Reclutamiento y Selección</Chip>
+          <span>© {new Date().getFullYear()} AquaChile</span>
+          <Link to="/" className="underline underline-offset-4 hover:text-ink">Ver sitio público</Link>
         </footer>
       </div>
     </div>

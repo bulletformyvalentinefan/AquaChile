@@ -65,6 +65,37 @@ export interface FiltrosSolicitud {
   hasta?: string;
 }
 
+export type EstadoPostulacion = 'Pendiente' | 'Aceptada' | 'Rechazada';
+
+export interface Postulacion {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo;
+  mensaje: string;
+  cvUrl: string | null;
+  estado: EstadoPostulacion;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface NuevaPostulacion {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: FamiliaCargo | '';
+  mensaje: string;
+  cvUrl: string;
+  consentimiento: boolean;
+}
+
+export interface RespuestaPostulacion {
+  codigo: string;
+}
+
 export interface Evaluacion {
   id: string;
   solicitudId: string;

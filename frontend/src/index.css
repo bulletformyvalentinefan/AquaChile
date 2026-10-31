@@ -10,8 +10,19 @@
   --color-canvas: #eceae6;
   --color-danger: #b3261e;
   --color-danger-bg: #fdf3f2;
+  --color-ocean: #00344f;
+  --color-deep: #002437;
+  --color-aqua: #19b7b0;
+  --color-ice: #eaf6f5;
+  --color-coral: #f26d5b;
+  --color-sand: #f6f1e7;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
   --font-mono: "JetBrains Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -26,6 +37,18 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #211f1d;
-  outline-offset: 2px;
+  outline: 2px solid var(--color-ocean);
+  outline-offset: 3px;
 }
+
+::selection {
+  background: var(--color-aqua);
+  color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
