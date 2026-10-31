@@ -97,6 +97,7 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 | PUT | `/api/solicitudes/:id` | Editar cargo, familia, responsable u observaciones |
 | PATCH | `/api/solicitudes/:id/estado` | Cambiar estado |
 | GET | `/api/evaluaciones?solicitudId=` | Evaluación registrada de una solicitud |
+| GET | `/api/evaluaciones/:id` | Detalle de una evaluación |
 | POST | `/api/evaluaciones` | Registrar evaluación (admin, evaluador) |
 | PUT | `/api/evaluaciones/:id` | Actualizar evaluación (admin, evaluador) |
 | GET | `/api/dashboard` | Indicadores del proceso (RF10) |
