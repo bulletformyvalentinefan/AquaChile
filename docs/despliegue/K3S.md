@@ -1,0 +1,179 @@
+# Despliegue en k3s
+
+Guía para publicar AquaChile en el clúster k3s de Oracle Cloud (arm64) y
+exponerlo con Cloudflare Tunnel en `https://aquachile.plop.blog`.
+
+> Los comandos usan `sudo kubectl` porque el `kubeconfig` de k3s pertenece a
+> root. Si copias `/etc/rancher/k3s/k3s.yaml` a `~/.kube/config`, puedes quitar
+> `sudo`.
+
+## Arquitectura
+
+```
+Cloudflare (TLS público)
+        │  Tunnel
+        ▼
+cloudflared (namespace kube-system, hostNetwork)
+        │  http://localhost:80
+        ▼
+Traefik Ingress (k3s)
+   ├── /       → aquachile-web  (nginx, :8080)
+   └── /api    → aquachile-api  (Express, :3000) → PostgreSQL Supabase
+```
+
+- El frontend usa rutas relativas (`/api/...`), por lo que no hay CORS ni URLs
+  de `localhost` en la imagen.
+- Las imágenes se publican en GHCR para `linux/arm64`.
+- La base de datos sigue siendo el proyecto de Supabase; el clúster solo
+  ejecuta la API y el frontend.
+
+## 1. Publicar las imágenes
+
+El workflow [`.github/workflows/docker-publish.yml`](../../.github/workflows/docker-publish.yml)
+se ejecuta al hacer push a `main` o `mvp-fullstack`, o manualmente desde
+**Actions → Publicar imágenes → Run workflow**.
+
+Publica:
+
+- `ghcr.io/bulletformyvalentinefan/aquachile-api`
+- `ghcr.io/bulletformyvalentinefan/aquachile-web`
+
+Cada imagen queda con dos tags: `latest` y el SHA del commit.
+
+Si el repositorio o los paquetes son privados, necesitarás un secreto de pull en
+el clúster (PAT con permiso `read:packages`). El comando está en el paso 2,
+después de crear el namespace.
+
+Si publicas los paquetes como públicos, puedes eliminar `imagePullSecrets` de
+`k8s/backend.yaml` y `k8s/frontend.yaml`.
+
+## 2. Crear el namespace y los secretos
+
+```bash
+cd ~/apps/aquachile
+sudo kubectl apply -f k8s/namespace.yaml
+```
+
+Crea el secreto con la URL del **Session pooler** de Supabase:
+
+```bash
+read -rsp "DATABASE_URL: " DATABASE_URL; echo
+sudo kubectl -n aquachile create secret generic aquachile-secrets \
+  --from-literal=DATABASE_URL="$DATABASE_URL"
+unset DATABASE_URL
+```
+
+Si los paquetes de GHCR son privados, crea también el secreto de pull:
+
+```bash
+read -rp "Usuario de GitHub: " GHCR_USER
+read -rsp "PAT con read:packages: " GHCR_PAT; echo
+sudo kubectl -n aquachile create secret docker-registry ghcr-auth \
+  --docker-server=ghcr.io \
+  --docker-username="$GHCR_USER" \
+  --docker-password="$GHCR_PAT"
+unset GHCR_USER GHCR_PAT
+```
+
+El `CORS_ORIGIN` y el resto de variables no sensibles están en
+`k8s/configmap.yaml`.
+
+## 3. Aplicar los manifiestos
+
+```bash
+sudo kubectl apply -k k8s
+sudo kubectl -n aquachile get pods,svc,ingress
+```
+
+Espera a que `aquachile-api` y `aquachile-web` estén `Running` y `Ready`.
+
+## 4. Verificar
+
+```bash
+curl https://aquachile.plop.blog/api/salud
+# {"ok":true,"servicio":"aquachile-api"}
+
+curl https://aquachile.plop.blog/api/salud/ready
+# {"ok":true,"base":"ok"}
+```
+
+Si `/api/salud/ready` responde `503`, revisa los logs:
+
+```bash
+sudo kubectl -n aquachile logs deploy/aquachile-api --tail=100
+```
+
+## 5. Cloudflare Tunnel
+
+El túnel `server-tunnel` se administra desde el dashboard. La ruta pública
+debe ser:
+
+- **Hostname:** `aquachile.plop.blog`
+- **Service:** `http://localhost:80`
+
+`localhost:80` funciona porque `cloudflared` corre con `hostNetwork` y el
+servicio `svclb-traefik` expone Traefik en el puerto 80 del nodo. Si en el
+futuro quitas `hostNetwork`, cambia el servicio a
+`http://traefik.kube-system.svc.cluster.local:80` y agrega
+`dnsPolicy: ClusterFirstWithHostNet` al Deployment de `cloudflared`.
+
+El Ingress no define TLS: Cloudflare termina el TLS y el túnel entra por HTTP
+al clúster.
+
+## 6. Actualizar una versión
+
+El workflow publica la imagen con el SHA del commit. Para fijar una versión:
+
+```bash
+sudo kubectl -n aquachile set image deployment/aquachile-api \
+  api=ghcr.io/bulletformyvalentinefan/aquachile-api:<sha>
+sudo kubectl -n aquachile rollout status deployment/aquachile-api
+```
+
+Para volver a `latest`:
+
+```bash
+sudo kubectl -n aquachile set image deployment/aquachile-api \
+  api=ghcr.io/bulletformyvalentinefan/aquachile-api:latest
+sudo kubectl -n aquachile rollout status deployment/aquachile-api
+```
+
+## 7. Base de datos y migraciones
+
+El esquema vive en `supabase/migrations/` y los datos demo en
+`supabase/seed.sql`. Desde tu equipo, con el CLI de Supabase:
+
+```bash
+set -a
+source backend/.env
+set +a
+
+export SUPABASE_DB_PASSWORD="$DATABASE_PASSWORD"
+npx supabase link --project-ref <project-ref>
+npx supabase db push --linked --dry-run
+npx supabase db push --linked
+```
+
+No ejecutes `supabase db reset` esperando afectar la base remota.
+
+## 8. Diagnóstico rápido
+
+| Síntoma | Causa probable |
+|---|---|
+| `404 page not found` en `aquachile.plop.blog` | No hay Ingress o el host no coincide. Revisa `kubectl -n aquachile get ingress`. |
+| `502` desde Cloudflare | `cloudflared` no conecta o Traefik no está disponible. Revisa `kubectl -n kube-system logs deploy/cloudflared`. |
+| `Unauthorized: Invalid tunnel secret` | Token del túnel desactualizado. Refresca el token en Cloudflare y actualiza el Secret. |
+| `ImagePullBackOff` | Falta `ghcr-auth` o el paquete es privado sin permisos. |
+| `/api/salud/ready` en `503` | `DATABASE_URL` incorrecta, Supabase caído o certificado TLS. Revisa logs de la API. |
+| Pod `CrashLoopBackOff` | Revisa `kubectl -n aquachile logs deploy/aquachile-api`. |
+
+## 9. Seguridad
+
+- La autenticación actual es de demostración: correo + header `x-usuario-id`.
+  La API es accesible públicamente por diseño. Para cerrarla sin tocar código,
+  usa **Cloudflare Access (Zero Trust)** delante de `aquachile.plop.blog`.
+- No subas `backend/.env`, `frontend/.env` ni secretos de Kubernetes al repo.
+- Rota la contraseña de Supabase y las claves que se hayan compartido fuera del
+  gestor de secretos.
+- El token de Cloudflare Tunnel también es un secreto: si se expone, usa
+  **Refresh token** y actualiza el Secret.

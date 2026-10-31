@@ -50,7 +50,7 @@ El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id
 
 - Node.js 22 o superior
 - pnpm 10 (`corepack enable` lo activa)
-- Un proyecto gratuito en [Supabase](https://supabase.com), o cualquier PostgreSQL
+- Un proyecto gratuito en [Supabase](https://supabase.com) (recomendado), o un PostgreSQL con TLS
 
 ## Puesta en marcha
 
@@ -58,11 +58,12 @@ El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id
 pnpm install
 ```
 
-1. Crea `backend/.env` con `DATABASE_URL`, `PORT` y `CORS_ORIGIN`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
+1. Copia `backend/.env.example` a `backend/.env` y completa `DATABASE_URL`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
    ```env
    DATABASE_URL=postgresql://...
    PORT=3000
-   CORS_ORIGIN=http://localhost:5173
+   CORS_ORIGIN=
+   TRUST_PROXY=0
    ```
 2. Linkea el proyecto de Supabase y aplica las migraciones:
    ```bash
@@ -86,7 +87,9 @@ pnpm install
    - Frontend: http://localhost:5173
    - API: http://localhost:3000/api/salud
 
-El detalle de migraciones, seed y comandos de Supabase está en [`supabase/README.md`](supabase/README.md). Ya no existe `db:init`: el esquema se versiona en `supabase/migrations/`.
+   En desarrollo, Vite redirige `/api` al backend, así que el frontend no necesita `localhost` hardcodeado.
+
+El detalle de migraciones, seed y comandos de Supabase está en [`supabase/README.md`](supabase/README.md).
 
 ## Tests
 
@@ -103,7 +106,8 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/salud` | Estado de la API (pública) |
+| GET | `/api/salud` | Liveness de la API (pública) |
+| GET | `/api/salud/ready` | Readiness: comprueba la base de datos (pública) |
 | POST | `/api/auth/login` | Ingreso con `{ correo }` (pública) |
 | POST | `/api/public/postulaciones` | Postulación desde el portal público (pública) |
 | GET | `/api/usuarios?rol=` | Usuarios, por ejemplo los evaluadores |
@@ -125,30 +129,45 @@ La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TES
 | PUT | `/api/evaluaciones/:id` | Actualizar evaluación (admin, evaluador) |
 | GET | `/api/dashboard` | Indicadores del proceso (RF10) |
 
-Todas las rutas salvo `/api/salud`, `/api/auth/login` y `/api/public/postulaciones` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+Todas las rutas salvo `/api/salud`, `/api/salud/ready`, `/api/auth/login` y `/api/public/postulaciones` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
 
 ## Despliegue
 
-La aplicación se puede publicar gratis con el backend en [Render](https://render.com) y el frontend en [Vercel](https://vercel.com).
+La aplicación se publica en **k3s** (Oracle Cloud, arm64) y se expone con
+**Cloudflare Tunnel** en `https://aquachile.plop.blog`.
 
-### Backend en Render
+- Frontend y backend corren en el clúster.
+- Las imágenes se construyen para `linux/arm64` y se publican en GHCR con
+  GitHub Actions.
+- La base de datos es el proyecto de Supabase; no hay Postgres dentro del
+  clúster.
+- El Ingress de Traefik enruta `/api` al backend y `/` al frontend. Cloudflare
+  termina el TLS.
 
-1. Crea un **Web Service** desde el repositorio y elige el plan **free**.
-2. Build command: `pnpm install && pnpm --filter backend build`.
-3. Start command: `pnpm --filter backend start`.
-4. Configura las variables de entorno:
-   - `DATABASE_URL`: cadena de Supabase (**Connect → Session pooler → URI**).
-   - `CORS_ORIGIN`: URL pública del frontend en Vercel.
-5. El archivo [`render.yaml`](render.yaml) deja la configuración lista para desplegar como Blueprint.
+La guía completa, con creación de secretos, actualización de imágenes y
+diagnóstico, está en [`docs/despliegue/K3S.md`](docs/despliegue/K3S.md).
 
-### Frontend en Vercel
+Resumen:
 
-1. Importa el repositorio y define `frontend` como **Root Directory**.
-2. Framework preset: **Vite**. El [`frontend/vercel.json`](frontend/vercel.json) define la instalación desde la raíz del monorepo (`cd .. && pnpm install --frozen-lockfile`), el build con `cd .. && pnpm --filter frontend build` y la salida `dist`.
-3. Variable `VITE_API_URL` con la URL pública del backend en Render.
-4. El mismo archivo redirige las rutas de React Router a `index.html`.
+```bash
+# 1. Publicar imágenes: push a main/mvp-fullstack o ejecutar el workflow
 
-Antes del primer despliegue, aplica el esquema con `npx supabase db push --linked`. No cargues `supabase/seed.sql` en producción.
+# 2. Crear el namespace
+sudo kubectl apply -f k8s/namespace.yaml
+
+# 3. Crear el secreto de base de datos
+sudo kubectl -n aquachile create secret generic aquachile-secrets \
+  --from-literal=DATABASE_URL='postgresql://...'
+
+# 4. Aplicar manifiestos
+sudo kubectl apply -k k8s
+
+# 5. Verificar
+curl https://aquachile.plop.blog/api/salud
+```
+
+Antes del primer despliegue, aplica el esquema con `npx supabase db push --linked`.
+No cargues `supabase/seed.sql` en producción.
 
 ## Equipo
 

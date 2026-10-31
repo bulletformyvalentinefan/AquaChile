@@ -30,6 +30,14 @@ export const manejarErrores: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ error: err.message, ...(err.campos ? { campos: err.campos } : {}) });
     return;
   }
+  if (typeof err === 'object' && err !== null && 'type' in err && err.type === 'entity.too.large') {
+    res.status(413).json({ error: 'La petición es demasiado grande' });
+    return;
+  }
+  if (err instanceof SyntaxError) {
+    res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido' });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: 'Error interno del servidor' });
 };

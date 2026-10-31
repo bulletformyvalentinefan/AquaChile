@@ -1,6 +1,11 @@
 # Secretos y configuración local (nunca se commitean)
 .env
 .env.*
+!.env.example
+
+# Secretos de Kubernetes
+k8s/secret.yaml
+k8s/*.secret.yaml
 
 # Dependencias
 node_modules/

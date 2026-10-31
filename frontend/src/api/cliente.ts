@@ -1,7 +1,9 @@
 // Cliente HTTP hacia el backend. Todas las llamadas de la app pasan por aquí.
 import { leerSesion } from '../lib/sesion';
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+// En producción el frontend y la API comparten dominio, así que las rutas son
+// relativas (`/api/...`). En desarrollo Vite redirige `/api` al backend local.
+export const API_URL = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
 
 export class ErrorApi extends Error {
   constructor(
@@ -22,7 +24,7 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
   try {
     res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
   } catch {
-    throw new ErrorApi(0, 'No se pudo conectar con el servidor. ¿Está corriendo el backend?');
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor.');
   }
   const cuerpo = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new ErrorApi(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo?.campos);
