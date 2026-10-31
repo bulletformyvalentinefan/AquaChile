@@ -73,6 +73,8 @@ erDiagram
 - Una solicitud nace en `Pendiente` y avanza a `En proceso` y luego a `Finalizada`.
 - Solo se registra una evaluación cuando la solicitud está `En proceso`.
 - Al marcar la evaluación como `Completada`, la solicitud pasa a `Finalizada`.
+  El trigger `evaluaciones_finalizan_solicitud` hace ese cambio en la misma
+  sentencia, para que no queden estados inconsistentes.
 - Los catálogos de estados, resultados, roles y familias de cargo viven en
   `backend/src/catalogos.ts` y `frontend/src/lib/catalogos.ts`.
 

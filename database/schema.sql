@@ -71,6 +71,27 @@ create table public.evaluaciones (
 
 create index evaluaciones_estado_idx on public.evaluaciones (estado);
 
+-- Cierra la solicitud en la misma sentencia que completa la evaluación.
+create or replace function public.finalizar_solicitud_por_evaluacion()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.estado = 'Completada' then
+    update public.solicitudes
+       set estado = 'Finalizada', actualizado_en = now()
+     where id = new.solicitud_id
+       and estado <> 'Finalizada';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists evaluaciones_finalizan_solicitud on public.evaluaciones;
+create trigger evaluaciones_finalizan_solicitud
+after insert or update of estado on public.evaluaciones
+for each row execute function public.finalizar_solicitud_por_evaluacion();
+
 -- Solo el backend accede a la base. Con RLS activo y sin políticas, la API pública
 -- de Supabase (anon key) no puede leer ni escribir estas tablas.
 alter table public.usuarios     enable row level security;
