@@ -1,185 +1,127 @@
-﻿# AquaChile · Reclutamiento y Evaluaciones
+<p align="center">
+  <img src="frontend/public/img/aquachilemarca.png" alt="AquaChile" width="200">
+</p>
 
-Aplicación de reclutamiento y evaluación psicolaboral para AquaChile. Integra un portal público de postulaciones, la revisión interna de antecedentes, la gestión de candidatos y el seguimiento de evaluaciones.
+<h1 align="center">Reclutamiento y Evaluación Psicolaboral</h1>
+
+<p align="center">
+  Plataforma para gestionar el ciclo completo de postulación, selección y evaluación psicolaboral.
+</p>
+
+<p align="center">
+  <a href="https://aquachile.plop.blog">Plataforma en operación</a> ·
+  <a href="docs/README.md">Documentación</a> ·
+  <a href="docs/despliegue/K3S.md">Operación</a>
+</p>
+
+---
+
+## Visión general
+
+La plataforma centraliza el proceso de reclutamiento y evaluación psicolaboral de AquaChile en un solo flujo digital. Conecta el portal público de postulaciones con la operación interna: triaje de antecedentes, gestión de candidatos, creación de solicitudes, registro de evaluaciones y seguimiento mediante indicadores.
+
+Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permisos diferenciados por rol y trazabilidad del proceso.
+
+## Capacidades principales
+
+| Área | Capacidad |
+|---|---|
+| Captación | Portal público de empleo, postulación en línea, consentimiento y adjunto de CV. |
+| Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
+| Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
+| Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
+| Evaluaciones | Registro de fecha, resultado, observaciones y actualización de la evaluación. |
+| Analítica | Dashboard con indicadores del proceso de reclutamiento y evaluación. |
+| Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
+
+## Roles y responsabilidades
+
+| Rol | Alcance |
+|---|---|
+| Administrador | Operación completa de la plataforma. |
+| Analista | Revisión de postulaciones, gestión de candidatos y creación de solicitudes. |
+| Evaluador | Registro y actualización de evaluaciones psicolaborales. |
+| Jefatura | Consulta y seguimiento del proceso. |
 
 ## Arquitectura
 
+```mermaid
+flowchart LR
+  U[Usuarios] --> CF[Cloudflare Tunnel]
+
+  subgraph K3S[k3s · Oracle Cloud]
+    T[Traefik Ingress]
+    WEB[Frontend React]
+    API[API Express]
+  end
+
+  CF --> T
+  T -->|/| WEB
+  T -->|/api| API
+  API --> DB[(Supabase PostgreSQL)]
+
+  CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
+  GHCR --> K3S
 ```
-React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  PostgreSQL (Supabase)
-     frontend/                      backend/                            supabase/
-```
 
-- **frontend/**: React, TypeScript, Vite, Tailwind CSS y React Router. Habla con la API a través de `src/api/`.
-- **backend/**: Express con TypeScript. Cada módulo separa modelo y validación, repositorio (SQL), servicio (reglas), controlador y rutas.
-- **supabase/**: migraciones versionadas (`migrations/`) y datos ficticios (`seed.sql`) para la base PostgreSQL remota.
+### Componentes
 
-## Funcionalidades
-
-| Código | Requisito | Módulo |
+| Capa | Tecnología | Responsabilidad |
 |---|---|---|
-| RF-PUB | Landing pública y postulación en línea | portal público |
-| RF01 | Ingreso interno con usuarios y roles | auth |
-| RF02–RF03 | Registrar, editar y consultar candidatos | candidatos |
-| RF04–RF05 | Crear solicitudes con cargo, familia, fecha y responsable | solicitudes |
-| RF06–RF07 | Listado, detalle, búsqueda y filtros de solicitudes | solicitudes |
-| RF08 | Estados Pendiente → En proceso → Finalizada | solicitudes |
-| RF09 | Registrar fecha, resultado y observaciones de la evaluación | evaluaciones |
-| RF10 | Dashboard con indicadores | dashboard |
+| Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
+| Servicios | Node.js, Express y Zod | API REST, validación y reglas de negocio. |
+| Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
+| Infraestructura | k3s, Traefik, Cloudflare Tunnel y GHCR | Ejecución, enrutamiento, TLS y distribución de imágenes. |
+| Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
 
-## Portal público
+## Flujo operativo
 
-- `/` es la landing de empleo: presenta la empresa, las áreas, las vacantes vigentes y el proceso de selección.
-- `/postular` recibe postulaciones sin login, con consentimiento, honeypot y enlace opcional al CV.
-- Las vacantes visibles se mantienen en `frontend/src/lib/vacantes.ts` a partir de las ofertas publicadas en `trabajos.aquachile.com`. El enlace “Ver todas las ofertas” siempre apunta al portal oficial.
-- `/postulaciones` es la bandeja interna donde admin y analista aceptan o rechazan postulaciones.
-
-## Ingreso y roles
-
-El sitio público abre en `/`. El acceso interno está en `/login`; las cuentas de demostración se cargan con `supabase/seed.sql`:
-
-| Correo | Rol | Puede |
-|---|---|---|
-| `admin@demo.cl` | admin | Todo, incluido crear y editar candidatos |
-| `analista@demo.cl` | analista | Revisar postulaciones, crear y editar candidatos y solicitudes |
-| `evaluador@demo.cl` | evaluador | Consultar y gestionar evaluaciones |
-| `jefatura@demo.cl` | jefatura | Solo lectura |
-
-El frontend guarda la sesión en `localStorage` y envía el header `x-usuario-id` en cada petición. El backend valida el header y responde `401` sin sesión o `403` si el rol no corresponde.
-
-## Requisitos
-
-- Node.js 22 o superior
-- pnpm 10 (`corepack enable` lo activa)
-- Un proyecto gratuito en [Supabase](https://supabase.com) (recomendado), o un PostgreSQL con TLS
-
-## Puesta en marcha
-
-```bash
-pnpm install
-```
-
-1. Copia `backend/.env.example` a `backend/.env` y completa `DATABASE_URL`. En Supabase: **Connect → Session pooler → URI**, reemplazando la contraseña.
-   ```env
-   DATABASE_URL=postgresql://...
-   PORT=3000
-   CORS_ORIGIN=
-   TRUST_PROXY=0
-   ```
-2. Linkea el proyecto de Supabase y aplica las migraciones:
-   ```bash
-   set -a
-   source backend/.env
-   set +a
-
-   export SUPABASE_DB_PASSWORD="$DATABASE_PASSWORD"
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push --linked
-   ```
-3. Solo para una base de demo vacía, carga los datos ficticios:
-   ```bash
-   npx supabase db query --linked --file supabase/seed.sql
-   ```
-   El seed aborta si ya existen datos para no mezclar demo con datos reales.
-4. Levanta frontend y backend:
-   ```bash
-   pnpm dev
-   ```
-   - Frontend: http://localhost:5173
-   - API: http://localhost:3000/api/salud
-
-   En desarrollo, Vite redirige `/api` al backend, así que el frontend no necesita `localhost` hardcodeado.
-
-El detalle de migraciones, seed y comandos de Supabase está en [`supabase/README.md`](supabase/README.md).
-
-## Tests
-
-```bash
-pnpm -r test
-# o por separado
-pnpm --filter frontend test
-pnpm --filter backend test
-```
-
-- **Backend:** Vitest + Supertest, con repositorios en memoria (no necesita base de datos).
-- **Frontend:** Vitest + Testing Library, con la API simulada.
-
-La guía para escribir las pruebas está en [`docs/frontend/COBERTURA_TESTING.md`](docs/frontend/COBERTURA_TESTING.md).
+1. **Postulación:** la persona completa el formulario público y adjunta su CV.
+2. **Triaje:** el equipo de reclutamiento revisa la postulación y decide si continúa.
+3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
+4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha.
+5. **Seguimiento:** jefatura y administración consultan el estado del proceso y los indicadores.
 
 ## API
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/api/salud` | Liveness de la API (pública) |
-| GET | `/api/salud/ready` | Readiness: comprueba la base de datos (pública) |
-| POST | `/api/auth/login` | Ingreso con `{ correo }` (pública) |
-| POST | `/api/public/postulaciones` | Postulación desde el portal público (pública) |
-| GET | `/api/usuarios?rol=` | Usuarios, por ejemplo los evaluadores |
-| GET | `/api/postulaciones?estado=` | Postulaciones para revisión (admin, analista) |
-| PATCH | `/api/postulaciones/:id/aceptar` | Aceptar y crear candidato + solicitud (admin, analista) |
-| PATCH | `/api/postulaciones/:id/rechazar` | Rechazar postulación (admin, analista) |
-| GET | `/api/candidatos?q=` | Listado y búsqueda por nombre o correo |
-| GET | `/api/candidatos/:id` | Detalle de un candidato |
-| POST | `/api/candidatos` | Registrar candidato (admin, analista) |
-| PUT | `/api/candidatos/:id` | Editar candidato (admin, analista) |
-| GET | `/api/solicitudes?q=&estado=&familia=&responsableId=&desde=&hasta=` | Listado con filtros |
-| GET | `/api/solicitudes/:id` | Detalle |
-| POST | `/api/solicitudes` | Crear (nace en *Pendiente*) |
-| PUT | `/api/solicitudes/:id` | Editar cargo, familia, responsable u observaciones |
-| PATCH | `/api/solicitudes/:id/estado` | Cambiar estado |
-| GET | `/api/evaluaciones?solicitudId=` | Evaluación registrada de una solicitud |
-| GET | `/api/evaluaciones/:id` | Detalle de una evaluación |
-| POST | `/api/evaluaciones` | Registrar evaluación (admin, evaluador) |
-| PUT | `/api/evaluaciones/:id` | Actualizar evaluación (admin, evaluador) |
-| GET | `/api/dashboard` | Indicadores del proceso (RF10) |
+La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones y dashboard. Las rutas internas requieren sesión y validan permisos por rol; el contrato detallado está en [requerimientos de backend](docs/backend/REQUERIMIENTOS_MVP.md).
 
-Todas las rutas salvo `/api/salud`, `/api/salud/ready`, `/api/auth/login` y `/api/public/postulaciones` requieren el header `x-usuario-id` con el UUID de un usuario del seed. Los errores de validación responden `400 { error, campos: { campo: mensaje } }`.
+## Seguridad y operación
 
-## Despliegue
+- Sesión interna con permisos diferenciados por rol.
+- Validación de esquemas, CORS restringido, rate limiting, cabeceras de seguridad y límite de tamaño de las solicitudes.
+- Conexión TLS validada contra PostgreSQL de Supabase.
+- Endpoints de salud y readiness para monitoreo del servicio.
+- Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
+- Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
 
-La aplicación se publica en **k3s** (Oracle Cloud, arm64) y se expone con
-**Cloudflare Tunnel** en `https://aquachile.plop.blog`.
+## Calidad y entrega
 
-- Frontend y backend corren en el clúster.
-- Las imágenes se construyen para `linux/arm64` y se publican en GHCR con
-  GitHub Actions.
-- La base de datos es el proyecto de Supabase; no hay Postgres dentro del
-  clúster.
-- El Ingress de Traefik enruta `/api` al backend y `/` al frontend. Cloudflare
-  termina el TLS.
+- **Frontend:** 12 archivos de pruebas y 56 pruebas automatizadas con Vitest y Testing Library.
+- **Backend:** 4 archivos de pruebas y 19 pruebas automatizadas con Vitest y Supertest.
+- **Integración continua:** jobs independientes `Test Frontend` y `Test Backend`; la publicación de imágenes requiere que ambos pasen.
+- **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 
-La guía completa, con creación de secretos, actualización de imágenes y
-diagnóstico, está en [`docs/despliegue/K3S.md`](docs/despliegue/K3S.md).
+## Estructura del repositorio
 
-Resumen:
+| Directorio | Contenido |
+|---|---|
+| `frontend/` | Aplicación web React y sus pruebas. |
+| `backend/` | API REST en Express, módulos de negocio y pruebas. |
+| `supabase/` | Migraciones, esquema y datos de referencia. |
+| `k8s/` | Manifiestos de despliegue en k3s. |
+| `docs/` | Arquitectura, requisitos, pruebas y operación. |
+| `.github/` | Workflows de integración continua y publicación de imágenes. |
 
-```bash
-# 1. Publicar imágenes: push a main/mvp-fullstack o ejecutar el workflow
+## Documentación
 
-# 2. Crear el namespace
-sudo kubectl apply -f k8s/namespace.yaml
+- [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
+- [Requerimientos de backend](docs/backend/REQUERIMIENTOS_MVP.md)
+- [Especificación de requisitos](docs/frontend/ERS.md)
+- [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)
+- [Despliegue en k3s](docs/despliegue/K3S.md)
+- [Base de datos y migraciones](supabase/README.md)
 
-# 3. Crear el secreto de base de datos
-sudo kubectl -n aquachile create secret generic aquachile-secrets \
-  --from-literal=DATABASE_URL='postgresql://...'
+## Evolución
 
-# 4. Aplicar manifiestos
-sudo kubectl apply -k k8s
-
-# 5. Verificar
-curl https://aquachile.plop.blog/api/salud
-```
-
-Antes del primer despliegue, aplica el esquema con `npx supabase db push --linked`.
-No cargues `supabase/seed.sql` en producción.
-
-## Equipo
-
-| Integrante | Rol | Módulos |
-|---|---|---|
-| Nicolás Irarrázabal | Analista Programador | Base del proyecto, solicitudes |
-| Vicente Herrera | Líder Técnico | Candidatos, ingreso y roles |
-| Jeremy | Administrador de Base de Datos | Evaluaciones, dashboard, base de datos y despliegue |
-
-## Fuera del alcance
-
-Integraciones con Microsoft 365 (Forms, Power Automate, Planner, OneDrive/SharePoint), Copilot y generación de informes con IA. Quedan como evolución futura.
+La arquitectura está preparada para incorporar integraciones con Microsoft 365, automatización documental, generación asistida de informes y analítica avanzada del proceso de selección.
