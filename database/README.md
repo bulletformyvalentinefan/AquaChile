@@ -3,6 +3,10 @@
 Base PostgreSQL (Supabase) del MVP de evaluaciones psicolaborales. `schema.sql`
 crea las tablas y `seed.sql` carga datos 100 % ficticios.
 
+`schema.sql` elimina primero las tablas del esquema actual y las de versiones
+anteriores, por lo que `pnpm --filter backend db:init` puede ejecutarse sobre
+una base que todavía tenga el esquema previo.
+
 ## Diagrama entidad-relación
 
 ```mermaid

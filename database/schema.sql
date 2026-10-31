@@ -2,10 +2,19 @@
 -- Ejecutar con `pnpm --filter backend db:init` o pegándolo en Supabase → SQL Editor.
 -- ATENCIÓN: borra y recrea las tablas. Usar solo con datos ficticios.
 
-drop table if exists public.documentos cascade; -- tabla de una versión anterior
+-- Tablas del esquema actual y de versiones anteriores. Incluir las antiguas
+-- permite volver a ejecutar db:init sobre una base que ya tenía el proyecto previo.
+drop table if exists public.notificaciones cascade;
+drop table if exists public.eventos cascade;
+drop table if exists public.asignaciones cascade;
+drop table if exists public.documentos cascade;
 drop table if exists public.evaluaciones cascade;
+drop table if exists public.solicitudes_evaluacion cascade;
+drop table if exists public.postulaciones_publicas cascade;
 drop table if exists public.solicitudes cascade;
 drop table if exists public.candidatos cascade;
+drop table if exists public.familias_cargo_plantillas cascade;
+drop table if exists public.estados_flujo cascade;
 drop table if exists public.usuarios cascade;
 
 -- Usuarios ficticios con rol simulado (RF01).
