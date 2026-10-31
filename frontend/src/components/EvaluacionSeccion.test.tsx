@@ -48,6 +48,16 @@ describe('EvaluacionSeccion', () => {
     expect(screen.getByText('Selecciona un resultado')).toBeInTheDocument();
   });
 
+  it('actualiza una evaluación existente', async () => {
+    api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
+    api.actualizar.mockResolvedValue(evaluacion({ estado: 'Completada' }));
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
+
+    await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
+    await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('e1', expect.objectContaining({ estado: 'Completada' })));
+  });
+
   it('muestra el error del backend al guardar', async () => {
     api.crear.mockRejectedValue(new ErrorApi(409, 'La solicitud ya tiene una evaluación registrada'));
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
