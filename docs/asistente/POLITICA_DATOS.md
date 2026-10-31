@@ -60,7 +60,7 @@ Salmi **no** puede:
 
 ## Datos reales
 
-Los tiers gratuitos (Groq/OpenRouter free) **no son aptos para PII real**.
+Los tiers gratuitos de OpenRouter **no son aptos para PII real**.
 Para producción se requiere:
 
 - proveedor con ZDR o acuerdo de tratamiento de datos;

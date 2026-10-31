@@ -15,7 +15,9 @@ const esquema = z.object({
   LLM_CADENA: z
     .string()
     .trim()
-    .default('groq:openai/gpt-oss-20b,openrouter:openrouter/free'),
+    .default(
+      'openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free',
+    ),
   GROQ_BASE_URL: z.string().trim().url().default('https://api.groq.com/openai/v1'),
   OPENROUTER_BASE_URL: z.string().trim().url().default('https://openrouter.ai/api/v1'),
   OPENROUTER_SITE_URL: z.string().trim().default('https://aquachile.plop.blog'),
@@ -25,7 +27,7 @@ const esquema = z.object({
 
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
 
-  LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(8000),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(20000),
   LLM_MAX_TOKENS: z.coerce.number().int().positive().max(2000).default(400),
 
   ASISTENTE_MODO: z.enum(['demo', 'prod']).default('demo'),
@@ -84,5 +86,13 @@ export const config = {
 };
 
 export function llmConfigurado(): boolean {
-  return Boolean(config.llmCadena.trim() && (config.groqApiKey || config.openrouterApiKey));
+  const cadena = config.llmCadena.trim();
+  if (!cadena) return false;
+
+  const proveedores = new Set(cadena.split(',').map((parte) => parte.trim().split(':')[0]));
+  return [...proveedores].some(
+    (proveedor) =>
+      (proveedor === 'openrouter' && Boolean(config.openrouterApiKey)) ||
+      (proveedor === 'groq' && Boolean(config.groqApiKey)),
+  );
 }

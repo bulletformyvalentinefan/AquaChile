@@ -37,8 +37,6 @@ spec:
                 name: aquachile-asistente-config
             - secretRef:
                 name: aquachile-asistente-secrets
-            - secretRef:
-                name: aquachile-asistente-token
           resources:
             requests:
               cpu: 50m

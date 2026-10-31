@@ -34,7 +34,7 @@
 | [ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Pod, endpoints, flujos y decisiones del asistente |
 | [POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | Sanitización de PII, prompt injection y límites éticos |
 | [PROMPT.md](asistente/PROMPT.md) | System prompts público e interno |
-| [MODELOS.md](asistente/MODELOS.md) | Groq/OpenRouter free, fallback y costos |
+| [MODELOS.md](asistente/MODELOS.md) | OpenRouter free, fallback nativo y costos |
 
 ## `producto-m365/` — integración con Microsoft 365 (etapa de producto real)
 

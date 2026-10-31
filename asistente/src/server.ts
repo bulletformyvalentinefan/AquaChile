@@ -5,7 +5,7 @@ const app = crearApp();
 const server = app.listen(config.port, '0.0.0.0', () => {
   console.log(`Asistente escuchando en 0.0.0.0:${config.port} (${config.nodeEnv}, modo ${config.modo})`);
   if (!config.groqApiKey && !config.openrouterApiKey) {
-    console.warn('⚠ Sin claves de LLM: /chat responderá 503 hasta configurar GROQ_API_KEY u OPENROUTER_API_KEY.');
+    console.warn('⚠ Sin OPENROUTER_API_KEY: /chat responderá 503 hasta configurar la clave.');
   }
 });
 

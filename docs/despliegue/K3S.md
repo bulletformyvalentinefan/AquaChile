@@ -20,7 +20,7 @@ Traefik Ingress (k3s)
    ├── /       → aquachile-web  (nginx, :8080)
    └── /api    → aquachile-api  (Express, :3000) → PostgreSQL Supabase
                      │
-                     └── interno → aquachile-asistente (ClusterIP, :8080) → Groq/OpenRouter
+                     └── interno → aquachile-asistente (ClusterIP, :8080) → OpenRouter
 ```
 
 El pod `aquachile-asistente` no tiene Ingress: solo lo llama `aquachile-api`.
@@ -73,14 +73,12 @@ Crea los secretos del asistente (las claves reales no se suben al repo):
 
 ```bash
 sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
-  --from-literal=GROQ_API_KEY='gsk_...' \
-  --from-literal=OPENROUTER_API_KEY='sk-or-v1-...'
-
-sudo kubectl -n aquachile create secret generic aquachile-asistente-token \
+  --from-literal=OPENROUTER_API_KEY='sk-or-v1-...' \
   --from-literal=ASISTENTE_INTERNAL_TOKEN="$(openssl rand -hex 32)"
 ```
 
-El backend referencia `aquachile-asistente-token`; no recibe las claves del LLM.
+El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe la
+API key de OpenRouter.
 
 Si los paquetes de GHCR son privados, crea también el secreto de pull:
 
@@ -125,7 +123,7 @@ curl http://localhost:8080/salud
 curl http://localhost:8080/salud/ready
 ```
 
-`/salud/ready` responde `503` si faltan `GROQ_API_KEY` y `OPENROUTER_API_KEY`.
+`/salud/ready` responde `503` si falta `OPENROUTER_API_KEY`.
 
 
 Si `/api/salud/ready` responde `503`, revisa los logs:

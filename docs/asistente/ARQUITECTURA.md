@@ -20,11 +20,11 @@ aquachile-asistente (ClusterIP :8080)
   ├── sanitiza perfil (PII + prompt injection)
   ├── selecciona conocimiento público
   ├── construye prompt
-  ├── Groq → OpenRouter (fallback)
+  ├── OpenRouter: Gemma → Dots3 → Xingchen
   └── valida salida
         │
         ▼
-Groq / OpenRouter
+OpenRouter
 ```
 
 - El pod **no** tiene `DATABASE_URL` ni acceso a Supabase.
@@ -87,7 +87,8 @@ Content-Type: application/json
 ## Configuración
 
 Variables no sensibles en `k8s/asistente/configmap.yaml`.
-Secretos en `aquachile-asistente-secrets` y `aquachile-asistente-token`.
+Secretos en `aquachile-asistente-secrets`: `OPENROUTER_API_KEY` y
+`ASISTENTE_INTERNAL_TOKEN`. El backend solo recibe el token interno.
 
 ## Decisiones
 

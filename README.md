@@ -62,7 +62,7 @@ flowchart LR
   T -->|/api| API
   API --> DB[(Supabase PostgreSQL)]
   API -->|interno| IA
-  IA --> LLM[Groq / OpenRouter]
+  IA --> LLM[OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
   GHCR --> K3S
@@ -74,7 +74,7 @@ flowchart LR
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
 | Servicios | Node.js, Express y Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod y LLM API | Pod interno `aquachile-asistente`: sanitiza el perfil y consulta Groq/OpenRouter con fallback. |
+| Asistente | Node.js, Express, Zod y LLM API | Pod interno `aquachile-asistente`: sanitiza el perfil y consulta OpenRouter con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel y GHCR | Ejecución, enrutamiento, TLS y distribución de imágenes. |
 | Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
@@ -106,7 +106,7 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 
 - **Frontend:** 13 archivos de pruebas y 62 pruebas automatizadas con Vitest y Testing Library.
 - **Backend:** 5 archivos de pruebas y 28 pruebas automatizadas con Vitest y Supertest.
-- **Asistente:** 4 archivos de pruebas y 27 pruebas de sanitización, inyección, fallback y contrato.
+- **Asistente:** 4 archivos de pruebas y 29 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 

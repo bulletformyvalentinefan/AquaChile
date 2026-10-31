@@ -57,7 +57,7 @@ Framework: **Vitest** con **Supertest** para el pod interno.
 pnpm --filter asistente test
 ```
 
-Archivos actuales (4 archivos, 27 pruebas):
+Archivos actuales (4 archivos, 29 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|

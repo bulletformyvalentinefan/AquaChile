@@ -8,13 +8,14 @@ data:
   PORT: "8080"
 
   # Cadena de modelos: proveedor:modelo, en orden de intento.
-  LLM_CADENA: "groq:openai/gpt-oss-20b,openrouter:openrouter/free,openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
-  GROQ_BASE_URL: "https://api.groq.com/openai/v1"
+  # Los modelos OpenRouter consecutivos se envían como model + models; OpenRouter
+  # hace el failover nativo dentro de una sola petición.
+  LLM_CADENA: "openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free"
   OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
   OPENROUTER_SITE_URL: "https://aquachile.plop.blog"
   OPENROUTER_APP_NAME: "AquaChile Salmi"
 
-  LLM_TIMEOUT_MS: "8000"
+  LLM_TIMEOUT_MS: "20000"
   LLM_MAX_TOKENS: "400"
 
   # Contexto y privacidad. En demo solo se usan datos ficticios.

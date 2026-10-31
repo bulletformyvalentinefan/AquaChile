@@ -89,4 +89,51 @@ describe('generar', () => {
     expect(String(opciones.body)).not.toContain('secreto-123');
     expect((opciones.headers as Record<string, string>).Authorization).toBe('Bearer secreto-123');
   });
+
+  it('agrupa los modelos OpenRouter en una sola petición con models y reasoning off', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          model: 'google/gemma-4-26b-a4b-it',
+          choices: [{ message: { content: 'respuesta conversacional' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const r = await generar(mensajes, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      cadena:
+        'openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free',
+      claves: { openrouter: 'o' },
+      timeoutMs: 1000,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [, opciones] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    const cuerpo = JSON.parse(String(opciones.body)) as Record<string, unknown>;
+    expect(cuerpo.model).toBe('google/gemma-4-26b-a4b-it:free');
+    expect(cuerpo.models).toEqual([
+      'dots-studio/dots-3-note-preview:free',
+      'xingchen-agi/xing4.0-29b-a4b:free',
+    ]);
+    expect(cuerpo.reasoning).toEqual({ enabled: false });
+    expect(cuerpo.provider).toEqual({ sort: 'throughput', allow_fallbacks: true });
+    expect(r).toEqual({ texto: 'respuesta conversacional', modelo: 'google/gemma-4-26b-a4b-it' });
+  });
+
+  it('no envía reasoning ni provider a Groq', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respuesta('ok'));
+    await generar(mensajes, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      cadena: 'groq:openai/gpt-oss-20b',
+      claves: { groq: 'g' },
+    });
+
+    const [, opciones] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    const cuerpo = JSON.parse(String(opciones.body)) as Record<string, unknown>;
+    expect(cuerpo.reasoning).toBeUndefined();
+    expect(cuerpo.provider).toBeUndefined();
+    expect(cuerpo.model).toBe('openai/gpt-oss-20b');
+  });
 });

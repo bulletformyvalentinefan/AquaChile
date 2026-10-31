@@ -1,11 +1,12 @@
 # Salmi — pod interno del asistente
 
 Servicio **interno** (ClusterIP) que recibe contexto ya autorizado desde
-`aquachile-api`, sanitiza el perfil y llama a Groq/OpenRouter con fallback.
+`aquachile-api`, sanitiza el perfil y llama a OpenRouter con fallback nativo
+(`model` + `models`). Usa Gemma 4 26B A4B free como principal.
 No tiene acceso a PostgreSQL ni está expuesto por Ingress.
 
 ```
-Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 → Groq / OpenRouter
+Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 → OpenRouter
 ```
 
 ## Archivos
@@ -19,19 +20,16 @@ Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 �
 
 ## Secretos
 
-Crear los secretos reales (no aplicar `secret.example.yaml`):
+Crear un solo secreto con las dos claves (no aplicar `secret.example.yaml`):
 
 ```bash
 kubectl -n aquachile create secret generic aquachile-asistente-secrets \
-  --from-literal=GROQ_API_KEY='gsk_...' \
-  --from-literal=OPENROUTER_API_KEY='sk-or-v1-...'
-
-kubectl -n aquachile create secret generic aquachile-asistente-token \
+  --from-literal=OPENROUTER_API_KEY='sk-or-v1-...' \
   --from-literal=ASISTENTE_INTERNAL_TOKEN="$(openssl rand -hex 32)"
 ```
 
-El backend `aquachile-api` también referencia `aquachile-asistente-token` para
-poder autenticarse contra el pod. No se le pasan las claves de LLM.
+El backend `aquachile-api` toma únicamente `ASISTENTE_INTERNAL_TOKEN` de ese
+secreto. La API key de OpenRouter queda exclusivamente en el pod del asistente.
 
 ## Aplicar
 
@@ -56,7 +54,7 @@ curl -s http://localhost:8080/salud/ready
 Prueba interna con token:
 
 ```bash
-TOKEN="$(kubectl -n aquachile get secret aquachile-asistente-token -o jsonpath='{.data.ASISTENTE_INTERNAL_TOKEN}' | base64 -d)"
+TOKEN="$(kubectl -n aquachile get secret aquachile-asistente-secrets -o jsonpath='{.data.ASISTENTE_INTERNAL_TOKEN}' | base64 -d)"
 
 curl -s http://localhost:8080/chat \
   -H "Authorization: Bearer $TOKEN" \
@@ -68,8 +66,7 @@ curl -s http://localhost:8080/chat \
 
 | Variable | Valor por defecto | Uso |
 |---|---|---|
-| `LLM_CADENA` | `groq:openai/gpt-oss-20b,openrouter:openrouter/free,...` | Orden de intento |
-| `GROQ_API_KEY` | — | Secreto |
+| `LLM_CADENA` | `openrouter:gemma-4-26b...,dots...,xingchen...` | Principal + fallbacks OpenRouter |
 | `OPENROUTER_API_KEY` | — | Secreto |
 | `ASISTENTE_INTERNAL_TOKEN` | — | Secreto compartido con el backend |
 | `ASISTENTE_MODO` | `demo` | `demo` o `prod` |

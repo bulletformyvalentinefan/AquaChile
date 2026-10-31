@@ -37,11 +37,14 @@ spec:
                 name: aquachile-config
             - secretRef:
                 name: aquachile-secrets
-            # Requerido para llamar al pod interno del asistente.
-            # Crear con: kubectl -n aquachile create secret generic \
-            #   aquachile-asistente-token --from-literal=ASISTENTE_INTERNAL_TOKEN=...
-            - secretRef:
-                name: aquachile-asistente-token
+          # Solo este token del asistente; la API key de OpenRouter queda
+          # exclusivamente en el pod aquachile-asistente.
+          env:
+            - name: ASISTENTE_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: aquachile-asistente-secrets
+                  key: ASISTENTE_INTERNAL_TOKEN
           resources:
             requests:
               cpu: 50m

@@ -1,36 +1,88 @@
 # Modelos y fallback
 
-## Cadena inicial
+## Decisión
 
+Principal: **`google/gemma-4-26b-a4b-it:free`**
+
+- Instruction-tuned, conversacional, no especializado en código.
+- 262.144 tokens de contexto, 32.768 de salida.
+- Razonamiento **apagado por defecto** (`default_enabled: false`).
+- 25,2B totales / 3,8B activos.
+- Uptime 100% y disponibilidad 99,13% en la ventana de 3 días de OpenRouter.
+- Usado masivamente por apps de chat/roleplay (Janitor AI, Chub AI).
+
+## Cadena
+
+```env
+LLM_CADENA=openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free
 ```
-groq:openai/gpt-oss-20b
-  → openrouter:openrouter/free
-  → openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+
+Los modelos OpenRouter consecutivos se envían en una sola petición:
+
+```json
+{
+  "model": "google/gemma-4-26b-a4b-it:free",
+  "models": [
+    "dots-studio/dots-3-note-preview:free",
+    "xingchen-agi/xing4.0-29b-a4b:free"
+  ],
+  "reasoning": { "enabled": false },
+  "provider": { "sort": "throughput", "allow_fallbacks": true }
+}
 ```
 
-Configurable en `LLM_CADENA` (`k8s/asistente/configmap.yaml`).
+Ventajas:
 
-## Límites free (verificados oct-2026)
+- OpenRouter hace failover de modelo si el principal falla, está rate-limited o
+  devuelve moderación/contexto inválido.
+- `provider.allow_fallbacks` mantiene el failover entre proveedores del mismo
+  modelo.
+- `sort: throughput` prioriza velocidad de escritura.
+- `reasoning: false` evita tokens de pensamiento y latencia extra.
 
-| Proveedor | Límite free | Nota |
-|---|---|---|
-| Groq | ~30 RPM, 1.000 req/día, 8K tokens/min | Principal para volumen |
-| OpenRouter `:free` | 20 RPM, 50 req/día; 1.000/día con $10 histórico | El roster rota |
-| OpenRouter `openrouter/free` | Selecciona un free disponible | Buen fallback |
+Si toda la cadena OpenRouter falla, el backend responde 503 y el widget muestra
+un fallback determinístico.
 
-## Reglas
+## Límites free (oct-2026)
 
-- No hardcodear un solo modelo.
-- No usar modelos 70B o reasoning grandes para este FAQ.
+| Concepto | Límite |
+|---|---|
+| OpenRouter free | 20 RPM, 50 requests/día |
+| OpenRouter free + $10 una vez | 20 RPM, 1.000 requests/día |
+| Contexto de Gemma free | 262K tokens |
+| Salida máxima | 32K tokens |
+
+Con 10 mensajes por conversación:
+
+- 50/día ≈ 5 conversaciones/día.
+- 1.000/día ≈ 100 conversaciones/día.
+
+## Prácticas observadas en la comunidad
+
+- En Reddit se repite que los free de OpenRouter son inestables y que hay que
+  rotar modelos según disponibilidad, no confiar en uno solo.
+- La recomendación práctica es usar el array `models` para failover y dejar
+  `provider.allow_fallbacks` activo.
+- Para asistentes de chat conviene apagar reasoning y limitar `max_tokens`.
+- Los modelos free no deben usarse con PII real ni como dependencia de
+  producción.
+
+## Reglas operativas
+
+- No hardcodear un solo modelo: el roster free rota.
+- No usar modelos de coding ni reasoning obligatorio (Cohere North, Poolside,
+  Flint, LFM 2.6B, Nemotron Nano).
 - `max_tokens` 350–400.
 - `temperature` 0.35.
-- Si hay 429, respuesta vacía, error dentro de 200 o timeout: siguiente modelo.
-- Si todos fallan: 503 y mensaje de reintento.
+- `reasoning.enabled = false` en OpenRouter.
+- Si hay 429, respuesta vacía, error dentro de 200 o timeout: fallback nativo y
+  luego siguiente grupo de proveedor.
 - Revisar el roster free mensualmente.
-- Los modelos free pueden cambiar de términos; no usarlos con PII real.
+- Los modelos free no son aptos para PII real; usar solo datos ficticios.
+- Si el volumen crece, comprar $10 una vez o usar un proveedor pagado barato.
 
 ## Costo
 
 - Demo: USD 0 dentro de los límites.
-- Producción: un modelo pagado barato cuesta centavos por 1.000 consultas.
-- No hay costo de infraestructura extra: el pod corre en el k3s actual.
+- Producción: centavos por 1.000 consultas con un modelo pagado barato.
+- Infraestructura: el pod corre en el k3s actual.

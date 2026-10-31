@@ -12,5 +12,5 @@ data:
   CORS_ORIGIN: https://aquachile.plop.blog
   # Servicio interno del asistente (ClusterIP, sin Ingress).
   ASISTENTE_URL: http://aquachile-asistente:8080
-  # Mayor que la cadena de fallback del pod (3 modelos x 8 s).
+  # Mayor que el timeout del pod (20 s) para no cortar una respuesta válida.
   ASISTENTE_TIMEOUT_MS: "30000"
