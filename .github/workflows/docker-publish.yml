@@ -14,9 +14,17 @@ concurrency:
 
 jobs:
   test:
-    name: Tests y build
+    name: Test ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Frontend
+            package: frontend
+          - label: Backend
+            package: backend
     steps:
       - uses: actions/checkout@v4
 
@@ -31,10 +39,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Tests
-        run: pnpm -r test
+        run: pnpm --filter ${{ matrix.package }} test
 
       - name: Build
-        run: pnpm -r build
+        run: pnpm --filter ${{ matrix.package }} build
 
   publish:
     name: GHCR (${{ matrix.image }})

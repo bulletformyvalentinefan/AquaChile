@@ -593,7 +593,7 @@ Requisitos mínimos de la instancia para un piloto:
 - O usar Render, Fly.io, Cloud Run o Azure Container Apps.
 - El diseño debe ser portable: contenedores, configuración por entorno, sin estado local.
 - No usar el free tier de Supabase para producción.
-- No usar Vercel Hobby para uso comercial; evaluar plan Pro.
+- El frontend y la API se despliegan en k3s y se exponen con Cloudflare Tunnel.
 
 ### Costos referenciales
 
@@ -605,7 +605,7 @@ Valores aproximados, no cotización:
 | Graph API | Gratis | Gratis | Gratis |
 | Backend/worker | Instancia/local | ~USD 10–40/mes | ~USD 50–200/mes |
 | Postgres | Supabase free | Supabase Pro ~USD 25/mes | Supabase Pro/Team o Azure PG |
-| Frontend | Vercel Hobby | Vercel Pro ~USD 20/mes | Vercel Pro |
+| Frontend | k3s + Cloudflare Tunnel | k3s + Cloudflare Tunnel | k3s + Cloudflare Tunnel |
 | Dominio/TLS | — | ~USD 10–15/año | ~USD 10–15/año |
 | Monitoreo | Free tiers | Free/barato | ~USD 20–100/mes |
 | Power Automate | No | Opcional | Opcional |

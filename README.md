@@ -95,12 +95,15 @@ El detalle de migraciones, seed y comandos de Supabase está en [`supabase/READM
 
 ```bash
 pnpm -r test
+# o por separado
+pnpm --filter frontend test
+pnpm --filter backend test
 ```
 
 - **Backend:** Vitest + Supertest, con repositorios en memoria (no necesita base de datos).
 - **Frontend:** Vitest + Testing Library, con la API simulada.
 
-La guía para escribir las pruebas está en [`docs/GUIA_TESTS.md`](docs/GUIA_TESTS.md).
+La guía para escribir las pruebas está en [`docs/frontend/COBERTURA_TESTING.md`](docs/frontend/COBERTURA_TESTING.md).
 
 ## API
 

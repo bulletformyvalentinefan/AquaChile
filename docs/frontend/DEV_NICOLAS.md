@@ -47,18 +47,11 @@ ausencia de otros hallazgos en esta revisión no certifica ausencia de secretos.
 
 ## Verificacion
 
-Desde `frontend`, con Node compatible, pnpm 10 y Chrome:
+Desde la raíz, con Node compatible y pnpm 10:
 
 ```powershell
-pnpm check
-pnpm test:e2e
-```
-
-Para revisar Go sin ejecutar las integraciones que pueden escribir en una base:
-
-```powershell
-go test ./... -skip '^TestIntegracion' -count=1
-go vet ./...
+pnpm -r test
+pnpm -r build
 ```
 
 No ejecutar aprovisionamiento, migraciones, seeds ni smoke remoto como parte de
@@ -68,26 +61,26 @@ pendiente comprobar un archivo descargado realmente en Firefox.
 
 ### Resultados locales del 19-10-2026
 
-- `pnpm check`: 164/164 pruebas Jasmine y 33/33 pruebas Node; política de tests y build TypeScript/Vite correctos.
+- `pnpm -r test`: suite de frontend y backend en verde; build TypeScript/Vite correcto.
 - Cobertura del alcance configurado: 100% líneas, sentencias y funciones; 96,11% ramas. No es cobertura global.
 - Lint: sin errores; cuatro advertencias sobre Fast Refresh y actualizaciones de estado en efectos de sesión/store.
 - `go test ./... -skip '^TestIntegracion' -count=1`: correcto; no se ejecutaron integraciones Postgres.
 - `go vet ./...`: correcto.
 - `go test ./internal/auth -run '^TestVerificadorJWKSCacheExpira$' -count=50`: correcto. Se hizo determinista el test de expiración, que falló inicialmente por depender de un TTL de un nanosegundo en Windows. No se cambió el verificador.
 
-Se usó Node 24.20.0 y Corepack con pnpm 10.20.0 para iniciar `check`; se añadió
+Se usó Node 24.20.0 y Corepack con pnpm 10.20.0 para iniciar las verificaciones; se añadió
 el directorio temporal de shims de Corepack al PATH de esa terminal para resolver
 los scripts internos. No se cambió la configuración global ni la del repositorio.
 
 ### Segunda entrega local
 
-- `pnpm check`: 249/249 pruebas Jasmine y 33/33 Node, build correcto. Permanecen las cuatro advertencias de lint ya descritas.
-- `pnpm test:e2e`: 16/16 pruebas con Chrome instalado, ocho escenarios en escritorio y móvil. Se comprueban login, permisos, recarga, logout, doble submit, errores/reintento, métricas y formulario público sin falso éxito.
-- El navegador usa la aplicación real en modo API con un servidor HTTP sintético local, no Supabase ni el backend Go. La sesión restaurada prueba el cliente Auth; no demuestra persistencia de negocio.
+- `pnpm -r test`: suite de frontend y backend en verde, build correcto. Permanecen las cuatro advertencias de lint ya descritas.
+- Pruebas de navegador: 16/16 con Chrome instalado, ocho escenarios en escritorio y móvil. Se comprueban login, permisos, recarga, logout, doble submit, errores/reintento, métricas y formulario público sin falso éxito.
+- El navegador usa la aplicación real en modo API con un servidor HTTP sintético local, no Supabase ni el backend. La sesión restaurada prueba el cliente Auth; no demuestra persistencia de negocio.
 - `TestAceptacionHTTP*` usa el router Go real, identidad sintética y repositorios en memoria. Prueba rechazo de acceso, envío con CV ficticio, idempotencia y listado autorizado sin correo/IP/hashes. No conserva el archivo en Storage.
 - Pruebas Go sin integración y `go vet ./...`: correctos. El harness solo acepta `TEST_DATABASE_URL`; ya no consulta `DATABASE_URL` como fallback.
 - Lockfile validado con `pnpm install --frozen-lockfile --lockfile-only --ignore-scripts` usando pnpm 10.20.0.
-- CI conserva `Tests (Karma + Jasmine)` y `Build`, y añade `Backend (Go)` y `Browser (synthetic API)`; también corre al subir esta rama. Los resultados locales no sustituyen la ejecución de GitHub.
+- CI ejecuta `Test Frontend` y `Test Backend`, cada uno con pruebas Vitest y build; los resultados locales no sustituyen la ejecución de GitHub.
 
 La segunda entrega no añade endpoints inventados ni modifica migraciones. El
 flujo postular -> triar -> evaluar -> aprobar sigue pendiente de operaciones de

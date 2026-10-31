@@ -21,7 +21,7 @@ Centralizar la etapa psicolaboral de Reclutamiento y Selección de AquaChile en 
 3. Solicitud de evaluación (12 campos exactos del caso): registro, edición, filtros, paginación.
 4. Seguimiento: Planner de 4 estados (Evaluación Recibida, Entrevista Agendada, Entrevista Realizada, Informe enviado), archivos por analista/mes/candidato, detalle con informe de selección (escala 1-5 + evidencia).
 5. Métricas réplica PowerBI con datos simulados (755 evaluados, timing promedio 2 días).
-6. Proceso de testeo unitario frontend con Jasmine y Karma: 10 pruebas, mocks, análisis de resultados y cobertura.
+6. Proceso de testeo unitario frontend con Vitest: pruebas de componentes, mocks, análisis de resultados y cobertura.
 
 ### 1.3 Fuera de alcance en Parcial 2 (fase final, 1 mes)
 Integración real a Graph/SharePoint/Planner/Exchange, Copilot Studio, LLM de inyección a celdas Excel, autenticación Entra ID, RLS productiva, captcha de pago, antivirus de archivos. Todo queda diseñado y con stub, no implementado.
@@ -75,7 +75,7 @@ Mapeo a equipo del curso: Vicente diseña y asegura estos roles; Nicolás los im
 * **RNF-01 Responsivo.** Tailwind CSS. Grilla `1 columna en móvil, 2 en md, 4 en xl`. Tabla con scroll horizontal. Drawer `w-full en móvil, max-w-xl en desktop`. Evidencia desktop + móvil en informe.
 * **RNF-02 Rendimiento.** Paginación máxima 200 filas, render solo visible, búsqueda con debounce.
 * **RNF-03 Seguridad y confidencialidad.** Datos públicos aislados en `postulaciones_publicas`, sin lectura pública. Datos internos solo equipo de reclutamiento. Cero PII real en repo, demo y tests. Secretos solo por variables de entorno (solo nombres en repo).
-* **RNF-04 Calidad.** 10/10 pruebas Jasmine+Karma en verde, cobertura medida, análisis documentado.
+* **RNF-04 Calidad.** Suite Vitest de frontend en verde, cobertura medida, análisis documentado.
 * **RNF-05 Portabilidad taller.** `pnpm install`, `pnpm dev`, `pnpm test` reproducibles en máquina limpia de alto cómputo.
 
 ## 6. Modelo de datos (resumen lógico, detalle en `supabase/schema.sql`)
@@ -95,8 +95,8 @@ Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `
 
 * **IE2.1.1.** `frontend/` Vite+React+TS corre con pnpm, estructura `app/features/components/lib` documentada en README, 5 vistas funcionales con datos simulados.
 * **IE2.1.2.** Cada componente declara props tipadas y estados; diseño Tailwind verifica en 360px y 1440px (capturas en informe).
-* **IE2.2.1.** 10 specs listadas en `docs/frontend/COBERTURA_TESTING.md` sección 3, todas en verde con Karma+Jasmine.
-* **IE2.3.1.** `karma.conf.js` + mocks + reporte `coverage/` + análisis en sección 4-6 del documento de cobertura.
+* **IE2.2.1.** Pruebas de frontend listadas en `docs/frontend/COBERTURA_TESTING.md`, todas en verde con Vitest.
+* **IE2.3.1.** Configuración de Vitest + mocks + reporte `coverage/` + análisis en el documento de cobertura.
 
 ## 9. Trazabilidad rúbrica-requisito-componente-prueba
 
@@ -108,12 +108,12 @@ Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `
 | IE2.2.1 (3) | RF-PUB-03 | job TTL simulado | TTL expira y anonimiza |
 | IE2.2.1 (4-5) | RF-TRI-02/03 | TriajeTable | aceptar crea solicitud, rechazar exige motivo |
 | IE2.2.1 (6-10) | RF-SOL-03, RF-SEG-01/04, RF-MET-01, roles | Bandeja, Planner, Detalle, Métricas | filtros, mover, aprobar, donut, permisos |
-| IE2.3.1 | RNF-04 | karma.conf.js, mocks | cobertura + análisis |
+| IE2.3.1 | RNF-04 | Vitest, mocks | cobertura + análisis |
 
 ## 10. Supuestos, restricciones y riesgos
 
 1. Datos 100% ficticios (fixture Marcos T. y lote 70). Prohibido subir PII o archivos reales.
 2. Sin tenant E5 disponible: Graph/SharePoint/Planner son mocks con contrato documentado en `docs/arquitectura/ARQUITECTURA.md`.
 3. Captcha real (Turnstile) y antivirus quedan para fase final por costo y tiempo; en MVP se implementan honeypot + validación + rate-limit simulado.
-4. Riesgo Karma+React (webpack/babel): mitigado con configuración mínima y 1 tarde reservada.
+4. Riesgo de configuración Vitest+React: mitigado con la configuración existente de Vite.
 5. `index.html` de raíz es prototipo v0 no evaluable; la entrega evaluable es `frontend/`.

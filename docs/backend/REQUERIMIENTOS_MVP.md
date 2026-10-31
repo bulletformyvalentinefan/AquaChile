@@ -36,7 +36,7 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 | D-04 | Hashing solo para PII (correo/IP) si se mantiene el requisito de privacidad; **nunca** para IDs. | **aprobado** (ARQ-02): la API hashea correo e IP con pepper y nunca devuelve los hashes | ARQ-02/DB-02 |
 | D-05 | Almacenamiento: **Supabase Storage privado** con URLs firmadas; no blobs públicos. | por confirmar (ARQ-05 abierto) | ARQ-05 |
 | D-06 | Retención/TTL: job programado en el servidor (Go cron o pg_cron), no en el navegador. | por confirmar (DB-05 abierto) | DB-05 |
-| D-07 | Despliegue: frontend en **Vercel**, API Go en hosting nativo (Render/Fly/Cloud Run), Supabase por entorno (pruebas/producción). | por confirmar (ARQ-06 abierto) | ARQ-06 |
+| D-07 | Despliegue: frontend y backend en **k3s** (Oracle Cloud), imágenes en GHCR y Supabase por entorno (pruebas/producción). | por confirmar (ARQ-06 abierto) | ARQ-06 |
 | D-08 | Nada de Graph/SharePoint/Planner externo/correo/LLM en este MVP. | aprobado por ARQ-01 | alcance |
 
 ---
@@ -342,7 +342,7 @@ Convenciones generales:
 
 | ID | Requisito | Estado | Cubierto por |
 |---|---|---|---|
-| REQ-QA-01 | Unitarias de frontend existentes (Karma/Jasmine) se mantienen verdes. | aprobado | DEV-08 |
+| REQ-QA-01 | Unitarias de frontend con **Vitest** se mantienen verdes. | aprobado | DEV-08 |
 | REQ-QA-02 | Pruebas de contrato de la API Go (request/response/errores). | propuesto | DEV-08 / **nuevo** |
 | REQ-QA-03 | Integración real contra Supabase de pruebas (sin producción). | propuesto | DB-07 |
 | REQ-QA-04 | E2E: postular → triar → crear solicitud → evaluar → aprobar, con recarga y verificación. | propuesto | DEV-08 |
@@ -360,11 +360,11 @@ Convenciones generales:
 |---|---|---|---|
 | REQ-OPS-01 | Proyecto Supabase de **pruebas** separado del conectado; nunca escribir pruebas en producción. | propuesto | DB-07 |
 | REQ-OPS-02 | Cutover a producción: backup, aplicar migraciones, verificar constraints/RLS, rollback documentado. | propuesto | **nuevo** (OPS-01) |
-| REQ-OPS-03 | Vercel: root `frontend`, rewrite SPA, variables `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`; sin `VITE_DATA_MODE=fixtures` en producción. | propuesto | ARQ-06 / **nuevo** |
-| REQ-OPS-04 | Hosting del backend Go con variables de entorno y healthcheck. | propuesto | nuevo |
+| REQ-OPS-03 | k3s: frontend y API en el clúster, Ingress `/` y `/api`, variables de entorno y secretos de Kubernetes. | propuesto | ARQ-06 / **nuevo** |
+| REQ-OPS-04 | Hosting del backend Express con variables de entorno y healthcheck. | propuesto | nuevo |
 | REQ-OPS-05 | CORS de la API limitado al dominio del frontend. | propuesto | REQ-BE-07 |
 | REQ-OPS-06 | Job TTL programado y observable. | propuesto | REQ-BE-09 |
-| REQ-OPS-07 | CI: mantener checks `Tests (Karma + Jasmine)` y `Build`; agregar build y tests del backend. | propuesto | **nuevo** |
+| REQ-OPS-07 | CI: jobs `Test Frontend` y `Test Backend` con Vitest y build. | propuesto | **nuevo** |
 | REQ-OPS-08 | Evidencia de despliegue y verificación funcional post-merge. | propuesto | DEV-08 |
 | REQ-OPS-09 | Repo público o acceso/docente o ZIP según exija la entrega. | por confirmar | **entrega** |
 | REQ-OPS-10 | Datos de demo ficticios en el entorno que se presente (si se necesita demo visible). | por confirmar | **nuevo** |
@@ -377,7 +377,7 @@ Convenciones generales:
 |---|---|---|---|
 | REQ-DOC-01 | Actualizar `docs/frontend/ERS.md` al alcance vigente (hoy sigue declarando demo simulada). | propuesto | **nuevo** (DOC-01) |
 | REQ-DOC-02 | Actualizar `README.md` (quitar “pendiente backend”, “datos simulados”, guía real de ejecución). | propuesto | **nuevo** |
-| REQ-DOC-03 | Actualizar `docs/frontend/COBERTURA_TESTING.md` con las capas nuevas (API Go, integración, E2E, RLS). | propuesto | **nuevo** |
+| REQ-DOC-03 | Actualizar `docs/frontend/COBERTURA_TESTING.md` con las capas nuevas (API Express, integración, E2E, RLS). | propuesto | **nuevo** |
 | REQ-DOC-04 | `docs/entregas/MANUAL_PRESENTACION.md` alineado al MVP funcional. | propuesto | **nuevo** |
 | REQ-DOC-05 | Matriz de evidencia final por requisito y responsable. | propuesto | **nuevo** |
 
@@ -397,7 +397,7 @@ Convenciones generales:
 | Notificaciones persistidas | DEV-07 (#21) | **Nuevo:** DB-08 “Notificaciones persistentes”. |
 | Provisioning de usuarios | — | **Nuevo:** OPS-02 “Provisionar cuentas y roles”. |
 | Cutover a producción | DB-07 (#14) | **Nuevo:** OPS-01 “Cutover Supabase productivo y despliegue”. |
-| Despliegue Vercel + Go | ARQ-06 (#7) + DEV-08 (#22) | Ampliar con deploy real y smoke. |
+| Despliegue k3s + GHCR | ARQ-06 (#7) + DEV-08 (#22) | Ampliar con deploy real y smoke. |
 | Documentación final | — | **Nuevo:** DOC-01 “Actualizar documentación final”. |
 | E2E y RLS negativas | DB-07 (#14) + DEV-08 (#22) | Cubierto; falta definir entorno y secretos. |
 
@@ -408,7 +408,7 @@ Convenciones generales:
 | DEV-09 | Implementar API Go y capa servidor (público, auth, transacciones, archivos) | Nico (+ Jeremy en datos) | ARQ-02, ARQ-03, ARQ-05, DB-02 |
 | DB-08 | Notificaciones persistentes y RLS por destinatario | Jeremy | DB-02, DB-03 |
 | DB-09 | Máquina de estados y escrituras atómicas en servidor | Jeremy | DB-02, DB-03, ARQ-04 |
-| OPS-01 | Cutover a Supabase productivo y despliegue Vercel/Go | Vicente + Jeremy | DB-07, ARQ-06, DEV-08 |
+| OPS-01 | Cutover a Supabase productivo y despliegue k3s | Vicente + Jeremy | DB-07, ARQ-06, DEV-08 |
 | OPS-02 | Provisionar cuentas, roles y permisos iniciales | Jeremy + Nico | DB-03, DEV-01 |
 | DOC-01 | Actualizar documentación final del MVP | Vicente | todas |
 
@@ -427,7 +427,7 @@ Convenciones generales:
 - [ ] **Métricas/auditoría/notificaciones:** datos reales, persistentes y filtrados por usuario.
 - [ ] **Sesión:** sin sesión no hay rutas internas; rol desde servidor; logout efectivo.
 - [ ] **Datos:** sin fallback silencioso; estados de carga/vacío/error.
-- [ ] **Ops:** migraciones aplicadas con backup; Vercel y Go en producción; smoke test; rollback.
+- [ ] **Ops:** migraciones aplicadas con backup; k3s y API en producción; smoke test; rollback.
 - [ ] **Pruebas:** CI verde + integración + E2E + RLS negativas + idempotencia.
 - [ ] **Docs:** ERS, README, COBERTURA, MANUAL y evidencia actualizados.
 

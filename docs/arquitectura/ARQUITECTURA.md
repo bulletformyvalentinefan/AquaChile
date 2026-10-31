@@ -15,7 +15,7 @@ Cuello administrativo en Reclutamiento y Selección: la psicóloga pierde foco c
 
 ### Vía 1 — MVP académico (exigible Duoc, sin licencias)
 
-Alcance PPT slide 6, 3 capas gratuitas (React/Vercel + Go/Render + Supabase free):
+Alcance PPT slide 6, 3 capas gratuitas (React + Express + Supabase free):
 1. **Solicitar evaluación:** form web (nombre, familia, cargo, CV descriptor) → `solicitudes_evaluacion Creada`.
 2. **BD editable:** registro centralizado actualizable (candidatos/solicitudes, sin blobs).
 3. **Listado y búsqueda:** filtros por criterios (familia/estado/texto).
