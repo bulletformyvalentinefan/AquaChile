@@ -19,13 +19,18 @@ cloudflared (namespace kube-system, hostNetwork)
 Traefik Ingress (k3s)
    ├── /       → aquachile-web  (nginx, :8080)
    └── /api    → aquachile-api  (Express, :3000) → PostgreSQL Supabase
+                     │
+                     └── interno → aquachile-asistente (ClusterIP, :8080) → Groq/OpenRouter
 ```
+
+El pod `aquachile-asistente` no tiene Ingress: solo lo llama `aquachile-api`.
+
 
 - El frontend usa rutas relativas (`/api/...`), por lo que no hay CORS ni URLs
   de `localhost` en la imagen.
 - Las imágenes se publican en GHCR para `linux/arm64`.
-- La base de datos sigue siendo el proyecto de Supabase; el clúster solo
-  ejecuta la API y el frontend.
+- La base de datos sigue siendo el proyecto de Supabase; el clúster ejecuta la
+  API, el frontend y el pod interno del asistente.
 
 ## 1. Publicar las imágenes
 
@@ -37,6 +42,7 @@ Publica:
 
 - `ghcr.io/bulletformyvalentinefan/aquachile-api`
 - `ghcr.io/bulletformyvalentinefan/aquachile-web`
+- `ghcr.io/bulletformyvalentinefan/aquachile-asistente`
 
 Cada imagen queda con dos tags: `latest` y el SHA del commit.
 
@@ -45,7 +51,7 @@ el clúster (PAT con permiso `read:packages`). El comando está en el paso 2,
 después de crear el namespace.
 
 Si publicas los paquetes como públicos, puedes eliminar `imagePullSecrets` de
-`k8s/backend.yaml` y `k8s/frontend.yaml`.
+`k8s/backend.yaml`, `k8s/frontend.yaml` y `k8s/asistente/deployment.yaml`.
 
 ## 2. Crear el namespace y los secretos
 
@@ -62,6 +68,19 @@ sudo kubectl -n aquachile create secret generic aquachile-secrets \
   --from-literal=DATABASE_URL="$DATABASE_URL"
 unset DATABASE_URL
 ```
+
+Crea los secretos del asistente (las claves reales no se suben al repo):
+
+```bash
+sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
+  --from-literal=GROQ_API_KEY='gsk_...' \
+  --from-literal=OPENROUTER_API_KEY='sk-or-v1-...'
+
+sudo kubectl -n aquachile create secret generic aquachile-asistente-token \
+  --from-literal=ASISTENTE_INTERNAL_TOKEN="$(openssl rand -hex 32)"
+```
+
+El backend referencia `aquachile-asistente-token`; no recibe las claves del LLM.
 
 Si los paquetes de GHCR son privados, crea también el secreto de pull:
 
@@ -96,6 +115,18 @@ curl https://aquachile.plop.blog/api/salud
 curl https://aquachile.plop.blog/api/salud/ready
 # {"ok":true,"base":"ok"}
 ```
+
+Verifica también el pod interno del asistente:
+
+```bash
+sudo kubectl -n aquachile rollout status deploy/aquachile-asistente
+sudo kubectl -n aquachile port-forward svc/aquachile-asistente 8080:8080
+curl http://localhost:8080/salud
+curl http://localhost:8080/salud/ready
+```
+
+`/salud/ready` responde `503` si faltan `GROQ_API_KEY` y `OPENROUTER_API_KEY`.
+
 
 Si `/api/salud/ready` responde `503`, revisa los logs:
 

@@ -32,6 +32,7 @@ Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permi
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y actualización de la evaluación. |
 | Analítica | Dashboard con indicadores del proceso de reclutamiento y evaluación. |
+| Asistente IA | Salmi: FAQ público y apoyo contextual sobre la ficha del candidato, con guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 
 ## Roles y responsabilidades
@@ -53,12 +54,15 @@ flowchart LR
     T[Traefik Ingress]
     WEB[Frontend React]
     API[API Express]
+    IA[Asistente Salmi]
   end
 
   CF --> T
   T -->|/| WEB
   T -->|/api| API
   API --> DB[(Supabase PostgreSQL)]
+  API -->|interno| IA
+  IA --> LLM[Groq / OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
   GHCR --> K3S
@@ -70,6 +74,7 @@ flowchart LR
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
 | Servicios | Node.js, Express y Zod | API REST, validación y reglas de negocio. |
+| Asistente | Node.js, Express, Zod y LLM API | Pod interno `aquachile-asistente`: sanitiza el perfil y consulta Groq/OpenRouter con fallback. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel y GHCR | Ejecución, enrutamiento, TLS y distribución de imágenes. |
 | Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
@@ -94,12 +99,15 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 - Endpoints de salud y readiness para monitoreo del servicio.
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
 - Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
+- El asistente no recibe el contexto crudo del navegador: solo `solicitudId`; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
+- En demo solo se usan datos ficticios; los tiers gratuitos no son aptos para PII real.
 
 ## Calidad y entrega
 
-- **Frontend:** 12 archivos de pruebas y 56 pruebas automatizadas con Vitest y Testing Library.
-- **Backend:** 4 archivos de pruebas y 19 pruebas automatizadas con Vitest y Supertest.
-- **Integración continua:** jobs independientes `Test Frontend` y `Test Backend`; la publicación de imágenes requiere que ambos pasen.
+- **Frontend:** 13 archivos de pruebas y 62 pruebas automatizadas con Vitest y Testing Library.
+- **Backend:** 5 archivos de pruebas y 28 pruebas automatizadas con Vitest y Supertest.
+- **Asistente:** 4 archivos de pruebas y 27 pruebas de sanitización, inyección, fallback y contrato.
+- **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 
 ## Estructura del repositorio
@@ -108,6 +116,7 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 |---|---|
 | `frontend/` | Aplicación web React y sus pruebas. |
 | `backend/` | API REST en Express, módulos de negocio y pruebas. |
+| `asistente/` | Pod interno de Salmi: sanitización, prompts, LLM con fallback y pruebas. |
 | `supabase/` | Migraciones, esquema y datos de referencia. |
 | `k8s/` | Manifiestos de despliegue en k3s. |
 | `docs/` | Arquitectura, requisitos, pruebas y operación. |
@@ -116,6 +125,8 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 ## Documentación
 
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
+- [Asistente Salmi](docs/asistente/ARQUITECTURA.md)
+- [Política de datos del asistente](docs/asistente/POLITICA_DATOS.md)
 - [Requerimientos de backend](docs/backend/REQUERIMIENTOS_MVP.md)
 - [Especificación de requisitos](docs/frontend/ERS.md)
 - [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)

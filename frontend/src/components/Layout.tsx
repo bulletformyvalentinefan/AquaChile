@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion } from '../context/SesionContext';
+import { AsistenteProvider } from './asistente/AsistenteContexto';
+import { AsistenteWidget } from './asistente/AsistenteWidget';
 import { Avatar, Button, Chip } from './ui';
 
 const NAV = [
@@ -29,8 +31,9 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-screen">
+    <AsistenteProvider>
+      <div className="flex min-h-screen">
+        <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-screen">
         <div className="px-4 pt-5 pb-2">
           <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-5 w-auto brightness-0" />
           <small className="mt-2 block text-[11px] uppercase tracking-[0.12em] text-bark">Reclutamiento y Selección</small>
@@ -110,6 +113,8 @@ export function Layout({ children }: { children: ReactNode }) {
           <Link to="/" className="underline underline-offset-4 hover:text-ink">Ver sitio público</Link>
         </footer>
       </div>
-    </div>
+      </div>
+      <AsistenteWidget modo="interno" />
+    </AsistenteProvider>
   );
 }

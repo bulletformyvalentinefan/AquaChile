@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { AsistenteWidget } from './asistente/AsistenteWidget';
 
 function Marca() {
   return (
@@ -76,6 +77,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <span>Portal de empleo</span>
         </div>
       </footer>
+      <AsistenteWidget modo="publico" />
     </div>
   );
 }

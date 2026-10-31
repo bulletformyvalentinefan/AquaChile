@@ -37,6 +37,11 @@ spec:
                 name: aquachile-config
             - secretRef:
                 name: aquachile-secrets
+            # Requerido para llamar al pod interno del asistente.
+            # Crear con: kubectl -n aquachile create secret generic \
+            #   aquachile-asistente-token --from-literal=ASISTENTE_INTERNAL_TOKEN=...
+            - secretRef:
+                name: aquachile-asistente-token
           resources:
             requests:
               cpu: 50m

@@ -6,6 +6,7 @@ WORKDIR /repo
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
+COPY asistente/package.json ./asistente/package.json
 RUN pnpm install --frozen-lockfile --filter frontend
 COPY frontend ./frontend
 
