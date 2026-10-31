@@ -2,12 +2,13 @@
 import type { Repositorios } from '../app.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
+import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
 
 export const EVALUADORA: Usuario = { id: '00000000-0000-4000-8000-000000000003', nombre: 'Elena Evaluadora', correo: 'evaluador@demo.cl', rol: 'evaluador' };
 export const ANALISTA: Usuario = { id: '00000000-0000-4000-8000-000000000002', nombre: 'Ana Analista', correo: 'analista@demo.cl', rol: 'analista' };
-export const ADMIN: Usuario = { id: '00000000-0000-4000-8000-000000000001', nombre: 'Admin Demo', correo: 'admin@demo.cl', rol: 'admin' };
+export const ADMIN: Usuario = { id: '00000000-0000-4000-8000-000000000001', nombre: 'Administrador', correo: 'admin@demo.cl', rol: 'admin' };
 export const JEFATURA: Usuario = { id: '00000000-0000-4000-8000-000000000005', nombre: 'Julia Jefatura', correo: 'jefatura@demo.cl', rol: 'jefatura' };
 
 export const CANDIDATO: Candidato = {
@@ -58,6 +59,24 @@ export function evaluacion(extra: Partial<Evaluacion> = {}): Evaluacion {
   };
 }
 
+export function postulacion(extra: Partial<Postulacion> = {}): Postulacion {
+  return {
+    id: '40000000-0000-4000-8000-000000000001',
+    nombre: 'Camila Postulante',
+    correo: 'camila@correo.test',
+    telefono: '+56 9 7777 7777',
+    cargo: 'Operador/a de planta',
+    familia: 'Operativo',
+    mensaje: 'Me interesa trabajar en la planta.',
+    cvUrl: null,
+    estado: 'Pendiente',
+    consentimientoEn: '2026-10-20T00:00:00Z',
+    creadoEn: '2026-10-20T00:00:00Z',
+    actualizadoEn: '2026-10-20T00:00:00Z',
+    ...extra,
+  };
+}
+
 // PostgreSQL devuelve 23505 al violar el unique de correo.
 function errorDuplicado(): never {
   throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
@@ -65,24 +84,33 @@ function errorDuplicado(): never {
 
 export function reposEnMemoria(
   inicial: Solicitud[] = [],
-): Repositorios & { datos: Solicitud[]; candidatosDatos: Candidato[]; evaluacionesDatos: Evaluacion[] } {
+): Repositorios & {
+  datos: Solicitud[];
+  candidatosDatos: Candidato[];
+  evaluacionesDatos: Evaluacion[];
+  postulacionesDatos: Postulacion[];
+} {
   const datos = [...inicial];
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
+  const postulacionesDatos: Postulacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
   let n = datos.length;
   let nCandidato = candidatosDatos.length;
   let nEvaluacion = evaluacionesDatos.length;
+  let nPostulacion = postulacionesDatos.length;
   return {
     datos,
     candidatosDatos,
     evaluacionesDatos,
+    postulacionesDatos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
         return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q));
       },
       obtener: async (id) => candidatosDatos.find((c) => c.id === id) ?? null,
+      obtenerPorCorreo: async (correo) => candidatosDatos.find((c) => c.correo.toLowerCase() === correo.toLowerCase()) ?? null,
       async crear(d) {
         if (candidatosDatos.some((c) => c.correo.toLowerCase() === d.correo.toLowerCase())) errorDuplicado();
         nCandidato += 1;
@@ -131,6 +159,31 @@ export function reposEnMemoria(
         if (i < 0) return null;
         evaluacionesDatos[i] = { ...evaluacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
         return evaluacionesDatos[i];
+      },
+    },
+    postulaciones: {
+      listar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado),
+      obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
+      async crear(d: NuevaPostulacion) {
+        nPostulacion += 1;
+        const p = postulacion({
+          id: `40000000-0000-4000-8000-${String(nPostulacion).padStart(12, '0')}`,
+          nombre: d.nombre,
+          correo: d.correo,
+          telefono: d.telefono,
+          cargo: d.cargo,
+          familia: d.familia,
+          mensaje: d.mensaje,
+          cvUrl: d.cvUrl ?? null,
+        });
+        postulacionesDatos.push(p);
+        return p;
+      },
+      async actualizar(id, cambios) {
+        const i = postulacionesDatos.findIndex((p) => p.id === id);
+        if (i < 0) return null;
+        postulacionesDatos[i] = { ...postulacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
+        return postulacionesDatos[i];
       },
     },
     usuarios: {

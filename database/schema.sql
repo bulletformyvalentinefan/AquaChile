@@ -11,6 +11,7 @@ drop table if exists public.documentos cascade;
 drop table if exists public.evaluaciones cascade;
 drop table if exists public.solicitudes_evaluacion cascade;
 drop table if exists public.postulaciones_publicas cascade;
+drop table if exists public.postulaciones cascade;
 drop table if exists public.solicitudes cascade;
 drop table if exists public.candidatos cascade;
 drop table if exists public.familias_cargo_plantillas cascade;
@@ -92,9 +93,28 @@ create trigger evaluaciones_finalizan_solicitud
 after insert or update of estado on public.evaluaciones
 for each row execute function public.finalizar_solicitud_por_evaluacion();
 
+-- Postulaciones recibidas desde el portal público (RF-PUB).
+create table public.postulaciones (
+  id                uuid primary key default gen_random_uuid(),
+  nombre            text not null check (char_length(nombre) >= 3),
+  correo            text not null,
+  telefono          text not null,
+  cargo             text not null,
+  familia           text not null,
+  mensaje           text not null default '',
+  cv_url            text,
+  estado            text not null default 'Pendiente' check (estado in ('Pendiente', 'Aceptada', 'Rechazada')),
+  consentimiento_en timestamptz not null default now(),
+  creado_en         timestamptz not null default now(),
+  actualizado_en    timestamptz not null default now()
+);
+
+create index postulaciones_estado_idx on public.postulaciones (estado, creado_en);
+
 -- Solo el backend accede a la base. Con RLS activo y sin políticas, la API pública
 -- de Supabase (anon key) no puede leer ni escribir estas tablas.
-alter table public.usuarios     enable row level security;
-alter table public.candidatos   enable row level security;
-alter table public.solicitudes  enable row level security;
-alter table public.evaluaciones enable row level security;
+alter table public.usuarios      enable row level security;
+alter table public.candidatos    enable row level security;
+alter table public.solicitudes   enable row level security;
+alter table public.evaluaciones  enable row level security;
+alter table public.postulaciones enable row level security;

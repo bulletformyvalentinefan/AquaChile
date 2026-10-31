@@ -2,7 +2,7 @@
 -- Ningún nombre, correo o teléfono corresponde a personas reales.
 
 insert into public.usuarios (id, nombre, correo, rol) values
-  ('00000000-0000-4000-8000-000000000001', 'Admin Demo',       'admin@demo.cl',     'admin'),
+  ('00000000-0000-4000-8000-000000000001', 'Administrador',       'admin@demo.cl',     'admin'),
   ('00000000-0000-4000-8000-000000000002', 'Ana Analista',     'analista@demo.cl',  'analista'),
   ('00000000-0000-4000-8000-000000000003', 'Elena Evaluadora', 'evaluador@demo.cl', 'evaluador'),
   ('00000000-0000-4000-8000-000000000004', 'Ernesto Evaluador','evaluador2@demo.cl','evaluador'),
@@ -32,3 +32,8 @@ select id, '2026-10-05', 'Recomendado', 'Cumple con el perfil del cargo.', 'Comp
 insert into public.evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado)
 select id, '2026-10-12', 'Recomendado con observaciones', 'Se sugiere reforzar inducción en seguridad.', 'Completada'
   from public.solicitudes where candidato_id = '10000000-0000-4000-8000-000000000002';
+
+-- Postulaciones ficticias recibidas desde el portal público.
+insert into public.postulaciones (nombre, correo, telefono, cargo, familia, mensaje) values
+  ('Camila Rojas', 'camila.rojas@correo.test', '+56 9 7777 1111', 'Operador/a de planta', 'Operativo', 'Me interesa trabajar en la planta de Puerto Montt.'),
+  ('Matías Silva', 'matias.silva@correo.test', '+56 9 8888 2222', 'Técnico/a de mantención', 'Técnico B C', 'Tengo experiencia en mantención industrial.');

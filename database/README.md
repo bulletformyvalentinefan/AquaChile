@@ -57,6 +57,21 @@ erDiagram
         timestamptz creado_en
         timestamptz actualizado_en
     }
+
+    POSTULACIONES {
+        uuid id PK
+        text nombre
+        text correo
+        text telefono
+        text cargo
+        text familia
+        text mensaje
+        text cv_url
+        text estado "Pendiente | Aceptada | Rechazada"
+        timestamptz consentimiento_en
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
 ```
 
 ## Relaciones
@@ -67,6 +82,8 @@ erDiagram
 - Cada **solicitud** tiene como máximo una **evaluación**
   (`evaluaciones.solicitud_id` es `unique`); si se borra la solicitud, la
   evaluación se elimina en cascada.
+- Una **postulación pública** no tiene FK: al aceptarse se crea o reutiliza un
+  candidato y se genera una solicitud en estado `Pendiente`.
 
 ## Reglas de negocio
 

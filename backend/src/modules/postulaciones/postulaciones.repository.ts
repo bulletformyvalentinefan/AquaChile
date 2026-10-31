@@ -1,0 +1,48 @@
+// Acceso a datos de postulaciones públicas. El servicio solo conoce la interfaz.
+import type { Consultar } from '../../db.js';
+import type { EstadoPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
+
+export interface RepoPostulaciones {
+  crear(datos: NuevaPostulacion): Promise<Postulacion>;
+  listar(estado?: EstadoPostulacion): Promise<Postulacion[]>;
+  obtener(id: string): Promise<Postulacion | null>;
+  actualizar(id: string, cambios: { estado: EstadoPostulacion }): Promise<Postulacion | null>;
+}
+
+const SELECT = `
+  select id, nombre, correo, telefono, cargo, familia, mensaje,
+         cv_url as "cvUrl", estado, consentimiento_en as "consentimientoEn",
+         creado_en as "creadoEn", actualizado_en as "actualizadoEn"
+    from postulaciones`;
+
+export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones {
+  const repo: RepoPostulaciones = {
+    async crear(d) {
+      const [{ id }] = await consultar<{ id: string }>(
+        `insert into postulaciones (nombre, correo, telefono, cargo, familia, mensaje, cv_url)
+         values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+        [d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.mensaje, d.cvUrl || null],
+      );
+      return (await repo.obtener(id))!;
+    },
+
+    async listar(estado) {
+      const where = estado ? ' where estado = $1' : '';
+      return consultar<Postulacion>(`${SELECT}${where} order by creado_en asc`, estado ? [estado] : []);
+    },
+
+    async obtener(id) {
+      const [fila] = await consultar<Postulacion>(`${SELECT} where id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async actualizar(id, cambios) {
+      const filas = await consultar<{ id: string }>(
+        'update postulaciones set estado = $1, actualizado_en = now() where id = $2 returning id',
+        [cambios.estado, id],
+      );
+      return filas.length ? repo.obtener(id) : null;
+    },
+  };
+  return repo;
+}

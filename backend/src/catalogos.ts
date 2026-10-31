@@ -19,6 +19,7 @@ export const FAMILIAS_CARGO = [
 
 export const ESTADOS_SOLICITUD = ['Pendiente', 'En proceso', 'Finalizada'] as const;
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 
 export const ROLES = ['admin', 'analista', 'evaluador', 'jefatura'] as const;
 export type Rol = (typeof ROLES)[number];

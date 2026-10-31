@@ -5,6 +5,7 @@ import type { CambiosCandidato, Candidato, FiltrosCandidato, NuevoCandidato } fr
 export interface RepoCandidatos {
   listar(filtros?: FiltrosCandidato): Promise<Candidato[]>;
   obtener(id: string): Promise<Candidato | null>;
+  obtenerPorCorreo(correo: string): Promise<Candidato | null>;
   crear(datos: NuevoCandidato): Promise<Candidato>;
   actualizar(id: string, cambios: CambiosCandidato): Promise<Candidato | null>;
 }
@@ -38,6 +39,11 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
 
     async obtener(id) {
       const [fila] = await consultar<Candidato>(`${SELECT} where id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async obtenerPorCorreo(correo) {
+      const [fila] = await consultar<Candidato>(`${SELECT} where lower(correo) = lower($1)`, [correo]);
       return fila ?? null;
     },
 
