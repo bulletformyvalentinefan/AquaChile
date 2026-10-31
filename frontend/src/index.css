@@ -22,6 +22,26 @@
   --font-mono: "JetBrains Mono", monospace;
 }
 
+.dashboard-legacy {
+  --color-ink: #211f1d;
+  --color-paper: #fbfaf8;
+  --color-surface: #f3f1ed;
+  --color-line: #e4e1da;
+  --color-muted: #716e68;
+  --color-muted2: #a8a49c;
+  --color-canvas: #eceae6;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fdf3f2;
+  --color-ocean: #00344f;
+  --color-deep: #002437;
+  --color-aqua: #19b7b0;
+  --color-ice: #eaf6f5;
+  --color-coral: #f26d5b;
+  --color-sand: #f6f1e7;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+}
+
 html {
   scroll-behavior: smooth;
 }

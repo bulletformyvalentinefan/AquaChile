@@ -1,4 +1,5 @@
 import { Outlet, Route, Routes } from 'react-router-dom';
+import { DashboardLayout } from './components/DashboardLayout';
 import { Layout } from './components/Layout';
 import { RutaPrivada } from './components/RutaPrivada';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
@@ -22,14 +23,24 @@ function Interno() {
   );
 }
 
+function PanelInterno() {
+  return (
+    <RutaPrivada>
+      <DashboardLayout>
+        <InicioPage />
+      </DashboardLayout>
+    </RutaPrivada>
+  );
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/postular" element={<PostularPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/panel" element={<PanelInterno />} />
       <Route element={<Interno />}>
-        <Route path="/panel" element={<InicioPage />} />
         <Route path="/candidatos" element={<CandidatosPage />} />
         <Route path="/candidatos/nuevo" element={<CandidatoFormPage />} />
         <Route path="/candidatos/:id" element={<CandidatoFormPage />} />

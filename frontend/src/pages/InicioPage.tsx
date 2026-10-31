@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Alert, Card, Empty, EstadoChip, Kpi, PageHeader } from '../components/ui';
+import { Alert, Card, Empty, EstadoChip, Kpi, PageHeader } from '../components/ui-legacy';
 import { useCarga } from '../lib/useCarga';
 
 export function InicioPage() {
