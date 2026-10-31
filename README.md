@@ -6,12 +6,12 @@ Aplicación de reclutamiento y evaluación psicolaboral para AquaChile. Integra 
 
 ```
 React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  PostgreSQL (Supabase)
-     frontend/                      backend/                            database/
+     frontend/                      backend/                            supabase/
 ```
 
 - **frontend/**: React, TypeScript, Vite, Tailwind CSS y React Router. Habla con la API a través de `src/api/`.
 - **backend/**: Express con TypeScript. Cada módulo separa modelo y validación, repositorio (SQL), servicio (reglas), controlador y rutas.
-- **database/**: `schema.sql` (tablas) y `seed.sql` (datos de ejemplo).
+- **supabase/**: migraciones versionadas (`migrations/`) y datos ficticios (`seed.sql`) para la base PostgreSQL remota.
 
 ## Funcionalidades
 
@@ -35,7 +35,7 @@ React + Tailwind CSS  →  Backend monolítico (Node.js + Express)  →  Postgre
 
 ## Ingreso y roles
 
-El sitio público abre en `/`. El acceso interno está en `/login`; las cuentas de demostración se cargan con `database/seed.sql`:
+El sitio público abre en `/`. El acceso interno está en `/login`; las cuentas de demostración se cargan con `supabase/seed.sql`:
 
 | Correo | Rol | Puede |
 |---|---|---|
@@ -64,16 +64,29 @@ pnpm install
    PORT=3000
    CORS_ORIGIN=http://localhost:5173
    ```
-2. Crea las tablas y carga los datos de ejemplo. **Ojo: borra las tablas existentes.**
+2. Linkea el proyecto de Supabase y aplica las migraciones:
    ```bash
-   pnpm --filter backend db:init
+   set -a
+   source backend/.env
+   set +a
+
+   export SUPABASE_DB_PASSWORD="$DATABASE_PASSWORD"
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push --linked
    ```
-3. Levanta frontend y backend:
+3. Solo para una base de demo vacía, carga los datos ficticios:
+   ```bash
+   npx supabase db query --linked --file supabase/seed.sql
+   ```
+   El seed aborta si ya existen datos para no mezclar demo con datos reales.
+4. Levanta frontend y backend:
    ```bash
    pnpm dev
    ```
    - Frontend: http://localhost:5173
    - API: http://localhost:3000/api/salud
+
+El detalle de migraciones, seed y comandos de Supabase está en [`supabase/README.md`](supabase/README.md). Ya no existe `db:init`: el esquema se versiona en `supabase/migrations/`.
 
 ## Tests
 
@@ -135,7 +148,7 @@ La aplicación se puede publicar gratis con el backend en [Render](https://rende
 3. Variable `VITE_API_URL` con la URL pública del backend en Render.
 4. El mismo archivo redirige las rutas de React Router a `index.html`.
 
-Después del primer despliegue, ejecuta `pnpm --filter backend db:init` apuntando a la base de Supabase para crear las tablas y cargar los datos de ejemplo.
+Antes del primer despliegue, aplica el esquema con `npx supabase db push --linked`. No cargues `supabase/seed.sql` en producción.
 
 ## Equipo
 
