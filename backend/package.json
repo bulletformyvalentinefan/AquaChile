@@ -8,8 +8,7 @@
     "start": "node dist/server.js",
     "build": "tsc",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "db:init": "tsx scripts/init-db.ts"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "cors": "^2.8.6",

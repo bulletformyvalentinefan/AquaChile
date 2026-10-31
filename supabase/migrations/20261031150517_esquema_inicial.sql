@@ -1,24 +1,6 @@
--- Esquema MVP · Evaluaciones psicolaborales (PostgreSQL / Supabase).
--- Ejecutar con `pnpm --filter backend db:init` o pegándolo en Supabase → SQL Editor.
--- ATENCIÓN: borra y recrea las tablas. Usar solo con datos ficticios.
+-- Esquema inicial del MVP de reclutamiento y evaluaciones.
+-- Fuente de verdad del modelo actual. No incluye las tablas del esquema anterior.
 
--- Tablas del esquema actual y de versiones anteriores. Incluir las antiguas
--- permite volver a ejecutar db:init sobre una base que ya tenía el proyecto previo.
-drop table if exists public.notificaciones cascade;
-drop table if exists public.eventos cascade;
-drop table if exists public.asignaciones cascade;
-drop table if exists public.documentos cascade;
-drop table if exists public.evaluaciones cascade;
-drop table if exists public.solicitudes_evaluacion cascade;
-drop table if exists public.postulaciones_publicas cascade;
-drop table if exists public.postulaciones cascade;
-drop table if exists public.solicitudes cascade;
-drop table if exists public.candidatos cascade;
-drop table if exists public.familias_cargo_plantillas cascade;
-drop table if exists public.estados_flujo cascade;
-drop table if exists public.usuarios cascade;
-
--- Usuarios ficticios con rol simulado (RF01).
 create table public.usuarios (
   id         uuid primary key default gen_random_uuid(),
   nombre     text not null,
@@ -27,7 +9,6 @@ create table public.usuarios (
   creado_en  timestamptz not null default now()
 );
 
--- Candidatos (RF02, RF03).
 create table public.candidatos (
   id              uuid primary key default gen_random_uuid(),
   nombre          text not null check (char_length(nombre) >= 3),
@@ -39,15 +20,14 @@ create table public.candidatos (
   actualizado_en  timestamptz not null default now()
 );
 
--- Solicitudes de evaluación (RF04 a RF08).
 create table public.solicitudes (
   id               uuid primary key default gen_random_uuid(),
-  candidato_id     uuid not null references public.candidatos (id) on delete restrict,
+  candidato_id     uuid not null references public.candidatos (id),
   cargo            text not null,
   familia          text not null,
   fecha_solicitud  date not null default current_date,
   estado           text not null default 'Pendiente' check (estado in ('Pendiente', 'En proceso', 'Finalizada')),
-  responsable_id   uuid references public.usuarios (id) on delete set null,
+  responsable_id   uuid references public.usuarios (id),
   observaciones    text not null default '',
   creado_en        timestamptz not null default now(),
   actualizado_en   timestamptz not null default now()
@@ -58,10 +38,9 @@ create index solicitudes_estado_idx      on public.solicitudes (estado);
 create index solicitudes_responsable_idx on public.solicitudes (responsable_id);
 create index solicitudes_fecha_idx       on public.solicitudes (fecha_solicitud);
 
--- Evaluaciones psicolaborales (RF09). Una solicitud tiene a lo más una evaluación.
 create table public.evaluaciones (
   id                uuid primary key default gen_random_uuid(),
-  solicitud_id      uuid not null unique references public.solicitudes (id) on delete cascade,
+  solicitud_id      uuid not null unique references public.solicitudes (id),
   fecha_evaluacion  date not null default current_date,
   resultado         text not null check (resultado in ('Recomendado', 'Recomendado con observaciones', 'No recomendado')),
   observaciones     text not null default '',
@@ -88,12 +67,10 @@ begin
 end;
 $$;
 
-drop trigger if exists evaluaciones_finalizan_solicitud on public.evaluaciones;
 create trigger evaluaciones_finalizan_solicitud
 after insert or update of estado on public.evaluaciones
 for each row execute function public.finalizar_solicitud_por_evaluacion();
 
--- Postulaciones recibidas desde el portal público (RF-PUB).
 create table public.postulaciones (
   id                uuid primary key default gen_random_uuid(),
   nombre            text not null check (char_length(nombre) >= 3),
@@ -111,8 +88,8 @@ create table public.postulaciones (
 
 create index postulaciones_estado_idx on public.postulaciones (estado, creado_en);
 
--- Solo el backend accede a la base. Con RLS activo y sin políticas, la API pública
--- de Supabase (anon key) no puede leer ni escribir estas tablas.
+-- El backend accede con la conexión Postgres. Al dejar RLS activo y sin
+-- políticas, la Data API pública de Supabase no puede leer ni escribir.
 alter table public.usuarios      enable row level security;
 alter table public.candidatos    enable row level security;
 alter table public.solicitudes   enable row level security;

@@ -8,6 +8,12 @@
     "dev:frontend": "pnpm --filter frontend dev",
     "dev:backend": "pnpm --filter backend dev",
     "test": "pnpm -r test",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "db:link": "npx supabase@2.122.0 link",
+    "db:list": "npx supabase@2.122.0 migration list --linked",
+    "db:push": "npx supabase@2.122.0 db push --linked",
+    "db:push:dry": "npx supabase@2.122.0 db push --linked --dry-run",
+    "db:seed": "npx supabase@2.122.0 db query --linked --file supabase/seed.sql",
+    "db:advisors": "npx supabase@2.122.0 db advisors --linked"
   }
 }
