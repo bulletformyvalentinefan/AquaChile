@@ -121,9 +121,9 @@ El MVP se puede publicar gratis con el backend en [Render](https://render.com) y
 ### Frontend en Vercel
 
 1. Importa el repositorio y define `frontend` como **Root Directory**.
-2. Framework preset: **Vite**. Build command `pnpm build`, output `dist`.
+2. Framework preset: **Vite**. El [`frontend/vercel.json`](frontend/vercel.json) define la instalación desde la raíz del monorepo (`cd .. && pnpm install --frozen-lockfile`), el build con `cd .. && pnpm --filter frontend build` y la salida `dist`.
 3. Variable `VITE_API_URL` con la URL pública del backend en Render.
-4. [`frontend/vercel.json`](frontend/vercel.json) redirige las rutas de React Router a `index.html`.
+4. El mismo archivo redirige las rutas de React Router a `index.html`.
 
 Después del primer despliegue, ejecuta `pnpm --filter backend db:init` apuntando a la base de Supabase para crear las tablas y cargar los datos ficticios.
 
