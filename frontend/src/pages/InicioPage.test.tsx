@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from '../api/cliente';
 import { renderEn, solicitud } from '../test/utils';
@@ -44,5 +45,14 @@ describe('InicioPage', () => {
     renderEn(<InicioPage />, { ruta: '/' });
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('permite reintentar la carga de las últimas solicitudes', async () => {
+    solicitudes.listar.mockRejectedValueOnce(new ErrorApi(500, 'No se pudieron cargar las solicitudes')).mockResolvedValue([solicitud()]);
+    renderEn(<InicioPage />, { ruta: '/' });
+
+    expect(await screen.findByText('No se pudieron cargar las solicitudes')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
   });
 });

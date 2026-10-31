@@ -7,7 +7,7 @@ import { useCarga } from '../lib/useCarga';
 
 export function InicioPage() {
   const { datos: indicadores, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
-  const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes } = useCarga(
+  const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes, recargar: recargarSolicitudes } = useCarga(
     () => apiSolicitudes.listar(),
     [],
   );
@@ -42,7 +42,14 @@ export function InicioPage() {
           </Link>
         </div>
 
-        {errorSolicitudes && <Alert tone="err">{errorSolicitudes}</Alert>}
+        {errorSolicitudes && (
+          <Alert tone="err">
+            {errorSolicitudes}{' '}
+            <button className="underline" onClick={() => void recargarSolicitudes()}>
+              Reintentar
+            </button>
+          </Alert>
+        )}
 
         {cargandoSolicitudes ? (
           <Empty>Cargando…</Empty>
