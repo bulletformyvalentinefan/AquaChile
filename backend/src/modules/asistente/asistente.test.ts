@@ -130,6 +130,28 @@ describe('asistente interno', () => {
     expect(llamadas[0].historial[0].texto).not.toContain('Elena');
   });
 
+  it('enmascara nombres de pila de tres letras', async () => {
+    const { cliente, llamadas } = crearCliente();
+    const repos = reposEnMemoria([
+      solicitud({
+        id: SOLICITUD_DEMO_LUCAS,
+        candidatoNombre: 'Ana Pérez',
+        responsableNombre: 'Ivo Rojas',
+      }),
+    ]);
+    const app = crearApp(repos, { asistente: cliente });
+
+    await request(app)
+      .post('/api/asistente/chat')
+      .set(como())
+      .send({ mensaje: 'Ana lideró el turno y Ivo revisó.', solicitudId: SOLICITUD_DEMO_LUCAS });
+
+    expect(llamadas[0].mensaje).not.toContain('Ana');
+    expect(llamadas[0].mensaje).not.toContain('Ivo');
+    expect(llamadas[0].mensaje).toContain('[CANDIDATO]');
+    expect(llamadas[0].mensaje).toContain('[RESPONSABLE]');
+  });
+
   it('exige sesión', async () => {
     const app = crearApp(reposConLucas(), { asistente: crearCliente().cliente });
     const r = await request(app).post('/api/asistente/chat').send({ mensaje: 'hola' });

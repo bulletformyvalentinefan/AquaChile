@@ -35,7 +35,7 @@ function enmascararNombres(texto: string, nombres: NombreExcluido[]): string {
     if (!limpio) continue;
     const variantes = new Set<string>([limpio]);
     const primera = limpio.split(/\s+/)[0];
-    if (primera && primera.length >= 4) variantes.add(primera);
+    if (primera && primera.length >= 3) variantes.add(primera);
 
     for (const variante of [...variantes].sort((a, b) => b.length - a.length)) {
       resultado = resultado.replace(new RegExp(escaparRegex(variante), 'gi'), etiqueta);
