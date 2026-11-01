@@ -51,6 +51,12 @@ describe('sanitizarTexto', () => {
     expect(r.texto).not.toContain('lucas@correo.test');
   });
 
+  it('enmascara nombres de pila de tres letras', () => {
+    const r = sanitizarTexto('Experiencia\nAna lideró el turno.', { candidato: 'Ana Pérez' });
+    expect(r.texto).toContain('[CANDIDATO]');
+    expect(r.texto).not.toContain('Ana');
+  });
+
   it('no descarta métricas de experiencia', () => {
     const r = sanitizarTexto('3 años de experiencia\n20% de mejora en tiempos de mantenimiento');
     expect(r.texto).toContain('3 años de experiencia');
