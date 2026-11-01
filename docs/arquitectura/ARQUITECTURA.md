@@ -6,6 +6,8 @@
 > Decisiones Vía 2: SharePoint biblioteca (no OneDrive personal), ver vía SharePoint (embedLink + Ver en Drive), borrado solo a papelera, sync por delta poll 2–5 min (webhooks como evolución).
 >
 > **Nota 2026-10-26:** este documento conserva el contexto del MVP académico y de la Vía 2. Para la etapa de **producto real** (Postgres + Microsoft Graph + worker de sync, SSO con Entra ID, Teams/SharePoint/Planner/Exchange y plan de costos), ver [`docs/producto-m365/PRODUCTO_M365.md`](../producto-m365/PRODUCTO_M365.md) y [`docs/producto-m365/ACCESO_M365_AQUACHILE.md`](../producto-m365/ACCESO_M365_AQUACHILE.md).
+>
+> **Actualización 2026-11-01:** la implementación vigente es **Express + TypeScript + PostgreSQL/Supabase + k3s**. Las referencias a la API Go se conservan como decisión histórica. El estado real, los sprints y la evidencia están en [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md), [`docs/entregas/REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`CHANGELOG.md`](../../CHANGELOG.md).
 
 ## 1. Business case
 
@@ -23,27 +25,25 @@ Alcance PPT slide 6, 3 capas gratuitas (React + Express + Supabase free):
 5. **Dashboard:** indicadores generales (conteos, timing por familia).
 Sin Graph/Teams/Copilot/Entra: todo simulado o manual en esta vía. Es lo que se presenta a rúbrica.
 
-### Capa de ejecución del MVP funcional (decisión ARQ-02, aprobada)
+### Capa de ejecución vigente (decisión ARQ-02, implementación Express)
 
-Decisión del Líder Técnico, aplicada en `backend/` y en la capa de datos del frontend:
+Decisión ARQ-02 aplicada al código actual:
 
 ```
-Navegador ──(Supabase Auth: solo sesión)──► Supabase Auth
-    │
-    │  Bearer token ES256
-    ▼
-API Go (backend/) ──► Postgres (Supabase, conexión privilegiada)  ──► Storage privado (pendiente ARQ-05/DB-05)
-    │                     ▲
-    └── valida JWT (JWKS) ┘  el rol se resuelve en la tabla `usuarios`, nunca desde el token
+Navegador → Cloudflare Tunnel → Traefik (k3s)
+                                  ├── /     → Frontend React (nginx)
+                                  └── /api  → API Express → PostgreSQL (Supabase)
+                                                   └── Asistente Salmi (ClusterIP) → OpenRouter
 ```
 
-- **Límite cliente/servidor:** el frontend no consulta Supabase ni escribe estado. Pide los datos a la API Go y la API resuelve el alcance por rol (REQ-FE-01, REQ-SEC-01).
-- **Identidad:** Supabase Auth emite la sesión; la API valida el JWT con el JWKS (ES256) y resuelve el perfil interno en la tabla `usuarios` (REQ-SEC-02).
+- **Límite cliente/servidor:** el frontend no consulta Supabase ni escribe estado. Pide los datos a la API Express y la API resuelve el alcance por rol (REQ-FE-01, REQ-SEC-01).
+- **Identidad:** login demo por correo contra la tabla `usuarios`; el frontend envía `x-usuario-id` y el backend resuelve el rol. **No hay contraseña, proveedor de identidad, expiración ni refresh todavía** (DEV-01).
 - **Identificadores:** UUID de punta a punta, sin hash ni conversión a número (REQ-FE-02).
-- **Datos sensibles:** la PII (correo, IP) se hashea con pepper antes de persistir; la API nunca devuelve los hashes al navegador (REQ-SEC-08).
-- **Operaciones críticas:** validación pública, rate limit, idempotencia y autorización viven en el servidor (REQ-SEC-04 a REQ-SEC-07).
-- **Límite con el rol de datos:** el esquema, las migraciones, las políticas RLS y las funciones transaccionales son del Administrador de Base de Datos (DB-02, DB-03, DB-04, DB-07). El API Go entra con conexión privilegiada y resuelve el alcance en Go; las RLS protegen el acceso directo al Data API.
-- **Pendiente:** persistencia real de solicitudes, evaluación y documentos; alertas, Planner y correo (DEV-04 a DEV-08, DB-05, ARQ-05, ARQ-06).
+- **Datos sensibles:** la PII no se expone en logs; Salmi recibe solo `solicitudId` y sanitiza el perfil. El hashing de correo/IP es un requisito propuesto, no implementado en el esquema vigente.
+- **Operaciones críticas:** validación Zod, rate limit en login y endpoints públicos, honeypot en postulación, permisos por rol y errores visibles viven en el servidor.
+- **Límite con el rol de datos:** el esquema y las migraciones están en `supabase/`. RLS está habilitado en todas las tablas, pero **sin políticas**: la Data API queda denegada por defecto y el backend usa conexión Postgres privilegiada. Las políticas por usuario/asignación son DB-03.
+- **Despliegue:** k3s en Oracle Cloud, imágenes arm64 en GHCR, Cloudflare Tunnel y Traefik. El asistente es un pod interno sin Ingress.
+- **Pendiente:** Storage privado y retención (ARQ-05/DB-05), RLS por usuario (DB-03), transacciones/idempotencia (DB-04), auditoría (DB-06), Planner/M365, auth real (DEV-01), E2E y aceptación (DEV-08/ARQ-06).
 
 ### Vía 2 — Híbrida M365 (extensión premium, fuera de rúbrica)
 
@@ -67,14 +67,23 @@ API Go (backend/) ──► Postgres (Supabase, conexión privilegiada)  ──�
 - **Profesional Evaluador (psicólogo):** consulta asignadas, revisa antecedentes, registra evaluación, actualiza estado, único que `Aprueba y Envía`.
 - **Jefatura:** solo lectura + métricas. Frontend nunca escribe estado directo; todo vía backend + `eventos.actor`.
 
-## 3. Modelo (Supabase, solo metadata/URLs; blobs en SP)
+## 3. Modelo vigente (PostgreSQL/Supabase)
 
-- `candidatos(id UUID PK, nombre_completo, origen ENUM Interno/Externo, created_at)` — base talent pool, deduplicación.
-- `solicitudes_evaluacion(id UUID PK, candidato_id FK, analista_solicitante, reclutador_asignado, familia_cargo_id FK, nombre_cargo, ubicacion, unidad, ceco, sharepoint_folder_url, estado_id FK, fecha_solicitud/entrevista/envio, timing, categoria, cv/excel/word/transcript_item_id, llm_output jsonb, error_code/detail)`.
-- `familias_cargo_plantillas(id UUID PK, nombre_familia, template_excel_id, template_word_id, cell_mapping jsonb ej {"sintesis":"Informe!B14"})`.
-- Catálogo canónico 14 (Forms): operativo, operativo calificado, operativo calificado AM, administrativo, técnico B C, técnico A, profesional B C, profesional A, profesional B, supervisor A, jefatura, subgerente, gerente, gerente de unidad.
-- `estados_flujo(id, nombre)`: `Evaluacion_Recibida, Entrevista_Agendada, Entrevista_Realizada, Informe_Enviado` (espejo Planner).
-- `eventos(id, solicitud_id, from/to, actor, payload, created_at)` — auditoría. Índices `estado_id, familia_cargo_id, fecha_solicitud`.
+El esquema real está versionado en [`supabase/migrations/`](../../supabase/migrations). Tablas actuales:
+
+- `usuarios(id UUID PK, nombre, correo UNIQUE, rol CHECK admin/analista/evaluador/jefatura, creado_en)`.
+- `candidatos(id UUID PK, nombre, correo UNIQUE, telefono, cargo, familia, creado_en, actualizado_en)`.
+- `solicitudes(id UUID PK, candidato_id FK, cargo, familia, fecha_solicitud, estado CHECK Pendiente/En proceso/Finalizada, responsable_id FK, observaciones, creado_en, actualizado_en)`.
+- `evaluaciones(id UUID PK, solicitud_id FK UNIQUE, fecha_evaluacion, resultado CHECK, observaciones, estado CHECK Borrador/Completada, creado_en, actualizado_en)`.
+- `postulaciones(id UUID PK, nombre, correo, telefono, cargo, familia, mensaje, cv_url, estado CHECK Pendiente/Aceptada/Rechazada, consentimiento_en, creado_en, actualizado_en)`.
+
+Reglas vigentes:
+- Trigger `evaluaciones_finalizan_solicitud`: al completar la evaluación, la solicitud pasa a `Finalizada`.
+- RLS habilitado en las cinco tablas, **sin políticas**; el backend usa conexión Postgres privilegiada.
+- `cv_url` es un enlace opcional: **no hay Storage, carga de archivos, retención ni tabla `documentos`** (ARQ-05/DB-05).
+- No existen tablas de eventos/auditoría ni notificaciones (DB-06/DEV-07).
+
+> El modelo con `solicitudes_evaluacion`, `familias_cargo_plantillas`, `estados_flujo` y `eventos` corresponde a la **Vía 2 M365** y a los documentos históricos; no es el esquema desplegado.
 
 ## 4. Graph Drive (biblioteca SharePoint Reclutamiento)
 

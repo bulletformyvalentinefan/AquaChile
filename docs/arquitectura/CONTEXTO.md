@@ -1,5 +1,7 @@
 # CONTEXTO — AquaChile Evaluación Psicolaboral (única fuente IA)
 
+> **Nota 2026-11-01:** documento de contexto y diseño. La implementación vigente es Express + React + PostgreSQL/Supabase + k3s; la Vía 2 M365 sigue fuera del MVP desplegado. Ver [`SPRINTS.md`](../entregas/SPRINTS.md).
+>
 > Solución en doble vía (PPT VcM Duoc): Vía 1 MVP académico sin licencias (nota segura) · Vía 2 híbrida M365 premium (extensión).
 > Stack Vía 1: React + Go + Supabase free. Stack Vía 2: + M365 Graph + Copilot Studio dev (requiere sandbox E5).
 > Condensado de: Anexo 8 pág, Caso DSY1104, PPT VcM 7 slides (volcado y eliminado), transcripción 09-09-2026 (Crisóstomo/Bustamante 17m57s),

@@ -1,0 +1,117 @@
+# Changelog — AquaChile
+
+Registro de cambios por sprint. **No es un `git log`**: agrupa funcionalidades, correcciones, seguridad e infraestructura, y enlaza la evidencia. El detalle por persona está en [`docs/entregas/REGISTRO_APORTES.md`](docs/entregas/REGISTRO_APORTES.md) y la definición de cada sprint en [`docs/entregas/SPRINTS.md`](docs/entregas/SPRINTS.md).
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Todavía no hay tags de release; los sprints son la unidad de entrega.
+
+---
+
+## [Sprint 2] — 2026-10-29 → 2026-10-31
+
+**Objetivo:** cerrar el MVP fullstack, el portal público, Salmi y el despliegue.
+
+### Added
+- Portal público de empleo: landing, vacantes, formulario de postulación y consentimiento (`022938c`, `8eb76b7`, `43c03df`).
+- Postulaciones persistentes con API pública, triaje, aceptación/rechazo y conversión a candidato/solicitud (`6261408`, `022938c`).
+- Auth demo por correo, sesión persistente, logout, rutas protegidas y permisos por rol (`4cc8593`, `6820349`, `757057f`).
+- CRUD de candidatos con listado, búsqueda, formulario y validaciones (`72f22af`, `42e8adc`, `a477df2`, `943e38d`).
+- Evaluaciones psicolaborales persistentes: modelo, repositorio, servicio, rutas, permisos, UI y pruebas (PR #36).
+- Dashboard con cuatro KPIs calculados en SQL y últimas cinco solicitudes (PR #36).
+- Salmi: servicio interno, guardrails de PII/prompt injection, fallback de modelos y widget con contexto de ficha (`fe1dc23`, `1587711`, `b5bb3b6`, PR #41).
+- Migraciones versionadas, seed demo y trigger de cierre de solicitud (`87e0925`, `2f08fba`, `36f5688`).
+- Suite de 22 archivos y 122 pruebas; CI por paquete (`caf2e37`, `ed77ae2`, `967e7d1`, `59e4c7f`, `1a732fa`).
+
+### Changed
+- Rediseño editorial del portal y restauración del panel interno (`8eb76b7`, `32cfe85`, `0c29ca9`).
+- Reorganización de la documentación de producto y operación (`e8551f5`, `43c03df`).
+- Separación del CI en frontend, backend y asistente; retiro de Vercel (`ffd1d9c`, PR #38).
+
+### Fixed
+- Cierre automático de la solicitud al completar la evaluación (`36f5688`).
+- Validación de solicitud En proceso y bloqueo de vuelta a Borrador (`20a5047`).
+- Limpieza del esquema anterior antes de recrear tablas (`18c9e81`).
+- URLs de Supabase con `sslmode` (`38e79ef`).
+- Reintento de últimas solicitudes en el dashboard (`0fb10bc`).
+
+### Security
+- Guardrails de Salmi: enmascarado de PII, defensa ante prompt injection y política de perfil.
+- Rate limiting en login y endpoints públicos; honeypot en postulación.
+- Secretos de k3s fuera del repositorio; el asistente solo recibe `solicitudId`.
+- RLS habilitado en todas las tablas, sin políticas (Data API denegada por defecto).
+
+### Infrastructure
+- Despliegue k3s en Oracle Cloud con GHCR, Cloudflare Tunnel y Traefik (`8bd6c59`).
+- Guía de operación K3S y workflow de imágenes arm64.
+- Verificación 2026-11-01: `https://aquachile.plop.blog/` y `/api/salud` responden 200.
+
+### Aportes
+- **Vicente Herrera:** 44 commits. Auth demo, candidatos, postulaciones, migraciones, portal, Salmi, k3s, CI y rediseño.
+- **Jeremy:** 10 commits. Evaluaciones (modelo, repositorio, servicio, rutas, UI, pruebas) y dashboard (SQL y UI).
+
+### Brechas que pasan al Sprint 3
+Storage privado y retención, RLS por usuario/asignación, transacciones/idempotencia, auditoría, notificaciones, Planner, autenticación real, E2E persistido y reconciliación documental.
+
+---
+
+## [Sprint 1] — 2026-10-19 → 2026-10-28
+
+**Objetivo:** construir la API, el modelo de datos y la base del frontend; pivote de Go a Express.
+
+### Added
+- API Go con configuración, HTTP, auth JWT/JWKS, dominio, store Postgres y pruebas (PR #28).
+- Migraciones y políticas demo de Supabase; corrección de migraciones (`4a2f30c`, PR #31).
+- Frontend demo con Planner, Triaje, Bandeja, Archivos, Métricas, CSV y mejoras de accesibilidad (commits 2026-10-23/26).
+- Monorepo `frontend` + `backend` + `asistente` con Vite, Express y Vitest (`9240ab1`).
+- Backend Express: conexión PostgreSQL, errores, usuarios, candidatos, evaluaciones y dashboard (`4f9533e`, `c3d1c63`).
+- API REST de solicitudes, repositorio, listado, formulario, detalle y pruebas (`fa85675`, `9805625`, `ebe5d2c`, `7d8cfd4`).
+- Documentación de producto M365 y alcance de la API (PR #33, PR #34).
+
+### Changed
+- El 28-oct se reemplaza la API Go por Express + TypeScript; el código Go queda como precedente histórico y no está en el árbol actual.
+- Se reorganiza el repositorio como monorepo y se separa frontend/backend.
+
+### Fixed
+- Corrección de migraciones y archivos SQL (`4a2f30c`).
+- Ajustes de accesibilidad, foco, navegación y estados vacíos en el prototipo (commits 2026-10-23).
+
+### Aportes
+- **Vicente Herrera:** 187 commits. API Go, correcciones de datos, frontend demo y pivote a Express.
+- **Nicolás Irarrazabal:** 51 commits. API Go, store Postgres, frontend demo, monorepo Express, módulos backend, solicitudes, vistas y pruebas.
+- **Jeremy:** 1 commit. Corrección de migraciones y archivos SQL (`4a2f30c`).
+
+### Brechas que pasan al Sprint 2
+Persistencia real del flujo, auth, evaluación, dashboard, Storage, despliegue y documentación final.
+
+---
+
+## [Sprint 0] — 2026-09-28 → 2026-10-16
+
+**Objetivo:** fundaciones, prototipo, alcance MVP y CI inicial.
+
+### Added
+- ERS v2, cobertura de testing y reorganización de documentación (2026-09-29).
+- Prototipo Vite + React + TypeScript + Tailwind, dominio tipado, store y 9 vistas (2026-10-05).
+- Esquema Supabase, seed ficticio, capa de datos y RLS demo (2026-10-05).
+- Suite inicial y GitHub Action de pruebas/build (2026-10-05).
+- Matriz de alcance ARQ-01 y separación MVP/M365 (PR #23).
+- Refuerzo de tests y CI sin acceso a producción (PR #1).
+
+### Security
+- Datos ficticios, sin PII real.
+- RLS demo y secretos fuera del repositorio.
+
+### Aportes
+- **Vicente Herrera:** 21 commits del periodo (incluye 4 bajo la identidad `bulletformyvalentinefan`). Fundaciones, prototipo, datos demo, CI y alcance.
+
+### Brechas que pasan al Sprint 1
+El prototipo usaba datos demo y no persistía el flujo completo; la API y la persistencia real se abordan en el Sprint 1.
+
+---
+
+## Cómo se mantiene este archivo
+
+1. Cada sprint tiene un issue `[SPRINT-N] Registro de cambios` en el Project #4.
+2. Al cerrar un sprint se actualiza este changelog con: Added, Changed, Fixed, Security, Infrastructure, aportes y brechas.
+3. Los commits se referencian por SHA corto; los PRs por número.
+4. Las afirmaciones de estado deben tener evidencia en código, PR, documento o verificación de despliegue.
+5. No se usa el número de commits como medida de aporte; se mide por funcionalidad entregada y evidencia.
