@@ -4,7 +4,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion } from '../context/SesionContext';
 import { AsistenteProvider } from './asistente/AsistenteContexto';
 import { AsistenteWidget } from './asistente/AsistenteWidget';
-import { Avatar, Button, Chip } from './ui-legacy';
+import { Avatar, Button, Chip } from './ui';
 
 const NAV = [
   { to: '/panel', label: 'Inicio', icon: 'home', end: true },

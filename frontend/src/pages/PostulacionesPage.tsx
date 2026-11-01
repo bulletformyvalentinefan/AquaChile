@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
-import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui-legacy';
+import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
