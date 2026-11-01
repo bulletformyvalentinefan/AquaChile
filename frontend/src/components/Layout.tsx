@@ -63,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col">
-          <header className="bg-white/95 backdrop-blur border-b border-line sticky top-0 z-30">
+          <header className="bg-paper/95 backdrop-blur border-b border-line sticky top-0 z-30">
             <div className="flex items-center gap-2 px-4 py-2.5">
               <span className="md:hidden font-semibold">AquaChile</span>
               <form

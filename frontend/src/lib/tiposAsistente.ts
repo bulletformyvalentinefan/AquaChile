@@ -14,8 +14,14 @@ export interface RespuestaAsistente {
   bloqueado?: boolean;
 }
 
+export interface DetalleContexto {
+  etiqueta: string;
+  valor: string;
+}
+
 export interface ContextoAsistente {
   solicitudId?: string;
   candidatoId?: string;
   etiqueta?: string;
+  detalles?: DetalleContexto[];
 }

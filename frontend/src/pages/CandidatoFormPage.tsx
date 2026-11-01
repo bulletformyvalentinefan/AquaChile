@@ -44,9 +44,16 @@ export function CandidatoFormPage() {
   // solicitud o usa los datos básicos si aún no tiene evaluación.
   useEffect(() => {
     if (!id || !datos) return;
-    setContexto({ candidatoId: datos.id, etiqueta: datos.nombre });
+    setContexto({
+      candidatoId: datos.id,
+      etiqueta: datos.nombre,
+      detalles: [
+        { etiqueta: 'Cargo', valor: datos.cargo },
+        { etiqueta: 'Familia', valor: datos.familia },
+      ],
+    });
     return () => setContexto({});
-  }, [id, datos?.id, datos?.nombre, setContexto]);
+  }, [id, datos?.id, datos?.nombre, datos?.cargo, datos?.familia, setContexto]);
 
   if (!puede(rol, 'editarCandidato')) {
     return (

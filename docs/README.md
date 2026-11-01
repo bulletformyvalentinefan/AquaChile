@@ -10,6 +10,7 @@
 | [ALCANCE_MVP.md](arquitectura/ALCANCE_MVP.md) | Matriz de alcance funcional ARQ-01 (qué debe funcionar y con qué criterio) |
 | [CONTEXTO.md](arquitectura/CONTEXTO.md) | Contexto del negocio, dolor AS-IS, arquitectura híbrida y bloqueantes |
 | [FLUJO.md](arquitectura/FLUJO.md) | Flujo de negocio de punta a punta (Forms → carpeta → entrevista → informe → correo) |
+| [DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Estado y plan de CVs, documentos, Storage y SharePoint/Graph |
 
 ## `backend/` — API Go, modelo de datos y contratos
 

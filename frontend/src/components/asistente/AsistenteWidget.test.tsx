@@ -28,18 +28,27 @@ function renderWidget(modo: 'publico' | 'interno' = 'publico') {
 function ConContexto() {
   const { setContexto } = useAsistenteContexto();
   useEffect(() => {
-    setContexto({ solicitudId: 's1', etiqueta: 'Lucas Prueba' });
+    setContexto({
+      solicitudId: 's1',
+      etiqueta: 'Lucas Prueba',
+      detalles: [
+        { etiqueta: 'Cargo', valor: 'Técnico de mantención' },
+        { etiqueta: 'Estado', valor: 'En proceso' },
+      ],
+    });
   }, [setContexto]);
   return <AsistenteWidget modo="interno" />;
 }
 
 describe('AsistenteWidget público', () => {
-  it('abre el panel y muestra el aviso de demo', async () => {
+  it('abre el panel con un saludo breve y sin advertencias largas', async () => {
     renderWidget();
     await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
     expect(screen.getByRole('dialog', { name: 'Asistente Salmi' })).toBeInTheDocument();
-    expect(screen.getByText(/Entorno de desarrollo · datos ficticios/)).toBeInTheDocument();
+    expect(screen.getByText('Hola, soy Salmi. ¿En qué te ayudo?')).toBeInTheDocument();
     expect(screen.getByText(/Asistente de postulación/)).toBeInTheDocument();
+    expect(screen.queryByText(/Entorno de desarrollo/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No se envían nombres/)).not.toBeInTheDocument();
   });
 
   it('envía una pregunta y muestra la respuesta', async () => {
@@ -87,14 +96,23 @@ describe('AsistenteWidget interno', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
     expect(screen.getByText('Contexto: Lucas Prueba')).toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole('button', { name: /Contexto: Lucas Prueba/ }));
+    expect(screen.getByText('Técnico de mantención')).toBeInTheDocument();
+    expect(screen.getByText('En proceso')).toBeInTheDocument();
+
     await userEvent.click(screen.getByRole('button', { name: 'Resume la experiencia' }));
     expect(await screen.findByText('El perfil muestra 3 años de experiencia.')).toBeInTheDocument();
-    expect(api.interno).toHaveBeenCalledWith('Resume la experiencia', [], { solicitudId: 's1', etiqueta: 'Lucas Prueba' });
+    expect(api.interno).toHaveBeenCalledWith(
+      'Resume la experiencia',
+      [],
+      expect.objectContaining({ solicitudId: 's1', etiqueta: 'Lucas Prueba' }),
+    );
   });
 
-  it('no promete decisiones de contratación en el mensaje inicial', async () => {
+  it('muestra un saludo breve en el panel interno', async () => {
     renderWidget('interno');
     await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
-    expect(screen.getByText(/No tomo decisiones de contratación/)).toBeInTheDocument();
+    expect(screen.getByText('Hola, soy Salmi. ¿Qué revisamos?')).toBeInTheDocument();
+    expect(screen.queryByText(/No tomo decisiones de contratación/)).not.toBeInTheDocument();
   });
 });
