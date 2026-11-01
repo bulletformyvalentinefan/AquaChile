@@ -3,6 +3,8 @@
 Issue: #2. Rama: `docs/arq-01`. Fecha: 2026-10-16.
 Responsable: @bulletformyvalentinefan (arquitecto). Revisan: @jereib (datos) y @NicolasIrarrazabal (viabilidad).
 
+> **Nota 2026-11-01:** este documento define el **alcance** (qué debe funcionar), no el estado de implementación. Varias filas siguen pendientes. Para el estado real ver [`SPRINTS.md`](../entregas/SPRINTS.md) y el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+
 ## 1. Decisión
 
 Esto ya no se trata como demo con datos simulados. Todos los apartados deben funcionar de extremo a extremo contra Supabase según los contratos que definan ARQ-02/ARQ-03: lo que la UI anuncia como guardado, aceptado, movido o enviado debe estar persistido y ser verificable tras recargar. Queda prohibido mostrar éxitos ficticios (toast sin operación real, memoria local presentada como persistencia, fixtures presentados como datos conectados).

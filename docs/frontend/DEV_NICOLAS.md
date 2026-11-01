@@ -1,5 +1,7 @@
 # Avance de los issues de Nicolas
 
+> **Documento histórico (2026-10-20).** Describe el avance sobre la **API Go** y el prototipo, reemplazados por Express el 2026-10-28. No refleja el estado actual. Para el registro vigente ver [`REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`SPRINTS.md`](../entregas/SPRINTS.md).
+
 Base: `feat/mvp-funcional`, commit `0066c30`. Rama de entrega:
 `feat/nicolas-issues-mvp`. Solo se incluyen avances relacionados con los issues
 #15 a #22. Esta entrega no los marca como terminados.

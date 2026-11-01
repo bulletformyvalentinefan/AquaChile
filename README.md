@@ -44,6 +44,14 @@ Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permi
 | Evaluador | Registro y actualización de evaluaciones psicolaborales. |
 | Jefatura | Consulta y seguimiento del proceso. |
 
+## Estado del MVP (2026-11-01)
+
+Desplegado en k3s y verificable en `https://aquachile.plop.blog`.
+
+**Funciona:** portal público y postulación, auth demo por rol, candidatos, solicitudes, triaje de postulaciones, evaluaciones, dashboard, asistente Salmi y operación en k3s.
+
+**Pendiente:** almacenamiento privado y retención de CV, RLS por usuario/asignación, transacciones e idempotencia del triaje, auditoría y notificaciones, Planner/M365, autenticación real (hoy es demo por correo), E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+
 ## Arquitectura
 
 ```mermaid
