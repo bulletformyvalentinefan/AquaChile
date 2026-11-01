@@ -5,7 +5,7 @@ import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
-import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui-legacy';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevaSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';

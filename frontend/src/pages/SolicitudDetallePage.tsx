@@ -6,7 +6,7 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
-import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui-legacy';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD } from '../lib/catalogos';
 import type { EstadoSolicitud, Solicitud } from '../lib/types';

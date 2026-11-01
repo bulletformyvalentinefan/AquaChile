@@ -1,7 +1,7 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
-import { Alert, Button, Card, Empty, Input, PageHeader } from '../components/ui';
+import { Alert, Button, Card, Empty, Input, PageHeader } from '../components/ui-legacy';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 

@@ -2,7 +2,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
-import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } from '../components/ui-legacy';
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
