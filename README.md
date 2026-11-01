@@ -26,7 +26,7 @@ Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permi
 
 | Área | Capacidad |
 |---|---|
-| Captación | Portal público de empleo, postulación en línea, consentimiento y adjunto de CV. |
+| Captación | Portal público de empleo, postulación en línea, consentimiento y enlace a CV. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
@@ -43,6 +43,14 @@ Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permi
 | Analista | Revisión de postulaciones, gestión de candidatos y creación de solicitudes. |
 | Evaluador | Registro y actualización de evaluaciones psicolaborales. |
 | Jefatura | Consulta y seguimiento del proceso. |
+
+## Estado del MVP (2026-11-01)
+
+Desplegado en k3s y verificable en `https://aquachile.plop.blog`.
+
+**Funciona:** portal público y postulación, auth demo por rol, candidatos, solicitudes, triaje de postulaciones, evaluaciones, dashboard, asistente Salmi y operación en k3s.
+
+**Pendiente:** almacenamiento privado y retención de CV, RLS por usuario/asignación, transacciones e idempotencia del triaje, auditoría y notificaciones, Planner/M365, autenticación real (hoy es demo por correo), E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
 ## Arquitectura
 
@@ -81,7 +89,7 @@ flowchart LR
 
 ## Flujo operativo
 
-1. **Postulación:** la persona completa el formulario público y adjunta su CV.
+1. **Postulación:** la persona completa el formulario público y deja un enlace a su CV.
 2. **Triaje:** el equipo de reclutamiento revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
 4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha.

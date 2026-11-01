@@ -8,6 +8,8 @@ Equipo: Vicente Herrera (Líder Técnico de Proyecto), Nicolás (Analista Progra
 Alcance de esta versión: frontend MVP con datos simulados. Sin integración real a M365/Graph en esta etapa.
 Documentos relacionados: `docs/arquitectura/CONTEXTO.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/frontend/COBERTURA_TESTING.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
+> **Nota 2026-11-01:** este es el documento académico original del Parcial 2 (datos simulados). La implementación vigente es **Express + React + PostgreSQL/Supabase + k3s**. Rutas reales: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/candidatos/nuevo`, `/candidatos/:id`, `/solicitudes`, `/solicitudes/nueva`, `/solicitudes/:id` y `/postulaciones`. Las rutas `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas` y `/admin` son **hoja de ruta**, no implementadas. El estado real está en [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md).
+
 ---
 
 ## 1. Propósito y alcance
@@ -90,6 +92,23 @@ Mapeo a equipo del curso: Vicente diseña y asegura estos roles; Nicolás los im
 ## 7. Interfaces y navegación
 
 Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin` (auditoría). Navegación lateral interna, breadcrumb, búsqueda global Ctrl+K, notificaciones y drawer de detalle.
+
+### 7.1 Implementación actual (2026-11-01)
+
+| Ruta | Estado | Qué hace |
+|---|---|---|
+| `/` | Implementada | Landing pública, vacantes y acceso interno. |
+| `/postular` | Implementada | Formulario público, consentimiento, honeypot y enlace a CV. |
+| `/login` | Implementada | Login demo por correo con cuentas de rol. |
+| `/panel` | Implementada | Dashboard con cuatro KPIs y últimas solicitudes. |
+| `/candidatos` | Implementada | Listado y búsqueda de candidatos. |
+| `/candidatos/nuevo`, `/candidatos/:id` | Implementadas | Alta y edición de candidato. |
+| `/solicitudes` | Implementada | Listado con filtros por estado, familia, responsable y fechas. |
+| `/solicitudes/nueva`, `/solicitudes/:id` | Implementadas | Alta y detalle con evaluación. |
+| `/postulaciones` | Implementada | Revisión, aceptación y rechazo de postulaciones. |
+| `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin` | **No implementadas** | Hoja de ruta del ERS; no existen en el router actual. |
+
+La evaluación se registra dentro de `/solicitudes/:id` (`EvaluacionSeccion`), no en una ruta separada. El asistente Salmi se muestra como widget interno.
 
 ## 8. Criterios de aceptación por indicador de rúbrica
 

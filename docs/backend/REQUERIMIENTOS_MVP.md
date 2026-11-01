@@ -1,5 +1,7 @@
 # REQUERIMIENTOS — MVP funcional AquaChile
 
+> **Actualización 2026-11-01 — documento histórico/propuesto.** La implementación vigente es **Express + TypeScript**, no Go. Este documento conserva el contrato propuesto y las decisiones; para el estado real ver [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md), [`docs/entregas/REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`CHANGELOG.md`](../../CHANGELOG.md). Una fila marcada como “aprobado” significa decisión tomada, **no necesariamente implementada**.
+>
 > **Estado:** decisiones de arquitectura **aprobadas** por el Líder Técnico (ARQ-02, ARQ-03, ARQ-04). Las decisiones que dependen del rol de datos siguen `por confirmar` y se cierran con Jeremy (DB-02, DB-03, DB-05, DB-07).
 > **Fuente:** `docs/arquitectura/ALCANCE_MVP.md`, `docs/frontend/ERS.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).
 > **Uso:** listado consumible para convertir en issues, contratos de API, migraciones y pruebas. No reemplaza al ERS ni al ALCANCE; los complementa y cubre lo que hoy queda **fuera del tablero**.
@@ -24,19 +26,42 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 6. **Provisioning de usuarios, cutover a producción y despliegue**.
 7. **Documentación final** que reemplace el discurso de demo.
 
+### 0.1 Estado real al 2026-11-01
+
+| Capacidad | Estado | Evidencia |
+|---|---|---|
+| Salud y readiness | Implementado | `GET /api/salud`, `GET /api/salud/ready` |
+| Login demo y sesión | Parcial: correo, `x-usuario-id`, localStorage; sin password/JWT | `backend/src/modules/auth/auth.routes.ts`, `frontend/src/context/SesionContext.tsx` |
+| Usuarios y roles | Implementado en API/UI; RLS por usuario pendiente | `backend/src/middleware/sesion.ts`, `frontend/src/context/SesionContext.tsx` |
+| Candidatos | CRUD, búsqueda y formulario | `backend/src/modules/candidatos/*` |
+| Solicitudes | Alta, edición, detalle, filtros y transiciones; sin paginación/bandeja/CSV | `backend/src/modules/solicitudes/*` |
+| Postulaciones | Persistencia, consentimiento, honeypot, rate limit y triaje; CV solo como URL | `backend/src/modules/postulaciones/*` |
+| Evaluaciones | Persistencia, borrador/completada, permisos y trigger de cierre | `backend/src/modules/evaluaciones/*`, `supabase/migrations/*` |
+| Dashboard | Cuatro KPIs SQL y últimas cinco solicitudes | `backend/src/modules/dashboard/*` |
+| Asistente Salmi | Servicio interno, guardrails, fallback y widget | `asistente/`, `backend/src/modules/asistente/*` |
+| Storage/retención | **No implementado** | ARQ-05/DB-05 |
+| Auditoría/notificaciones | **No implementado** | DB-06/DEV-07 |
+| Planner/M365 | **No implementado**; solo diseño | `docs/producto-m365/*` |
+| Despliegue | k3s + GHCR + Cloudflare; aceptación pendiente | `k8s/`, `docs/despliegue/K3S.md` |
+| Pruebas | 22 archivos, 122 pruebas; sin E2E persistido | `.github/workflows/ci.yml` |
+
+**Endpoints vigentes:** `/api/salud`, `/api/auth/login`, `/api/usuarios`, `/api/candidatos`, `/api/solicitudes`, `/api/evaluaciones`, `/api/dashboard`, `/api/public/postulaciones`, `/api/postulaciones`, `/api/asistente`.
+
+**No implementado:** paginación, `documentos`, `eventos`, notificaciones, Planner, Storage, retención/anonimización, auth real y E2E.
+
 ---
 
 ## 1. Decisiones base
 
 | # | Decisión | Estado | Impacto |
 |---|---|---|---|
-| D-01 | Arquitectura de ejecución: **Go + Postgres (Supabase) + Storage privado**, frontend consume solo la API Go. | **aprobado** (ARQ-02) | ARQ-02 |
-| D-02 | Identidad: **Supabase Auth** emite la sesión; Go valida el JWT y resuelve el rol desde la tabla `usuarios`. | **aprobado** (ARQ-02/ARQ-04) | ARQ-02/ARQ-04/DEV-01 |
+| D-01 | Arquitectura de ejecución vigente: **Express + TypeScript + PostgreSQL (Supabase) + k3s**; Storage privado pendiente. | **implementado** (ARQ-02); Storage **pendiente** (ARQ-05) | ARQ-02, ARQ-05 |
+| D-02 | Identidad vigente: **login demo por correo**; el rol se resuelve desde la tabla `usuarios`. Auth real (Supabase Auth/JWT) pendiente. | **parcial** (DEV-01) | ARQ-02/ARQ-04/DEV-01 |
 | D-03 | Los IDs de negocio son **UUID**; no se hashean ni se convierten a entero. | **aprobado** (DEV-02) | DEV-02 |
 | D-04 | Hashing solo para PII (correo/IP) si se mantiene el requisito de privacidad; **nunca** para IDs. | **aprobado** (ARQ-02): la API hashea correo e IP con pepper y nunca devuelve los hashes | ARQ-02/DB-02 |
-| D-05 | Almacenamiento: **Supabase Storage privado** con URLs firmadas; no blobs públicos. | por confirmar (ARQ-05 abierto) | ARQ-05 |
-| D-06 | Retención/TTL: job programado en el servidor (Go cron o pg_cron), no en el navegador. | por confirmar (DB-05 abierto) | DB-05 |
-| D-07 | Despliegue: frontend y backend en **k3s** (Oracle Cloud), imágenes en GHCR y Supabase por entorno (pruebas/producción). | por confirmar (ARQ-06 abierto) | ARQ-06 |
+| D-05 | Almacenamiento: **Supabase Storage privado** con URLs firmadas; no blobs públicos. | **pendiente** (ARQ-05) | ARQ-05 |
+| D-06 | Retención/TTL: job programado en el servidor (pg_cron o worker), no en el navegador. | **pendiente** (DB-05) | DB-05 |
+| D-07 | Despliegue: frontend, backend y asistente en **k3s** (Oracle Cloud), imágenes en GHCR y Cloudflare Tunnel. | **implementado** (OPS-01); aceptación **pendiente** (ARQ-06) | ARQ-06 |
 | D-08 | Nada de Graph/SharePoint/Planner externo/correo/LLM en este MVP. | aprobado por ARQ-01 | alcance |
 
 ---

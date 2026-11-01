@@ -1,6 +1,8 @@
 # Manual de presentación — Parcial 2 (desempeño individual 60%)
 ## AquaChile · Guion de 10 minutos + demo sin internet
 
+> **Documento histórico del Parcial 2.** La demo vigente ya no usa `/triaje`, `/bandeja`, `/planner`, `/metricas` ni datos simulados. Rutas actuales: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/solicitudes`, `/postulaciones`. Ver [`SPRINTS.md`](SPRINTS.md).
+
 ## 1. Reparto (cada uno defiende lo suyo)
 * **Vicente Herrera, Líder Técnico (IE2.1.3).** 3 min: por qué React+Vite+TS+Tailwind, estructura `app/features/components/lib`, escalabilidad por features, flujo postular-triaje-solicitud-planner-informe-métricas. Muestra árbol de carpetas y ERS sección 8-9.
 * **Nicolás, Analista Programador (IE2.1.4 + IE2.2.2 + IE2.3.2).** 5 min: abre `SolicitudForm` (props/estados), cambia un estado en vivo, muestra `/postular` en 360px y `/bandeja` en 1440px, corre `pnpm --filter frontend test` en vivo, explica PUB-03 (TTL con reloj mockeado) y PUB-02 (mocks de 429), abre `coverage/index.html`.
@@ -8,7 +10,7 @@
 
 ## 2. Demo local (sin depender de wifi)
 1. `pnpm install` ya ejecutado antes de exponer.
-2. `pnpm dev` en `http://localhost:5173`. Pestañas abiertas: `/postular`, `/triaje`, `/bandeja`, `/planner`, `/metricas`.
+2. `pnpm dev` en `http://localhost:5173`. Pestañas abiertas: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/solicitudes`, `/postulaciones`.
 3. `pnpm test` en segunda terminal.
 
 ## 3. Preguntas probables y respuesta corta
