@@ -28,7 +28,7 @@ export function crearRepoUsuarios(consultar: Consultar): RepoUsuarios {
     },
 
     async obtenerPorCorreo(correo) {
-      const [fila] = await consultar<Usuario>('select id, nombre, correo, rol from usuarios where lower(correo) = lower($1)', [correo]);
+      const [fila] = await consultar<Usuario>('select id, nombre, correo, rol from usuarios where correo = $1', [correo]);
       return fila ?? null;
     },
   };

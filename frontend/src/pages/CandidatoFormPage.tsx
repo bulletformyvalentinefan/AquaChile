@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
-import { Alert, Button, Card, Field, Input, PageHeader, Select } from '../components/ui-legacy';
+import { Alert, Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevoCandidato } from '../lib/types';

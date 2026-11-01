@@ -46,6 +46,10 @@ if (entorno.DATABASE_URL && !/^postgres(ql)?:\/\//i.test(entorno.DATABASE_URL)) 
   throw new Error('DATABASE_URL debe empezar con postgresql:// o postgres://');
 }
 
+if (esProduccion && entorno.ASISTENTE_URL && !entorno.ASISTENTE_INTERNAL_TOKEN) {
+  throw new Error('Falta ASISTENTE_INTERNAL_TOKEN: es obligatorio si ASISTENTE_URL está configurada en producción.');
+}
+
 function leerOrigenes(valor: string): string[] {
   const origenes = valor
     .split(',')

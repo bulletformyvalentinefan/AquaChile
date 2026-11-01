@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Select } from '../components/ui-legacy';
+import { Alert, Button, Card, Field, Select } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 
 const USUARIOS = [

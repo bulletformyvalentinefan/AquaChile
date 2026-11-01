@@ -1,8 +1,8 @@
 // Base de conocimiento pública de Salmi. Es deliberadamente pequeña y estable:
 // para un FAQ de postulación no hace falta una base vectorial.
 //
-// Si cambian las vacantes, actualizar también frontend/src/lib/vacantes.ts.
-// Los datos son ficticios/de demostración.
+// La lista canónica de vacantes vive en frontend/src/lib/vacantes.ts. Aquí solo
+// se enlaza al portal para no duplicar ofertas que pueden quedar obsoletas.
 
 interface Seccion {
   id: string;
@@ -11,22 +11,13 @@ interface Seccion {
   contenido: string;
 }
 
-const VACANTES = [
-  'Técnico Mantenimiento Proceso · Industrial · Planta Calbuco, Los Lagos',
-  'Planificador Producción · Industrial · Planta Magallanes, Puerto Natales',
-  'Analista Logística · Comercial · Oficina Puerto Montt, Los Lagos',
-  'Operador Máquina · Industrial · Planta Quellón, Chiloé',
-  'Asistente Laboratorio · Planta de Alimentos · Planta Alimentos, Pargua',
-  'Programa de Prácticas 2026 · Prácticas y Memorias · Los Lagos',
-];
-
 const SECCIONES: Seccion[] = [
   {
     id: 'postular',
     titulo: 'Cómo postular',
     palabrasClave: ['postular', 'postulacion', 'postulación', 'formulario', 'cv', 'curriculum', 'curriculum vitae', 'enviar', 'inscribirse'],
     contenido:
-      'Puedes postular en /postular. Completa tus datos, elige el área o cargo de interés y adjunta tu CV en PDF o DOC (máximo 5 MB). Debes aceptar el consentimiento de tratamiento de datos. Recibirás una confirmación genérica; por seguridad no se informa si el correo ya había postulado antes.',
+      'Puedes postular en /postular. Completa tus datos, elige el área o cargo de interés y pega un enlace a tu CV (opcional). Debes aceptar el consentimiento de tratamiento de datos. Recibirás una confirmación genérica; por seguridad no se informa si el correo ya había postulado antes.',
   },
   {
     id: 'proceso',
@@ -39,7 +30,8 @@ const SECCIONES: Seccion[] = [
     id: 'vacantes',
     titulo: 'Vacantes disponibles',
     palabrasClave: ['vacante', 'vacantes', 'ofertas', 'cargos', 'trabajos', 'empleos', 'puestos', 'disponibles', 'abiertas'],
-    contenido: `Las ofertas vigentes de la demo son:\n- ${VACANTES.join('\n- ')}\nPuedes revisar todas las publicaciones en https://trabajos.aquachile.com.`,
+    contenido:
+      'Puedes revisar todas las ofertas vigentes en https://trabajos.aquachile.com. El detalle de cada cargo, su ubicación y su jornada está en la publicación del portal.',
   },
   {
     id: 'requisitos',

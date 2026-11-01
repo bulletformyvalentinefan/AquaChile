@@ -1,5 +1,6 @@
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { PublicLayout } from './components/PublicLayout';
 import { RutaPrivada } from './components/RutaPrivada';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
 import { CandidatosPage } from './pages/CandidatosPage';
@@ -22,6 +23,25 @@ function Interno() {
   );
 }
 
+function PaginaNoEncontrada() {
+  return (
+    <PublicLayout>
+      <section className="mx-auto max-w-[720px] px-5 py-24 lg:py-32">
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Error 404</p>
+        <h1 className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] font-normal leading-[0.96] tracking-[-0.045em] text-ink">
+          Página no encontrada
+        </h1>
+        <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
+          La dirección que buscas no existe o cambió de lugar.
+        </p>
+        <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
+          Volver al inicio
+        </Link>
+      </section>
+    </PublicLayout>
+  );
+}
+
 export function App() {
   return (
     <Routes>
@@ -37,8 +57,8 @@ export function App() {
         <Route path="/solicitudes/nueva" element={<SolicitudNuevaPage />} />
         <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
         <Route path="/postulaciones" element={<PostulacionesPage />} />
-        <Route path="*" element={<p>Página no encontrada.</p>} />
       </Route>
+      <Route path="*" element={<PaginaNoEncontrada />} />
     </Routes>
   );
 }

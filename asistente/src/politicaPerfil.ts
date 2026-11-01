@@ -85,7 +85,7 @@ function enmascararNombre(linea: string, nombre: string | null | undefined, reem
 
   const variantes = new Set<string>([limpio]);
   for (const parte of limpio.split(/\s+/)) {
-    if (parte.length >= 4) variantes.add(parte);
+    if (parte.length >= 3) variantes.add(parte);
   }
 
   return [...variantes]

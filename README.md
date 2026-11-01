@@ -89,7 +89,7 @@ flowchart LR
 
 ## Flujo operativo
 
-1. **Postulación:** la persona completa el formulario público y deja un enlace a su CV.
+1. **Postulación:** la persona completa el formulario público y deja un enlace a su CV (opcional).
 2. **Triaje:** el equipo de reclutamiento revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
 4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha.
@@ -112,9 +112,9 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 
 ## Calidad y entrega
 
-- **Frontend:** 13 archivos de pruebas y 63 pruebas automatizadas con Vitest y Testing Library.
-- **Backend:** 5 archivos de pruebas y 30 pruebas automatizadas con Vitest y Supertest.
-- **Asistente:** 4 archivos de pruebas y 29 pruebas de sanitización, inyección, fallback y contrato.
+- **Frontend:** 14 archivos de pruebas y 66 pruebas automatizadas con Vitest y Testing Library.
+- **Backend:** 8 archivos de pruebas y 35 pruebas automatizadas con Vitest y Supertest.
+- **Asistente:** 6 archivos de pruebas y 34 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 

@@ -52,6 +52,10 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
   const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[]) => generar(mensajes));
   const tokenInterno = opciones.tokenInterno ?? config.internalToken;
 
+  if (config.nodeEnv === 'production' && !tokenInterno) {
+    throw new Error('ASISTENTE_INTERNAL_TOKEN es obligatorio en producción.');
+  }
+
   app.get('/salud', (_req, res) => {
     res.json({
       ok: true,

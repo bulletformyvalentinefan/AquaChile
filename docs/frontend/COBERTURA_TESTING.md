@@ -11,17 +11,18 @@ pnpm --filter frontend test
 pnpm --filter frontend test:coverage
 ```
 
-Archivos actuales (13 archivos, 63 pruebas):
+Archivos actuales (14 archivos, 66 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
-| `src/App.test.tsx` | Rutas, navegación y sesión |
+| `src/App.test.tsx` | Rutas, navegación, sesión y 404 público |
 | `src/components/EvaluacionSeccion.test.tsx` | Registro y edición de evaluaciones |
 | `src/components/asistente/AsistenteWidget.test.tsx` | Widget público/interno, envío, contexto y errores |
+| `src/lib/validaciones.test.ts` | Fecha de hoy en zona horaria de Chile |
 | `src/pages/CandidatoFormPage.test.tsx` | Alta y edición de candidatos |
 | `src/pages/CandidatosPage.test.tsx` | Listado y búsqueda de candidatos |
 | `src/pages/InicioPage.test.tsx` | Dashboard e indicadores |
-| `src/pages/LandingPage.test.tsx` | Portal público |
+| `src/pages/LandingPage.test.tsx` | Portal público e imágenes optimizadas |
 | `src/pages/LoginPage.test.tsx` | Ingreso con correo |
 | `src/pages/PostulacionesPage.test.tsx` | Bandeja de postulaciones |
 | `src/pages/PostularPage.test.tsx` | Formulario público de postulación |
@@ -39,15 +40,18 @@ Framework: **Vitest** con **Supertest**. Los repositorios se reemplazan por impl
 pnpm --filter backend test
 ```
 
-Archivos actuales (5 archivos, 30 pruebas):
+Archivos actuales (8 archivos, 35 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
 | `src/app.test.ts` | Salud, readiness, 404 y JSON inválido |
+| `src/config.test.ts` | Token del asistente obligatorio en producción |
 | `src/modules/dashboard/dashboard.test.ts` | Indicadores del dashboard |
 | `src/modules/evaluaciones/evaluaciones.test.ts` | Registro y actualización de evaluaciones |
 | `src/modules/postulaciones/postulaciones.test.ts` | Aceptar y rechazar postulaciones |
 | `src/modules/asistente/asistente.test.ts` | Contrato interno/público, contexto por `solicitudId`, enmascarado de nombres y errores |
+| `src/modules/candidatos/candidatos.repository.test.ts` | Búsqueda de correo por el índice |
+| `src/modules/usuarios/usuarios.repository.test.ts` | Búsqueda de correo por el índice |
 
 ## Asistente
 
@@ -57,10 +61,12 @@ Framework: **Vitest** con **Supertest** para el pod interno.
 pnpm --filter asistente test
 ```
 
-Archivos actuales (4 archivos, 29 pruebas):
+Archivos actuales (6 archivos, 34 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
+| `src/config.test.ts` | Token interno obligatorio en producción |
+| `src/conocimiento.test.ts` | FAQ público sin promesas de carga ni lista duplicada de vacantes |
 | `src/politicaPerfil.test.ts` | Sanitización de PII, secciones, identificadores y nombres |
 | `src/guardrails.test.ts` | Salida, PII, recomendaciones y fugas de prompt |
 | `src/llm.test.ts` | Fallback, 429, respuesta vacía y claves |

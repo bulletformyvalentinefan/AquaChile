@@ -124,23 +124,23 @@ export function PostularPage() {
           <h2 className="font-display text-[30px] font-normal tracking-[-0.03em] text-ink">Formulario de postulación</h2>
           <p className="mt-1 text-[13px] text-bark">Los campos con * son obligatorios.</p>
 
-          {errorServidor && <div className="mt-5"><Alert tone="err">{errorServidor}</Alert></div>}
+          {errorServidor && <div className="mt-5"><Alert look="public" tone="err">{errorServidor}</Alert></div>}
           {intentado && Object.keys(validarPostulacion(form)).length > 0 && (
-            <div className="mt-5"><Alert tone="err">Revisa los campos marcados antes de enviar.</Alert></div>
+            <div className="mt-5"><Alert look="public" tone="err">Revisa los campos marcados antes de enviar.</Alert></div>
           )}
 
           <form noValidate onSubmit={onSubmit} className="mt-7 grid gap-5 md:grid-cols-2">
-            <Field label="Nombre completo" htmlFor="nombre" required error={errores.nombre} className="md:col-span-2">
-              <Input {...aria('nombre')} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" />
+            <Field look="public" label="Nombre completo" htmlFor="nombre" required error={errores.nombre} className="md:col-span-2">
+              <Input look="public" {...aria('nombre')} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" />
             </Field>
-            <Field label="Correo" htmlFor="correo" required error={errores.correo}>
-              <Input {...aria('correo')} type="email" value={form.correo} onChange={(e) => set('correo', e.target.value)} autoComplete="email" />
+            <Field look="public" label="Correo" htmlFor="correo" required error={errores.correo}>
+              <Input look="public" {...aria('correo')} type="email" value={form.correo} onChange={(e) => set('correo', e.target.value)} autoComplete="email" />
             </Field>
-            <Field label="Teléfono" htmlFor="telefono" required error={errores.telefono}>
-              <Input {...aria('telefono')} type="tel" placeholder="+56 9 1234 5678" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} autoComplete="tel" />
+            <Field look="public" label="Teléfono" htmlFor="telefono" required error={errores.telefono}>
+              <Input look="public" {...aria('telefono')} type="tel" placeholder="+56 9 1234 5678" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} autoComplete="tel" />
             </Field>
-            <Field label="Vacante de interés" htmlFor="cargo" required error={errores.cargo}>
-              <Select {...aria('cargo')} value={form.cargo} onChange={(e) => elegirCargo(e.target.value)}>
+            <Field look="public" label="Vacante de interés" htmlFor="cargo" required error={errores.cargo}>
+              <Select look="public" {...aria('cargo')} value={form.cargo} onChange={(e) => elegirCargo(e.target.value)}>
                 <option value="">Selecciona una vacante</option>
                 {VACANTES.map((v) => (
                   <option key={v.id} value={v.cargo}>{v.cargo} · {v.ubicacion}</option>
@@ -148,8 +148,8 @@ export function PostularPage() {
                 <option value="Postulación espontánea">Postulación espontánea</option>
               </Select>
             </Field>
-            <Field label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
-              <Select {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
+            <Field look="public" label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
+              <Select look="public" {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
                 <option value="">Selecciona…</option>
                 {FAMILIAS_CARGO.map((f) => (
                   <option key={f}>{f}</option>
@@ -161,11 +161,11 @@ export function PostularPage() {
                 {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
               </p>
             )}
-            <Field label="Enlace a tu CV (opcional)" htmlFor="cvUrl" error={errores.cvUrl} className="md:col-span-2">
-              <Input {...aria('cvUrl')} type="url" placeholder="https://..." value={form.cvUrl} onChange={(e) => set('cvUrl', e.target.value)} />
+            <Field look="public" label="Enlace a tu CV (opcional)" htmlFor="cvUrl" error={errores.cvUrl} className="md:col-span-2">
+              <Input look="public" {...aria('cvUrl')} type="url" placeholder="https://..." value={form.cvUrl} onChange={(e) => set('cvUrl', e.target.value)} />
             </Field>
-            <Field label="Cuéntanos sobre ti" htmlFor="mensaje" error={errores.mensaje} className="md:col-span-2">
-              <Textarea {...aria('mensaje')} rows={4} value={form.mensaje} onChange={(e) => set('mensaje', e.target.value)} />
+            <Field look="public" label="Cuéntanos sobre ti" htmlFor="mensaje" error={errores.mensaje} className="md:col-span-2">
+              <Textarea look="public" {...aria('mensaje')} rows={4} value={form.mensaje} onChange={(e) => set('mensaje', e.target.value)} />
             </Field>
 
             <input

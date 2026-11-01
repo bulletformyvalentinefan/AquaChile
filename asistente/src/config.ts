@@ -57,6 +57,10 @@ if (!resultado.success) {
 
 const entorno = resultado.data;
 
+if (entorno.NODE_ENV === 'production' && !entorno.ASISTENTE_INTERNAL_TOKEN) {
+  throw new Error('Falta ASISTENTE_INTERNAL_TOKEN: es obligatorio en producción.');
+}
+
 export const config = {
   nodeEnv: entorno.NODE_ENV,
   port: entorno.PORT,

@@ -45,11 +45,22 @@ export function LandingPage() {
           </dl>
         </div>
         <div className="relative min-h-[520px] bg-linen lg:min-h-[780px]">
-          <img
-            src="/img/personaconsalmonvertical.jpg"
-            alt="Persona preparando salmón en una cocina"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <picture>
+            <source
+              type="image/webp"
+              srcSet="/img/personaconsalmonvertical-800.webp 800w, /img/personaconsalmonvertical-1200.webp 1200w, /img/personaconsalmonvertical-1707.webp 1707w"
+              sizes="(min-width: 1024px) 50vw, 100vw"
+            />
+            <img
+              src="/img/personaconsalmonvertical.jpg"
+              alt="Persona preparando salmón en una cocina"
+              width={1707}
+              height={2560}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </picture>
         </div>
       </section>
 
@@ -183,11 +194,33 @@ export function LandingPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <figure>
-              <img src="/img/salmondesdelejosvertical.jpg" alt="Detalle de salmón sobre una tabla de madera" loading="lazy" className="aspect-[3/4] w-full object-cover" />
+              <picture>
+                <source type="image/webp" srcSet="/img/salmondesdelejosvertical-800.webp" />
+                <img
+                  src="/img/salmondesdelejosvertical.jpg"
+                  alt="Detalle de salmón sobre una tabla de madera"
+                  width={1707}
+                  height={2560}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[3/4] w-full object-cover"
+                />
+              </picture>
               <figcaption className="mt-3 text-[11px] uppercase tracking-[0.14em] text-bark">Oficio y cuidado</figcaption>
             </figure>
             <figure className="mt-12">
-              <img src="/img/IMG_3959-scaled-1.jpg" alt="Preparación de salmón con hierbas" loading="lazy" className="aspect-[3/4] w-full object-cover" />
+              <picture>
+                <source type="image/webp" srcSet="/img/IMG_3959-scaled-1-800.webp" />
+                <img
+                  src="/img/IMG_3959-scaled-1.jpg"
+                  alt="Preparación de salmón con hierbas"
+                  width={1707}
+                  height={2560}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[3/4] w-full object-cover"
+                />
+              </picture>
               <figcaption className="mt-3 text-[11px] uppercase tracking-[0.14em] text-bark">Trabajo en equipo</figcaption>
             </figure>
           </div>

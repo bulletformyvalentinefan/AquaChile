@@ -27,4 +27,13 @@ describe('LandingPage', () => {
     renderEn(<LandingPage />, { ruta: '/' });
     expect(screen.getAllByRole('link', { name: 'Acceso interno' })[0]).toHaveAttribute('href', '/login');
   });
+
+  it('sirve imágenes WebP con dimensiones y srcset', () => {
+    const { container } = renderEn(<LandingPage />, { ruta: '/' });
+    const hero = screen.getByAltText('Persona preparando salmón en una cocina');
+
+    expect(hero).toHaveAttribute('width', '1707');
+    expect(hero).toHaveAttribute('height', '2560');
+    expect(container.querySelector('source[srcset*="personaconsalmonvertical-800.webp"]')).not.toBeNull();
+  });
 });
