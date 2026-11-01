@@ -104,9 +104,9 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 
 ## Calidad y entrega
 
-- **Frontend:** 13 archivos de pruebas y 63 pruebas automatizadas con Vitest y Testing Library.
-- **Backend:** 5 archivos de pruebas y 30 pruebas automatizadas con Vitest y Supertest.
-- **Asistente:** 4 archivos de pruebas y 29 pruebas de sanitización, inyección, fallback y contrato.
+- **Frontend:** 14 archivos de pruebas y 66 pruebas automatizadas con Vitest y Testing Library.
+- **Backend:** 8 archivos de pruebas y 35 pruebas automatizadas con Vitest y Supertest.
+- **Asistente:** 6 archivos de pruebas y 34 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 
