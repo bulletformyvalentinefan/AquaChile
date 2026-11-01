@@ -34,7 +34,7 @@ export function validarSolicitud(s: NuevaSolicitud): Errores<NuevaSolicitud> {
 }
 
 export function hoyIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
 }
 
 export function validarEvaluacion(e: FormularioEvaluacion): Errores<FormularioEvaluacion> {
