@@ -43,7 +43,7 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
     },
 
     async obtenerPorCorreo(correo) {
-      const [fila] = await consultar<Candidato>(`${SELECT} where lower(correo) = lower($1)`, [correo]);
+      const [fila] = await consultar<Candidato>(`${SELECT} where correo = $1`, [correo]);
       return fila ?? null;
     },
 
