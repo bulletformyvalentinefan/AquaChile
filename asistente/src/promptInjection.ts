@@ -29,17 +29,3 @@ export function contieneInyeccion(linea: string): boolean {
   const limpia = limpiarInvisibles(linea).trim();
   return limpia.length > 0 && PATRONES.some((patron) => patron.test(limpia));
 }
-
-export function neutralizarLinea(linea: string): string {
-  return contieneInyeccion(linea) ? '[CONTENIDO_NO_CONFIABLE_DESCARTADO]' : linea;
-}
-
-export function neutralizarTexto(texto: string): { texto: string; inyeccionDetectada: boolean } {
-  let inyeccionDetectada = false;
-  const lineas = texto.split(/\r?\n/).map((linea) => {
-    if (!contieneInyeccion(linea)) return linea;
-    inyeccionDetectada = true;
-    return '[CONTENIDO_NO_CONFIABLE_DESCARTADO]';
-  });
-  return { texto: lineas.join('\n'), inyeccionDetectada };
-}
