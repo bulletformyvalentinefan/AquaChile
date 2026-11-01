@@ -26,7 +26,7 @@ const SECCIONES: Seccion[] = [
     titulo: 'Cómo postular',
     palabrasClave: ['postular', 'postulacion', 'postulación', 'formulario', 'cv', 'curriculum', 'curriculum vitae', 'enviar', 'inscribirse'],
     contenido:
-      'Puedes postular en /postular. Completa tus datos, elige el área o cargo de interés y adjunta tu CV en PDF o DOC (máximo 5 MB). Debes aceptar el consentimiento de tratamiento de datos. Recibirás una confirmación genérica; por seguridad no se informa si el correo ya había postulado antes.',
+      'Puedes postular en /postular. Completa tus datos, elige el área o cargo de interés y pega un enlace a tu CV (opcional). Debes aceptar el consentimiento de tratamiento de datos. Recibirás una confirmación genérica; por seguridad no se informa si el correo ya había postulado antes.',
   },
   {
     id: 'proceso',
