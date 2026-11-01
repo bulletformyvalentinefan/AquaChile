@@ -26,7 +26,7 @@ Está diseñada para equipos de reclutamiento, evaluación y jefatura, con permi
 
 | Área | Capacidad |
 |---|---|
-| Captación | Portal público de empleo, postulación en línea, consentimiento y adjunto de CV. |
+| Captación | Portal público de empleo, postulación en línea, consentimiento y enlace a CV. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
@@ -81,7 +81,7 @@ flowchart LR
 
 ## Flujo operativo
 
-1. **Postulación:** la persona completa el formulario público y adjunta su CV.
+1. **Postulación:** la persona completa el formulario público y deja un enlace a su CV (opcional).
 2. **Triaje:** el equipo de reclutamiento revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
 4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha.

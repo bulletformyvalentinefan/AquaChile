@@ -46,7 +46,7 @@ Mapeo a equipo del curso: Vicente diseña y asegura estos roles; Nicolás los im
 ## 4. Requisitos funcionales
 
 ### 4.1 Portal público (previo al Analista)
-* **RF-PUB-01 Crear postulación.** Campos: nombre completo, correo, cargo de interés, familia de cargo (catálogo 14), CV pdf/doc máx. 5MB, consentimiento de tratamiento de datos (obligatorio). Validación en cliente y servidor. Respuesta genérica de éxito que no revela si el correo ya postuló.
+* **RF-PUB-01 Crear postulación.** Campos: nombre completo, correo, cargo de interés, familia de cargo (catálogo 14), enlace a CV (opcional), consentimiento de tratamiento de datos (obligatorio). Validación en cliente y servidor. Respuesta genérica de éxito que no revela si el correo ya postuló.
 * **RF-PUB-02 Protecciones anti-abuso.** Límite 5 envíos/hora por IP con bloqueo temporal 24h tras 10 intentos; campo honeypot invisible; validación estricta de tipo y tamaño de archivo; CORS restringido al dominio del portal; sin endpoint público de listado, detalle o búsqueda; mensajes de error genéricos.
 * **RF-PUB-03 TTL y retención.** Toda postulación nace `PENDIENTE` con `expires_at = created_at + 15 días`. Sin triaje antes del vencimiento pasa a `EXPIRADA` y se anonimiza (nombre parcial, correo hasheado, CV eliminado). `RECHAZADA` se anonimiza a 30 días. `ACEPTADA` hereda retención de solicitudes internas. Job diario de purga. En Parcial 2 el job es simulado con datos y una prueba unitaria de transición por fecha.
 * **RF-PUB-04 Trazabilidad mínima.** Se guarda `ip_hash` con sal (nunca IP en claro), `user_agent` resumido, fecha de creación. Sin PII en logs.
