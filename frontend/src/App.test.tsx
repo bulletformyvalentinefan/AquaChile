@@ -38,4 +38,10 @@ describe('App', () => {
     renderApp('/panel', true);
     expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeInTheDocument();
   });
+
+  it('muestra un 404 público sin enviar al login', async () => {
+    renderApp('/vacante');
+    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Acceso interno' })).not.toBeInTheDocument();
+  });
 });
