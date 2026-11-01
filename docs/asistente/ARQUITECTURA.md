@@ -28,9 +28,13 @@ OpenRouter
 ```
 
 - El pod **no** tiene `DATABASE_URL` ni acceso a Supabase.
-- El navegador **nunca** envía el CV ni el contexto crudo: solo `solicitudId`.
+- El navegador **nunca** envía el CV ni el contexto crudo: solo ids.
 - El backend resuelve el perfil con la misma autorización que `GET /api/solicitudes/:id`.
 - El pod no ejecuta herramientas: solo devuelve texto.
+- **Limitación actual:** el CV del asistente es un fixture sintético
+  (`backend/src/modules/asistente/cvDemo.ts`). La subida real de CVs y la
+  integración con SharePoint están documentadas en
+  [`docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](../arquitectura/DOCUMENTOS_Y_SHAREPOINT.md).
 
 ## Endpoints
 

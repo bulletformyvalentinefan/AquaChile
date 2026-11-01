@@ -123,7 +123,7 @@ export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HT
 
 export function Kpi({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="bg-surface border border-line rounded-xl px-5 py-4">
+    <div className="bg-paper border border-line rounded-xl px-5 py-4">
       <small className="text-muted text-xs">{label}</small>
       <b className="block text-[26px] font-semibold text-ink mt-1">{value}</b>
     </div>

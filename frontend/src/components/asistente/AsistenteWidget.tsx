@@ -5,28 +5,21 @@ import { useAsistenteContexto } from './AsistenteContexto';
 import { SalmiAvatar } from './SalmiAvatar';
 import { useAsistente } from './useAsistente';
 
-const SUGERENCIAS_PUBLICO = ['¿Cómo postulo?', '¿Qué vacantes hay?', '¿Cuáles son las etapas?'];
-const SUGERENCIAS_INTERNO = ['¿Qué puedo hacer en el panel?', '¿Qué significa cada estado?', '¿Cómo creo una solicitud?'];
-const SUGERENCIAS_FICHA = [
-  'Resume la experiencia',
-  '¿Qué brechas ves frente al cargo?',
-  'Sugiere 5 preguntas de entrevista',
-  '¿Qué evidencia falta?',
-];
+const SUGERENCIAS_PUBLICO = ['¿Cómo postulo?', '¿Qué vacantes hay?', 'Etapas del proceso'];
+const SUGERENCIAS_INTERNO = ['¿Qué puedo hacer en el panel?', 'Estados del proceso', 'Crear una solicitud'];
+const SUGERENCIAS_FICHA = ['Resume la experiencia', 'Brechas frente al cargo', 'Sugiere 5 preguntas'];
 
 export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
   const { contexto } = useAsistenteContexto();
   const { mensajes, entrada, setEntrada, enviando, error, enviar, limpiar } = useAsistente({ modo, contexto });
   const [abierto, setAbierto] = useState(false);
+  const [contextoAbierto, setContextoAbierto] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const finRef = useRef<HTMLDivElement>(null);
 
   const esPublico = modo === 'publico';
-  const sugerencias = esPublico
-    ? SUGERENCIAS_PUBLICO
-    : contexto.solicitudId || contexto.candidatoId
-      ? SUGERENCIAS_FICHA
-      : SUGERENCIAS_INTERNO;
+  const enFicha = Boolean(contexto.solicitudId || contexto.candidatoId);
+  const sugerencias = esPublico ? SUGERENCIAS_PUBLICO : enFicha ? SUGERENCIAS_FICHA : SUGERENCIAS_INTERNO;
 
   useEffect(() => {
     if (!abierto) return;
@@ -48,69 +41,81 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
     return () => window.removeEventListener('keydown', alPresionar);
   }, [abierto]);
 
+  useEffect(() => {
+    setContextoAbierto(false);
+  }, [contexto.solicitudId, contexto.candidatoId]);
+
   function enviarSugerencia(texto: string) {
     void enviar(texto);
   }
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={abierto ? 'Cerrar asistente Salmi' : 'Abrir asistente Salmi'}
-        aria-expanded={abierto}
-        onClick={() => setAbierto((v) => !v)}
-        className="fixed bottom-4 right-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full border border-ink bg-paper shadow-[0_8px_28px_rgba(33,31,29,0.18)] transition hover:bg-surface"
-      >
-        {abierto ? (
-          <span className="material-symbols-rounded text-[24px]" aria-hidden>
-            close
-          </span>
-        ) : (
+      {!abierto && (
+        <button
+          type="button"
+          aria-label="Abrir asistente Salmi"
+          onClick={() => setAbierto(true)}
+          className="fixed bottom-4 right-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full border border-ink bg-paper shadow-[0_8px_28px_rgba(33,31,29,0.18)] transition hover:bg-surface"
+        >
           <SalmiAvatar size={44} />
-        )}
-      </button>
+        </button>
+      )}
 
       {abierto && (
         <section
           role="dialog"
           aria-label="Asistente Salmi"
           aria-modal="false"
-          className="fixed bottom-24 left-3 right-3 z-40 flex h-[min(620px,calc(100vh-8rem))] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(33,31,29,0.18)] sm:left-auto sm:right-4 sm:w-[390px]"
+          className="fixed bottom-4 left-3 right-3 z-40 flex h-[min(620px,calc(100vh-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(33,31,29,0.18)] sm:left-auto sm:right-4 sm:w-[390px]"
         >
           <header className="flex items-start gap-3 border-b border-line bg-paper px-4 py-3">
             <SalmiAvatar size={40} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-[17px] font-medium text-ink">Salmi</h2>
-                <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
-                  IA
-                </span>
-              </div>
-              <p className="truncate text-[12px] text-muted">
+              <h2 className="font-display text-[18px] font-medium leading-tight text-ink">Salmi</h2>
+              <p className="mt-0.5 truncate text-[12px] text-muted">
                 {esPublico ? 'Asistente de postulación' : 'Asistente de Reclutamiento'}
               </p>
               {!esPublico && contexto.etiqueta && (
-                <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
-                  <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
-                  <span className="truncate">Contexto: {contexto.etiqueta}</span>
-                </p>
+                contexto.detalles?.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setContextoAbierto((v) => !v)}
+                    aria-expanded={contextoAbierto}
+                    className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition hover:border-ink hover:text-ink"
+                  >
+                    <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-mint" aria-hidden />
+                    <span className="truncate">Contexto: {contexto.etiqueta}</span>
+                    <span className="material-symbols-rounded text-[14px]" aria-hidden>
+                      {contextoAbierto ? 'expand_less' : 'expand_more'}
+                    </span>
+                  </button>
+                ) : (
+                  <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
+                    <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
+                    <span className="truncate">Contexto: {contexto.etiqueta}</span>
+                  </p>
+                )
               )}
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               {mensajes.length > 0 && (
                 <button
                   type="button"
                   onClick={limpiar}
-                  className="rounded-full px-2 py-1 text-[11px] text-muted hover:bg-surface hover:text-ink"
+                  aria-label="Limpiar conversación"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
                 >
-                  Limpiar
+                  <span className="material-symbols-rounded text-[18px]" aria-hidden>
+                    restart_alt
+                  </span>
                 </button>
               )}
               <button
                 type="button"
                 aria-label="Cerrar asistente"
                 onClick={() => setAbierto(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
               >
                 <span className="material-symbols-rounded text-[20px]" aria-hidden>
                   close
@@ -119,18 +124,25 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
             </div>
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite" aria-busy={enviando}>
-            <div className="rounded-xl border border-line border-l-4 border-l-ink bg-surface px-3 py-2 text-[11px] leading-relaxed text-muted">
-              Entorno de desarrollo · datos ficticios. No compartas datos personales reales.
+          {!esPublico && contextoAbierto && contexto.detalles?.length ? (
+            <div className="border-b border-line bg-surface px-4 py-3">
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
+                {contexto.detalles.map((d) => (
+                  <div key={d.etiqueta} className={d.etiqueta === 'Observaciones' ? 'col-span-2' : ''}>
+                    <dt className="text-[9px] uppercase tracking-[0.1em] text-muted">{d.etiqueta}</dt>
+                    <dd className="mt-0.5 line-clamp-2 text-ink">{d.valor || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
+          ) : null}
 
+          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite" aria-busy={enviando}>
             {mensajes.length === 0 && (
               <div className="space-y-3">
-                <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-                  {esPublico
-                    ? 'Hola, soy Salmi. Te ayudo con la postulación, las vacantes y las etapas del proceso.'
-                    : 'Hola, soy Salmi. Puedo ayudarte a revisar el perfil abierto, resumir experiencia y proponer preguntas. No tomo decisiones de contratación.'}
-                </div>
+                <p className="px-1 text-[13px] text-muted">
+                  {esPublico ? 'Hola, soy Salmi. ¿En qué te ayudo?' : 'Hola, soy Salmi. ¿Qué revisamos?'}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {sugerencias.map((s) => (
                     <button
@@ -152,7 +164,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
                   className={`max-w-[88%] whitespace-pre-wrap rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${
                     m.rol === 'usuario'
                       ? 'rounded-br-md border-ink bg-ink text-paper'
-                      : 'rounded-bl-md border-line bg-surface text-ink'
+                      : 'rounded-bl-md border-line bg-paper text-ink'
                   }`}
                 >
                   {m.texto}
@@ -163,7 +175,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
 
             {enviando && (
               <div className="flex justify-start">
-                <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2.5 text-[12px] text-muted">
+                <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-line bg-paper px-3.5 py-2.5 text-[12px] text-muted">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink [animation-delay:120ms]" />
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink [animation-delay:240ms]" />
@@ -225,16 +237,15 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
                 </span>
               </button>
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] leading-snug text-muted">
-              <span>La IA puede equivocarse. No toma decisiones de contratación.</span>
-              {esPublico ? (
-                <Link to="/postular" onClick={() => setAbierto(false)} className="underline underline-offset-2 hover:text-ink">
-                  Prefiero postular
-                </Link>
-              ) : (
-                <span>No se envían nombres, RUT ni contactos al modelo.</span>
-              )}
-            </div>
+            {esPublico && (
+              <Link
+                to="/postular"
+                onClick={() => setAbierto(false)}
+                className="mt-2 inline-block text-[10px] text-muted underline underline-offset-2 hover:text-ink"
+              >
+                Prefiero postular
+              </Link>
+            )}
           </form>
         </section>
       )}

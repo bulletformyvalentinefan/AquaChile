@@ -36,9 +36,19 @@ export function SolicitudDetallePage() {
   // Salmi solo recibe el id; el backend resuelve y autoriza el perfil.
   useEffect(() => {
     if (!s) return;
-    setContexto({ solicitudId: s.id, etiqueta: s.candidatoNombre });
+    setContexto({
+      solicitudId: s.id,
+      etiqueta: s.candidatoNombre,
+      detalles: [
+        { etiqueta: 'Cargo', valor: s.cargo },
+        { etiqueta: 'Familia', valor: s.familia },
+        { etiqueta: 'Estado', valor: s.estado },
+        { etiqueta: 'Responsable', valor: s.responsableNombre ?? 'Sin asignar' },
+        ...(s.observaciones ? [{ etiqueta: 'Observaciones', valor: s.observaciones }] : []),
+      ],
+    });
     return () => setContexto({});
-  }, [s?.id, s?.candidatoNombre, setContexto]);
+  }, [s?.id, s?.candidatoNombre, s?.cargo, s?.familia, s?.estado, s?.responsableNombre, s?.observaciones, setContexto]);
 
   if (cargando) return <p>Cargando…</p>;
   if (error || !s)

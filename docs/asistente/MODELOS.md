@@ -81,6 +81,30 @@ Con 10 mensajes por conversación:
 - Los modelos free no son aptos para PII real; usar solo datos ficticios.
 - Si el volumen crece, comprar $10 una vez o usar un proveedor pagado barato.
 
+## Pendiente: cuota y ciclo de vida visible
+
+OpenRouter expone la cuota free exacta en `GET /api/v1/key`:
+
+```json
+"free_model_daily_requests": {
+  "used": 1,
+  "limit": 50,
+  "remaining": 49
+}
+```
+
+Ese contador es **global de la cuenta**, no por modelo. Para mostrarlo falta:
+
+1. Endpoint interno `GET /uso` en `aquachile-asistente`.
+2. Proxy `GET /api/asistente/uso` y `/api/asistente/publico/uso`.
+3. Indicador en el widget: `49/50`, reinicio UTC y aviso de cuota agotada.
+4. Estado por modelo (`activo`, `standby`, `error`, `agotado`) si se cambia
+   el fallback nativo por intentos secuenciales.
+
+Limitación: cuando la cuota diaria free llega a 0, **todos** los modelos free
+dejan de responder. Cambiar de modelo no recupera cuota. Para continuar se
+necesita comprar créditos, un modelo pagado o un proveedor distinto.
+
 ## Costo
 
 - Demo: USD 0 dentro de los límites.
