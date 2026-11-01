@@ -9,4 +9,11 @@ describe('conocimiento público', () => {
     expect(texto).not.toContain('PDF o DOC');
     expect(texto).not.toContain('5 MB');
   });
+
+  it('responde las vacantes con el portal y sin una lista duplicada', () => {
+    const texto = seleccionarConocimiento('¿Qué vacantes hay?');
+
+    expect(texto).toContain('https://trabajos.aquachile.com');
+    expect(texto).not.toContain('Técnico Mantenimiento Proceso');
+  });
 });
