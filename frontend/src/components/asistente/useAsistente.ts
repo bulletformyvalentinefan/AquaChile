@@ -11,7 +11,7 @@ const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
 
 function clave(modo: ModoAsistente, contexto: ContextoAsistente): string {
-  return `asistente:${modo}:${contexto.solicitudId ?? 'general'}`;
+  return `asistente:${modo}:${contexto.solicitudId ?? contexto.candidatoId ?? 'general'}`;
 }
 
 function leer(claveGuardada: string): MensajeAsistente[] {
@@ -86,7 +86,7 @@ export function useAsistente({ modo, contexto }: { modo: ModoAsistente; contexto
       const respuesta =
         modo === 'publico'
           ? await apiAsistente.publico(limpio, historial)
-          : await apiAsistente.interno(limpio, historial, contexto.solicitudId);
+          : await apiAsistente.interno(limpio, historial, contexto);
 
       // Si la ficha cambió mientras respondía, no contaminamos otra conversación.
       if (clavePeticion !== claveActual.current) return;

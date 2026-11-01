@@ -33,10 +33,36 @@ secreto. La API key de OpenRouter queda exclusivamente en el pod del asistente.
 
 ## Aplicar
 
+Desde la raíz del repo:
+
 ```bash
 kubectl apply -k k8s
 kubectl -n aquachile rollout status deploy/aquachile-asistente
 kubectl -n aquachile get pods,svc | grep asistente
+```
+
+Si tu servidor usa una copia plana de los manifiestos, aplica los archivos de
+esta carpeta individualmente:
+
+```bash
+cd asistente
+kubectl apply -f configmap.yaml
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+```
+
+## Cuándo se despliega
+
+- Un push a `main` o `mvp-fullstack` publica la imagen en GHCR vía GitHub
+  Actions.
+- El clúster no se actualiza solo: hay que aplicar manifiestos y reiniciar el
+  deployment.
+- La imagen usa `latest` + `imagePullPolicy: Always`; un `rollout restart`
+  descarga la última versión publicada.
+
+```bash
+kubectl -n aquachile rollout restart deploy/aquachile-asistente
+kubectl -n aquachile rollout status deploy/aquachile-asistente
 ```
 
 ## Verificar
@@ -78,6 +104,7 @@ curl -s http://localhost:8080/chat \
 ## Reglas de seguridad
 
 - No exponer este Service por Ingress.
+- No commitear `secret.yaml`; usar `secret.example.yaml` como plantilla.
 - No inyectar `DATABASE_URL`, `SUPABASE_*` ni tokens de Microsoft Graph.
 - En demo solo datos ficticios (`Lucas Prueba` es sintético).
 - Para datos reales se requiere proveedor con ZDR/contrato y aprobación de

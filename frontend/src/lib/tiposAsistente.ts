@@ -16,5 +16,6 @@ export interface RespuestaAsistente {
 
 export interface ContextoAsistente {
   solicitudId?: string;
+  candidatoId?: string;
   etiqueta?: string;
 }

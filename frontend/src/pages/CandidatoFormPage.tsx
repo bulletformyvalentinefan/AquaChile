@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
+import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
 import { Alert, Button, Card, Field, Input, PageHeader, Select } from '../components/ui-legacy';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
@@ -36,6 +37,16 @@ export function CandidatoFormPage() {
       familia: datos.familia,
     });
   }, [datos]);
+
+  const { setContexto } = useAsistenteContexto();
+
+  // La ficha del candidato también es contexto: el backend busca su última
+  // solicitud o usa los datos básicos si aún no tiene evaluación.
+  useEffect(() => {
+    if (!id || !datos) return;
+    setContexto({ candidatoId: datos.id, etiqueta: datos.nombre });
+    return () => setContexto({});
+  }, [id, datos?.id, datos?.nombre, setContexto]);
 
   if (!puede(rol, 'editarCandidato')) {
     return (

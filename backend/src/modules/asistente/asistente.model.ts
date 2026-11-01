@@ -21,6 +21,7 @@ export const chatInternoSchema = z
     mensaje,
     historial,
     solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),
+    candidatoId: z.uuid({ error: 'Candidato inválido' }).optional(),
   })
   .strict();
 

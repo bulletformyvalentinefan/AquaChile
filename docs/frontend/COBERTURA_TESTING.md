@@ -11,7 +11,7 @@ pnpm --filter frontend test
 pnpm --filter frontend test:coverage
 ```
 
-Archivos actuales (13 archivos, 62 pruebas):
+Archivos actuales (13 archivos, 63 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
@@ -39,7 +39,7 @@ Framework: **Vitest** con **Supertest**. Los repositorios se reemplazan por impl
 pnpm --filter backend test
 ```
 
-Archivos actuales (5 archivos, 28 pruebas):
+Archivos actuales (5 archivos, 30 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|

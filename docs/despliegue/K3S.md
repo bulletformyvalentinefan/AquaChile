@@ -167,6 +167,35 @@ sudo kubectl -n aquachile set image deployment/aquachile-api \
 sudo kubectl -n aquachile rollout status deployment/aquachile-api
 ```
 
+## 6.1 Cuándo se despliega el asistente
+
+- Un push a `main` o `mvp-fullstack` dispara GitHub Actions y publica las
+  imágenes `aquachile-api`, `aquachile-web` y `aquachile-asistente` para
+  `linux/arm64`.
+- El clúster **no** se actualiza solo: hay que aplicar manifiestos y reiniciar
+  los deployments.
+- El asistente usa `imagePullPolicy: Always`; un `rollout restart` descarga la
+  última imagen publicada.
+
+Orden recomendado:
+
+```bash
+sudo kubectl -n aquachile apply -f k8s/asistente/secret.yaml
+sudo kubectl apply -k k8s
+sudo kubectl -n aquachile rollout status deploy/aquachile-asistente
+sudo kubectl -n aquachile rollout status deploy/aquachile-api
+```
+
+Si el servidor usa una copia plana de los manifiestos (por ejemplo
+`~/apps/aquachile/asistente/`), aplica los archivos individualmente:
+
+```bash
+cd ~/apps/aquachile/asistente
+sudo kubectl apply -f configmap.yaml
+sudo kubectl apply -f deployment.yaml
+sudo kubectl apply -f service.yaml
+```
+
 ## 7. Base de datos y migraciones
 
 El esquema vive en `supabase/migrations/` y los datos demo en

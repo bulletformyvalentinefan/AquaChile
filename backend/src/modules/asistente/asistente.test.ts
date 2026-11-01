@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
 import { HttpError } from '../../errores.js';
-import { como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { CANDIDATO, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 import { SOLICITUD_DEMO_LUCAS } from './cvDemo.js';
 
@@ -59,6 +59,55 @@ describe('asistente interno', () => {
       },
     });
     expect(llamadas[0].perfil?.cvTexto).toContain('3 años de experiencia');
+  });
+
+  it('usa la última solicitud del candidato cuando se abre su ficha', async () => {
+    const { cliente, llamadas } = crearCliente();
+    const repos = reposEnMemoria([
+      solicitud({
+        id: SOLICITUD_DEMO_LUCAS,
+        candidatoId: CANDIDATO.id,
+        candidatoNombre: 'Lucas Prueba',
+        cargo: 'Técnico de mantención',
+        familia: 'Técnico B C',
+        estado: 'En proceso',
+        responsableNombre: 'Elena Evaluadora',
+        observaciones: 'Entrevista agendada.',
+      }),
+    ]);
+    const app = crearApp(repos, { asistente: cliente });
+
+    const r = await request(app)
+      .post('/api/asistente/chat')
+      .set(como())
+      .send({ mensaje: 'Resume la experiencia', candidatoId: CANDIDATO.id });
+
+    expect(r.status).toBe(200);
+    expect(llamadas[0].perfil).toMatchObject({
+      candidatoNombre: 'Lucas Prueba',
+      cargo: 'Técnico de mantención',
+      estado: 'En proceso',
+    });
+    expect(llamadas[0].perfil?.cvTexto).toContain('mantenimiento');
+  });
+
+  it('responde con los datos del candidato si aún no tiene solicitud', async () => {
+    const { cliente, llamadas } = crearCliente();
+    const app = crearApp(reposEnMemoria(), { asistente: cliente });
+
+    const r = await request(app)
+      .post('/api/asistente/chat')
+      .set(como())
+      .send({ mensaje: '¿Qué cargo tiene?', candidatoId: CANDIDATO.id });
+
+    expect(r.status).toBe(200);
+    expect(llamadas[0].perfil).toMatchObject({
+      candidatoNombre: CANDIDATO.nombre,
+      cargo: CANDIDATO.cargo,
+      familiaCargo: CANDIDATO.familia,
+      estado: null,
+      cvTexto: null,
+    });
   });
 
   it('enmascara nombres del candidato y responsable en el mensaje', async () => {

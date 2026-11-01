@@ -89,7 +89,7 @@ describe('AsistenteWidget interno', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Resume la experiencia' }));
     expect(await screen.findByText('El perfil muestra 3 años de experiencia.')).toBeInTheDocument();
-    expect(api.interno).toHaveBeenCalledWith('Resume la experiencia', [], 's1');
+    expect(api.interno).toHaveBeenCalledWith('Resume la experiencia', [], { solicitudId: 's1', etiqueta: 'Lucas Prueba' });
   });
 
   it('no promete decisiones de contratación en el mensaje inicial', async () => {

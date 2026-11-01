@@ -60,9 +60,21 @@ Content-Type: application/json
 }
 ```
 
-- `solicitudId` es opcional; sin él, Salmi responde ayuda general del panel.
-- El backend busca la solicitud, arma el perfil y lo envía al pod.
-- El pod sanitiza antes de llamar al LLM.
+También acepta `candidatoId` para la ficha `/candidatos/:id`:
+
+```json
+{
+  "mensaje": "¿Qué cargo tiene?",
+  "historial": [],
+  "candidatoId": "10000000-0000-4000-8000-000000000003"
+}
+```
+
+- `solicitudId` es opcional; sin contexto, Salmi responde ayuda general del panel.
+- Con `candidatoId`, el backend busca la última solicitud del candidato; si no
+  existe, usa los datos básicos del candidato.
+- El backend busca y autoriza el perfil; el pod sanitiza antes de llamar al LLM.
+- El frontend solo comparte el id, nunca el CV ni el contexto crudo.
 
 ## Modos
 
@@ -70,6 +82,7 @@ Content-Type: application/json
 |---|---|---|
 | Público | FAQ + vacantes + proceso | Orientar a postulantes |
 | Interno | Perfil de la solicitud abierta | Resumir experiencia, brechas y preguntas |
+| Interno candidato | Última solicitud o datos básicos del candidato | Resumir la persona desde `/candidatos/:id` |
 | Interno general | Rol/página (sin perfil) | Ayuda de uso del panel |
 
 ## Manejo de errores

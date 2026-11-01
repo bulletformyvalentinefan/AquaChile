@@ -5,6 +5,7 @@ import type { CambiosSolicitud, FiltrosSolicitud, NuevaSolicitud, Solicitud } fr
 export interface RepoSolicitudes {
   listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
   obtener(id: string): Promise<Solicitud | null>;
+  obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosSolicitud & { estado?: Solicitud['estado'] }): Promise<Solicitud | null>;
 }
@@ -48,6 +49,14 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
 
     async obtener(id) {
       const [fila] = await consultar<Solicitud>(`${SELECT} where s.id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async obtenerUltimaPorCandidato(candidatoId) {
+      const [fila] = await consultar<Solicitud>(
+        `${SELECT} where s.candidato_id = $1 order by s.fecha_solicitud desc, s.creado_en desc limit 1`,
+        [candidatoId],
+      );
       return fila ?? null;
     },
 

@@ -1,4 +1,4 @@
-import type { MensajeAsistente, RespuestaAsistente } from '../lib/tiposAsistente';
+import type { ContextoAsistente, MensajeAsistente, RespuestaAsistente } from '../lib/tiposAsistente';
 import { pedir } from './cliente';
 
 function historialApi(mensajes: MensajeAsistente[]) {
@@ -6,13 +6,14 @@ function historialApi(mensajes: MensajeAsistente[]) {
 }
 
 export const apiAsistente = {
-  interno: (mensaje: string, historial: MensajeAsistente[], solicitudId?: string) =>
+  interno: (mensaje: string, historial: MensajeAsistente[], contexto: ContextoAsistente) =>
     pedir<RespuestaAsistente>('/api/asistente/chat', {
       method: 'POST',
       body: JSON.stringify({
         mensaje,
         historial: historialApi(historial),
-        ...(solicitudId ? { solicitudId } : {}),
+        ...(contexto.solicitudId ? { solicitudId: contexto.solicitudId } : {}),
+        ...(contexto.candidatoId ? { candidatoId: contexto.candidatoId } : {}),
       }),
     }),
 

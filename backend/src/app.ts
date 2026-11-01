@@ -104,7 +104,10 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       nodeEnv: config.nodeEnv,
     });
 
-  app.use('/api/asistente', rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, cliente: clienteAsistente })));
+  app.use(
+    '/api/asistente',
+    rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, cliente: clienteAsistente })),
+  );
 
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
   app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones(repos)));
