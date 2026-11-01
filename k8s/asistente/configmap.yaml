@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aquachile-asistente-config
+  namespace: aquachile
+data:
+  NODE_ENV: production
+  PORT: "8080"
+
+  # Cadena de modelos: proveedor:modelo, en orden de intento.
+  # Los modelos OpenRouter consecutivos se envían como model + models; OpenRouter
+  # hace el failover nativo dentro de una sola petición.
+  LLM_CADENA: "openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free"
+  OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
+  OPENROUTER_SITE_URL: "https://aquachile.plop.blog"
+  OPENROUTER_APP_NAME: "AquaChile Salmi"
+
+  LLM_TIMEOUT_MS: "20000"
+  LLM_MAX_TOKENS: "400"
+
+  # Contexto y privacidad. En demo solo se usan datos ficticios.
+  ASISTENTE_MODO: demo
+  DEMO_SOLO_SINTETICO: "true"
+  PII_MASK: "true"
+  PERFIL_SOLO_EXPERIENCIA: "true"
+  PERFIL_BLOQUEAR_IDENTIFICADORES: "true"
+  PROMPT_INJECTION_GUARD: "true"
+  PERFIL_SECCIONES_PERMITIDAS: "experiencia,experiencia laboral,experiencia profesional,trayectoria,funciones,responsabilidades,logros,habilidades,competencias,formacion,educacion,certificaciones,cursos"
+  MAX_CONTEXT_CHARS: "12000"
+  MAX_CV_CHARS: "8000"
+  MAX_HISTORIAL_TURNOS: "6"
+
+  LOG_NIVEL: info

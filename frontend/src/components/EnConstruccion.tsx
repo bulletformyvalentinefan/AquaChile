@@ -1,6 +1,6 @@
 // Placeholder para secciones que aún no están implementadas.
 import type { ReactNode } from 'react';
-import { Card } from './ui';
+import { Card } from './ui-legacy';
 
 export function EnConstruccion({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (

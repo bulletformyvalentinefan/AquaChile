@@ -22,6 +22,8 @@ jobs:
             package: frontend
           - label: Backend
             package: backend
+          - label: Asistente
+            package: asistente
     steps:
       - uses: actions/checkout@v4
 

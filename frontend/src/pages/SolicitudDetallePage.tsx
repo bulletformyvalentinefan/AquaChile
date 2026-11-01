@@ -1,11 +1,12 @@
 // Detalle de una solicitud: datos, responsable, observaciones y cambio de estado (RF06, RF08).
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
+import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
-import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui-legacy';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD } from '../lib/catalogos';
 import type { EstadoSolicitud, Solicitud } from '../lib/types';
@@ -30,6 +31,14 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
+  const { setContexto } = useAsistenteContexto();
+
+  // Salmi solo recibe el id; el backend resuelve y autoriza el perfil.
+  useEffect(() => {
+    if (!s) return;
+    setContexto({ solicitudId: s.id, etiqueta: s.candidatoNombre });
+    return () => setContexto({});
+  }, [s?.id, s?.candidatoNombre, setContexto]);
 
   if (cargando) return <p>Cargando…</p>;
   if (error || !s)

@@ -194,6 +194,10 @@ export function reposEnMemoria(
     solicitudes: {
       listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado),
       obtener: async (id) => datos.find((s) => s.id === id) ?? null,
+      obtenerUltimaPorCandidato: async (candidatoId) =>
+        [...datos]
+          .filter((s) => s.candidatoId === candidatoId)
+          .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn))[0] ?? null,
       async crear(d) {
         n += 1;
         const s = solicitud({

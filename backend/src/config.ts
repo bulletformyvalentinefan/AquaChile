@@ -9,6 +9,11 @@ const urlOpcional = z.preprocess(
   z.string().trim().url({ error: 'DATABASE_URL debe ser una URL de PostgreSQL' }).optional(),
 );
 
+const urlOpcionalAsistente = z.preprocess(
+  (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
+  z.string().trim().url({ error: 'ASISTENTE_URL debe ser una URL' }).optional(),
+);
+
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
@@ -16,6 +21,9 @@ const esquema = z.object({
   CORS_ORIGIN: z.string().trim().default(''),
   // Número de proxies de confianza delante de Express (Traefik = 1).
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+  ASISTENTE_URL: urlOpcionalAsistente,
+  ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
+  ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(30000),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -69,4 +77,7 @@ export const config = {
   databaseUrl: entorno.DATABASE_URL ?? '',
   corsOrigenes: leerOrigenes(entorno.CORS_ORIGIN),
   trustProxy: entorno.TRUST_PROXY,
+  asistenteUrl: entorno.ASISTENTE_URL ?? '',
+  asistenteToken: entorno.ASISTENTE_INTERNAL_TOKEN,
+  asistenteTimeoutMs: entorno.ASISTENTE_TIMEOUT_MS,
 };

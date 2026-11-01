@@ -1,8 +1,11 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from '../api/cliente';
-import { CANDIDATO, renderEn } from '../test/utils';
+import { AsistenteProvider, useAsistenteContexto } from '../components/asistente/AsistenteContexto';
+import { SesionProvider } from '../context/SesionContext';
+import { CANDIDATO, renderEn, usuarioCon } from '../test/utils';
 import { CandidatoFormPage } from './CandidatoFormPage';
 
 const api = vi.hoisted(() => ({ obtener: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
@@ -59,5 +62,35 @@ describe('CandidatoFormPage', () => {
   it('no permite editar a jefatura', () => {
     renderEn(<CandidatoFormPage />, { ruta: '/candidatos/nuevo', rol: 'jefatura' });
     expect(screen.getByRole('alert')).toHaveTextContent('No tienes permisos');
+  });
+
+  it('comparte el candidato como contexto del asistente', async () => {
+    function Probe() {
+      const { contexto } = useAsistenteContexto();
+      return <p data-testid="ctx">{contexto.candidatoId ?? 'sin-contexto'}</p>;
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/candidatos/c1']}>
+        <SesionProvider usuario={usuarioCon('admin')}>
+          <AsistenteProvider>
+            <Routes>
+              <Route
+                path="/candidatos/:id"
+                element={
+                  <>
+                    <CandidatoFormPage />
+                    <Probe />
+                  </>
+                }
+              />
+            </Routes>
+          </AsistenteProvider>
+        </SesionProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByDisplayValue('Pedro Ficticio')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('ctx')).toHaveTextContent(CANDIDATO.id));
   });
 });

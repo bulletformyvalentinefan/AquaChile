@@ -7,6 +7,7 @@
     "dev": "pnpm --parallel -r dev",
     "dev:frontend": "pnpm --filter frontend dev",
     "dev:backend": "pnpm --filter backend dev",
+    "dev:asistente": "pnpm --filter asistente dev",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "db:link": "npx supabase@2.122.0 link",

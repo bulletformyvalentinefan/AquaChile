@@ -8,6 +8,7 @@ FROM base AS build
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
+COPY asistente/package.json ./asistente/package.json
 RUN pnpm install --frozen-lockfile --filter backend
 COPY backend ./backend
 RUN pnpm --filter backend build
@@ -17,6 +18,7 @@ FROM base AS prod-deps
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
+COPY asistente/package.json ./asistente/package.json
 RUN pnpm install --frozen-lockfile --prod --filter backend
 
 FROM node:22-alpine AS runtime

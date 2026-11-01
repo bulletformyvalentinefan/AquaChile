@@ -7,7 +7,7 @@ import { ESTADOS_EVALUACION, RESULTADOS_EVALUACION } from '../lib/catalogos';
 import type { FormularioEvaluacion, Solicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { hoyIso, validarEvaluacion, type Errores } from '../lib/validaciones';
-import { Alert, Button, Card, Chip, Empty, Field, Input, Select, Textarea } from './ui';
+import { Alert, Button, Card, Chip, Empty, Field, Input, Select, Textarea } from './ui-legacy';
 
 const VACIO: FormularioEvaluacion = { fechaEvaluacion: '', resultado: '', observaciones: '', estado: 'Borrador' };
 

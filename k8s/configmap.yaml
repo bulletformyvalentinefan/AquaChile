@@ -10,3 +10,7 @@ data:
   # El frontend y la API comparten dominio; se deja explícito por si se
   # consume la API desde otro origen.
   CORS_ORIGIN: https://aquachile.plop.blog
+  # Servicio interno del asistente (ClusterIP, sin Ingress).
+  ASISTENTE_URL: http://aquachile-asistente:8080
+  # Mayor que el timeout del pod (20 s) para no cortar una respuesta válida.
+  ASISTENTE_TIMEOUT_MS: "30000"

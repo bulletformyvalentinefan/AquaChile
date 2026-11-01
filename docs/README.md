@@ -27,6 +27,15 @@
 | [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Alcance de pruebas Vitest de frontend y backend, comandos y CI (entregable obligatorio) |
 | [DEV_NICOLAS.md](frontend/DEV_NICOLAS.md) | Avance por issue de desarrollo, seguridad y verificación |
 
+## `asistente/` — Salmi, asistente IA con guardrails
+
+| Documento | Qué contiene |
+|---|---|
+| [ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Pod, endpoints, flujos y decisiones del asistente |
+| [POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | Sanitización de PII, prompt injection y límites éticos |
+| [PROMPT.md](asistente/PROMPT.md) | System prompts público e interno |
+| [MODELOS.md](asistente/MODELOS.md) | OpenRouter free, fallback nativo y costos |
+
 ## `producto-m365/` — integración con Microsoft 365 (etapa de producto real)
 
 | Documento | Qué contiene |

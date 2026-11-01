@@ -25,6 +25,8 @@ jobs:
             package: frontend
           - label: Backend
             package: backend
+          - label: Asistente
+            package: asistente
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +62,8 @@ jobs:
             dockerfile: backend/Dockerfile
           - image: aquachile-web
             dockerfile: frontend/Dockerfile
+          - image: aquachile-asistente
+            dockerfile: asistente/Dockerfile
     steps:
       - uses: actions/checkout@v4
 

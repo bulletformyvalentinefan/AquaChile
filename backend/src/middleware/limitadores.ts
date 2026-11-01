@@ -33,3 +33,35 @@ export const limitadorPublico = rateLimit({
   keyGenerator: claveCliente,
   message: { error: 'Demasiadas solicitudes. Intenta nuevamente en un minuto.' },
 });
+
+// El asistente público es anónimo: límites estrictos por IP y un tope diario.
+export const limitadorAsistentePublicoMinuto = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: omitirEnTests,
+  keyGenerator: claveCliente,
+  message: { error: 'Demasiados mensajes. Espera un minuto antes de volver a preguntar.' },
+});
+
+export const limitadorAsistentePublicoDia = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 40,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: omitirEnTests,
+  keyGenerator: claveCliente,
+  message: { error: 'Alcanzaste el límite diario del asistente. Intenta mañana o revisa las preguntas frecuentes.' },
+});
+
+// El asistente interno se limita por usuario, no por IP compartida.
+export const limitadorAsistenteInterno = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: omitirEnTests,
+  keyGenerator: (req: Request) => req.get('x-usuario-id')?.trim() || claveCliente(req),
+  message: { error: 'Demasiadas consultas al asistente. Espera un momento.' },
+});

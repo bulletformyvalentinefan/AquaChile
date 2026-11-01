@@ -6,6 +6,9 @@ import { config } from './config.js';
 import { manejarErrores } from './errores.js';
 import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
 import { cargarSesion, exigirSesion } from './middleware/sesion.js';
+import { crearClienteAsistente, type ClienteAsistente } from './modules/asistente/asistente.cliente.js';
+import { rutasAsistente } from './modules/asistente/asistente.routes.js';
+import { crearServicioAsistente } from './modules/asistente/asistente.service.js';
 import { rutasAuth } from './modules/auth/auth.routes.js';
 import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
@@ -35,6 +38,7 @@ export interface Repositorios {
 
 export interface OpcionesApp {
   verificarBase?: () => Promise<boolean>;
+  asistente?: ClienteAsistente;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -90,6 +94,20 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   });
 
   app.use(cargarSesion(repos.usuarios));
+
+  const clienteAsistente =
+    opciones.asistente ??
+    crearClienteAsistente({
+      url: config.asistenteUrl,
+      token: config.asistenteToken,
+      timeoutMs: config.asistenteTimeoutMs,
+      nodeEnv: config.nodeEnv,
+    });
+
+  app.use(
+    '/api/asistente',
+    rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, cliente: clienteAsistente })),
+  );
 
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
   app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones(repos)));

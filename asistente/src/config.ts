@@ -1,0 +1,98 @@
+// Configuración del servicio. Si falta una clave, el servicio arranca pero
+// /salud/ready queda en 503 y /chat responde 503 hasta configurarla.
+import 'dotenv/config';
+import { z } from 'zod';
+
+const booleano = z
+  .enum(['true', 'false'])
+  .default('true')
+  .transform((valor) => valor === 'true');
+
+const esquema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().max(65535).default(8080),
+
+  LLM_CADENA: z
+    .string()
+    .trim()
+    .default(
+      'openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free',
+    ),
+  GROQ_BASE_URL: z.string().trim().url().default('https://api.groq.com/openai/v1'),
+  OPENROUTER_BASE_URL: z.string().trim().url().default('https://openrouter.ai/api/v1'),
+  OPENROUTER_SITE_URL: z.string().trim().default('https://aquachile.plop.blog'),
+  OPENROUTER_APP_NAME: z.string().trim().default('AquaChile Salmi'),
+  GROQ_API_KEY: z.string().trim().optional(),
+  OPENROUTER_API_KEY: z.string().trim().optional(),
+
+  ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
+
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(20000),
+  LLM_MAX_TOKENS: z.coerce.number().int().positive().max(2000).default(400),
+
+  ASISTENTE_MODO: z.enum(['demo', 'prod']).default('demo'),
+  DEMO_SOLO_SINTETICO: booleano,
+  PII_MASK: booleano,
+  PERFIL_SOLO_EXPERIENCIA: booleano,
+  PERFIL_BLOQUEAR_IDENTIFICADORES: booleano,
+  PROMPT_INJECTION_GUARD: booleano,
+  PERFIL_SECCIONES_PERMITIDAS: z
+    .string()
+    .trim()
+    .default('experiencia,funciones,responsabilidades,logros,habilidades,competencias,formacion,certificaciones'),
+  MAX_CONTEXT_CHARS: z.coerce.number().int().positive().max(50000).default(12000),
+  MAX_CV_CHARS: z.coerce.number().int().positive().max(30000).default(8000),
+  MAX_HISTORIAL_TURNOS: z.coerce.number().int().positive().max(20).default(6),
+  LOG_NIVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+});
+
+const resultado = esquema.safeParse(process.env);
+
+if (!resultado.success) {
+  const detalle = resultado.error.issues
+    .map((issue) => `${issue.path.join('.') || 'config'}: ${issue.message}`)
+    .join('; ');
+  throw new Error(`Configuración inválida del asistente: ${detalle}`);
+}
+
+const entorno = resultado.data;
+
+export const config = {
+  nodeEnv: entorno.NODE_ENV,
+  port: entorno.PORT,
+  llmCadena: entorno.LLM_CADENA,
+  groqBaseUrl: entorno.GROQ_BASE_URL.replace(/\/+$/, ''),
+  openrouterBaseUrl: entorno.OPENROUTER_BASE_URL.replace(/\/+$/, ''),
+  openrouterSiteUrl: entorno.OPENROUTER_SITE_URL,
+  openrouterAppName: entorno.OPENROUTER_APP_NAME,
+  groqApiKey: entorno.GROQ_API_KEY ?? '',
+  openrouterApiKey: entorno.OPENROUTER_API_KEY ?? '',
+  internalToken: entorno.ASISTENTE_INTERNAL_TOKEN,
+  timeoutMs: entorno.LLM_TIMEOUT_MS,
+  maxTokens: entorno.LLM_MAX_TOKENS,
+  modo: entorno.ASISTENTE_MODO,
+  demoSoloSintetico: entorno.DEMO_SOLO_SINTETICO,
+  piiMask: entorno.PII_MASK,
+  perfilSoloExperiencia: entorno.PERFIL_SOLO_EXPERIENCIA,
+  perfilBloquearIdentificadores: entorno.PERFIL_BLOQUEAR_IDENTIFICADORES,
+  promptInjectionGuard: entorno.PROMPT_INJECTION_GUARD,
+  perfilSeccionesPermitidas: entorno.PERFIL_SECCIONES_PERMITIDAS.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+  maxContextChars: entorno.MAX_CONTEXT_CHARS,
+  maxCvChars: entorno.MAX_CV_CHARS,
+  maxHistorialTurnos: entorno.MAX_HISTORIAL_TURNOS,
+  logNivel: entorno.LOG_NIVEL,
+};
+
+export function llmConfigurado(): boolean {
+  const cadena = config.llmCadena.trim();
+  if (!cadena) return false;
+
+  const proveedores = new Set(cadena.split(',').map((parte) => parte.trim().split(':')[0]));
+  return [...proveedores].some(
+    (proveedor) =>
+      (proveedor === 'openrouter' && Boolean(config.openrouterApiKey)) ||
+      (proveedor === 'groq' && Boolean(config.groqApiKey)),
+  );
+}

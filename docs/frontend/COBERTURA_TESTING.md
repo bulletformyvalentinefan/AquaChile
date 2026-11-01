@@ -11,12 +11,13 @@ pnpm --filter frontend test
 pnpm --filter frontend test:coverage
 ```
 
-Archivos actuales (12 archivos, 56 pruebas):
+Archivos actuales (13 archivos, 63 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
 | `src/App.test.tsx` | Rutas, navegación y sesión |
 | `src/components/EvaluacionSeccion.test.tsx` | Registro y edición de evaluaciones |
+| `src/components/asistente/AsistenteWidget.test.tsx` | Widget público/interno, envío, contexto y errores |
 | `src/pages/CandidatoFormPage.test.tsx` | Alta y edición de candidatos |
 | `src/pages/CandidatosPage.test.tsx` | Listado y búsqueda de candidatos |
 | `src/pages/InicioPage.test.tsx` | Dashboard e indicadores |
@@ -38,7 +39,7 @@ Framework: **Vitest** con **Supertest**. Los repositorios se reemplazan por impl
 pnpm --filter backend test
 ```
 
-Archivos actuales (4 archivos, 19 pruebas):
+Archivos actuales (5 archivos, 30 pruebas):
 
 | Archivo | Qué cubre |
 |---|---|
@@ -46,14 +47,33 @@ Archivos actuales (4 archivos, 19 pruebas):
 | `src/modules/dashboard/dashboard.test.ts` | Indicadores del dashboard |
 | `src/modules/evaluaciones/evaluaciones.test.ts` | Registro y actualización de evaluaciones |
 | `src/modules/postulaciones/postulaciones.test.ts` | Aceptar y rechazar postulaciones |
+| `src/modules/asistente/asistente.test.ts` | Contrato interno/público, contexto por `solicitudId`, enmascarado de nombres y errores |
+
+## Asistente
+
+Framework: **Vitest** con **Supertest** para el pod interno.
+
+```bash
+pnpm --filter asistente test
+```
+
+Archivos actuales (4 archivos, 29 pruebas):
+
+| Archivo | Qué cubre |
+|---|---|
+| `src/politicaPerfil.test.ts` | Sanitización de PII, secciones, identificadores y nombres |
+| `src/guardrails.test.ts` | Salida, PII, recomendaciones y fugas de prompt |
+| `src/llm.test.ts` | Fallback, 429, respuesta vacía y claves |
+| `src/app.test.ts` | Contrato del pod, token interno, inyección y PII en mensajes |
 
 ## CI
 
-`.github/workflows/ci.yml` ejecuta dos jobs independientes:
+`.github/workflows/ci.yml` ejecuta tres jobs independientes:
 
-1. **Test Frontend**: instala dependencias, ejecuta `pnpm --filter frontend test` y `pnpm --filter frontend build`.
-2. **Test Backend**: instala dependencias, ejecuta `pnpm --filter backend test` y `pnpm --filter backend build`.
+1. **Test Frontend**: `pnpm --filter frontend test` y build.
+2. **Test Backend**: `pnpm --filter backend test` y build.
+3. **Test Asistente**: `pnpm --filter asistente test` y build.
 
-`.github/workflows/docker-publish.yml` repite ambos jobs y solo publica las imágenes en GHCR cuando los dos pasan.
+`.github/workflows/docker-publish.yml` repite los tres jobs y solo publica las imágenes en GHCR cuando todos pasan.
 
-El despliegue corre en k3s y se expone con Cloudflare Tunnel.
+El despliegue corre en k3s y se expone con Cloudflare Tunnel. El pod del asistente es interno (ClusterIP).

@@ -9,6 +9,9 @@ resources:
   - backend.yaml
   - frontend.yaml
   - ingress.yaml
+  - asistente/configmap.yaml
+  - asistente/deployment.yaml
+  - asistente/service.yaml
 
 # `secret.example.yaml` no se incluye aquí: crea el Secret real con kubectl.
 # Ver docs/despliegue/K3S.md.
@@ -17,4 +20,6 @@ images:
   - name: ghcr.io/bulletformyvalentinefan/aquachile-api
     newTag: latest
   - name: ghcr.io/bulletformyvalentinefan/aquachile-web
+    newTag: latest
+  - name: ghcr.io/bulletformyvalentinefan/aquachile-asistente
     newTag: latest
