@@ -1,5 +1,5 @@
 // Errores HTTP y middleware que los transforma en respuestas JSON claras.
-import type { ErrorRequestHandler, RequestHandler } from 'express';
+import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 
 export class HttpError extends Error {
@@ -13,11 +13,6 @@ export class HttpError extends Error {
 }
 
 export const noEncontrado = (que: string) => new HttpError(404, `${que} no encontrado`);
-
-// Para endpoints que el equipo aún debe implementar.
-export const noImplementado: RequestHandler = (_req, res) => {
-  res.status(501).json({ error: 'Funcionalidad en construcción' });
-};
 
 export const manejarErrores: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {
