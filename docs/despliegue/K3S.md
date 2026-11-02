@@ -51,7 +51,8 @@ el clúster (PAT con permiso `read:packages`). El comando está en el paso 2,
 después de crear el namespace.
 
 Si publicas los paquetes como públicos, puedes eliminar `imagePullSecrets` de
-`k8s/backend.yaml`, `k8s/frontend.yaml` y `k8s/asistente/deployment.yaml`.
+`k8s/backend/deployment.yaml`, `k8s/frontend/deployment.yaml` y
+`k8s/asistente/deployment.yaml`.
 
 ## 2. Crear el namespace y los secretos
 
@@ -180,7 +181,7 @@ sudo kubectl -n aquachile rollout status deployment/aquachile-api
 Orden recomendado:
 
 ```bash
-sudo kubectl -n aquachile apply -f k8s/asistente/secret.yaml
+# Los Secret se crean aparte, una sola vez (ver paso 2).
 sudo kubectl apply -k k8s
 sudo kubectl -n aquachile rollout status deploy/aquachile-asistente
 sudo kubectl -n aquachile rollout status deploy/aquachile-api

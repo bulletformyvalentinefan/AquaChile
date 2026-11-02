@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aquachile-web
+  namespace: aquachile
+  labels:
+    app: aquachile-web
+spec:
+  type: ClusterIP
+  selector:
+    app: aquachile-web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
