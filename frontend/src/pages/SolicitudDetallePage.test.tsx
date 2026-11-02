@@ -21,6 +21,23 @@ beforeEach(() => {
 });
 
 describe('SolicitudDetallePage', () => {
+  it('impide quitar al responsable mientras la solicitud está en proceso', async () => {
+    api.obtener.mockResolvedValue(solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre }));
+    renderEn(<SolicitudDetallePage />, ruta);
+    const selector = await screen.findByLabelText('Responsable');
+    expect(screen.getByRole('option', { name: 'Sin asignar' })).toBeDisabled();
+    expect(screen.getByText('Una solicitud en proceso debe conservar un responsable.')).toBeInTheDocument();
+    await userEvent.selectOptions(selector, '');
+    expect(selector).toHaveValue(EVALUADORA.id);
+    expect(api.actualizar).not.toHaveBeenCalled();
+  });
+
+  it('conserva visible al responsable actual aunque no esté en el catálogo de evaluadores', async () => {
+    api.obtener.mockResolvedValue(solicitud({ estado: 'En proceso', responsableId: 'admin', responsableNombre: 'Administrador' }));
+    renderEn(<SolicitudDetallePage />, ruta);
+    expect(await screen.findByRole('option', { name: 'Administrador' })).toHaveValue('admin');
+    expect(screen.getByLabelText('Responsable')).toHaveValue('admin');
+  });
   it('muestra los datos y acciones', async () => {
     renderEn(<SolicitudDetallePage />, ruta);
     expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();

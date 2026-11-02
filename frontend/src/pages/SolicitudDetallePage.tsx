@@ -144,19 +144,22 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
         <div className="flex flex-col gap-3 pt-4 border-t border-line">
           <Field label="Responsable" htmlFor="responsable">
             <Select id="responsable" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
-              <option value="">Sin asignar</option>
+              <option value="" disabled={s.estado === 'En proceso'}>Sin asignar</option>
+              {s.responsableId && !responsables?.some((u) => u.id === s.responsableId) &&
+                <option value={s.responsableId}>{s.responsableNombre ?? 'Responsable actual'}</option>}
               {responsables?.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombre}
                 </option>
               ))}
             </Select>
+            {s.estado === 'En proceso' && <p className="text-xs text-muted">Una solicitud en proceso debe conservar un responsable.</p>}
           </Field>
           <Field label="Observaciones" htmlFor="obs">
             <Textarea id="obs" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
           </Field>
           <Button
-            disabled={!huboCambios || guardando}
+            disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)}
             onClick={() => void ejecutar(() => apiSolicitudes.actualizar(s.id, { responsableId: responsableId || null, observaciones: observaciones.trim() }))}
           >
             Guardar cambios
