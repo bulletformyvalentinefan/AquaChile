@@ -1,22 +1,7 @@
-# Actualización automática de imágenes con Flux.
-# Escanea GHCR, elige el tag numérico más alto y reescribe el tag en
-# k8s/*/deployment.yaml (líneas marcadas con # {"$imagepolicy": ...}).
-# Requisitos de clúster en clusters/k3s/README.md.
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: aquachile-api
-  namespace: flux-system
-spec:
-  image: ghcr.io/bulletformyvalentinefan/aquachile-api
-  interval: 1m
-  secretRef:
-    name: ghcr-auth
----
-apiVersion: image.toolkit.fluxcd.io/v1beta2
-kind: ImageRepository
-metadata:
-  name: aquachile-web
+  name: aquachile-web-repo
   namespace: flux-system
 spec:
   image: ghcr.io/bulletformyvalentinefan/aquachile-web
@@ -24,10 +9,21 @@ spec:
   secretRef:
     name: ghcr-auth
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: aquachile-asistente
+  name: aquachile-api-repo
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-api
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: aquachile-asistente-repo
   namespace: flux-system
 spec:
   image: ghcr.io/bulletformyvalentinefan/aquachile-asistente
@@ -35,53 +31,49 @@ spec:
   secretRef:
     name: ghcr-auth
 ---
-# Los tags del CI son números de ejecución (ver .github/workflows/docker-publish.yml).
-# `filterTags` descarta `latest` y los SHA, que no ordenan por fecha.
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: aquachile-api
+  name: aquachile-web-policy
   namespace: flux-system
 spec:
   imageRepositoryRef:
-    name: aquachile-api
+    name: aquachile-web-repo
   filterTags:
-    pattern: '^[0-9]+$'
+    pattern: '^.*$'
   policy:
-    numerical:
+    alphabetical:
       order: asc
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: aquachile-web
+  name: aquachile-api-policy
   namespace: flux-system
 spec:
   imageRepositoryRef:
-    name: aquachile-web
+    name: aquachile-api-repo
   filterTags:
-    pattern: '^[0-9]+$'
+    pattern: '^.*$'
   policy:
-    numerical:
+    alphabetical:
       order: asc
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: aquachile-asistente
+  name: aquachile-asistente-policy
   namespace: flux-system
 spec:
   imageRepositoryRef:
-    name: aquachile-asistente
+    name: aquachile-asistente-repo
   filterTags:
-    pattern: '^[0-9]+$'
+    pattern: '^.*$'
   policy:
-    numerical:
+    alphabetical:
       order: asc
 ---
-# El push usa la deploy key del GitRepository `flux-system`, que necesita
-# permiso de escritura sobre main.
-apiVersion: image.toolkit.fluxcd.io/v1beta1
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
   name: aquachile-image-update
@@ -99,7 +91,7 @@ spec:
       author:
         email: fluxcd@aquachile.internal
         name: fluxcdbot
-      messageTemplate: 'chore(k8s): actualiza imágenes a {{ range .Updated.Images }}{{ . }} {{ end }}'
+      messageTemplate: 'chore(k8s): auto-update image to {{ range .Updated.Images }}{{ . }}{{ end }}'
     push:
       branch: main
   update:
