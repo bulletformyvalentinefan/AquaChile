@@ -6,6 +6,15 @@ import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
+function enlaceCv(url: string | null): string | undefined {
+  try {
+    const enlace = new URL(url ?? '');
+    return ['https:', 'http:'].includes(enlace.protocol) ? enlace.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function PostulacionesPage() {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
@@ -66,6 +75,7 @@ function Contenido() {
                   <th className="px-4 py-3 font-medium">Nombre</th>
                   <th className="px-4 py-3 font-medium">Contacto</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
+                  <th className="px-4 py-3 font-medium">Antecedentes</th>
                   <th className="px-4 py-3 font-medium hidden md:table-cell">Familia</th>
                   <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
                   <th className="px-4 py-3 font-medium">Acciones</th>
@@ -80,6 +90,12 @@ function Contenido() {
                       <div className="text-muted">{p.telefono}</div>
                     </td>
                     <td className="px-4 py-3">{p.cargo}</td>
+                    <td className="px-4 py-3">
+                      {enlaceCv(p.cvUrl) ? (
+                        <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+                      ) : <span className="text-muted">Sin enlace de CV disponible</span>}
+                      <p className="whitespace-pre-wrap break-words max-w-sm">{p.mensaje || 'Sin mensaje'}</p>
+                    </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
                     <td className="px-4 py-3 hidden sm:table-cell">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</td>
                     <td className="px-4 py-3">

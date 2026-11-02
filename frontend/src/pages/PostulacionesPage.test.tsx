@@ -15,6 +15,24 @@ beforeEach(() => {
 });
 
 describe('PostulacionesPage', () => {
+  it('muestra el CV y el mensaje antes de revisar', async () => {
+    api.listar.mockResolvedValue([postulacion({ cvUrl: 'https://example.com/cv.pdf', mensaje: 'Experiencia en planta' })]);
+    renderEn(<PostulacionesPage />);
+    const enlace = await screen.findByRole('link', { name: 'Ver CV' });
+    expect(enlace).toHaveAttribute('href', 'https://example.com/cv.pdf');
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Experiencia en planta')).toBeInTheDocument();
+  });
+
+  it.each([null, 'javascript:alert(1)', 'no es url'])('no activa un enlace de CV inválido: %s', async (cvUrl) => {
+    api.listar.mockResolvedValue([postulacion({ cvUrl, mensaje: null })]);
+    renderEn(<PostulacionesPage />);
+    expect(await screen.findByText('Sin enlace de CV disponible')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver CV' })).not.toBeInTheDocument();
+    expect(screen.getByText('Sin mensaje')).toBeInTheDocument();
+  });
+
   it('muestra las postulaciones pendientes', async () => {
     renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
     expect(screen.getByRole('heading', { name: 'Postulaciones' })).toBeInTheDocument();
