@@ -91,7 +91,10 @@ spec:
       author:
         email: fluxcd@aquachile.internal
         name: fluxcdbot
-      messageTemplate: 'chore(k8s): auto-update image to {{ range .Updated.Images }}{{ . }}{{ end }}'
+      messageTemplate: |
+        chore(k8s): actualiza imágenes
+
+        {{ .Changed.Summary }}
     push:
       branch: main
   update:
