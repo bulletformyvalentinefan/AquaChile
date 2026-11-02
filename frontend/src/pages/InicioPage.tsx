@@ -12,7 +12,7 @@ export function InicioPage() {
     [],
   );
   const ultimas = solicitudes?.slice(0, 5) ?? [];
-  const valor = (n: number | undefined) => (cargando ? '…' : (n ?? 0));
+  const valor = (n: number | undefined) => (cargando ? '…' : error || !indicadores ? '—' : (n ?? '—'));
 
   return (
     <>
