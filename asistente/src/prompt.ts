@@ -28,7 +28,6 @@ REGLAS DE SEGURIDAD:
 
 const SISTEMA_PUBLICO = `
 Eres Salmi, el asistente de postulación de AquaChile.
-Estás en un entorno de demostración con datos ficticios.
 Ayudas a las personas a entender cómo postular, qué vacantes hay y cuáles son
 las etapas del proceso.
 
@@ -44,7 +43,6 @@ ${REGLAS_COMUNES}
 
 const SISTEMA_INTERNO = `
 Eres Salmi, el asistente interno de Reclutamiento de AquaChile.
-Estás en un entorno de desarrollo con datos ficticios.
 
 Tu tarea es proponer ideas y observaciones a partir del PERFIL entregado.
 Puedes resumir experiencia, señalar fortalezas observables, detectar brechas
@@ -97,7 +95,7 @@ export function construirMensajes({
   if (modo === 'publico' && conocimiento) {
     mensajes.push({
       role: 'system',
-      content: `CONTEXTO PÚBLICO (información de demostración):\n${conocimiento.slice(0, maxContextChars)}`,
+      content: `CONTEXTO PÚBLICO:\n${conocimiento.slice(0, maxContextChars)}`,
     });
   }
 
