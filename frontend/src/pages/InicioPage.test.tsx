@@ -42,6 +42,32 @@ describe('InicioPage', () => {
     dashboard.obtener.mockRejectedValue(new ErrorApi(500, 'No se pudo cargar el dashboard'));
     renderEn(<InicioPage />, { ruta: '/panel' });
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(4);
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('muestra carga y luego ceros reales', async () => {
+    dashboard.obtener.mockResolvedValue({ totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0 });
+    renderEn(<InicioPage />);
+    expect(screen.getAllByText('…')).toHaveLength(4);
+    expect(await screen.findAllByText('0')).toHaveLength(4);
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+  });
+
+  it('muestra datos ausentes y recupera indicadores después de reintentar', async () => {
+    dashboard.obtener.mockRejectedValueOnce(new Error('Fallo temporal'));
+    renderEn(<InicioPage />);
+    expect(await screen.findAllByText('—')).toHaveLength(4);
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('6')).toBeInTheDocument();
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+  });
+
+  it('no inventa métricas si la respuesta no contiene indicadores', async () => {
+    dashboard.obtener.mockResolvedValue(null);
+    renderEn(<InicioPage />);
+    expect(await screen.findAllByText('—')).toHaveLength(4);
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
 
   it('permite reintentar las solicitudes', async () => {
