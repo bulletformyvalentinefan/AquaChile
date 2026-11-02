@@ -1,44 +1,57 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: aquachile-web
+  name: aquachile-api
   namespace: aquachile
   labels:
-    app: aquachile-web
+    app: aquachile-api
 spec:
   replicas: 1
   revisionHistoryLimit: 3
   selector:
     matchLabels:
-      app: aquachile-web
+      app: aquachile-api
   template:
     metadata:
       labels:
-        app: aquachile-web
+        app: aquachile-api
     spec:
       imagePullSecrets:
         - name: ghcr-auth
       securityContext:
         runAsNonRoot: true
-        runAsUser: 101
-        runAsGroup: 101
-        fsGroup: 101
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: web
-          image: ghcr.io/bulletformyvalentinefan/aquachile-web:latest
+        - name: api
+          image: ghcr.io/bulletformyvalentinefan/aquachile-api:latest
           imagePullPolicy: Always
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: aquachile-config
+            - secretRef:
+                name: aquachile-secrets
+          # Solo este token del asistente; la API key de OpenRouter queda
+          # exclusivamente en el pod aquachile-asistente.
+          env:
+            - name: ASISTENTE_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: aquachile-asistente-secrets
+                  key: ASISTENTE_INTERNAL_TOKEN
           resources:
             requests:
-              cpu: 25m
-              memory: 32Mi
-            limits:
-              cpu: 100m
+              cpu: 50m
               memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -48,11 +61,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-            - name: cache
-              mountPath: /var/cache/nginx
           livenessProbe:
             httpGet:
-              path: /healthz
+              path: /api/salud
               port: http
             initialDelaySeconds: 5
             periodSeconds: 15
@@ -60,30 +71,20 @@ spec:
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /api/salud/ready
               port: http
-            initialDelaySeconds: 3
+            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - sleep 3
+      terminationGracePeriodSeconds: 30
       volumes:
         - name: tmp
           emptyDir: {}
-        - name: cache
-          emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: aquachile-web
-  namespace: aquachile
-  labels:
-    app: aquachile-web
-spec:
-  type: ClusterIP
-  selector:
-    app: aquachile-web
-  ports:
-    - name: http
-      port: 8080
-      targetPort: http
