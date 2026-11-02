@@ -1,6 +1,7 @@
 // Modelo y validaciones de un candidato (RF02, RF03).
 import { z } from 'zod';
 import { FAMILIAS_CARGO } from '../../catalogos.js';
+import { paginacion } from '../../paginacion.js';
 
 export interface Candidato {
   id: string;
@@ -39,6 +40,7 @@ export const actualizarCandidatoSchema = crearCandidatoSchema
 export type CambiosCandidato = z.infer<typeof actualizarCandidatoSchema>;
 
 export const filtrosCandidatosSchema = z.object({
+  ...paginacion,
   q: z.string().trim().max(120, { error: 'Máximo 120 caracteres' }).optional(),
 });
 export type FiltrosCandidato = z.infer<typeof filtrosCandidatosSchema>;

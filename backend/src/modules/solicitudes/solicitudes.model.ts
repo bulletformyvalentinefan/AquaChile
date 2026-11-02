@@ -1,6 +1,7 @@
 // Modelo y validaciones de una solicitud de evaluación (RF04 a RF08).
 import { z } from 'zod';
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO, type EstadoSolicitud } from '../../catalogos.js';
+import { paginacion } from '../../paginacion.js';
 
 export interface Solicitud {
   id: string;
@@ -43,7 +44,8 @@ export const cambiarEstadoSchema = z.object({
 });
 
 export const filtrosSchema = z.object({
-  q: z.string().trim().optional(),
+  ...paginacion,
+  q: z.string().trim().max(120).optional(),
   estado: z.enum(ESTADOS_SOLICITUD).optional(),
   familia: z.enum(FAMILIAS_CARGO).optional(),
   responsableId: z.uuid().optional(),

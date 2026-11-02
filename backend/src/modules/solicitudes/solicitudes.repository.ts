@@ -44,7 +44,9 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       if (f.desde) condiciones.push(`s.fecha_solicitud >= ${p(f.desde)}`);
       if (f.hasta) condiciones.push(`s.fecha_solicitud <= ${p(f.hasta)}`);
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
-      return consultar<Solicitud>(`${SELECT}${where} order by s.fecha_solicitud desc, s.creado_en desc`, params);
+      const limit = p(f.limit ?? 200);
+      const offset = p(f.offset ?? 0);
+      return consultar<Solicitud>(`${SELECT}${where} order by s.fecha_solicitud desc, s.creado_en desc, s.id desc limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {
