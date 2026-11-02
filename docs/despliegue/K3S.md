@@ -151,6 +151,41 @@ al clúster.
 
 ## 6. Actualizar una versión
 
+### IP de cliente y cuotas
+
+`TRUST_PROXY` acepta IP/CIDR separados por coma, no un número de saltos.
+Antes de desplegar, completar `k8s/configmap.yaml` con las direcciones de los
+proxies controlados que aparecen en la cadena real (Traefik y, cuando corresponda,
+cloudflared). Obtenerlas del clúster; no copiar una subred de ejemplo ni confiar
+en toda la red de pods. Una IP que puede ocupar otro workload no identifica por
+sí sola un proxy: restringir también el acceso al backend desde esos proxies.
+
+El valor vacío es conservador: ignora las cabeceras reenviadas y las cuotas se
+comparten por IP de conexión, normalmente la de Traefik. La configuración anterior
+`TRUST_PROXY=1` ya no es válida y debe migrarse junto con la imagen.
+
+Los limitadores usan `req.ip` e ignoran `CF-Connecting-IP`. Configurar los proxies
+para sanear `X-Forwarded-For`: Traefik debe aceptar cabeceras reenviadas únicamente
+desde el origen real de cloudflared, nunca con `forwardedHeaders.insecure=true`.
+Verificar que dos visitantes distintos conservan IP distintas y que un acceso
+directo al origen no puede cambiar de cuota enviando cabeceras inventadas.
+La configuración del túnel/Traefik es externa a este repositorio y debe validarse
+en el clúster antes de habilitar esa confianza.
+
+Los contadores son locales al proceso: reiniciar los borra, y cada réplica tiene
+su propia cuota. Para el despliegue de una réplica se mantiene este comportamiento;
+antes de escalar, o si las cuotas deben sobrevivir reinicios, usar un store
+compartido persistente. No se garantiza una cuota diaria durable con memoria local.
+
+### Índices de búsqueda
+
+La migración `supabase/migrations/20261102180000_indices_busqueda.sql` agrega
+`pg_trgm` e índices GIN para búsquedas parciales de candidatos y cargos.
+Aplicarla mediante el flujo habitual de migraciones de Supabase antes de medir
+rendimiento. Los tests unitarios verifican consultas y límites, no el plan de
+ejecución en la base remota. Las APIs devuelven arrays con `limit` (1–200, por
+defecto 200) y `offset` (por defecto 0); recorrer páginas para obtener más filas.
+
 El workflow publica la imagen con el SHA del commit. Para fijar una versión:
 
 ```bash

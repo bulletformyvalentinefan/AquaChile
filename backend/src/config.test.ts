@@ -8,6 +8,7 @@ describe('config del backend', () => {
     vi.resetModules();
     vi.stubEnv('DATABASE_URL', DATABASE_URL);
     vi.stubEnv('ASISTENTE_URL', ASISTENTE_URL);
+    vi.stubEnv('TRUST_PROXY', '');
   });
 
   afterEach(() => {
@@ -28,5 +29,17 @@ describe('config del backend', () => {
 
     const { config } = await import('./config.js');
     expect(config.asistenteToken).toBe('secreto');
+  });
+
+  it.each(['1', 'true', '0.0.0.0/0', '::/0', '10.0.0.1/33', '::1/129', 'proxy.local'])('rechaza proxies inseguros o inválidos: %s', async (valor) => {
+    vi.stubEnv('TRUST_PROXY', valor);
+    await expect(import('./config.js')).rejects.toThrow(/TRUST_PROXY/);
+  });
+
+  it('acepta IP y CIDR explícitos y no confía por defecto', async () => {
+    expect((await import('./config.js')).config.trustProxy).toEqual([]);
+    vi.resetModules();
+    vi.stubEnv('TRUST_PROXY', '127.0.0.1/32, ::1/128, 10.42.1.5');
+    expect((await import('./config.js')).config.trustProxy).toEqual(['127.0.0.1/32', '::1/128', '10.42.1.5']);
   });
 });

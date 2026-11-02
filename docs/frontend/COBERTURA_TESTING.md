@@ -58,6 +58,7 @@ Pruebas del backend (el comando informa el conteo vigente):
 | `src/modules/solicitudes/solicitudes.test.ts` | Las nueve transiciones, responsable obligatorio, roles válidos, finalizadas y recursos inexistentes |
 | `src/modules/candidatos/candidatos.test.ts` | Traducción de correo duplicado, errores inesperados y recursos inexistentes |
 | `src/paginacion.test.ts` | Validación HTTP de límites y SQL parametrizado con orden estable |
+| `src/middleware/limitadores.test.ts` | Cuotas reales, cabeceras falsificadas, proxies autorizados e IPv6 |
 
 ## Asistente
 
