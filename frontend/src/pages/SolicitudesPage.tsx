@@ -6,6 +6,7 @@ import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } fro
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+import { BusquedaInput } from '../components/BusquedaInput';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 const CLAVES = ['q', 'estado', 'familia', 'responsableId', 'desde', 'hasta'] as const;
@@ -43,7 +44,7 @@ export function SolicitudesPage() {
       />
 
       <Card className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Input aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q} onChange={(e) => setFiltro('q', e.target.value)} />
+        <BusquedaInput aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q ?? ''} onBuscar={(valor) => setFiltro('q', valor)} />
         <Select aria-label="Filtrar por estado" value={filtros.estado} onChange={(e) => setFiltro('estado', e.target.value)}>
           <option value="">Todos los estados</option>
           {ESTADOS_SOLICITUD.map((e) => (

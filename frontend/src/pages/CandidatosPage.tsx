@@ -1,7 +1,8 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
-import { Alert, Button, Card, Empty, Input, PageHeader } from '../components/ui';
+import { Alert, Button, Card, Empty, PageHeader } from '../components/ui';
+import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
@@ -35,11 +36,11 @@ export function CandidatosPage() {
       />
 
       <Card className="mb-4">
-        <Input
+        <BusquedaInput
           aria-label="Buscar candidato"
           placeholder="Buscar por nombre o correo"
           value={q}
-          onChange={(e) => buscar(e.target.value)}
+          onBuscar={buscar}
         />
       </Card>
 
