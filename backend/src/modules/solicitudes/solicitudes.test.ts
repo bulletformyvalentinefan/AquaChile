@@ -2,6 +2,37 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
 import { ADMIN, EVALUADORA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import type { EstadoSolicitud } from '../../catalogos.js';
+
+describe('transiciones de solicitudes', () => {
+  const casos: [EstadoSolicitud, EstadoSolicitud, number][] = [
+    ['Pendiente', 'Pendiente', 409],
+    ['Pendiente', 'En proceso', 200],
+    ['Pendiente', 'Finalizada', 409],
+    ['En proceso', 'Pendiente', 200],
+    ['En proceso', 'En proceso', 409],
+    ['En proceso', 'Finalizada', 200],
+    ['Finalizada', 'Pendiente', 409],
+    ['Finalizada', 'En proceso', 409],
+    ['Finalizada', 'Finalizada', 409],
+  ];
+  it.each(casos)('%s → %s devuelve %i', async (desde, hasta, status) => {
+    const s = solicitud({ estado: desde, responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/estado`).set(como(ADMIN)).send({ estado: hasta });
+    expect(r.status).toBe(status);
+    expect(repos.datos[0].estado).toBe(status === 200 ? hasta : desde);
+  });
+
+  it('no inicia sin responsable y no cambia el estado persistido', async () => {
+    const s = solicitud();
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/estado`).set(como(ADMIN)).send({ estado: 'En proceso' });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toContain('Asigna un responsable');
+    expect(repos.datos[0].estado).toBe('Pendiente');
+  });
+});
 
 describe('responsable de solicitudes activas', () => {
   it('rechaza quitar al responsable después de iniciar la solicitud', async () => {
