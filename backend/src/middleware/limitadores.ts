@@ -6,12 +6,10 @@ import { config } from '../config.js';
 
 const omitirEnTests = () => config.nodeEnv === 'test';
 
-// Cloudflare envía la IP real del cliente en `CF-Connecting-IP`. Usarla evita
-// que todos los usuarios compartan el límite cuando el túnel está delante.
+// Express solo acepta X-Forwarded-For desde los proxies IP/CIDR configurados.
+// CF-Connecting-IP no es una fuente de identidad para conexiones al origen.
 function claveCliente(req: Request): string {
-  const cabecera = req.headers['cf-connecting-ip'];
-  const ipCloudflare = Array.isArray(cabecera) ? cabecera[0] : cabecera;
-  return ipKeyGenerator(ipCloudflare?.trim() || req.ip || '0.0.0.0');
+  return ipKeyGenerator(req.ip || req.socket.remoteAddress || '0.0.0.0');
 }
 
 export const limitadorLogin = rateLimit({

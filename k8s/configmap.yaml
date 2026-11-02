@@ -6,7 +6,9 @@ metadata:
 data:
   NODE_ENV: production
   PORT: "3000"
-  TRUST_PROXY: "1"
+  # Completar con IP/CIDR reales de los proxies controlados (ver docs/despliegue/K3S.md).
+  # Vacío ignora cabeceras reenviadas y limita por IP de conexión.
+  TRUST_PROXY: ""
   # El frontend y la API comparten dominio; se deja explícito por si se
   # consume la API desde otro origen.
   CORS_ORIGIN: https://aquachile.plop.blog
