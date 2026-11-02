@@ -1,7 +1,7 @@
 # Política de datos y guardrails de Salmi
 
-> Entorno de demostración: **todos los datos son ficticios**. No usar CVs,
-> nombres, correos ni teléfonos reales.
+> Para demostraciones se deben usar datos ficticios. Esta es una política
+> operativa: el servicio no puede certificar que un texto sea sintético.
 
 ## Qué se envía al LLM
 
@@ -69,4 +69,6 @@ Para producción se requiere:
 - auditoría y logs sin contenido;
 - revisión de seguridad.
 
-Mientras eso no exista, `ASISTENTE_MODO=demo` y `DEMO_SOLO_SINTETICO=true`.
+Mientras eso no exista, usar únicamente datos sintéticos bajo control del equipo.
+La sanitización está siempre activa, pero sus filtros heurísticos no garantizan
+la eliminación de toda PII. No hay flags que certifiquen el origen ficticio de un CV.

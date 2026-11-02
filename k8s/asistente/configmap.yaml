@@ -19,9 +19,6 @@ data:
   LLM_MAX_TOKENS: "400"
 
   # Contexto y privacidad. En demo solo se usan datos ficticios.
-  ASISTENTE_MODO: demo
-  DEMO_SOLO_SINTETICO: "true"
-  PII_MASK: "true"
   PERFIL_SOLO_EXPERIENCIA: "true"
   PERFIL_BLOQUEAR_IDENTIFICADORES: "true"
   PROMPT_INJECTION_GUARD: "true"
@@ -29,5 +26,3 @@ data:
   MAX_CONTEXT_CHARS: "12000"
   MAX_CV_CHARS: "8000"
   MAX_HISTORIAL_TURNOS: "6"
-
-  LOG_NIVEL: info

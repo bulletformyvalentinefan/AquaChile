@@ -95,9 +95,6 @@ curl -s http://localhost:8080/chat \
 | `LLM_CADENA` | `openrouter:gemma-4-26b...,dots...,xingchen...` | Principal + fallbacks OpenRouter |
 | `OPENROUTER_API_KEY` | — | Secreto |
 | `ASISTENTE_INTERNAL_TOKEN` | — | Secreto compartido con el backend |
-| `ASISTENTE_MODO` | `demo` | `demo` o `prod` |
-| `DEMO_SOLO_SINTETICO` | `true` | Solo datos ficticios |
-| `PII_MASK` | `true` | Sanitización antes del LLM |
 | `MAX_CV_CHARS` | `8000` | Recorte del CV |
 | `MAX_HISTORIAL_TURNOS` | `6` | Memoria corta |
 
@@ -112,8 +109,10 @@ curl -s http://localhost:8080/chat \
 - El pod no ejecuta herramientas ni acciones: solo devuelve texto.
 - El sanitizador descarta RUT, correos, teléfonos, direcciones, secciones
   personales y líneas con instrucciones.
-- `PII_MASK` debe permanecer en `true`; el sanitizador no se desactiva desde
-  la aplicación. Los flags de perfil permiten ajustar secciones, no saltarse
-  la protección.
+- La sanitización está siempre activa y `/salud` lo informa como
+  `sanitizacion: "siempre_activa"`. No existe un detector de datos sintéticos:
+  usar datos ficticios en demo es una responsabilidad operativa.
+- Se retiraron `ASISTENTE_MODO`, `DEMO_SOLO_SINTETICO`, `PII_MASK` y `LOG_NIVEL`
+  porque no modificaban el comportamiento. Eliminarlos también de configuraciones externas.
 - `PERFIL_BLOQUEAR_IDENTIFICADORES` y `PROMPT_INJECTION_GUARD` deben permanecer
   en `true` en demo y producción.

@@ -153,5 +153,8 @@ describe('seguridad y errores del pod', () => {
     const r = await request(appCon('ok')).get('/salud');
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ ok: true, servicio: 'aquachile-asistente' });
+    expect(r.body.sanitizacion).toBe('siempre_activa');
+    expect(r.body).not.toHaveProperty('demoSoloSintetico');
+    expect(r.body).not.toHaveProperty('modo');
   });
 });
