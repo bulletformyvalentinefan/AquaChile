@@ -60,7 +60,11 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         candidatoId: candidato.id,
         cargo: postulacion.cargo,
         familia: postulacion.familia as FamiliaCargo,
-        observaciones: 'Postulación recibida desde el portal público.',
+        observaciones: [
+          'Postulación recibida desde el portal público.',
+          postulacion.cvUrl ? `CV: ${postulacion.cvUrl}` : '',
+          postulacion.mensaje ? `Mensaje: ${postulacion.mensaje}` : '',
+        ].filter(Boolean).join('\n'),
       });
       return actualizar(id, 'Aceptada');
     },

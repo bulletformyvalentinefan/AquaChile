@@ -6,6 +6,20 @@ import { ANALISTA, EVALUADORA, como, postulacion, reposEnMemoria } from '../../t
 const nueva = { nombre: 'Camila Rojas', correo: 'camila@correo.test', telefono: '+56 9 7777 7777', cargo: 'Operador/a de planta', familia: 'Operativo', mensaje: 'Quiero postular', consentimiento: true };
 
 describe('postulaciones', () => {
+  it.each([true, false])('conserva antecedentes al aceptar (con antecedentes: %s)', async (conAntecedentes) => {
+    const repos = reposEnMemoria();
+    const p = postulacion({
+      cvUrl: conAntecedentes ? 'https://example.com/cv.pdf' : null,
+      mensaje: conAntecedentes ? 'Experiencia en planta' : null,
+    });
+    repos.postulacionesDatos.push(p);
+    const respuesta = await request(crearApp(repos)).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA));
+    expect(respuesta.status).toBe(200);
+    expect(repos.datos[0].observaciones).toBe(conAntecedentes
+      ? 'Postulación recibida desde el portal público.\nCV: https://example.com/cv.pdf\nMensaje: Experiencia en planta'
+      : 'Postulación recibida desde el portal público.');
+  });
+
   it('crea una postulación pública y devuelve un código', async () => {
     const repos = reposEnMemoria();
     const r = await request(crearApp(repos)).post('/api/public/postulaciones').send(nueva);
