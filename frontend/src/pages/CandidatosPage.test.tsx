@@ -13,6 +13,15 @@ beforeEach(() => {
 });
 
 describe('CandidatosPage', () => {
+  it('navega las páginas y vuelve a la primera al buscar', async () => {
+    api.listar.mockResolvedValue(Array.from({ length: 50 }, (_, i) => ({ ...CANDIDATO, id: String(i) })));
+    renderEn(<CandidatosPage />);
+    await screen.findAllByText('Pedro Ficticio');
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('', { limit: 50, offset: 50 }));
+    await userEvent.type(screen.getByLabelText('Buscar candidato'), 'pedro');
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('pedro', { limit: 50, offset: 0 }));
+  });
   it('muestra el título, los datos y la edición', async () => {
     renderEn(<CandidatosPage />, { ruta: '/candidatos' });
     expect(screen.getByRole('heading', { name: 'Candidatos' })).toBeInTheDocument();
@@ -31,7 +40,7 @@ describe('CandidatosPage', () => {
     api.listar.mockResolvedValue([]);
     renderEn(<CandidatosPage />, { ruta: '/candidatos' });
     await userEvent.type(screen.getByLabelText('Buscar candidato'), 'pedro');
-    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('pedro'));
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('pedro', { limit: 50, offset: 0 }));
   });
 
   it('muestra el error y permite reintentar', async () => {

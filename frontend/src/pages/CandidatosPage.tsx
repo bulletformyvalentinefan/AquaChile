@@ -4,6 +4,7 @@ import { apiCandidatos } from '../api/candidatos';
 import { Alert, Button, Card, Empty, Input, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 export function CandidatosPage() {
   const navigate = useNavigate();
@@ -12,10 +13,12 @@ export function CandidatosPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
 
-  const { datos: candidatos, cargando, error, recargar } = useCarga(() => apiCandidatos.listar(q), [q]);
+  const offset = offsetValido(params.get('offset'));
+  const { datos: candidatos, cargando, error, recargar } = useCarga(() => apiCandidatos.listar(q, { limit: TAMANO_PAGINA, offset }), [q, offset]);
 
   const buscar = (valor: string) => {
     const p = new URLSearchParams(params);
+    p.delete('offset');
     if (valor) p.set('q', valor);
     else p.delete('q');
     setParams(p, { replace: true });
@@ -25,7 +28,7 @@ export function CandidatosPage() {
     <>
       <PageHeader
         title="Candidatos"
-        subtitle={candidatos ? `${candidatos.length} candidato${candidatos.length === 1 ? '' : 's'}` : undefined}
+        subtitle={candidatos ? `${candidatos.length} candidatos en esta página` : undefined}
         actions={
           puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar candidato</Button>
         }
@@ -91,6 +94,11 @@ export function CandidatosPage() {
           )}
         </Card>
       )}
+      <Paginacion offset={offset} cantidad={candidatos?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
+        const p = new URLSearchParams(params);
+        p.set('offset', String(nuevo));
+        setParams(p);
+      }} />
     </>
   );
 }

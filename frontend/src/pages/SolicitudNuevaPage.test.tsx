@@ -20,6 +20,18 @@ beforeEach(() => {
 });
 
 describe('SolicitudNuevaPage', () => {
+  it('busca en servidor sin perder el candidato seleccionado', async () => {
+    renderEn(<SolicitudNuevaPage />);
+    await userEvent.selectOptions(await screen.findByLabelText(/Candidato/), CANDIDATO.id);
+    expect(candidatos.listar).toHaveBeenCalledWith('', { limit: 20 });
+    candidatos.listar.mockResolvedValue([]);
+    await userEvent.type(screen.getByLabelText('Buscar candidato por nombre o correo'), 'otra persona');
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar candidatos' }));
+    expect(await screen.findByText('No hay coincidencias.')).toBeInTheDocument();
+    expect(candidatos.listar).toHaveBeenLastCalledWith('otra persona', { limit: 20 });
+    expect(screen.getByLabelText(/Candidato/)).toHaveValue(CANDIDATO.id);
+    expect(screen.getByRole('button', { name: 'Crear solicitud' })).toBeEnabled();
+  });
   it('muestra el formulario y los candidatos', async () => {
     renderEn(<SolicitudNuevaPage />);
     expect(screen.getByRole('heading', { name: 'Nueva solicitud de evaluación' })).toBeInTheDocument();

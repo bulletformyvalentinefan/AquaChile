@@ -13,7 +13,8 @@ function aCuerpo(d: NuevoCandidato) {
 }
 
 export const apiCandidatos = {
-  listar: (q = '') => pedir<Candidato[]>(`/api/candidatos${query({ q })}`),
+  listar: (q = '', paginacion: { limit?: number; offset?: number } = {}) =>
+    pedir<Candidato[]>(`/api/candidatos${query({ q, ...paginacion })}`),
   obtener: (id: string) => pedir<Candidato>(`/api/candidatos/${id}`),
   crear: (datos: NuevoCandidato) => pedir<Candidato>('/api/candidatos', { method: 'POST', body: JSON.stringify(aCuerpo(datos)) }),
   actualizar: (id: string, datos: NuevoCandidato) =>

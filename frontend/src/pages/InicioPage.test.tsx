@@ -30,6 +30,7 @@ describe('InicioPage', () => {
     expect(await screen.findByText('Candidato 1')).toBeInTheDocument();
     expect(screen.getByText('Candidato 5')).toBeInTheDocument();
     expect(screen.queryByText('Candidato 6')).not.toBeInTheDocument();
+    expect(solicitudes.listar).toHaveBeenCalledWith({ limit: 5 });
   });
 
   it('muestra el estado vacío', async () => {

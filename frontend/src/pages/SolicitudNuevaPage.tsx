@@ -7,13 +7,16 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
-import type { NuevaSolicitud } from '../lib/types';
+import type { Candidato, NuevaSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { hoyIso, validarSolicitud, type Errores } from '../lib/validaciones';
 
 export function SolicitudNuevaPage() {
   const navigate = useNavigate();
-  const candidatos = useCarga(() => apiCandidatos.listar(), []);
+  const [busqueda, setBusqueda] = useState('');
+  const [consulta, setConsulta] = useState('');
+  const [seleccionado, setSeleccionado] = useState<Candidato | null>(null);
+  const candidatos = useCarga(() => apiCandidatos.listar(consulta, { limit: 20 }), [consulta]);
   const responsables = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
   const [form, setForm] = useState<NuevaSolicitud>({
@@ -43,6 +46,7 @@ export function SolicitudNuevaPage() {
   // Al elegir un candidato se proponen su cargo y familia (se pueden cambiar).
   const elegirCandidato = (id: string) => {
     const c = candidatos.datos?.find((x) => x.id === id);
+    setSeleccionado(c ?? null);
     setForm((f) => ({ ...f, candidatoId: id, cargo: c?.cargo ?? f.cargo, familia: c?.familia ?? f.familia }));
   };
 
@@ -62,7 +66,7 @@ export function SolicitudNuevaPage() {
     }
   }
 
-  const sinCandidatos = candidatos.datos?.length === 0;
+  const sinCandidatos = !consulta && candidatos.datos?.length === 0 && !seleccionado;
 
   return (
     <>
@@ -82,9 +86,21 @@ export function SolicitudNuevaPage() {
 
       <Card>
         <form noValidate onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2">
+          <Field label="Buscar candidato por nombre o correo" htmlFor="busquedaCandidato" className="md:col-span-2">
+            <div className="flex gap-2">
+              <Input id="busquedaCandidato" value={busqueda} maxLength={120} onChange={(e) => setBusqueda(e.target.value)} onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); setConsulta(busqueda.trim()); }
+              }} />
+              <Button onClick={() => setConsulta(busqueda.trim())}>Buscar candidatos</Button>
+            </div>
+            <p className="text-sm text-muted">Hasta 20 coincidencias. Refina la búsqueda por nombre o correo.</p>
+            {!candidatos.cargando && consulta && candidatos.datos?.length === 0 && <p>No hay coincidencias.</p>}
+          </Field>
           <Field label="Candidato" htmlFor="candidatoId" required error={errores.candidatoId} className="md:col-span-2">
             <Select {...aria('candidatoId')} value={form.candidatoId} onChange={(e) => elegirCandidato(e.target.value)} disabled={candidatos.cargando}>
               <option value="">{candidatos.cargando ? 'Cargando…' : 'Selecciona…'}</option>
+              {seleccionado && !candidatos.datos?.some((c) => c.id === seleccionado.id) &&
+                <option value={seleccionado.id}>{seleccionado.nombre} · {seleccionado.correo}</option>}
               {candidatos.datos?.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} · {c.correo}

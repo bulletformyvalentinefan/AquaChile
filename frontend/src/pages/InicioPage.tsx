@@ -8,7 +8,7 @@ import { useCarga } from '../lib/useCarga';
 export function InicioPage() {
   const { datos: indicadores, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
   const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes, recargar: recargarSolicitudes } = useCarga(
-    () => apiSolicitudes.listar(),
+    () => apiSolicitudes.listar({ limit: 5 }),
     [],
   );
   const ultimas = solicitudes?.slice(0, 5) ?? [];

@@ -26,7 +26,7 @@ describe('PostulacionesPage', () => {
   });
 
   it.each([null, 'javascript:alert(1)', 'no es url'])('no activa un enlace de CV inválido: %s', async (cvUrl) => {
-    api.listar.mockResolvedValue([postulacion({ cvUrl, mensaje: null })]);
+    api.listar.mockResolvedValue([postulacion({ cvUrl, mensaje: '' })]);
     renderEn(<PostulacionesPage />);
     expect(await screen.findByText('Sin enlace de CV disponible')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver CV' })).not.toBeInTheDocument();

@@ -6,6 +6,7 @@ import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } fro
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 const CLAVES = ['q', 'estado', 'familia', 'responsableId', 'desde', 'hasta'] as const;
 
@@ -13,12 +14,14 @@ export function SolicitudesPage() {
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
   const clave = params.toString();
+  const offset = offsetValido(params.get('offset'));
 
-  const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar(filtros), [clave]);
+  const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar({ ...filtros, limit: TAMANO_PAGINA, offset }), [clave]);
   const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
   const setFiltro = (k: string, v: string) => {
     const p = new URLSearchParams(params);
+    p.delete('offset');
     if (v) p.set(k, v);
     else p.delete(k);
     setParams(p, { replace: true });
@@ -29,7 +32,7 @@ export function SolicitudesPage() {
     <>
       <PageHeader
         title="Solicitudes de evaluación"
-        subtitle={solicitudes ? `${solicitudes.length} solicitud${solicitudes.length === 1 ? '' : 'es'}` : undefined}
+        subtitle={solicitudes ? `${solicitudes.length} solicitudes en esta página` : undefined}
         actions={
           hayFiltros && (
             <Button variant="ghost" sm onClick={() => setParams({}, { replace: true })}>
@@ -112,6 +115,11 @@ export function SolicitudesPage() {
           </table>
         )}
       </Card>}
+      <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
+        const p = new URLSearchParams(params);
+        p.set('offset', String(nuevo));
+        setParams(p);
+      }} />
     </>
   );
 }
