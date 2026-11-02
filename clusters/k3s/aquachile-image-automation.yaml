@@ -1,0 +1,107 @@
+# Actualización automática de imágenes con Flux.
+# Escanea GHCR, elige el tag numérico más alto y reescribe el tag en
+# k8s/*/deployment.yaml (líneas marcadas con # {"$imagepolicy": ...}).
+# Requisitos de clúster en clusters/k3s/README.md.
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: aquachile-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-api
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: aquachile-web
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-web
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: aquachile-asistente
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-asistente
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+# Los tags del CI son números de ejecución (ver .github/workflows/docker-publish.yml).
+# `filterTags` descarta `latest` y los SHA, que no ordenan por fecha.
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: aquachile-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-api
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: aquachile-web
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-web
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: aquachile-asistente
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-asistente
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+# El push usa la deploy key del GitRepository `flux-system`, que necesita
+# permiso de escritura sobre main.
+apiVersion: image.toolkit.fluxcd.io/v1beta1
+kind: ImageUpdateAutomation
+metadata:
+  name: aquachile-image-update
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcd@aquachile.internal
+        name: fluxcdbot
+      messageTemplate: 'chore(k8s): actualiza imágenes a {{ range .Updated.Images }}{{ . }} {{ end }}'
+    push:
+      branch: main
+  update:
+    path: ./k8s
+    strategy: Setters

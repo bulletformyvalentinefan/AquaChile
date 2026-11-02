@@ -3,6 +3,16 @@ name: Publicar imágenes
 on:
   push:
     branches: [main, mvp-fullstack]
+    # Sin filtro, el commit automático de Flux dispararía un build nuevo,
+    # que genera un tag nuevo, que Flux vuelve a commitear: bucle infinito.
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "asistente/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/docker-publish.yml"
   workflow_dispatch:
 
 permissions:
@@ -90,6 +100,7 @@ jobs:
           push: true
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:${{ github.run_number }}
             ${{ env.IMAGE }}:latest
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
