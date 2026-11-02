@@ -43,6 +43,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios }: 
     async actualizar(id: string, cambios: CambiosSolicitud) {
       const actual = await obtener(id);
       if (actual.estado === 'Finalizada') throw new HttpError(409, 'Una solicitud finalizada no se puede editar');
+      if (actual.estado === 'En proceso' && cambios.responsableId === null) {
+        throw new HttpError(409, 'Una solicitud en proceso debe conservar un responsable');
+      }
       await validarResponsable(cambios.responsableId);
       return (await solicitudes.actualizar(id, cambios))!;
     },
