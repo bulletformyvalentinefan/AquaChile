@@ -40,9 +40,9 @@ spec:
   imageRepositoryRef:
     name: aquachile-web-repo
   filterTags:
-    pattern: '^.*$'
+    pattern: '^[0-9]+$'
   policy:
-    alphabetical:
+    numerical:
       order: asc
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
@@ -54,9 +54,9 @@ spec:
   imageRepositoryRef:
     name: aquachile-api-repo
   filterTags:
-    pattern: '^.*$'
+    pattern: '^[0-9]+$'
   policy:
-    alphabetical:
+    numerical:
       order: asc
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
@@ -68,9 +68,9 @@ spec:
   imageRepositoryRef:
     name: aquachile-asistente-repo
   filterTags:
-    pattern: '^.*$'
+    pattern: '^[0-9]+$'
   policy:
-    alphabetical:
+    numerical:
       order: asc
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
