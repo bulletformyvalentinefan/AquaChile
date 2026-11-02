@@ -1,0 +1,102 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: aquachile-web-repo
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-web
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: aquachile-api-repo
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-api
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: aquachile-asistente-repo
+  namespace: flux-system
+spec:
+  image: ghcr.io/bulletformyvalentinefan/aquachile-asistente
+  interval: 1m
+  secretRef:
+    name: ghcr-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: aquachile-web-policy
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-web-repo
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: aquachile-api-policy
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-api-repo
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: aquachile-asistente-policy
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: aquachile-asistente-repo
+  filterTags:
+    pattern: '^[0-9]+$'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: aquachile-image-update
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcd@aquachile.internal
+        name: fluxcdbot
+      messageTemplate: |
+        chore(k8s): actualiza imágenes
+
+        {{ .Changed.Summary }}
+    push:
+      branch: main
+  update:
+    path: ./k8s
+    strategy: Setters
