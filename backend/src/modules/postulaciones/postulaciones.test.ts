@@ -6,11 +6,24 @@ import { ANALISTA, EVALUADORA, como, postulacion, reposEnMemoria } from '../../t
 const nueva = { nombre: 'Camila Rojas', correo: 'camila@correo.test', telefono: '+56 9 7777 7777', cargo: 'Operador/a de planta', familia: 'Operativo', mensaje: 'Quiero postular', consentimiento: true };
 
 describe('postulaciones', () => {
+  it('permite editar una solicitud aceptada con mensaje y CV de longitud máxima', async () => {
+    const repos = reposEnMemoria();
+    const p = postulacion({ mensaje: 'x'.repeat(1000), cvUrl: 'https://example.com/' + 'a'.repeat(481) });
+    repos.postulacionesDatos.push(p);
+    const app = crearApp(repos);
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    const s = repos.datos[0];
+    expect(s.observaciones).toContain(p.mensaje);
+    expect(s.observaciones).toContain(p.cvUrl);
+    const r = await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones });
+    expect(r.status).toBe(200);
+    expect(r.body.observaciones).toBe(s.observaciones);
+  });
   it.each([true, false])('conserva antecedentes al aceptar (con antecedentes: %s)', async (conAntecedentes) => {
     const repos = reposEnMemoria();
     const p = postulacion({
       cvUrl: conAntecedentes ? 'https://example.com/cv.pdf' : null,
-      mensaje: conAntecedentes ? 'Experiencia en planta' : null,
+      mensaje: conAntecedentes ? 'Experiencia en planta' : '',
     });
     repos.postulacionesDatos.push(p);
     const respuesta = await request(crearApp(repos)).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA));

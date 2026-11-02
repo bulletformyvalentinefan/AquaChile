@@ -21,7 +21,8 @@ export interface Solicitud {
 const cargo = z.string().trim().min(2, { error: 'Ingresa el cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
 const responsableId = z.uuid({ error: 'Responsable inválido' }).nullable();
-const observaciones = z.string().trim().max(1000, { error: 'Máximo 1000 caracteres' });
+// Incluye hasta 1000 caracteres de mensaje público, 500 de enlace y sus etiquetas.
+const observaciones = z.string().trim().max(2000, { error: 'Máximo 2000 caracteres' });
 
 export const crearSolicitudSchema = z.object({
   candidatoId: z.uuid({ error: 'Selecciona un candidato' }),

@@ -29,7 +29,7 @@ export function validarSolicitud(s: NuevaSolicitud): Errores<NuevaSolicitud> {
   else if (s.cargo.trim().length > 120) e.cargo = 'Máximo 120 caracteres';
   if (!(FAMILIAS_CARGO as readonly string[]).includes(s.familia)) e.familia = 'Selecciona una familia de cargo';
   if (s.fechaSolicitud && !/^\d{4}-\d{2}-\d{2}$/.test(s.fechaSolicitud)) e.fechaSolicitud = 'Fecha inválida';
-  if (s.observaciones.length > 1000) e.observaciones = 'Máximo 1000 caracteres';
+  if (s.observaciones.length > 2000) e.observaciones = 'Máximo 2000 caracteres';
   return e;
 }
 
