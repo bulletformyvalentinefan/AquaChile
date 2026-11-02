@@ -21,10 +21,5 @@ resources:
 # Los `secret.example.yaml` no se incluyen: son plantillas.
 # Crea los Secret reales con kubectl. Ver docs/despliegue/K3S.md.
 
-images:
-  - name: ghcr.io/bulletformyvalentinefan/aquachile-api
-    newTag: latest
-  - name: ghcr.io/bulletformyvalentinefan/aquachile-web
-    newTag: latest
-  - name: ghcr.io/bulletformyvalentinefan/aquachile-asistente
-    newTag: latest
+# Sin bloque `images:` a propósito: los tags los reescribe
+# clusters/k3s/aquachile-image-automation.yaml y aquí se sobreescribirían.
