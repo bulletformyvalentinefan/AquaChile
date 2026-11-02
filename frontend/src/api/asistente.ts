@@ -2,7 +2,7 @@ import type { ContextoAsistente, MensajeAsistente, RespuestaAsistente } from '..
 import { pedir } from './cliente';
 
 function historialApi(mensajes: MensajeAsistente[]) {
-  return mensajes.map(({ rol, texto }) => ({ rol, texto }));
+  return mensajes.slice(-12).map(({ rol, texto }) => ({ rol, texto }));
 }
 
 export const apiAsistente = {
