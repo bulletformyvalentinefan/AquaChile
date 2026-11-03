@@ -47,18 +47,25 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios }: 
         throw new HttpError(409, 'Una solicitud en proceso debe conservar un responsable');
       }
       await validarResponsable(cambios.responsableId);
-      return (await solicitudes.actualizar(id, cambios))!;
+      const actualizada = await solicitudes.actualizar(id, cambios, actual);
+      if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de guardar');
+      return actualizada;
     },
 
     async cambiarEstado(id: string, estado: EstadoSolicitud) {
       const actual = await obtener(id);
+      if (estado === 'Finalizada') {
+        throw new HttpError(409, 'Para finalizar la solicitud, guarda su evaluación como Completada');
+      }
       if (!transicionPermitida(actual.estado, estado)) {
         throw new HttpError(409, `No se puede pasar de "${actual.estado}" a "${estado}"`);
       }
       if (estado === 'En proceso' && !actual.responsableId) {
         throw new HttpError(409, 'Asigna un responsable antes de iniciar la evaluación');
       }
-      return (await solicitudes.actualizar(id, { estado }))!;
+      const actualizada = await solicitudes.actualizar(id, { estado }, actual);
+      if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de cambiar el estado');
+      return actualizada;
     },
   };
 }

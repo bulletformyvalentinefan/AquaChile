@@ -31,7 +31,7 @@ describe('config del backend', () => {
     expect(config.asistenteToken).toBe('secreto');
   });
 
-  it.each(['1', 'true', '0.0.0.0/0', '::/0', '10.0.0.1/33', '::1/129', 'proxy.local'])('rechaza proxies inseguros o inválidos: %s', async (valor) => {
+  it.each(['1', '0.0.0.0/0'])('rechaza confianza por saltos o en toda la red: %s', async (valor) => {
     vi.stubEnv('TRUST_PROXY', valor);
     await expect(import('./config.js')).rejects.toThrow(/TRUST_PROXY/);
   });

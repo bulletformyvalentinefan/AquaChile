@@ -27,14 +27,6 @@ function renderLogin(usuario?: Usuario) {
 beforeEach(() => vi.clearAllMocks());
 
 describe('LoginPage', () => {
-  it('muestra las cuentas internas', () => {
-    renderLogin();
-    expect(screen.getByRole('option', { name: /Administrador/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Ana Analista/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Elena Evaluadora/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Julia Jefatura/ })).toBeInTheDocument();
-  });
-
   it('inicia sesión', async () => {
     api.login.mockResolvedValue(ADMIN);
     renderLogin();

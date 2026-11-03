@@ -31,7 +31,7 @@ export function InicioPage() {
         <Kpi label="Candidatos registrados" value={valor(indicadores?.totalCandidatos)} />
         <Kpi label="Solicitudes pendientes" value={valor(indicadores?.pendientes)} />
         <Kpi label="En proceso" value={valor(indicadores?.enProceso)} />
-        <Kpi label="Finalizadas" value={valor(indicadores?.finalizadas)} />
+        <Kpi label="Evaluaciones completadas" value={valor(indicadores?.finalizadas)} />
       </div>
 
       <Card>

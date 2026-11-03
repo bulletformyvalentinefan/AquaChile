@@ -38,17 +38,12 @@ describe('SolicitudDetallePage', () => {
     expect(await screen.findByRole('option', { name: 'Administrador' })).toHaveValue('admin');
     expect(screen.getByLabelText('Responsable')).toHaveValue('admin');
   });
-  it('muestra los datos y acciones', async () => {
-    renderEn(<SolicitudDetallePage />, ruta);
-    expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Marcar en proceso' })).toBeInTheDocument();
-  });
-
   it('cambia el estado', async () => {
     renderEn(<SolicitudDetallePage />, ruta);
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar en proceso' }));
     expect(api.cambiarEstado).toHaveBeenCalledWith('s1', 'En proceso');
-    expect(await screen.findByRole('button', { name: 'Marcar finalizada' })).toBeInTheDocument();
+    expect(await screen.findByText('Para finalizar la solicitud, guarda su evaluación como Completada.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Marcar finalizada' })).not.toBeInTheDocument();
   });
 
   it('guarda responsable y observaciones', async () => {

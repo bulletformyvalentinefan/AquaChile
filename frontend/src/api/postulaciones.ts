@@ -18,7 +18,8 @@ function aCuerpo(d: NuevaPostulacion, website = '') {
 export const apiPostulaciones = {
   crear: (datos: NuevaPostulacion, website = '') =>
     pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(aCuerpo(datos, website)) }),
-  listar: (estado?: EstadoPostulacion) => pedir<Postulacion[]>(`/api/postulaciones${query({ estado })}`),
+  listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
+    pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
   aceptar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, { method: 'PATCH' }),
   rechazar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/rechazar`, { method: 'PATCH' }),
 };

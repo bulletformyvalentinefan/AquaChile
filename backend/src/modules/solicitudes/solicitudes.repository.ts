@@ -7,7 +7,7 @@ export interface RepoSolicitudes {
   obtener(id: string): Promise<Solicitud | null>;
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
-  actualizar(id: string, cambios: CambiosSolicitud & { estado?: Solicitud['estado'] }): Promise<Solicitud | null>;
+  actualizar(id: string, cambios: CambiosSolicitud & { estado?: Solicitud['estado'] }, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
 }
 
 const SELECT = `
@@ -71,14 +71,16 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       return (await repo.obtener(id))!;
     },
 
-    async actualizar(id, cambios) {
+    async actualizar(id, cambios, actual) {
       const params: unknown[] = [];
       const p = (valor: unknown) => `$${params.push(valor)}`;
       const sets = Object.entries(cambios)
         .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
         .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+      // PostgreSQL reevalua la condicion tras esperar una escritura concurrente.
+      const where = `id = ${p(id)} and estado = ${p(actual.estado)} and responsable_id is not distinct from ${p(actual.responsableId)}::uuid`;
       const filas = await consultar<{ id: string }>(
-        `update solicitudes set ${[...sets, 'actualizado_en = now()'].join(', ')} where id = ${p(id)} returning id`,
+        `update solicitudes set ${[...sets, 'actualizado_en = now()'].join(', ')} where ${where} returning id`,
         params,
       );
       return filas.length ? repo.obtener(id) : null;

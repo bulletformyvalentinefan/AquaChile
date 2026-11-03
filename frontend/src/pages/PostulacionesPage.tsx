@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 function enlaceCv(url: string | null): string | undefined {
   try {
@@ -25,10 +26,20 @@ export function PostulacionesPage() {
 }
 
 function Contenido() {
-  const { datos, cargando, error, recargar } = useCarga(() => apiPostulaciones.listar('Pendiente'), []);
+  const [params, setParams] = useSearchParams();
+  const offset = offsetValido(params.get('offset'));
+  const { datos, cargando, error, recargar } = useCarga(
+    () => apiPostulaciones.listar('Pendiente', { limit: TAMANO_PAGINA, offset }), [offset],
+  );
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+
+  function cambiarPagina(nuevo: number) {
+    const p = new URLSearchParams(params);
+    p.set('offset', String(nuevo));
+    setParams(p);
+  }
 
   async function ejecutar(id: string, aceptar: boolean) {
     setAccion(id);
@@ -38,7 +49,8 @@ function Contenido() {
       if (aceptar) await apiPostulaciones.aceptar(id);
       else await apiPostulaciones.rechazar(id);
       setAviso(aceptar ? 'Postulación aceptada. El candidato y la solicitud fueron creados.' : 'Postulación rechazada.');
-      await recargar();
+      if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
+      else await recargar();
     } catch (err) {
       setErrorAccion(mensajeError(err));
     } finally {
@@ -50,7 +62,7 @@ function Contenido() {
     <>
       <PageHeader
         title="Postulaciones"
-        subtitle={datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} de revisión` : undefined}
+        subtitle={!cargando && !error && datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} en esta página` : undefined}
         actions={<Link to="/solicitudes" className="text-[13px] underline">Ver solicitudes</Link>}
       />
       {aviso && <Alert>{aviso}</Alert>}
@@ -100,8 +112,8 @@ function Contenido() {
                     <td className="px-4 py-3 hidden sm:table-cell">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <Button sm disabled={accion === p.id} onClick={() => void ejecutar(p.id, true)}>Aceptar</Button>
-                        <Button sm variant="ghost" disabled={accion === p.id} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
+                        <Button sm disabled={accion !== null} onClick={() => void ejecutar(p.id, true)}>Aceptar</Button>
+                        <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
                       </div>
                     </td>
                   </tr>
@@ -111,6 +123,7 @@ function Contenido() {
           )}
         </Card>
       )}
+      <Paginacion offset={offset} cantidad={datos?.length ?? 0} cargando={cargando || Boolean(error) || accion !== null} cambiar={cambiarPagina} />
     </>
   );
 }

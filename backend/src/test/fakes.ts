@@ -140,7 +140,7 @@ export function reposEnMemoria(
         totalCandidatos: candidatosDatos.length,
         pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
         enProceso: datos.filter((s) => s.estado === 'En proceso').length,
-        finalizadas: datos.filter((s) => s.estado === 'Finalizada').length,
+        finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
       }),
     },
     evaluaciones: {
@@ -164,7 +164,9 @@ export function reposEnMemoria(
       },
     },
     postulaciones: {
-      listar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado),
+      listar: async (estado, f = {}) => postulacionesDatos.filter((p) => !estado || p.estado === estado)
+        .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
+        .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       async crear(d: NuevaPostulacion) {
         nPostulacion += 1;
@@ -214,9 +216,10 @@ export function reposEnMemoria(
         datos.push(s);
         return s;
       },
-      async actualizar(id, cambios) {
+      async actualizar(id, cambios, actual) {
         const i = datos.findIndex((s) => s.id === id);
         if (i < 0) return null;
+        if (datos[i].estado !== actual.estado || datos[i].responsableId !== actual.responsableId) return null;
         datos[i] = { ...datos[i], ...(cambios as Partial<Solicitud>) };
         return datos[i];
       },

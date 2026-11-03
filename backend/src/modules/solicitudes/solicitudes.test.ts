@@ -1,8 +1,10 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
 import { ADMIN, ANALISTA, CANDIDATO, EVALUADORA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { EstadoSolicitud } from '../../catalogos.js';
+import { crearServicioSolicitudes } from './solicitudes.service.js';
+import { crearRepoSolicitudes } from './solicitudes.repository.js';
 
 describe('transiciones de solicitudes', () => {
   const casos: [EstadoSolicitud, EstadoSolicitud, number][] = [
@@ -11,7 +13,7 @@ describe('transiciones de solicitudes', () => {
     ['Pendiente', 'Finalizada', 409],
     ['En proceso', 'Pendiente', 200],
     ['En proceso', 'En proceso', 409],
-    ['En proceso', 'Finalizada', 200],
+    ['En proceso', 'Finalizada', 409],
     ['Finalizada', 'Pendiente', 409],
     ['Finalizada', 'En proceso', 409],
     ['Finalizada', 'Finalizada', 409],
@@ -96,5 +98,28 @@ describe('responsable de solicitudes activas', () => {
     const r = await request(crearApp(repos)).put(`/api/solicitudes/${s.id}`).set(como()).send({ responsableId: null });
     expect(r.status).toBe(200);
     expect(repos.datos[0].responsableId).toBeNull();
+  });
+
+  it('rechaza cambios concurrentes de estado y responsable sin dejar una solicitud activa sin responsable', async () => {
+    for (const iniciarPrimero of [true, false]) {
+      const s = solicitud({ responsableId: EVALUADORA.id });
+      const repos = reposEnMemoria([s]);
+      const servicio = crearServicioSolicitudes(repos);
+      const iniciar = () => servicio.cambiarEstado(s.id, 'En proceso');
+      const desasignar = () => servicio.actualizar(s.id, { responsableId: null });
+      const resultados = await Promise.allSettled(iniciarPrimero ? [iniciar(), desasignar()] : [desasignar(), iniciar()]);
+      expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const conflicto = resultados.find((r) => r.status === 'rejected');
+      expect(conflicto).toMatchObject({ reason: { status: 409 } });
+      expect(repos.datos[0].estado === 'En proceso' && !repos.datos[0].responsableId).toBe(false);
+    }
+
+    const consultar = vi.fn().mockResolvedValue([]);
+    const repo = crearRepoSolicitudes(consultar);
+    expect(await repo.actualizar(solicitud().id, { estado: 'En proceso' }, solicitud())).toBeNull();
+    expect(consultar).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('where id = $2 and estado = $3 and responsable_id is not distinct from $4::uuid'),
+      ['En proceso', solicitud().id, 'Pendiente', null],
+    );
   });
 });

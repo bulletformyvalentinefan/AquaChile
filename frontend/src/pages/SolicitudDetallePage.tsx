@@ -21,10 +21,10 @@ function Dato({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Mismas reglas que el backend: se avanza de a un paso y desde "En proceso" se puede volver.
+// El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   if (estado === 'Pendiente') return ['En proceso'];
-  if (estado === 'En proceso') return ['Finalizada', 'Pendiente'];
+  if (estado === 'En proceso') return ['Pendiente'];
   return [];
 }
 
@@ -123,6 +123,9 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
         ))}
       </ol>
       {error && <Alert tone="err">{error}</Alert>}
+      {s.estado === 'En proceso' && (
+        <p className="text-[13px] text-muted mb-4">Para finalizar la solicitud, guarda su evaluación como Completada.</p>
+      )}
 
       {puede(rol, 'cambiarEstado') && siguientes(s.estado).length > 0 && (
         <div className="flex flex-wrap gap-2 mb-5">

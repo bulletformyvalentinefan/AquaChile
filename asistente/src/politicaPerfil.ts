@@ -76,21 +76,24 @@ function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Enmascara el nombre completo y sus palabras significativas, para evitar que
-// un CV que repite solo el nombre de pila lo deje pasar.
+// Límites Unicode para no confundir nombres cortos con fragmentos de palabras.
 function enmascararNombre(linea: string, nombre: string | null | undefined, reemplazo: string): string {
   if (!nombre) return linea;
-  const limpio = limpiarInvisibles(nombre).trim();
+  const limpio = limpiarInvisibles(nombre).normalize('NFKC').trim();
   if (!limpio) return linea;
 
   const variantes = new Set<string>([limpio]);
-  for (const parte of limpio.split(/\s+/)) {
-    if (parte.length >= 3) variantes.add(parte);
+  for (const parte of limpio.match(/[\p{L}\p{M}]+/gu) ?? []) {
+    if ([...parte].length >= 2 && !/^(de|del|la|las|los|el)$/iu.test(parte)) variantes.add(parte);
   }
 
-  return [...variantes]
+  const alternativas = [...variantes]
     .sort((a, b) => b.length - a.length)
-    .reduce((texto, variante) => texto.replace(new RegExp(escaparRegex(variante), 'gi'), reemplazo), linea);
+    .map(escaparRegex).join('|');
+  return linea.replace(
+    new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${alternativas})(?![\\p{L}\\p{M}\\p{N}_])`, 'giu'),
+    reemplazo,
+  );
 }
 
 function enmascararTokens(linea: string): { linea: string; cambio: boolean } {

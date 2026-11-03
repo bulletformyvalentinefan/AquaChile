@@ -1,6 +1,7 @@
 // Modelo y validaciones de una postulación recibida desde el portal público.
 import { z } from 'zod';
 import { FAMILIAS_CARGO } from '../../catalogos.js';
+import { paginacion } from '../../paginacion.js';
 
 export const ESTADOS_POSTULACION = ['Pendiente', 'Aceptada', 'Rechazada'] as const;
 export type EstadoPostulacion = (typeof ESTADOS_POSTULACION)[number];
@@ -47,6 +48,7 @@ export const crearPostulacionSchema = z.object({
 export type NuevaPostulacion = z.infer<typeof crearPostulacionSchema>;
 
 export const filtrosPostulacionSchema = z.object({
+  ...paginacion,
   estado: z.enum(ESTADOS_POSTULACION).optional(),
 });
 export type FiltrosPostulacion = z.infer<typeof filtrosPostulacionSchema>;

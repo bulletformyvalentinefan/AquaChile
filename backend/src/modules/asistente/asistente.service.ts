@@ -25,21 +25,22 @@ function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Enmascara el nombre completo y el nombre de pila en el mensaje del usuario.
-// El apellido se deja para no romper palabras comunes ("Prueba", "Evaluadora").
+// Incluye apellidos y nombres cortos, sin sustituir fragmentos de otras palabras.
 function enmascararNombres(texto: string, nombres: NombreExcluido[]): string {
-  let resultado = texto;
+  let resultado = texto.normalize('NFC');
   for (const { nombre, etiqueta } of nombres) {
     if (!nombre) continue;
-    const limpio = nombre.trim();
+    const limpio = nombre.normalize('NFC').trim();
     if (!limpio) continue;
     const variantes = new Set<string>([limpio]);
-    const primera = limpio.split(/\s+/)[0];
-    if (primera && primera.length >= 3) variantes.add(primera);
-
-    for (const variante of [...variantes].sort((a, b) => b.length - a.length)) {
-      resultado = resultado.replace(new RegExp(escaparRegex(variante), 'gi'), etiqueta);
+    for (const parte of limpio.match(/[\p{L}\p{M}]+/gu) ?? []) {
+      if ([...parte].length >= 2 && !/^(de|del|la|las|los|el)$/iu.test(parte)) variantes.add(parte);
     }
+    const alternativas = [...variantes].sort((a, b) => b.length - a.length).map(escaparRegex).join('|');
+    resultado = resultado.replace(
+      new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${alternativas})(?![\\p{L}\\p{M}\\p{N}_])`, 'giu'),
+      etiqueta,
+    );
   }
   return resultado;
 }

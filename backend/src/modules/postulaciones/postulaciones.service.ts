@@ -37,7 +37,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       return { codigo: codigo(postulacion.id) };
     },
 
-    listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado),
+    listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado, filtros),
 
     async aceptar(id: string) {
       const postulacion = await obtener(id);

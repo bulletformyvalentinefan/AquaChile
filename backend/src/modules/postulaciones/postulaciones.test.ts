@@ -1,7 +1,8 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
 import { ANALISTA, EVALUADORA, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
+import { crearRepoPostulaciones } from './postulaciones.repository.js';
 
 const nueva = { nombre: 'Camila Rojas', correo: 'camila@correo.test', telefono: '+56 9 7777 7777', cargo: 'Operador/a de planta', familia: 'Operativo', mensaje: 'Quiero postular', consentimiento: true };
 
@@ -15,22 +16,21 @@ describe('postulaciones', () => {
     const s = repos.datos[0];
     expect(s.observaciones).toContain(p.mensaje);
     expect(s.observaciones).toContain(p.cvUrl);
+    expect(s.observaciones).toBe(`Postulación recibida desde el portal público.\nCV: ${p.cvUrl}\nMensaje: ${p.mensaje}`);
     const r = await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones });
     expect(r.status).toBe(200);
     expect(r.body.observaciones).toBe(s.observaciones);
   });
-  it.each([true, false])('conserva antecedentes al aceptar (con antecedentes: %s)', async (conAntecedentes) => {
+  it('acepta sin antecedentes opcionales', async () => {
     const repos = reposEnMemoria();
     const p = postulacion({
-      cvUrl: conAntecedentes ? 'https://example.com/cv.pdf' : null,
-      mensaje: conAntecedentes ? 'Experiencia en planta' : '',
+      cvUrl: null,
+      mensaje: '',
     });
     repos.postulacionesDatos.push(p);
     const respuesta = await request(crearApp(repos)).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA));
     expect(respuesta.status).toBe(200);
-    expect(repos.datos[0].observaciones).toBe(conAntecedentes
-      ? 'Postulación recibida desde el portal público.\nCV: https://example.com/cv.pdf\nMensaje: Experiencia en planta'
-      : 'Postulación recibida desde el portal público.');
+    expect(repos.datos[0].observaciones).toBe('Postulación recibida desde el portal público.');
   });
 
   it('crea una postulación pública y devuelve un código', async () => {
@@ -54,13 +54,23 @@ describe('postulaciones', () => {
     expect(repos.postulacionesDatos).toHaveLength(0);
   });
 
-  it('exige sesión para listar y devuelve las pendientes', async () => {
+  it('exige sesión y pagina con filtros, parámetros validados y orden estable', async () => {
     const repos = reposEnMemoria();
-    repos.postulacionesDatos.push(postulacion());
-    expect((await request(crearApp(repos)).get('/api/postulaciones')).status).toBe(401);
-    const r = await request(crearApp(repos)).get('/api/postulaciones?estado=Pendiente').set(como());
+    const consultar = vi.fn().mockResolvedValue([postulacion()]);
+    repos.postulaciones = crearRepoPostulaciones(consultar);
+    const app = crearApp(repos);
+    expect((await request(app).get('/api/postulaciones')).status).toBe(401);
+    const r = await request(app).get('/api/postulaciones?estado=Pendiente&limit=50&offset=50').set(como());
     expect(r.status).toBe(200);
     expect(r.body).toHaveLength(1);
+    expect(consultar).toHaveBeenLastCalledWith(expect.stringContaining('where estado = $1 order by creado_en asc, id asc limit $2 offset $3'), ['Pendiente', 50, 50]);
+    await request(app).get('/api/postulaciones').set(como());
+    expect(consultar).toHaveBeenLastCalledWith(expect.stringContaining('order by creado_en asc, id asc limit $1 offset $2'), [200, 0]);
+    consultar.mockClear();
+    const invalida = await request(app).get('/api/postulaciones?limit=201&offset=-1&estado=Invalido').set(como());
+    expect(invalida.status).toBe(400);
+    expect(invalida.body.campos).toMatchObject({ limit: expect.any(String), offset: expect.any(String), estado: expect.any(String) });
+    expect(consultar).not.toHaveBeenCalled();
   });
 
   it('acepta y rechaza solo con rol autorizado', async () => {

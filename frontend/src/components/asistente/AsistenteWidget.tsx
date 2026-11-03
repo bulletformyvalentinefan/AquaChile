@@ -74,7 +74,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-[18px] font-medium leading-tight text-ink">Salmi</h2>
               <p className="mt-0.5 truncate text-[12px] text-muted">
-                {esPublico ? 'Asistente de postulación' : 'Asistente de Reclutamiento'}
+                {esPublico ? 'Asistente de demo académica' : 'Asistente interno · Demo académica'}
               </p>
               {!esPublico && contexto.etiqueta && (
                 contexto.detalles?.length ? (
@@ -243,7 +243,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
                 onClick={() => setAbierto(false)}
                 className="mt-2 inline-block text-[10px] text-muted underline underline-offset-2 hover:text-ink"
               >
-                Prefiero postular
+                Probar formulario demo
               </Link>
             )}
           </form>

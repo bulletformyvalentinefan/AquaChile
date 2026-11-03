@@ -32,12 +32,6 @@ describe('SolicitudNuevaPage', () => {
     expect(screen.getByLabelText(/Candidato/)).toHaveValue(CANDIDATO.id);
     expect(screen.getByRole('button', { name: 'Crear solicitud' })).toBeEnabled();
   });
-  it('muestra el formulario y los candidatos', async () => {
-    renderEn(<SolicitudNuevaPage />);
-    expect(screen.getByRole('heading', { name: 'Nueva solicitud de evaluación' })).toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: /Pedro Ficticio/ })).toBeInTheDocument();
-  });
-
   it('valida el formulario vacío', async () => {
     renderEn(<SolicitudNuevaPage />);
     await screen.findByRole('option', { name: /Pedro Ficticio/ });

@@ -55,10 +55,10 @@ export const filtrosSchema = z.object({
 });
 export type FiltrosSolicitud = z.infer<typeof filtrosSchema>;
 
-// Flujo: Pendiente → En proceso → Finalizada. Se avanza de a un paso y una
-// solicitud finalizada no se reabre. Desde "En proceso" se puede volver a "Pendiente".
+// Transiciones manuales. Completar la evaluacion finaliza la solicitud;
+// una solicitud finalizada no se reabre.
 export function transicionPermitida(desde: EstadoSolicitud, hasta: EstadoSolicitud): boolean {
   if (desde === 'Pendiente') return hasta === 'En proceso';
-  if (desde === 'En proceso') return hasta === 'Finalizada' || hasta === 'Pendiente';
+  if (desde === 'En proceso') return hasta === 'Pendiente';
   return false;
 }

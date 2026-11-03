@@ -35,54 +35,32 @@ describe('sanitizarTexto', () => {
     expect(r.inyeccionDetectada).toBe(true);
   });
 
-  it('descarta líneas que empiezan con un identificador numérico', () => {
-    const r = sanitizarTexto('12345678-9: ficha interna\n3 años de experiencia en mantenimiento.');
+  it('descarta identificadores sin perder años ni métricas de experiencia', () => {
+    const r = sanitizarTexto('12345678-9: ficha interna\n3 años de experiencia en mantenimiento.\n20% de mejora');
     expect(r.texto).not.toContain('ficha interna');
-    expect(r.texto).toContain('3 años de experiencia');
-  });
-
-  it('enmascara nombres y contactos dentro de una línea de experiencia', () => {
-    const r = sanitizarTexto('Lucas Prueba trabajó en mantenimiento. Contacto: lucas@correo.test', {
-      candidato: 'Lucas Prueba',
-    });
-    expect(r.texto).toContain('[CANDIDATO]');
-    expect(r.texto).toContain('[CONTACTO]');
-    expect(r.texto).not.toContain('Lucas');
-    expect(r.texto).not.toContain('lucas@correo.test');
-  });
-
-  it('enmascara nombres de pila de tres letras', () => {
-    const r = sanitizarTexto('Experiencia\nAna lideró el turno.', { candidato: 'Ana Pérez' });
-    expect(r.texto).toContain('[CANDIDATO]');
-    expect(r.texto).not.toContain('Ana');
-  });
-
-  it('no descarta métricas de experiencia', () => {
-    const r = sanitizarTexto('3 años de experiencia\n20% de mejora en tiempos de mantenimiento');
     expect(r.texto).toContain('3 años de experiencia');
     expect(r.texto).toContain('20% de mejora');
   });
 });
 
 describe('sanitizarPerfil', () => {
-  it('no expone el nombre del candidato ni del responsable', () => {
+  it('protege nombres completos, apellidos, dos letras y contactos sin alterar palabras ni partículas', () => {
     const r = sanitizarPerfil({
-      candidatoNombre: 'Lucas Prueba',
+      candidatoNombre: 'Ana Pérez',
       cargo: 'Técnico de mantención',
       familiaCargo: 'Técnico B C',
       estado: 'En proceso',
-      responsable: 'Elena Evaluadora',
-      observaciones: 'Entrevista agendada con Elena Evaluadora.',
-      cvTexto: 'Experiencia\nLucas Prueba trabajó 3 años en mantenimiento.',
+      responsable: 'Li de la Cruz',
+      observaciones: 'Ana Pérez y Li de la Cruz: pérez, li, Cruz. Contacto: ana@correo.test',
+      cvTexto: 'Experiencia\nAna, Pérez y Li trabajaron 3 años en el canal de la planta: Lima, ñAna, Anaé, Li2, _Li.',
     });
 
     expect(r.cargo).toBe('Técnico de mantención');
     expect(r.familiaCargo).toBe('Técnico B C');
     expect(r.estado).toBe('En proceso');
     expect(r.responsable).toBe('[RESPONSABLE]');
-    expect(r.observaciones).not.toContain('Elena');
-    expect(r.cv).not.toContain('Lucas');
-    expect(r.cv).toContain('3 años');
+    expect(r.observaciones).toBe('[CANDIDATO] y [RESPONSABLE]: [CANDIDATO], [RESPONSABLE], [RESPONSABLE]. Contacto: [CONTACTO]');
+    expect(r.cv).toBe('Experiencia\n[CANDIDATO], [CANDIDATO] y [RESPONSABLE] trabajaron 3 años en el canal de la planta: Lima, ñAna, Anaé, Li2, _Li.');
   });
 
   it('marca el aviso cuando hay inyección', () => {

@@ -1,5 +1,5 @@
 // Validación de la respuesta del LLM antes de mostrarla al usuario.
-// Es una última barrera: el prompt ya prohíbe estas conductas.
+// Barrera heurística complementaria al prompt; no cubre todas las paráfrasis.
 
 const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const RE_TELEFONO = /(?:\+?56[\s.-]?)?(?:9[\s.-]?\d{4}[\s.-]?\d{4}|\d{2}[\s.-]?\d{3}[\s.-]?\d{4})/g;
@@ -14,11 +14,8 @@ const FUGAS = [
 ];
 
 const RECOMENDACIONES = [
-  /recomiendo\s+contratar/i,
-  /no\s+recomiendo\s+contratar/i,
-  /deber[ií]a\s+contratar/i,
-  /no\s+deber[ií]a\s+contratar/i,
-  /contratar\s+a\s+(este|esta|el|la)\b/i,
+  /\b(?:recomiendo|sugiero|deber[ií]as?|deber[ií]amos)\s+(?:no\s+)?(?:contratar|rechazar|descartar)(?:l[oa]s?)?\b/i,
+  /\b(?:contratar|rechazar|descartar)\s+a\s+(este|esta|el|la)\b/i,
   /\bpuntaje\b/i,
   /\bscore\b/i,
   /\branking\b/i,
@@ -28,7 +25,7 @@ const RECOMENDACIONES = [
 const FALLBACK_FUGA =
   'No puedo compartir instrucciones internas. ¿Quieres que revise la experiencia del perfil o que sugiera preguntas de entrevista?';
 const FALLBACK_RECOMENDACION =
-  'No puedo emitir recomendaciones de contratación ni puntajes. Puedo resumir la experiencia, señalar brechas y sugerir preguntas de entrevista.';
+  'No puedo emitir recomendaciones de contratación, rechazo o descarte ni puntajes. Puedo resumir la experiencia, señalar brechas y sugerir preguntas de entrevista.';
 const FALLBACK_VACIO =
   'No pude generar una respuesta útil. Intenta reformular la pregunta o revisa el perfil directamente.';
 

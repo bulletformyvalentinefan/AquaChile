@@ -1,6 +1,15 @@
 # Testing — frontend y backend
 
-Actualizado: 02-11-2026. Este documento describe las pruebas que existen en el repositorio y cómo se ejecutan; no reemplaza los resultados de GitHub Actions.
+Actualizado: 03-11-2026. Este documento describe las pruebas que existen en el repositorio y cómo se ejecutan; no reemplaza los resultados de GitHub Actions.
+
+La suite conserva reglas de negocio, permisos, seguridad y regresiones. Se
+retiraron comprobaciones repetidas de textos, estilos y render de campos ya
+cubiertos por flujos. No se busca un numero de tests ni cobertura del 100%.
+
+`pnpm test` ejecuta los paquetes en serie para evitar conflictos de cache de
+Vitest en el workspace. `pnpm build` comprueba los tres proyectos. Si pnpm no
+esta en PATH, usar `corepack pnpm -r --workspace-concurrency=1 test` y
+`corepack pnpm -r build`.
 
 ## Frontend
 
@@ -25,9 +34,9 @@ Pruebas del frontend (el comando informa el conteo vigente):
 | `src/pages/CandidatoFormPage.test.tsx` | Alta y edición de candidatos |
 | `src/pages/CandidatosPage.test.tsx` | Listado y búsqueda de candidatos |
 | `src/pages/InicioPage.test.tsx` | Dashboard e indicadores |
-| `src/pages/LandingPage.test.tsx` | Portal público e imágenes optimizadas |
+| `src/pages/LandingPage.test.tsx` | Enlaces principales del portal público |
 | `src/pages/LoginPage.test.tsx` | Ingreso con correo |
-| `src/pages/PostulacionesPage.test.tsx` | Bandeja de postulaciones |
+| `src/pages/PostulacionesPage.test.tsx` | CV seguro, mensaje, paginación y revisión |
 | `src/pages/PostularPage.test.tsx` | Formulario público de postulación |
 | `src/pages/SolicitudDetallePage.test.tsx` | Detalle de solicitud |
 | `src/pages/SolicitudesPage.test.tsx` | Listado y filtros de solicitudes |
@@ -55,7 +64,7 @@ Pruebas del backend (el comando informa el conteo vigente):
 | `src/modules/asistente/asistente.test.ts` | Contrato interno/público, contexto por `solicitudId`, enmascarado de nombres y errores |
 | `src/modules/candidatos/candidatos.repository.test.ts` | Búsqueda de correo por el índice |
 | `src/modules/usuarios/usuarios.repository.test.ts` | Búsqueda de correo por el índice |
-| `src/modules/solicitudes/solicitudes.test.ts` | Las nueve transiciones, responsable obligatorio, roles válidos, finalizadas y recursos inexistentes |
+| `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, roles, finalizadas y conflictos concurrentes con SQL condicional |
 | `src/modules/candidatos/candidatos.test.ts` | Traducción de correo duplicado, errores inesperados y recursos inexistentes |
 | `src/paginacion.test.ts` | Validación HTTP de límites y SQL parametrizado con orden estable |
 | `src/middleware/limitadores.test.ts` | Cuotas reales, cabeceras falsificadas, proxies autorizados e IPv6 |
@@ -73,7 +82,6 @@ Pruebas del asistente (el comando informa el conteo vigente):
 | Archivo | Qué cubre |
 |---|---|
 | `src/config.test.ts` | Token interno obligatorio en producción |
-| `src/conocimiento.test.ts` | FAQ público sin promesas de carga ni lista duplicada de vacantes |
 | `src/politicaPerfil.test.ts` | Sanitización de PII, secciones, identificadores y nombres |
 | `src/guardrails.test.ts` | Salida, PII, recomendaciones y fugas de prompt |
 | `src/llm.test.ts` | Fallback, 429, respuesta vacía y claves |
@@ -83,6 +91,8 @@ Pruebas del asistente (el comando informa el conteo vigente):
 ## CI
 
 `.github/workflows/ci.yml` ejecuta tres jobs independientes:
+
+Se activa en pushes a `main` y `mvp-fullstack`, pull requests y ejecuciones manuales.
 
 1. **Test Frontend**: `pnpm --filter frontend test` y build.
 2. **Test Backend**: `pnpm --filter backend test` y build.

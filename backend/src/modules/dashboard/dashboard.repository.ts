@@ -17,7 +17,7 @@ const SQL = `
     (select count(*) from candidatos)::int as "totalCandidatos",
     (select count(*) from solicitudes where estado = 'Pendiente')::int as "pendientes",
     (select count(*) from solicitudes where estado = 'En proceso')::int as "enProceso",
-    (select count(*) from solicitudes where estado = 'Finalizada')::int as "finalizadas"`;
+    (select count(*) from evaluaciones where estado = 'Completada')::int as "finalizadas"`;
 
 export function crearRepoDashboard(consultar: Consultar): RepoDashboard {
   return {

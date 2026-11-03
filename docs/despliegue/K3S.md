@@ -152,10 +152,15 @@ al clúster.
 
 ## 6. Actualizar una versión
 
+Si Flux esta instalado, Git es la fuente de verdad: no usar `set image` ni
+editar ConfigMaps a mano como cambio permanente. Flux puede revertirlos. Los
+comandos imperativos de esta seccion son para instalaciones sin Flux o una
+intervencion coordinada con la reconciliacion.
+
 ### IP de cliente y cuotas
 
 `TRUST_PROXY` acepta IP/CIDR separados por coma, no un número de saltos.
-Antes de desplegar, completar `k8s/configmap.yaml` con las direcciones de los
+Antes de desplegar, completar `k8s/backend/configmap.yaml` con las direcciones de los
 proxies controlados que aparecen en la cadena real (Traefik y, cuando corresponda,
 cloudflared). Obtenerlas del clúster; no copiar una subred de ejemplo ni confiar
 en toda la red de pods. Una IP que puede ocupar otro workload no identifica por
@@ -173,6 +178,26 @@ directo al origen no puede cambiar de cuota enviando cabeceras inventadas.
 La configuración del túnel/Traefik es externa a este repositorio y debe validarse
 en el clúster antes de habilitar esa confianza.
 
+El manifiesto `k8s/backend/networkpolicy.yaml` permite conexiones al puerto 3000
+solo desde los pods de Traefik en `kube-system`. Requiere que el CNI aplique
+NetworkPolicy; no sustituye el firewall del nodo ni protege frente a procesos
+con red del host. Antes de aplicar, comprobar sus etiquetas y las IP reales:
+
+```bash
+sudo kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik -o wide
+sudo kubectl -n aquachile get pods -l app=aquachile-api -o wide
+sudo kubectl -n aquachile get configmap aquachile-config -o jsonpath='{.data.TRUST_PROXY}'
+```
+
+Si las etiquetas o el namespace de Traefik difieren, ajustar la politica antes
+de aplicarla. Configurar `TRUST_PROXY` con las IP/CIDR verificados, aplicar
+`kubectl apply -k k8s` y reiniciar `deploy/aquachile-api`. Las IP de pods pueden
+cambiar: revisar la confianza tras reemplazar los proxies. No publicar con el
+valor vacio esperando cuotas independientes por visitante. Desde dos conexiones
+publicas distintas, comprobar cuotas independientes; desde un pod no autorizado,
+comprobar que no se puede conectar al puerto 3000. No ejecutar esta prueba de
+cuota contra usuarios activos.
+
 Los contadores son locales al proceso: reiniciar los borra, y cada réplica tiene
 su propia cuota. Para el despliegue de una réplica se mantiene este comportamiento;
 antes de escalar, o si las cuotas deben sobrevivir reinicios, usar un store
@@ -186,6 +211,7 @@ Aplicarla mediante el flujo habitual de migraciones de Supabase antes de medir
 rendimiento. Los tests unitarios verifican consultas y límites, no el plan de
 ejecución en la base remota. Las APIs devuelven arrays con `limit` (1–200, por
 defecto 200) y `offset` (por defecto 0); recorrer páginas para obtener más filas.
+Esto incluye postulaciones; su bandeja muestra 50 filas por pagina.
 
 El workflow publica la imagen con el SHA del commit. Para fijar una versión:
 
@@ -208,12 +234,28 @@ sudo kubectl -n aquachile rollout status deployment/aquachile-api
 - Un push a `main` o `mvp-fullstack` dispara GitHub Actions y publica las
   imágenes `aquachile-api`, `aquachile-web` y `aquachile-asistente` para
   `linux/arm64`.
-- El clúster **no** se actualiza solo: hay que aplicar manifiestos y reiniciar
-  los deployments.
-- El asistente usa `imagePullPolicy: Always`; un `rollout restart` descarga la
-  última imagen publicada.
+- Con Flux instalado segun `clusters/k3s/`, las politicas detectan tags numericos
+  nuevos y el ImageUpdateAutomation actualiza los manifiestos en `main`. La
+  reconciliacion aplica esos cambios al cluster. Una imagen construida desde
+  `mvp-fullstack` tambien puede ser seleccionada; las politicas no filtran por rama.
+- Publicar imagenes no demuestra que Flux este instalado o funcionando. Comprobar
+  su estado y los tags efectivos antes de hacer un despliegue manual.
+- `imagePullPolicy: Always` no inicia por si sola un rollout ni cambia un tag
+  numerico fijado. Reiniciar el deployment conserva el tag que ya tenga.
 
-Orden recomendado:
+Comprobar primero en el servidor:
+
+```bash
+sudo kubectl -n flux-system get gitrepositories,kustomizations,imagepolicies,imageupdateautomations
+sudo kubectl -n aquachile get deployments -o wide
+```
+
+La fuente Flux sigue `main`, no `mvp-fullstack`. Los cambios de ConfigMap y
+NetworkPolicy de esta rama requieren incorporarse a la rama reconciliada, previa
+revision de IPs y etiquetas. Al incorporarlos, Flux puede aplicarlos sin esperar
+los builds de imagen; no fusionar la politica de red sin verificar esos datos.
+
+Solo si la instalacion no usa Flux, aplicar los manifiestos revisados:
 
 ```bash
 # Los Secret se crean aparte, una sola vez (ver paso 2).

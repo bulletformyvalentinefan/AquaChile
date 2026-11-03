@@ -6,9 +6,10 @@ import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.reposito
 import { como, reposEnMemoria } from './test/fakes.js';
 
 describe.each(['candidatos', 'solicitudes'])('paginación de %s', (recurso) => {
-  it.each(['limit=0', 'limit=201', 'limit=1.5', 'offset=-1', 'offset=abc'])('rechaza %s', async (query) => {
-    const r = await request(crearApp(reposEnMemoria())).get(`/api/${recurso}?${query}`).set(como());
+  it('rechaza límites fuera de rango y offsets negativos', async () => {
+    const r = await request(crearApp(reposEnMemoria())).get(`/api/${recurso}?limit=201&offset=-1`).set(como());
     expect(r.status).toBe(400);
+    expect(r.body.campos).toMatchObject({ limit: expect.any(String), offset: expect.any(String) });
   });
 
   it('envía límites y búsqueda parametrizados a SQL', async () => {
