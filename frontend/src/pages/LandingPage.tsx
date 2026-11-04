@@ -3,9 +3,9 @@ import { PublicLayout } from '../components/PublicLayout';
 import { AREAS, VACANTES } from '../lib/vacantes';
 
 const PASOS = [
-  ['01', 'Datos ficticios', 'Completa el formulario de prueba sin datos personales ni CV real.'],
-  ['02', 'Envío demo', 'Los datos de prueba enviados se guardan en el prototipo académico.'],
-  ['03', 'Confirmación', 'Obtienes un código demo, no una revisión por reclutadores ni una entrevista.'],
+  ['01', 'Formulario', 'Completa el formulario con datos ficticios, sin datos personales ni CV real.'],
+  ['02', 'Envío', 'Los datos enviados se guardan en la plataforma.'],
+  ['03', 'Confirmación', 'Recibes un código de referencia, no una revisión por reclutadores ni una entrevista.'],
   ['04', 'Empleo real', 'Para postular de verdad, utiliza el portal oficial de empleos de AquaChile.'],
 ];
 
@@ -16,16 +16,16 @@ export function LandingPage() {
     <PublicLayout>
       <section className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.05fr_0.95fr]">
         <div className="flex flex-col justify-center px-5 py-16 lg:px-8 lg:py-24">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Demo académica DSY1104 · No oficial</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Reclutamiento y Selección · Sitio no oficial</p>
           <h1 className="mt-6 max-w-[10ch] font-display text-[clamp(3.4rem,7.5vw,6.2rem)] font-normal leading-[0.92] tracking-[-0.045em] text-ink">
-            Explora una demo inspirada en el sur.
+            Talento para el sur de Chile.
           </h1>
           <p className="mt-7 max-w-[34rem] text-[19px] leading-[1.45] tracking-[-0.02em] text-bark">
-            Prototipo académico inspirado en AquaChile para explorar un flujo de reclutamiento simulado. No representa a la empresa ni recibe postulaciones laborales reales. Usa solo datos ficticios.
+            Plataforma de reclutamiento y evaluación psicolaboral inspirada en AquaChile. No representa a la empresa ni recibe postulaciones laborales reales. Usa solo datos ficticios.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-6">
             <Link to="/postular" className="inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
-              Probar formulario demo <span aria-hidden>→</span>
+              Probar el formulario <span aria-hidden>→</span>
             </Link>
             <a href="#vacantes" className="text-[14px] text-ink underline decoration-pebble underline-offset-4 hover:decoration-ink">
               Ver ejemplos de vacantes
@@ -33,8 +33,8 @@ export function LandingPage() {
           </div>
           <dl className="mt-16 grid max-w-[34rem] grid-cols-3 gap-5 border-t border-pebble pt-6">
             {[
-              ['DSY1104', 'Proyecto académico'],
-              ['Demo', 'Sin contratación'],
+              ['4', 'Roles con permisos'],
+              ['IA', 'Asistente Salmi'],
               ['Ficticios', 'Datos de prueba'],
             ].map(([valor, label]) => (
               <div key={label}>
@@ -74,13 +74,13 @@ export function LandingPage() {
           </div>
           <div>
             <p className="max-w-[42rem] text-[21px] leading-[1.4] tracking-[-0.02em] text-ink">
-              AquaChile es la empresa de referencia para este ejercicio académico sobre reclutamiento. Su actividad abarca la producción de salmones, desde la genética y el agua dulce hasta el proceso del producto.
+              AquaChile es la empresa de referencia de esta plataforma de reclutamiento. Su actividad abarca la producción de salmones, desde la genética y el agua dulce hasta el proceso del producto.
             </p>
             <p className="mt-6 max-w-[42rem] text-[15px] leading-[1.6] text-bark">
-              Los contenidos e imágenes se utilizan como contexto de la demostración. Este sitio no es una comunicación corporativa ni un canal oficial de contratación.
+              Los contenidos e imágenes se utilizan como contexto. Este sitio no es una comunicación corporativa ni un canal oficial de contratación.
             </p>
             <p className="mt-8 text-[15px] leading-[1.6] text-bark">
-              La demostración utiliza referencias de la Araucanía, Los Ríos, Los Lagos, Aysén y Magallanes.
+              El sitio utiliza referencias de la Araucanía, Los Ríos, Los Lagos, Aysén y Magallanes.
             </p>
           </div>
         </div>
@@ -95,7 +95,7 @@ export function LandingPage() {
             </h2>
           </div>
           <p className="max-w-[25rem] text-[15px] leading-[1.6] text-bark md:justify-self-end">
-            Explora las áreas como contexto de la demo. Los enlaces de ofertas llevan al portal oficial externo para buscar empleo real.
+            Explora las áreas de referencia. Los enlaces de ofertas llevan al portal oficial externo para buscar empleo real.
           </p>
         </div>
 
@@ -119,7 +119,7 @@ export function LandingPage() {
         <div className="mx-auto max-w-[1200px] px-5 py-20 lg:px-8 lg:py-28">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Ejemplos para la demo</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Ejemplos de vacantes</p>
               <h2 className="mt-5 font-display text-[clamp(2.4rem,4vw,3.6rem)] font-normal leading-[0.98] tracking-[-0.04em] text-ink">
                 Explora ejemplos de vacantes.
               </h2>
@@ -163,9 +163,9 @@ export function LandingPage() {
       </section>
 
       <section id="proceso" className="mx-auto max-w-[1200px] px-5 py-20 lg:px-8 lg:py-28">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Cómo probar la demo</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Cómo funciona</p>
         <h2 className="mt-5 max-w-[14ch] font-display text-[clamp(2.4rem,4vw,3.6rem)] font-normal leading-[0.98] tracking-[-0.04em] text-ink">
-          Una simulación, no una contratación.
+          Del formulario a la confirmación.
         </h2>
         <div className="mt-14 grid gap-8 md:grid-cols-4">
           {PASOS.map(([numero, titulo, texto]) => (
@@ -181,15 +181,15 @@ export function LandingPage() {
       <section className="bg-linen">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:px-8 lg:py-28">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Contexto del proyecto</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Contexto</p>
             <h2 className="mt-5 max-w-[12ch] font-display text-[clamp(2.4rem,4vw,3.6rem)] font-normal leading-[0.98] tracking-[-0.04em] text-ink">
               Un recorrido ilustrativo.
             </h2>
             <p className="mt-6 max-w-[30rem] text-[15px] leading-[1.65] text-bark">
-              Las imágenes ilustran el contexto productivo que inspira este ejercicio académico: el agua, las plantas y las personas del sur de Chile.
+              Las imágenes ilustran el contexto productivo que inspira esta plataforma: el agua, las plantas y las personas del sur de Chile.
             </p>
             <p className="mt-4 max-w-[30rem] text-[15px] leading-[1.65] text-bark">
-              El prototipo permite practicar un flujo digital con datos ficticios, sin intervenir en procesos reales de la empresa.
+              La plataforma permite recorrer un flujo digital con datos ficticios, sin intervenir en procesos reales de la empresa.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -240,9 +240,9 @@ export function LandingPage() {
       <section className="bg-linen">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end lg:px-8">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Explora el prototipo</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Formulario</p>
             <h2 className="mt-4 max-w-[14ch] font-display text-[clamp(2.2rem,4vw,3.4rem)] font-normal leading-[0.98] tracking-[-0.04em] text-ink">
-              ¿Quieres probar la demo?
+              ¿Quieres probarlo?
             </h2>
           </div>
           <Link to="/postular" className="inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">

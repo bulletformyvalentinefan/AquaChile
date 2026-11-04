@@ -3,9 +3,9 @@ import { sanitizarPerfil } from './politicaPerfil.js';
 import { construirMensajes } from './prompt.js';
 
 describe('delimitadores del perfil', () => {
-  it.each(['publico', 'interno'] as const)('identifica la demo sin certificar la ausencia de PII en modo %s', (modo) => {
+  it.each(['publico', 'interno'] as const)('identifica el sitio sin certificar la ausencia de PII en modo %s', (modo) => {
     const mensajes = construirMensajes({ modo, mensaje: 'Hola', conocimiento: 'Portal de empleos' });
-    expect(mensajes[0].content).toContain('demo académica DSY1104');
+    expect(mensajes[0].content).toContain('plataforma de reclutamiento no oficial');
     expect(mensajes[0].content).toContain('No representas a la empresa');
     expect(mensajes[0].content).toMatch(/no afirmes que/i);
   });

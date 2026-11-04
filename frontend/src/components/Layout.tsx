@@ -107,7 +107,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">
             <p className="mb-5 rounded-xl border border-line bg-paper px-4 py-3 text-[13px] text-ink">
-              <strong>Demo académica DSY1104.</strong> No es un sistema oficial de AquaChile. Usa solo datos ficticios; no ingreses datos personales, CV ni evaluaciones reales. Los registros de prueba se guardan en la base de datos.
+              <strong>Sitio no oficial de AquaChile.</strong> Usa solo datos ficticios; no ingreses datos personales, CV ni evaluaciones reales. Los registros de prueba se guardan en la base de datos.
             </p>
             {children}
           </main>

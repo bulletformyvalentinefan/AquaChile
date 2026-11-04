@@ -75,14 +75,14 @@ export function PostularPage() {
     return (
       <PublicLayout>
         <section className="mx-auto max-w-[720px] px-5 py-24 lg:py-32">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Envío demo recibido</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Envío recibido</p>
           <h1 className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] font-normal leading-[0.96] tracking-[-0.045em] text-ink">
             Prueba completada.
           </h1>
           <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
-            Los datos de prueba enviados se guardan en esta demo académica DSY1104. Este envío no es una postulación laboral ni genera revisión por reclutadores o contacto de AquaChile.
+            Los datos enviados quedaron guardados. Este envío no es una postulación laboral ni genera revisión por reclutadores o contacto de AquaChile.
           </p>
-          <p className="mt-7 text-[14px] text-bark">Código de referencia demo: <strong className="font-medium text-ink">{codigo}</strong></p>
+          <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
           <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
             Volver al inicio
           </Link>
@@ -95,17 +95,17 @@ export function PostularPage() {
     <PublicLayout>
       <section className="mx-auto grid max-w-[1200px] lg:grid-cols-[0.8fr_1.2fr]">
         <div className="px-5 py-14 lg:px-8 lg:py-20">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Proyecto académico DSY1104</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Formulario de prueba</p>
           <h1 className="mt-5 max-w-[9ch] font-display text-[clamp(3rem,6vw,5rem)] font-normal leading-[0.94] tracking-[-0.045em] text-ink">
             Prueba una postulación ficticia.
           </h1>
           <p className="mt-7 max-w-[30rem] text-[18px] leading-[1.5] text-bark">
-            Este formulario es una demostración, no una postulación oficial a AquaChile. Usa solo datos ficticios: no ingreses información personal ni enlaces a un CV real. Los datos de prueba enviados se guardan en la demo.
+            Este formulario no es una postulación oficial a AquaChile. Usa solo datos ficticios: no ingreses información personal ni enlaces a un CV real. Los datos enviados se guardan en la plataforma.
           </p>
           <div className="mt-10 space-y-4 border-t border-pebble pt-6 text-[14px] text-bark">
             <p><span className="font-medium text-ink">01.</span> Completa el formulario con datos ficticios.</p>
-            <p><span className="font-medium text-ink">02.</span> Envía y guarda los datos de prueba en la demo.</p>
-            <p><span className="font-medium text-ink">03.</span> Obtén una confirmación demo, sin proceso de contratación.</p>
+            <p><span className="font-medium text-ink">02.</span> Envía y guarda los datos en la plataforma.</p>
+            <p><span className="font-medium text-ink">03.</span> Obtén un código de confirmación, sin proceso de contratación.</p>
           </div>
           <a
             href="https://trabajos.aquachile.com/search/?createNewAlert=false&q="
@@ -116,7 +116,7 @@ export function PostularPage() {
             Postulaciones reales: portal oficial de AquaChile ↗
           </a>
           <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
-            No hay revisión por reclutadores ni contacto laboral desde este prototipo. Para buscar trabajo real, utiliza únicamente el portal oficial enlazado arriba.
+            No hay revisión por reclutadores ni contacto laboral desde este sitio. Para buscar trabajo real, utiliza únicamente el portal oficial enlazado arriba.
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export function PostularPage() {
                 className="mt-0.5 h-4 w-4 accent-black"
               />
               <span>
-                Confirmo que uso solo datos ficticios, sin datos personales ni CV real, y acepto que los datos de prueba enviados se guarden en esta demo académica, sin postulación laboral real. *
+                Confirmo que uso solo datos ficticios, sin datos personales ni CV real, y acepto que los datos de prueba enviados se guarden en esta plataforma, sin postulación laboral real. *
                 {errores.consentimiento && <span className="mt-1 block text-xs text-danger">{errores.consentimiento}</span>}
               </span>
             </label>
