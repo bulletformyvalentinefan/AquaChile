@@ -1,4 +1,5 @@
 import type { Candidato, NuevoCandidato } from '../lib/types';
+import { normalizarTelefono } from '../lib/validaciones';
 import { pedir, query } from './cliente';
 
 // Convierte el formulario al formato de la API (sin espacios sobrantes).
@@ -6,7 +7,7 @@ function aCuerpo(d: NuevoCandidato) {
   return {
     nombre: d.nombre.trim(),
     correo: d.correo.trim().toLowerCase(),
-    telefono: d.telefono.trim(),
+    telefono: normalizarTelefono(d.telefono),
     cargo: d.cargo.trim(),
     familia: d.familia,
   };

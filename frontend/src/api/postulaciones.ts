@@ -1,11 +1,12 @@
 import type { EstadoPostulacion, NuevaPostulacion, Postulacion, RespuestaPostulacion } from '../lib/types';
 import { pedir, query } from './cliente';
+import { normalizarTelefono } from '../lib/validaciones';
 
 function aCuerpo(d: NuevaPostulacion, website = '') {
   return {
     nombre: d.nombre.trim(),
     correo: d.correo.trim().toLowerCase(),
-    telefono: d.telefono.trim(),
+    telefono: normalizarTelefono(d.telefono),
     cargo: d.cargo.trim(),
     familia: d.familia,
     mensaje: d.mensaje.trim(),

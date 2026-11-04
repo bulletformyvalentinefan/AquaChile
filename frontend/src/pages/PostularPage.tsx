@@ -37,7 +37,7 @@ export function PostularPage() {
   const [codigo, setCodigo] = useState<string | null>(null);
 
   const vacante = vacantePorCargo(form.cargo);
-  const errores = { ...(intentado ? validarPostulacion(form) : {}), ...erroresServidor };
+  const errores = { ...erroresServidor, ...(intentado ? validarPostulacion(form) : {}) };
   const set = <K extends keyof NuevaPostulacion>(k: K, v: NuevaPostulacion[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));

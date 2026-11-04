@@ -93,6 +93,7 @@ export function SolicitudesPage() {
                 <th className="px-4 py-3 font-medium hidden md:table-cell">Responsable</th>
                 <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="sticky right-0 bg-paper border-l border-line px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -109,6 +110,15 @@ export function SolicitudesPage() {
                   <td className="px-4 py-3 hidden sm:table-cell">{s.fechaSolicitud}</td>
                   <td className="px-4 py-3">
                     <EstadoChip estado={s.estado} />
+                  </td>
+                  <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
+                    <Link
+                      to={`/solicitudes/${s.id}`}
+                      aria-label={`Ver detalle de ${s.candidatoNombre}`}
+                      className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      Ver detalle
+                    </Link>
                   </td>
                 </tr>
               ))}

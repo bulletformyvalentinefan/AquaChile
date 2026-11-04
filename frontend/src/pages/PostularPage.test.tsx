@@ -16,7 +16,7 @@ async function completar() {
   const u = userEvent.setup();
   await u.type(screen.getByLabelText(/Nombre completo/), 'Camila Rojas');
   await u.type(screen.getByLabelText(/Correo/), 'camila@correo.test');
-  await u.type(screen.getByLabelText(/Teléfono/), '+56 9 7777 7777');
+  await u.type(screen.getByLabelText(/Teléfono/), '+56900000000');
   await u.selectOptions(screen.getByLabelText(/Vacante de interés/), 'Técnico Mantenimiento Proceso');
   await u.click(screen.getByRole('checkbox'));
   return u;

@@ -32,7 +32,7 @@ export function SolicitudNuevaPage() {
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [erroresServidor, setErroresServidor] = useState<Errores<NuevaSolicitud>>({});
 
-  const errores = { ...(intentado ? validarSolicitud(form) : {}), ...erroresServidor };
+  const errores = { ...erroresServidor, ...(intentado ? validarSolicitud(form) : {}) };
   const set = <K extends keyof NuevaSolicitud>(k: K, v: NuevaSolicitud[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));

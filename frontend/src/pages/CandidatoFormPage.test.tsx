@@ -27,11 +27,20 @@ async function completar() {
 }
 
 describe('CandidatoFormPage', () => {
-  it('registra un candidato', async () => {
+  it('muestra el error del teléfono escrito y permite corregirlo sin espacios', async () => {
     renderEn(<CandidatoFormPage />, { ruta: '/candidatos/nuevo' });
     const u = await completar();
+    const telefono = screen.getByLabelText(/Teléfono/);
+    await u.clear(telefono);
+    await u.type(telefono, '+5690000000');
     await u.click(screen.getByRole('button', { name: 'Guardar candidato' }));
-    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ correo: 'maria@correo.test', cargo: 'Ingeniera de procesos' })));
+    expect(screen.getByText(/Ingresa un celular chileno válido/)).toBeInTheDocument();
+    expect(telefono).toHaveAttribute('aria-invalid', 'true');
+    expect(api.crear).not.toHaveBeenCalled();
+    await u.clear(telefono);
+    await u.type(telefono, '+56900000000');
+    await u.click(screen.getByRole('button', { name: 'Guardar candidato' }));
+    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ correo: 'maria@correo.test', telefono: '+56900000000', cargo: 'Ingeniera de procesos' })));
   });
 
   it('valida los campos al enviar vacío', async () => {
