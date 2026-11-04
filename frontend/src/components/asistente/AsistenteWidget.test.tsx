@@ -46,7 +46,7 @@ describe('AsistenteWidget público', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
     expect(screen.getByRole('dialog', { name: 'Asistente Salmi' })).toBeInTheDocument();
     expect(screen.getByText('Hola, soy Salmi. ¿En qué te ayudo?')).toBeInTheDocument();
-    expect(screen.getByText(/Asistente de demo académica/)).toBeInTheDocument();
+    expect(screen.getByText(/Asistente de reclutamiento/)).toBeInTheDocument();
     expect(screen.queryByText(/Entorno de desarrollo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/No se envían nombres/)).not.toBeInTheDocument();
   });

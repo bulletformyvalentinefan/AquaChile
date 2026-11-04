@@ -38,7 +38,7 @@ describe('PostularPage', () => {
     await u.click(screen.getByRole('button', { name: 'Enviar prueba' }));
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Técnico Mantenimiento Proceso', consentimiento: true }), ''));
     expect(await screen.findByText(/ABC12345/)).toBeInTheDocument();
-    expect(screen.getByText(/Los datos de prueba enviados se guardan en esta demo/)).toHaveTextContent(/no es una postulación laboral ni genera revisión por reclutadores o contacto/);
+    expect(screen.getByText(/Los datos enviados quedaron guardados/)).toHaveTextContent(/no es una postulación laboral ni genera revisión por reclutadores o contacto/);
   });
 
   it('preselecciona la vacante desde la URL', () => {

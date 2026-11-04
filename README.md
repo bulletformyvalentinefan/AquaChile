@@ -2,14 +2,14 @@
   <img src="frontend/public/img/aquachilemarca.png" alt="AquaChile" width="200">
 </p>
 
-<h1 align="center">Demo Académica DSY1104 · Reclutamiento y Evaluación Psicolaboral</h1>
+<h1 align="center">AquaChile · Reclutamiento y Evaluación Psicolaboral</h1>
 
 <p align="center">
-  Prototipo académico no oficial inspirado en AquaChile, para simular reclutamiento y evaluación con datos exclusivamente ficticios.
+  Plataforma no oficial inspirada en AquaChile para gestionar reclutamiento y evaluación psicolaboral, con datos exclusivamente ficticios.
 </p>
 
 <p align="center">
-  <a href="https://aquachile.plop.blog">Demostración académica</a> ·
+  <a href="https://aquachile.plop.blog">Sitio desplegado</a> ·
   <a href="docs/README.md">Documentación</a> ·
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
@@ -18,25 +18,25 @@
 
 ## Visión general
 
-Este proyecto académico DSY1104 no es un portal oficial de AquaChile ni está habilitado para recibir postulaciones laborales reales. Simula un flujo digital de reclutamiento y evaluación psicolaboral: formulario público de prueba, triaje de antecedentes ficticios, gestión de candidatos, solicitudes, evaluaciones e indicadores.
+Esta plataforma no es un portal oficial de AquaChile ni está habilitada para recibir postulaciones laborales reales. Implementa un flujo digital de reclutamiento y evaluación psicolaboral: formulario público de prueba, triaje de antecedentes ficticios, gestión de candidatos, solicitudes, evaluaciones e indicadores.
 
-**Usar solo datos ficticios en todos los módulos y en el asistente. No ingresar datos personales ni enlaces a CV reales.** Los datos de prueba enviados por el formulario se guardan en la demo; la confirmación y su código no implican revisión por reclutadores, contacto, entrevista ni contratación. El consentimiento del formulario corresponde a esta prueba académica, no a un proceso de selección real.
+**Usar solo datos ficticios en todos los módulos y en el asistente. No ingresar datos personales ni enlaces a CV reales.** Los datos de prueba enviados por el formulario se guardan en la plataforma; la confirmación y su código no implican revisión por reclutadores, contacto, entrevista ni contratación. El consentimiento del formulario corresponde a esta prueba, no a un proceso de selección real.
 
-Para buscar ofertas vigentes y postular realmente, utiliza el [portal oficial de empleos de AquaChile](https://trabajos.aquachile.com). Los ejemplos de vacantes del prototipo son referencias estáticas y su vigencia debe comprobarse en ese portal externo.
+Para buscar ofertas vigentes y postular realmente, utiliza el [portal oficial de empleos de AquaChile](https://trabajos.aquachile.com). Los ejemplos de vacantes del sitio son referencias estáticas y su vigencia debe comprobarse en ese portal externo.
 
-La demo representa roles de reclutamiento, evaluación y jefatura con permisos diferenciados, sin operar procesos reales de la empresa.
+La plataforma representa roles de reclutamiento, evaluación y jefatura con permisos diferenciados, sin operar procesos reales de la empresa.
 
 ## Capacidades principales
 
 | Área | Capacidad |
 |---|---|
-| Captación simulada | Formulario público demo, consentimiento de prueba y enlace ficticio de CV opcional. |
+| Captación | Formulario público de prueba, consentimiento de prueba y enlace ficticio de CV opcional. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y actualización de la evaluación. |
 | Analítica | Dashboard con indicadores del proceso de reclutamiento y evaluación. |
-| Asistente IA | Salmi: FAQ demo y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection; deriva empleo real al portal oficial. |
+| Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection; deriva empleo real al portal oficial. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 
 ## Roles y responsabilidades
@@ -50,11 +50,11 @@ La demo representa roles de reclutamiento, evaluación y jefatura con permisos d
 
 ## Estado del MVP (2026-11-01)
 
-Demo académica desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
+Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
-**Funciona en modo demostración:** formulario público con persistencia de datos ficticios, auth demo por rol, candidatos, solicitudes, triaje de postulaciones, evaluaciones, dashboard, asistente Salmi y operación en k3s.
+**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje de postulaciones, evaluaciones, dashboard, asistente Salmi y operación en k3s.
 
-**Pendiente:** almacenamiento privado y retención de CV, RLS por usuario/asignación, transacciones e idempotencia del triaje, auditoría y notificaciones, Planner/M365, autenticación real (hoy es demo por correo), E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+**Pendiente:** almacenamiento privado y retención de CV, RLS por usuario/asignación, transacciones e idempotencia del triaje, auditoría y notificaciones, Planner/M365, autenticación real (hoy es por correo, sin contraseña), E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
 ## Arquitectura
 
@@ -91,10 +91,10 @@ flowchart LR
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel y GHCR | Ejecución, enrutamiento, TLS y distribución de imágenes. |
 | Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
 
-## Flujo de demostración
+## Flujo principal
 
-1. **Envío de prueba:** se completa el formulario público solo con datos ficticios y, opcionalmente, un enlace ficticio de CV. Los datos enviados se guardan en la demo.
-2. **Triaje simulado:** un usuario con rol demo revisa los datos ficticios y decide si continúa el ejercicio, sin reclutadores reales.
+1. **Envío de prueba:** se completa el formulario público solo con datos ficticios y, opcionalmente, un enlace ficticio de CV. Los datos enviados se guardan en la plataforma.
+2. **Triaje:** un usuario con rol de analista revisa los datos ficticios y decide si la postulación continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
 4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha. Guardar como `Completada` finaliza la solicitud; no hay cierre manual independiente.
 5. **Seguimiento:** jefatura y administración consultan el estado del proceso y los indicadores.
@@ -116,7 +116,7 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
 - Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
 - El asistente no recibe el contexto crudo del navegador: solo `solicitudId`; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
-- En demo solo se usan datos ficticios; los tiers gratuitos no son aptos para PII real.
+- Solo se usan datos ficticios; los tiers gratuitos no son aptos para PII real.
 
 ## Calidad y entrega
 
