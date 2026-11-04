@@ -57,6 +57,8 @@ export interface NuevaSolicitud {
 }
 
 export interface FiltrosSolicitud {
+  limit?: number;
+  offset?: number;
   q?: string;
   estado?: EstadoSolicitud | '';
   familia?: FamiliaCargo | '';

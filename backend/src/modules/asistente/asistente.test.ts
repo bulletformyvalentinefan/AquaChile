@@ -110,33 +110,13 @@ describe('asistente interno', () => {
     });
   });
 
-  it('enmascara nombres del candidato y responsable en el mensaje', async () => {
-    const { cliente, llamadas } = crearCliente();
-    const app = crearApp(reposConLucas(), { asistente: cliente });
-
-    await request(app)
-      .post('/api/asistente/chat')
-      .set(como())
-      .send({
-        mensaje: '¿Qué experiencia tiene Lucas Prueba y qué dijo Elena?',
-        historial: [{ rol: 'usuario', texto: 'Elena Evaluadora agendó la entrevista.' }],
-        solicitudId: SOLICITUD_DEMO_LUCAS,
-      });
-
-    expect(llamadas[0].mensaje).toContain('[CANDIDATO]');
-    expect(llamadas[0].mensaje).toContain('[RESPONSABLE]');
-    expect(llamadas[0].mensaje).not.toContain('Lucas');
-    expect(llamadas[0].mensaje).not.toContain('Elena');
-    expect(llamadas[0].historial[0].texto).not.toContain('Elena');
-  });
-
-  it('enmascara nombres de pila de tres letras', async () => {
+  it('enmascara nombres completos, apellidos y dos letras en mensaje e historial sin romper palabras', async () => {
     const { cliente, llamadas } = crearCliente();
     const repos = reposEnMemoria([
       solicitud({
         id: SOLICITUD_DEMO_LUCAS,
         candidatoNombre: 'Ana Pérez',
-        responsableNombre: 'Ivo Rojas',
+        responsableNombre: 'Li de la Cruz',
       }),
     ]);
     const app = crearApp(repos, { asistente: cliente });
@@ -144,12 +124,20 @@ describe('asistente interno', () => {
     await request(app)
       .post('/api/asistente/chat')
       .set(como())
-      .send({ mensaje: 'Ana lideró el turno y Ivo revisó.', solicitudId: SOLICITUD_DEMO_LUCAS });
+      .send({
+        mensaje: 'Ana Pérez: ANA, pérez y Li de la Cruz; li, Cruz. canal, Lima, ñAna, Anaé, Li2, _Li de la planta.',
+        historial: [
+          { rol: 'usuario', texto: 'Pérez y Li revisaron el canal.' },
+          { rol: 'asistente', texto: 'Ana y Cruz hablaron de la planta.' },
+        ],
+        solicitudId: SOLICITUD_DEMO_LUCAS,
+      });
 
-    expect(llamadas[0].mensaje).not.toContain('Ana');
-    expect(llamadas[0].mensaje).not.toContain('Ivo');
-    expect(llamadas[0].mensaje).toContain('[CANDIDATO]');
-    expect(llamadas[0].mensaje).toContain('[RESPONSABLE]');
+    expect(llamadas[0].mensaje).toBe('[CANDIDATO]: [CANDIDATO], [CANDIDATO] y [RESPONSABLE]; [RESPONSABLE], [RESPONSABLE]. canal, Lima, ñAna, Anaé, Li2, _Li de la planta.');
+    expect(llamadas[0].historial).toEqual([
+      { rol: 'usuario', texto: '[CANDIDATO] y [RESPONSABLE] revisaron el canal.' },
+      { rol: 'asistente', texto: '[CANDIDATO] y [RESPONSABLE] hablaron de la planta.' },
+    ]);
   });
 
   it('exige sesión', async () => {

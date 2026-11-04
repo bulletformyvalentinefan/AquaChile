@@ -19,7 +19,8 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
   async function finalizarSolicitud(solicitudId: string) {
     const solicitud = await solicitudes.obtener(solicitudId);
     if (solicitud && solicitud.estado !== 'Finalizada') {
-      await solicitudes.actualizar(solicitudId, { estado: 'Finalizada' });
+      const actualizada = await solicitudes.actualizar(solicitudId, { estado: 'Finalizada' }, solicitud);
+      if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de completar la evaluación');
     }
   }
 

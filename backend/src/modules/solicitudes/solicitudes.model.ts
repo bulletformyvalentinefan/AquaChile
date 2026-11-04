@@ -1,6 +1,7 @@
 // Modelo y validaciones de una solicitud de evaluación (RF04 a RF08).
 import { z } from 'zod';
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO, type EstadoSolicitud } from '../../catalogos.js';
+import { paginacion } from '../../paginacion.js';
 
 export interface Solicitud {
   id: string;
@@ -20,7 +21,8 @@ export interface Solicitud {
 const cargo = z.string().trim().min(2, { error: 'Ingresa el cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
 const responsableId = z.uuid({ error: 'Responsable inválido' }).nullable();
-const observaciones = z.string().trim().max(1000, { error: 'Máximo 1000 caracteres' });
+// Incluye hasta 1000 caracteres de mensaje público, 500 de enlace y sus etiquetas.
+const observaciones = z.string().trim().max(2000, { error: 'Máximo 2000 caracteres' });
 
 export const crearSolicitudSchema = z.object({
   candidatoId: z.uuid({ error: 'Selecciona un candidato' }),
@@ -43,7 +45,8 @@ export const cambiarEstadoSchema = z.object({
 });
 
 export const filtrosSchema = z.object({
-  q: z.string().trim().optional(),
+  ...paginacion,
+  q: z.string().trim().max(120).optional(),
   estado: z.enum(ESTADOS_SOLICITUD).optional(),
   familia: z.enum(FAMILIAS_CARGO).optional(),
   responsableId: z.uuid().optional(),
@@ -52,10 +55,10 @@ export const filtrosSchema = z.object({
 });
 export type FiltrosSolicitud = z.infer<typeof filtrosSchema>;
 
-// Flujo: Pendiente → En proceso → Finalizada. Se avanza de a un paso y una
-// solicitud finalizada no se reabre. Desde "En proceso" se puede volver a "Pendiente".
+// Transiciones manuales. Completar la evaluacion finaliza la solicitud;
+// una solicitud finalizada no se reabre.
 export function transicionPermitida(desde: EstadoSolicitud, hasta: EstadoSolicitud): boolean {
   if (desde === 'Pendiente') return hasta === 'En proceso';
-  if (desde === 'En proceso') return hasta === 'Finalizada' || hasta === 'Pendiente';
+  if (desde === 'En proceso') return hasta === 'Pendiente';
   return false;
 }

@@ -41,7 +41,7 @@ export function LoginPage() {
         </Link>
         <Card className="w-full">
           <h1 className="text-2xl font-semibold text-ocean">Acceso interno</h1>
-          <p className="text-muted text-[13px] mt-1 mb-5">Reclutamiento y Selección. Selecciona tu cuenta para continuar.</p>
+          <p className="text-muted text-[13px] mt-1 mb-5">Demo académica DSY1104, no oficial. Selecciona una cuenta de prueba y utiliza solo datos ficticios.</p>
 
           {error && <Alert tone="err">{error}</Alert>}
 
@@ -61,7 +61,7 @@ export function LoginPage() {
           </form>
 
           <Link to="/" className="mt-5 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
-            Volver al sitio de AquaChile
+            Volver a la demo
           </Link>
         </Card>
       </div>

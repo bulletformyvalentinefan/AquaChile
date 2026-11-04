@@ -8,11 +8,11 @@ import { useCarga } from '../lib/useCarga';
 export function InicioPage() {
   const { datos: indicadores, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
   const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes, recargar: recargarSolicitudes } = useCarga(
-    () => apiSolicitudes.listar(),
+    () => apiSolicitudes.listar({ limit: 5 }),
     [],
   );
   const ultimas = solicitudes?.slice(0, 5) ?? [];
-  const valor = (n: number | undefined) => (cargando ? '…' : (n ?? 0));
+  const valor = (n: number | undefined) => (cargando ? '…' : error || !indicadores ? '—' : (n ?? '—'));
 
   return (
     <>
@@ -31,7 +31,7 @@ export function InicioPage() {
         <Kpi label="Candidatos registrados" value={valor(indicadores?.totalCandidatos)} />
         <Kpi label="Solicitudes pendientes" value={valor(indicadores?.pendientes)} />
         <Kpi label="En proceso" value={valor(indicadores?.enProceso)} />
-        <Kpi label="Finalizadas" value={valor(indicadores?.finalizadas)} />
+        <Kpi label="Evaluaciones completadas" value={valor(indicadores?.finalizadas)} />
       </div>
 
       <Card>

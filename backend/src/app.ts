@@ -45,7 +45,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const app = express();
   app.disable('x-powered-by');
 
-  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
+  app.set('trust proxy', config.trustProxy.length ? config.trustProxy : false);
 
   app.use(helmet());
 

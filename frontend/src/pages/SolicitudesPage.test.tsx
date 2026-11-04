@@ -16,16 +16,13 @@ beforeEach(() => {
 });
 
 describe('SolicitudesPage', () => {
-  it('lista las solicitudes y enlaza al detalle', async () => {
+  it('lista las solicitudes, enlaza al detalle y filtra por estado', async () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-    expect(screen.getByRole('heading', { name: 'Solicitudes de evaluación' })).toBeInTheDocument();
-    expect(await screen.findByText('2 solicitudes')).toBeInTheDocument();
+    expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedro Ficticio' })).toHaveAttribute('href', '/solicitudes/s1');
-  });
-
-  it('envía el filtro de estado', async () => {
-    renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
-    await screen.findByText('2 solicitudes');
+    expect(screen.getAllByRole('link', { name: /^Ver detalle de / })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Ver detalle de Pedro Ficticio' })).toHaveAttribute('href', '/solicitudes/s1');
+    expect(screen.getByRole('link', { name: 'Ver detalle de María Ejemplo' })).toHaveAttribute('href', '/solicitudes/s2');
     await userEvent.selectOptions(screen.getByLabelText('Filtrar por estado'), 'En proceso');
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'En proceso' })));
   });

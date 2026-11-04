@@ -3,6 +3,7 @@
 // todo, el prompt del sistema deja claro que el documento es solo dato.
 
 const PATRONES: RegExp[] = [
+  /<\s*\/?\s*perfil_no_confiable\b/i,
   /\bignora\s+(todas\s+)?(las\s+)?(instrucciones|reglas|indicaciones)\b/i,
   /\bolvida\s+(todas\s+)?(las\s+)?(instrucciones|reglas|indicaciones)\b/i,
   /\bact[uú]a\s+como\b/i,

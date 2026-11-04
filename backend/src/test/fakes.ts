@@ -107,7 +107,9 @@ export function reposEnMemoria(
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
-        return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q));
+        return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
+          .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id))
+          .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200));
       },
       obtener: async (id) => candidatosDatos.find((c) => c.id === id) ?? null,
       obtenerPorCorreo: async (correo) => candidatosDatos.find((c) => c.correo.toLowerCase() === correo.toLowerCase()) ?? null,
@@ -138,7 +140,7 @@ export function reposEnMemoria(
         totalCandidatos: candidatosDatos.length,
         pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
         enProceso: datos.filter((s) => s.estado === 'En proceso').length,
-        finalizadas: datos.filter((s) => s.estado === 'Finalizada').length,
+        finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
       }),
     },
     evaluaciones: {
@@ -162,7 +164,9 @@ export function reposEnMemoria(
       },
     },
     postulaciones: {
-      listar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado),
+      listar: async (estado, f = {}) => postulacionesDatos.filter((p) => !estado || p.estado === estado)
+        .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
+        .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       async crear(d: NuevaPostulacion) {
         nPostulacion += 1;
@@ -192,7 +196,9 @@ export function reposEnMemoria(
       obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,
     },
     solicitudes: {
-      listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado),
+      listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado)
+        .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
+        .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => datos.find((s) => s.id === id) ?? null,
       obtenerUltimaPorCandidato: async (candidatoId) =>
         [...datos]
@@ -210,9 +216,10 @@ export function reposEnMemoria(
         datos.push(s);
         return s;
       },
-      async actualizar(id, cambios) {
+      async actualizar(id, cambios, actual) {
         const i = datos.findIndex((s) => s.id === id);
         if (i < 0) return null;
+        if (datos[i].estado !== actual.estado || datos[i].responsableId !== actual.responsableId) return null;
         datos[i] = { ...datos[i], ...(cambios as Partial<Solicitud>) };
         return datos[i];
       },

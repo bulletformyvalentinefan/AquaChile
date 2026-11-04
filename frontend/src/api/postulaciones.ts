@@ -1,11 +1,12 @@
 import type { EstadoPostulacion, NuevaPostulacion, Postulacion, RespuestaPostulacion } from '../lib/types';
 import { pedir, query } from './cliente';
+import { normalizarTelefono } from '../lib/validaciones';
 
 function aCuerpo(d: NuevaPostulacion, website = '') {
   return {
     nombre: d.nombre.trim(),
     correo: d.correo.trim().toLowerCase(),
-    telefono: d.telefono.trim(),
+    telefono: normalizarTelefono(d.telefono),
     cargo: d.cargo.trim(),
     familia: d.familia,
     mensaje: d.mensaje.trim(),
@@ -18,7 +19,8 @@ function aCuerpo(d: NuevaPostulacion, website = '') {
 export const apiPostulaciones = {
   crear: (datos: NuevaPostulacion, website = '') =>
     pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(aCuerpo(datos, website)) }),
-  listar: (estado?: EstadoPostulacion) => pedir<Postulacion[]>(`/api/postulaciones${query({ estado })}`),
+  listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
+    pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
   aceptar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, { method: 'PATCH' }),
   rechazar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/rechazar`, { method: 'PATCH' }),
 };

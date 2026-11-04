@@ -78,7 +78,7 @@ export function CandidatoFormPage() {
     );
   }
 
-  const errores = { ...(intentado ? validarCandidato(form) : {}), ...erroresServidor };
+  const errores = { ...erroresServidor, ...(intentado ? validarCandidato(form) : {}) };
 
   const set = <K extends keyof NuevoCandidato>(k: K, v: NuevoCandidato[K]) => {
     setForm((f) => ({ ...f, [k]: v }));

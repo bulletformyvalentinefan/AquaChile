@@ -37,7 +37,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       return { codigo: codigo(postulacion.id) };
     },
 
-    listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado),
+    listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado, filtros),
 
     async aceptar(id: string) {
       const postulacion = await obtener(id);
@@ -60,7 +60,11 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         candidatoId: candidato.id,
         cargo: postulacion.cargo,
         familia: postulacion.familia as FamiliaCargo,
-        observaciones: 'Postulación recibida desde el portal público.',
+        observaciones: [
+          'Postulación recibida desde el portal público.',
+          postulacion.cvUrl ? `CV: ${postulacion.cvUrl}` : '',
+          postulacion.mensaje ? `Mensaje: ${postulacion.mensaje}` : '',
+        ].filter(Boolean).join('\n'),
       });
       return actualizar(id, 'Aceptada');
     },

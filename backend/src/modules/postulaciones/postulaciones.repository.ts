@@ -1,10 +1,10 @@
 // Acceso a datos de postulaciones públicas. El servicio solo conoce la interfaz.
 import type { Consultar } from '../../db.js';
-import type { EstadoPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
+import type { EstadoPostulacion, FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 
 export interface RepoPostulaciones {
   crear(datos: NuevaPostulacion): Promise<Postulacion>;
-  listar(estado?: EstadoPostulacion): Promise<Postulacion[]>;
+  listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion }): Promise<Postulacion | null>;
 }
@@ -26,9 +26,12 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       return (await repo.obtener(id))!;
     },
 
-    async listar(estado) {
+    async listar(estado, filtros = {}) {
       const where = estado ? ' where estado = $1' : '';
-      return consultar<Postulacion>(`${SELECT}${where} order by creado_en asc`, estado ? [estado] : []);
+      const params: unknown[] = estado ? [estado] : [];
+      const limit = `$${params.push(filtros.limit ?? 200)}`;
+      const offset = `$${params.push(filtros.offset ?? 0)}`;
+      return consultar<Postulacion>(`${SELECT}${where} order by creado_en asc, id asc limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {

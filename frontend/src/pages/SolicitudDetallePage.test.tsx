@@ -21,17 +21,29 @@ beforeEach(() => {
 });
 
 describe('SolicitudDetallePage', () => {
-  it('muestra los datos y acciones', async () => {
+  it('impide quitar al responsable mientras la solicitud está en proceso', async () => {
+    api.obtener.mockResolvedValue(solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre }));
     renderEn(<SolicitudDetallePage />, ruta);
-    expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Marcar en proceso' })).toBeInTheDocument();
+    const selector = await screen.findByLabelText('Responsable');
+    expect(screen.getByRole('option', { name: 'Sin asignar' })).toBeDisabled();
+    expect(screen.getByText('Una solicitud en proceso debe conservar un responsable.')).toBeInTheDocument();
+    await userEvent.selectOptions(selector, '');
+    expect(selector).toHaveValue(EVALUADORA.id);
+    expect(api.actualizar).not.toHaveBeenCalled();
   });
 
+  it('conserva visible al responsable actual aunque no esté en el catálogo de evaluadores', async () => {
+    api.obtener.mockResolvedValue(solicitud({ estado: 'En proceso', responsableId: 'admin', responsableNombre: 'Administrador' }));
+    renderEn(<SolicitudDetallePage />, ruta);
+    expect(await screen.findByRole('option', { name: 'Administrador' })).toHaveValue('admin');
+    expect(screen.getByLabelText('Responsable')).toHaveValue('admin');
+  });
   it('cambia el estado', async () => {
     renderEn(<SolicitudDetallePage />, ruta);
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar en proceso' }));
     expect(api.cambiarEstado).toHaveBeenCalledWith('s1', 'En proceso');
-    expect(await screen.findByRole('button', { name: 'Marcar finalizada' })).toBeInTheDocument();
+    expect(await screen.findByText('Para finalizar la solicitud, guarda su evaluación como Completada.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Marcar finalizada' })).not.toBeInTheDocument();
   });
 
   it('guarda responsable y observaciones', async () => {

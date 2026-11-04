@@ -1,19 +1,27 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
-import { CANDIDATO, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { CANDIDATO, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { crearRepoDashboard } from './dashboard.repository.js';
 
 describe('dashboard', () => {
-  it('devuelve los indicadores calculados por estado', async () => {
+  it('cuenta evaluaciones completadas, no solicitudes cerradas sin evaluación', async () => {
     const repos = reposEnMemoria([
       solicitud({ id: '20000000-0000-4000-8000-000000000001', estado: 'Pendiente' }),
       solicitud({ id: '20000000-0000-4000-8000-000000000002', estado: 'En proceso' }),
       solicitud({ id: '20000000-0000-4000-8000-000000000003', estado: 'Finalizada' }),
       solicitud({ id: '20000000-0000-4000-8000-000000000004', estado: 'Finalizada' }),
     ]);
+    repos.evaluacionesDatos.push(
+      evaluacion({ solicitudId: repos.datos[2].id, estado: 'Completada' }),
+      evaluacion({ id: '30000000-0000-4000-8000-000000000002', solicitudId: repos.datos[1].id, estado: 'Borrador' }),
+    );
     const r = await request(crearApp(repos)).get('/api/dashboard').set(como());
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ totalCandidatos: 1, pendientes: 1, enProceso: 1, finalizadas: 2 });
+    expect(r.body).toEqual({ totalCandidatos: 1, pendientes: 1, enProceso: 1, finalizadas: 1 });
+    const consultar = vi.fn().mockResolvedValue([r.body]);
+    await crearRepoDashboard(consultar).obtener();
+    expect(consultar).toHaveBeenCalledWith(expect.stringContaining("(select count(*) from evaluaciones where estado = 'Completada')"));
   });
 
   it('devuelve ceros cuando no hay solicitudes', async () => {

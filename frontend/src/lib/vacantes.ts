@@ -18,8 +18,7 @@ export interface Area {
   pastel: 'mint' | 'blush' | 'peach';
 }
 
-// Ofertas vigentes al 31/10/2026 en trabajos.aquachile.com.
-// La landing enlaza al portal para revisar todas las publicaciones.
+// Seleccion estatica del 31/10/2026; la vigencia se consulta en el portal oficial.
 export const VACANTES: Vacante[] = [
   {
     id: 'tecnico-mantenimiento-proceso',

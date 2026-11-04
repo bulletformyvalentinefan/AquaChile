@@ -2,6 +2,7 @@
 // falta o tiene un formato inválido, el proceso falla con un mensaje claro en
 // vez de arrancar a medias.
 import 'dotenv/config';
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const urlOpcional = z.preprocess(
@@ -19,8 +20,16 @@ const esquema = z.object({
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
   DATABASE_URL: urlOpcional,
   CORS_ORIGIN: z.string().trim().default(''),
-  // Número de proxies de confianza delante de Express (Traefik = 1).
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+  // IP/CIDR explícitos. No confiar en saltos: las rutas al origen pueden variar.
+  TRUST_PROXY: z.string().trim().default('').transform((valor) =>
+    valor === '0' || !valor ? [] : valor.split(',').map((ip) => ip.trim()),
+  ).refine((redes) => redes.every((red) => {
+    const partes = red.split('/');
+    const version = isIP(partes[0]);
+    if (!version || partes.length > 2) return false;
+    if (partes.length === 1) return true;
+    return /^\d+$/.test(partes[1]) && Number(partes[1]) > 0 && Number(partes[1]) <= (version === 4 ? 32 : 128);
+  }), { error: 'TRUST_PROXY requiere IP/CIDR explícitos separados por coma; no admite número de saltos ni redes /0' }),
   ASISTENTE_URL: urlOpcionalAsistente,
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
   ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(30000),

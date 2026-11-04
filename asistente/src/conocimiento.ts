@@ -17,70 +17,70 @@ const SECCIONES: Seccion[] = [
     titulo: 'Cómo postular',
     palabrasClave: ['postular', 'postulacion', 'postulación', 'formulario', 'cv', 'curriculum', 'curriculum vitae', 'enviar', 'inscribirse'],
     contenido:
-      'Puedes postular en /postular. Completa tus datos, elige el área o cargo de interés y pega un enlace a tu CV (opcional). Debes aceptar el consentimiento de tratamiento de datos. Recibirás una confirmación genérica; por seguridad no se informa si el correo ya había postulado antes.',
+      'Este sitio es una demo académica DSY1104, no el portal oficial de AquaChile. /postular solo permite probar el formulario con datos ficticios, sin datos personales ni CV real; los datos de prueba enviados se guardan en la demo y la confirmación es genérica. No inicia un proceso laboral ni genera revisión por reclutadores o contacto de AquaChile. Para postular de verdad, utiliza https://trabajos.aquachile.com, el portal oficial de empleos.',
   },
   {
     id: 'proceso',
     titulo: 'Etapas del proceso',
     palabrasClave: ['proceso', 'etapas', 'pasos', 'revision', 'revisión', 'entrevista', 'entrevistas', 'cierre', 'oferta', 'demora', 'cuanto', 'cuánto'],
     contenido:
-      'El proceso general tiene cuatro etapas: 1) Postulación; 2) Revisión de antecedentes por Reclutamiento y Selección; 3) Entrevistas; 4) Cierre y eventual oferta. Los tiempos pueden variar según el cargo y la cantidad de postulaciones.',
+      'La demo académica DSY1104 simula un flujo de reclutamiento con datos ficticios. No realiza entrevistas, contratación ni ofertas laborales y no tiene plazos de respuesta de reclutadores. Las etapas y plazos reales deben consultarse en https://trabajos.aquachile.com, el portal oficial; no se tramitan desde este prototipo.',
   },
   {
     id: 'vacantes',
     titulo: 'Vacantes disponibles',
     palabrasClave: ['vacante', 'vacantes', 'ofertas', 'cargos', 'trabajos', 'empleos', 'puestos', 'disponibles', 'abiertas'],
     contenido:
-      'Puedes revisar todas las ofertas vigentes en https://trabajos.aquachile.com. El detalle de cada cargo, su ubicación y su jornada está en la publicación del portal.',
+      'Las vacantes mostradas en la demo académica DSY1104 son referencias estáticas, no una lista de ofertas vigentes. Para confirmar disponibilidad, ubicación, jornada y postular realmente, visita https://trabajos.aquachile.com, el portal oficial de empleos. Este prototipo solo admite datos ficticios.',
   },
   {
     id: 'requisitos',
     titulo: 'Requisitos para postular',
     palabrasClave: ['requisito', 'requisitos', 'experiencia', 'estudios', 'titulo', 'título', 'licencia', 'edad', 'documentos'],
     contenido:
-      'Los requisitos dependen de cada cargo y están descritos en la oferta. Como base: CV actualizado, disponibilidad para la jornada indicada y cumplir con los requisitos técnicos del puesto. No envíes datos sensibles innecesarios (salud, religión, política, estado civil, etc.).',
+      'En esta demo académica DSY1104 usa solo datos ficticios y nunca datos personales ni un CV real. Los requisitos para empleos reales dependen de cada publicación y deben consultarse en https://trabajos.aquachile.com, el portal oficial de empleos; no se verifican en este prototipo.',
   },
   {
     id: 'practicas',
     titulo: 'Prácticas y memorias',
     palabrasClave: ['practica', 'práctica', 'practicas', 'prácticas', 'memoria', 'tesis', 'estudiante', 'egresado'],
     contenido:
-      'El Programa de Prácticas 2026 está orientado a estudiantes que buscan su primera experiencia. La postulación se realiza por el mismo formulario /postular y la oferta indica la ubicación y jornada.',
+      'Para prácticas, memorias o programas de estudiantes reales, consulta disponibilidad y requisitos en https://trabajos.aquachile.com, el portal oficial de empleos. /postular pertenece a la demo académica DSY1104 y solo guarda datos ficticios de prueba; no inscribe en programas reales.',
   },
   {
     id: 'ubicaciones',
     titulo: 'Ubicaciones de las plantas y sedes',
     palabrasClave: ['ubicacion', 'ubicación', 'planta', 'plantas', 'sede', 'calbuco', 'puerto montt', 'pargua', 'quellon', 'quellón', 'puerto natales', 'llegar', 'direccion', 'dirección', 'mapa', 'ruta'],
     contenido:
-      'Las ubicaciones de la demo son Planta Calbuco (Los Lagos), Oficina Puerto Montt (Los Lagos), Planta Alimentos Pargua, Planta Quellón (Chiloé) y Planta Magallanes (Puerto Natales). La dirección exacta se informa en la oferta y en la citación de la entrevista. Este asistente no calcula rutas ni distancias.',
+      'Las ubicaciones de la demo académica DSY1104 son referencias de Calbuco, Puerto Montt, Pargua, Quellón y Puerto Natales. Este prototipo no cita a entrevistas ni calcula rutas o distancias. Confirma ubicaciones y ofertas reales en https://trabajos.aquachile.com, el portal oficial.',
   },
   {
     id: 'estado',
     titulo: 'Estado de una postulación',
     palabrasClave: ['estado', 'postulacion', 'postulación', 'avance', 'resultado', 'respuesta', 'no me han', 'cuando me', 'cuándo me'],
     contenido:
-      'Por privacidad, este asistente público no puede consultar el estado individual de una postulación. Si ya postulaste, revisa el correo asociado a tu postulación o contacta al equipo de Reclutamiento y Selección por los canales oficiales.',
+      'Este asistente de la demo académica DSY1104 no consulta estados individuales. Un envío a /postular guarda datos ficticios de prueba, no una postulación laboral, y no genera contacto de reclutadores. Si postulaste por un canal real, consulta los canales indicados en https://trabajos.aquachile.com, el portal oficial.',
   },
   {
     id: 'contacto',
     titulo: 'Contacto y ayuda humana',
     palabrasClave: ['contacto', 'correo', 'telefono', 'teléfono', 'hablar', 'persona', 'humano', 'ayuda', 'reclutamiento'],
     contenido:
-      'Para hablar con una persona, usa el formulario de contacto o vuelve a /postular y deja tu consulta. El equipo de Reclutamiento y Selección revisa las postulaciones desde los canales oficiales de AquaChile.',
+      'Este prototipo académico DSY1104 no conecta con Reclutamiento y Selección ni ofrece atención humana de AquaChile. No dejes consultas ni datos personales en /postular o en el chat. Para empleo real, revisa los canales indicados en https://trabajos.aquachile.com, el portal oficial.',
   },
   {
     id: 'privacidad',
     titulo: 'Privacidad y datos personales',
     palabrasClave: ['privacidad', 'datos', 'pii', 'rut', 'correo', 'telefono', 'teléfono', 'proteccion', 'protección', 'consentimiento'],
     contenido:
-      'No compartas RUT, teléfonos, correos ni datos sensibles con este asistente. Salmi está en un entorno de demostración con datos ficticios y no necesita esos datos para responder. Tus datos personales se tratan según el consentimiento del formulario de postulación.',
+      'La demo académica DSY1104 solo admite datos ficticios. No ingreses RUT, teléfonos, correos, datos sensibles ni CV reales en el chat o el formulario. Los datos de prueba enviados por /postular se guardan en la demo; el consentimiento corresponde a esa prueba, no a un proceso de selección real. Para postulaciones reales utiliza https://trabajos.aquachile.com, el portal oficial.',
   },
   {
     id: 'demo',
     titulo: 'Sobre este asistente',
     palabrasClave: ['salmi', 'asistente', 'ia', 'inteligencia artificial', 'demo', 'desarrollo', 'ficticio', 'ficticios'],
     contenido:
-      'Salmi es un asistente de demostración. Responde con información pública del proceso y puede equivocarse. No toma decisiones de contratación ni reemplaza la revisión humana.',
+      'Salmi pertenece a un proyecto académico DSY1104, una demo no oficial inspirada en AquaChile que solo admite datos ficticios. Puede equivocarse. No recibe postulaciones laborales reales, no toma decisiones de contratación ni conecta con reclutadores. Para buscar empleo y postular realmente utiliza https://trabajos.aquachile.com, el portal oficial.',
   },
 ];
 

@@ -49,7 +49,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
     setErroresServidor({});
   }, [evaluacion?.id, evaluacion?.actualizadoEn]);
 
-  const errores = { ...(intentado ? validarEvaluacion(form) : {}), ...erroresServidor };
+  const errores = { ...erroresServidor, ...(intentado ? validarEvaluacion(form) : {}) };
   const set = <K extends keyof FormularioEvaluacion>(k: K, v: FormularioEvaluacion[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));

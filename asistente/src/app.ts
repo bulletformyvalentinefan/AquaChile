@@ -60,9 +60,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
     res.json({
       ok: true,
       servicio: 'aquachile-asistente',
-      modo: config.modo,
-      demoSoloSintetico: config.demoSoloSintetico,
-      piiMask: config.piiMask,
+      sanitizacion: 'siempre_activa',
     });
   });
 

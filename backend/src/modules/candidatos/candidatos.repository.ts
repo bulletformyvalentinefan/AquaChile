@@ -34,7 +34,9 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
         condiciones.push(`(nombre ilike ${q} or correo ilike ${q})`);
       }
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
-      return consultar<Candidato>(`${SELECT}${where} order by nombre`, params);
+      const limit = `$${params.push(filtros.limit ?? 200)}`;
+      const offset = `$${params.push(filtros.offset ?? 0)}`;
+      return consultar<Candidato>(`${SELECT}${where} order by nombre, id limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {

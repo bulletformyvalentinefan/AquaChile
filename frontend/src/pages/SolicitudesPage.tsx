@@ -6,6 +6,8 @@ import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } fro
 import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+import { BusquedaInput } from '../components/BusquedaInput';
+import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 const CLAVES = ['q', 'estado', 'familia', 'responsableId', 'desde', 'hasta'] as const;
 
@@ -13,12 +15,14 @@ export function SolicitudesPage() {
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
   const clave = params.toString();
+  const offset = offsetValido(params.get('offset'));
 
-  const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar(filtros), [clave]);
+  const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar({ ...filtros, limit: TAMANO_PAGINA, offset }), [clave]);
   const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
   const setFiltro = (k: string, v: string) => {
     const p = new URLSearchParams(params);
+    p.delete('offset');
     if (v) p.set(k, v);
     else p.delete(k);
     setParams(p, { replace: true });
@@ -29,7 +33,7 @@ export function SolicitudesPage() {
     <>
       <PageHeader
         title="Solicitudes de evaluación"
-        subtitle={solicitudes ? `${solicitudes.length} solicitud${solicitudes.length === 1 ? '' : 'es'}` : undefined}
+        subtitle={solicitudes ? `${solicitudes.length} solicitudes en esta página` : undefined}
         actions={
           hayFiltros && (
             <Button variant="ghost" sm onClick={() => setParams({}, { replace: true })}>
@@ -40,7 +44,7 @@ export function SolicitudesPage() {
       />
 
       <Card className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Input aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q} onChange={(e) => setFiltro('q', e.target.value)} />
+        <BusquedaInput aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q ?? ''} onBuscar={(valor) => setFiltro('q', valor)} />
         <Select aria-label="Filtrar por estado" value={filtros.estado} onChange={(e) => setFiltro('estado', e.target.value)}>
           <option value="">Todos los estados</option>
           {ESTADOS_SOLICITUD.map((e) => (
@@ -89,6 +93,7 @@ export function SolicitudesPage() {
                 <th className="px-4 py-3 font-medium hidden md:table-cell">Responsable</th>
                 <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="sticky right-0 bg-paper border-l border-line px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -106,12 +111,26 @@ export function SolicitudesPage() {
                   <td className="px-4 py-3">
                     <EstadoChip estado={s.estado} />
                   </td>
+                  <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
+                    <Link
+                      to={`/solicitudes/${s.id}`}
+                      aria-label={`Ver detalle de ${s.candidatoNombre}`}
+                      className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      Ver detalle
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </Card>}
+      <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
+        const p = new URLSearchParams(params);
+        p.set('offset', String(nuevo));
+        setParams(p);
+      }} />
     </>
   );
 }

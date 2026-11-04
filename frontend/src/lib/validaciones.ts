@@ -4,6 +4,10 @@ import type { FormularioEvaluacion, NuevaPostulacion, NuevaSolicitud, NuevoCandi
 
 export type Errores<T> = Partial<Record<keyof T, string>>;
 
+export function normalizarTelefono(telefono: string): string {
+  return telefono.replace(/\s/g, '').replace(/^(\+56)(9)(\d{4})(\d{4})$/, '$1 $2 $3 $4');
+}
+
 export function validarCandidato(c: NuevoCandidato): Errores<NuevoCandidato> {
   const e: Errores<NuevoCandidato> = {};
   const nombre = c.nombre.trim();
@@ -12,7 +16,7 @@ export function validarCandidato(c: NuevoCandidato): Errores<NuevoCandidato> {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.correo.trim())) e.correo = 'Ingresa un correo válido';
 
-  if (!/^\+56 9 \d{4} \d{4}$/.test(c.telefono.trim())) e.telefono = 'Usa el formato +56 9 XXXX XXXX';
+  if (!/^\+56 9 \d{4} \d{4}$/.test(normalizarTelefono(c.telefono))) e.telefono = 'Ingresa un celular chileno válido: +56912345678 o +56 9 1234 5678';
 
   const cargo = c.cargo.trim();
   if (cargo.length < 2) e.cargo = 'Ingresa el cargo';
@@ -29,7 +33,7 @@ export function validarSolicitud(s: NuevaSolicitud): Errores<NuevaSolicitud> {
   else if (s.cargo.trim().length > 120) e.cargo = 'Máximo 120 caracteres';
   if (!(FAMILIAS_CARGO as readonly string[]).includes(s.familia)) e.familia = 'Selecciona una familia de cargo';
   if (s.fechaSolicitud && !/^\d{4}-\d{2}-\d{2}$/.test(s.fechaSolicitud)) e.fechaSolicitud = 'Fecha inválida';
-  if (s.observaciones.length > 1000) e.observaciones = 'Máximo 1000 caracteres';
+  if (s.observaciones.length > 2000) e.observaciones = 'Máximo 2000 caracteres';
   return e;
 }
 
@@ -51,7 +55,7 @@ export function validarPostulacion(p: NuevaPostulacion): Errores<NuevaPostulacio
   const e: Errores<NuevaPostulacion> = {};
   if (p.nombre.trim().length < 3) e.nombre = 'Ingresa tu nombre completo';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo.trim())) e.correo = 'Ingresa un correo válido';
-  if (!/^\+56 9 \d{4} \d{4}$/.test(p.telefono.trim())) e.telefono = 'Usa el formato +56 9 XXXX XXXX';
+  if (!/^\+56 9 \d{4} \d{4}$/.test(normalizarTelefono(p.telefono))) e.telefono = 'Ingresa un celular chileno válido: +56912345678 o +56 9 1234 5678';
   if (p.cargo.trim().length < 2) e.cargo = 'Selecciona o escribe un cargo';
   if (!(FAMILIAS_CARGO as readonly string[]).includes(p.familia)) e.familia = 'Selecciona una familia de cargo';
   if (p.mensaje.length > 1000) e.mensaje = 'Máximo 1000 caracteres';

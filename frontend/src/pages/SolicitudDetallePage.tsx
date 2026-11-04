@@ -21,10 +21,10 @@ function Dato({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Mismas reglas que el backend: se avanza de a un paso y desde "En proceso" se puede volver.
+// El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   if (estado === 'Pendiente') return ['En proceso'];
-  if (estado === 'En proceso') return ['Finalizada', 'Pendiente'];
+  if (estado === 'En proceso') return ['Pendiente'];
   return [];
 }
 
@@ -123,6 +123,9 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
         ))}
       </ol>
       {error && <Alert tone="err">{error}</Alert>}
+      {s.estado === 'En proceso' && (
+        <p className="text-[13px] text-muted mb-4">Para finalizar la solicitud, guarda su evaluación como Completada.</p>
+      )}
 
       {puede(rol, 'cambiarEstado') && siguientes(s.estado).length > 0 && (
         <div className="flex flex-wrap gap-2 mb-5">
@@ -144,19 +147,22 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
         <div className="flex flex-col gap-3 pt-4 border-t border-line">
           <Field label="Responsable" htmlFor="responsable">
             <Select id="responsable" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
-              <option value="">Sin asignar</option>
+              <option value="" disabled={s.estado === 'En proceso'}>Sin asignar</option>
+              {s.responsableId && !responsables?.some((u) => u.id === s.responsableId) &&
+                <option value={s.responsableId}>{s.responsableNombre ?? 'Responsable actual'}</option>}
               {responsables?.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombre}
                 </option>
               ))}
             </Select>
+            {s.estado === 'En proceso' && <p className="text-xs text-muted">Una solicitud en proceso debe conservar un responsable.</p>}
           </Field>
           <Field label="Observaciones" htmlFor="obs">
             <Textarea id="obs" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
           </Field>
           <Button
-            disabled={!huboCambios || guardando}
+            disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)}
             onClick={() => void ejecutar(() => apiSolicitudes.actualizar(s.id, { responsableId: responsableId || null, observaciones: observaciones.trim() }))}
           >
             Guardar cambios

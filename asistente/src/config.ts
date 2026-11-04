@@ -30,9 +30,6 @@ const esquema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(20000),
   LLM_MAX_TOKENS: z.coerce.number().int().positive().max(2000).default(400),
 
-  ASISTENTE_MODO: z.enum(['demo', 'prod']).default('demo'),
-  DEMO_SOLO_SINTETICO: booleano,
-  PII_MASK: booleano,
   PERFIL_SOLO_EXPERIENCIA: booleano,
   PERFIL_BLOQUEAR_IDENTIFICADORES: booleano,
   PROMPT_INJECTION_GUARD: booleano,
@@ -43,7 +40,6 @@ const esquema = z.object({
   MAX_CONTEXT_CHARS: z.coerce.number().int().positive().max(50000).default(12000),
   MAX_CV_CHARS: z.coerce.number().int().positive().max(30000).default(8000),
   MAX_HISTORIAL_TURNOS: z.coerce.number().int().positive().max(20).default(6),
-  LOG_NIVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -74,9 +70,6 @@ export const config = {
   internalToken: entorno.ASISTENTE_INTERNAL_TOKEN,
   timeoutMs: entorno.LLM_TIMEOUT_MS,
   maxTokens: entorno.LLM_MAX_TOKENS,
-  modo: entorno.ASISTENTE_MODO,
-  demoSoloSintetico: entorno.DEMO_SOLO_SINTETICO,
-  piiMask: entorno.PII_MASK,
   perfilSoloExperiencia: entorno.PERFIL_SOLO_EXPERIENCIA,
   perfilBloquearIdentificadores: entorno.PERFIL_BLOQUEAR_IDENTIFICADORES,
   promptInjectionGuard: entorno.PROMPT_INJECTION_GUARD,
@@ -86,7 +79,6 @@ export const config = {
   maxContextChars: entorno.MAX_CONTEXT_CHARS,
   maxCvChars: entorno.MAX_CV_CHARS,
   maxHistorialTurnos: entorno.MAX_HISTORIAL_TURNOS,
-  logNivel: entorno.LOG_NIVEL,
 };
 
 export function llmConfigurado(): boolean {
