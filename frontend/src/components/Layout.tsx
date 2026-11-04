@@ -105,12 +105,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </nav>
           </header>
 
-          <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">
-            <p className="mb-5 rounded-xl border border-line bg-paper px-4 py-3 text-[13px] text-ink">
-              <strong>Sitio no oficial de AquaChile.</strong> Usa solo datos ficticios; no ingreses datos personales, CV ni evaluaciones reales. Los registros de prueba se guardan en la base de datos.
-            </p>
-            {children}
-          </main>
+          <main className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">{children}</main>
 
           <footer className="px-4 md:px-8 pb-6 text-xs text-muted flex flex-wrap gap-3 items-center">
             <Chip>AquaChile · Reclutamiento y Selección</Chip>

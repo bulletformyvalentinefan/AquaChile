@@ -1,16 +1,30 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderEn } from '../test/utils';
 import { VACANTES } from '../lib/vacantes';
+import { renderEn } from '../test/utils';
 import { LandingPage } from './LandingPage';
 
 describe('LandingPage', () => {
-  it('distingue el sitio del portal oficial y conserva los accesos', () => {
+  it('muestra el mensaje principal y el acceso al formulario', () => {
     renderEn(<LandingPage />, { ruta: '/' });
-    expect(screen.getByRole('complementary', { name: 'Aviso de sitio no oficial' })).toHaveTextContent(/Sitio no oficial de AquaChile.*solo datos ficticios.*no ingreses datos personales ni un CV real/);
-    expect(screen.getByRole('link', { name: 'portal oficial de empleos de AquaChile' })).toHaveAttribute('href', 'https://trabajos.aquachile.com');
-    expect(screen.getByRole('link', { name: 'Probar el formulario' })).toHaveAttribute('href', '/postular');
-    expect(screen.getAllByRole('link', { name: 'Probar con esta vacante' })).toHaveLength(VACANTES.length);
+    expect(screen.getByRole('heading', { name: 'Trabaja donde nace el sur.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Postular ahora/ })).toHaveAttribute('href', '/postular');
+  });
+
+  it('presenta las secciones de la empresa y las vacantes', () => {
+    renderEn(<LandingPage />, { ruta: '/' });
+    expect(screen.getByRole('heading', { name: 'Nacimos en el sur y crecemos con su gente.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Vacantes vigentes.' })).toBeInTheDocument();
+  });
+
+  it('enlaza cada vacante al formulario y al portal de empleos', () => {
+    renderEn(<LandingPage />, { ruta: '/' });
+    expect(screen.getAllByRole('link', { name: 'Postular aquí' })).toHaveLength(VACANTES.length);
+    expect(screen.getAllByRole('link', { name: 'Ver oferta ↗' })).toHaveLength(VACANTES.length);
+  });
+
+  it('mantiene el acceso interno', () => {
+    renderEn(<LandingPage />, { ruta: '/' });
     expect(screen.getAllByRole('link', { name: 'Acceso interno' })[0]).toHaveAttribute('href', '/login');
   });
 });

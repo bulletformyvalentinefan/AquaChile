@@ -6,7 +6,7 @@ import type { ContextoAsistente, MensajeAsistente, ModoAsistente } from '../../l
 const MAX_MENSAJES = 20;
 
 const FALLBACK_PUBLICO =
-  'Alcanzaste el límite de consultas o el asistente no está disponible. /postular solo admite datos ficticios. Para empleo real, visita https://trabajos.aquachile.com.';
+  'Alcanzaste el límite de consultas o el asistente no está disponible. Puedes postular en /postular o revisar las ofertas en https://trabajos.aquachile.com.';
 const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
 

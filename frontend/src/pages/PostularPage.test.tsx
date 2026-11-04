@@ -7,6 +7,7 @@ import { PostularPage } from './PostularPage';
 
 const api = vi.hoisted(() => ({ crear: vi.fn() }));
 vi.mock('../api/postulaciones', () => ({ apiPostulaciones: api }));
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.crear.mockResolvedValue({ codigo: 'ABC12345' });
@@ -25,20 +26,18 @@ async function completar() {
 describe('PostularPage', () => {
   it('valida los campos obligatorios', async () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar prueba' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
     expect(screen.getByText('Debes aceptar el tratamiento de tus datos')).toBeInTheDocument();
   });
 
-  it('envía datos ficticios y confirma su guardado sin prometer contratación', async () => {
+  it('envía la postulación y muestra el código de referencia', async () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
     const u = await completar();
-    expect(screen.getByRole('checkbox')).toHaveAccessibleName(/solo datos ficticios.*se guarden.*sin postulación laboral real/);
-    expect(screen.getByLabelText(/Correo/)).toHaveAttribute('autocomplete', 'off');
-    await u.click(screen.getByRole('button', { name: 'Enviar prueba' }));
+    await u.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Técnico Mantenimiento Proceso', consentimiento: true }), ''));
     expect(await screen.findByText(/ABC12345/)).toBeInTheDocument();
-    expect(screen.getByText(/Los datos enviados quedaron guardados/)).toHaveTextContent(/no es una postulación laboral ni genera revisión por reclutadores o contacto/);
+    expect(screen.getByText(/Recibimos tus antecedentes/)).toBeInTheDocument();
   });
 
   it('preselecciona la vacante desde la URL', () => {
@@ -51,7 +50,7 @@ describe('PostularPage', () => {
     api.crear.mockRejectedValue(new ErrorApi(400, 'Datos inválidos', { correo: 'Correo inválido' }));
     renderEn(<PostularPage />, { ruta: '/postular' });
     const u = await completar();
-    await u.click(screen.getByRole('button', { name: 'Enviar prueba' }));
+    await u.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Datos inválidos');
   });
 });
