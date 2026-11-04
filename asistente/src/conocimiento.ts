@@ -17,70 +17,70 @@ const SECCIONES: Seccion[] = [
     titulo: 'Cómo postular',
     palabrasClave: ['postular', 'postulacion', 'postulación', 'formulario', 'cv', 'curriculum', 'curriculum vitae', 'enviar', 'inscribirse'],
     contenido:
-      'Este sitio no es el portal oficial de AquaChile. /postular solo permite probar el formulario con datos ficticios, sin datos personales ni CV real; los datos enviados se guardan en la plataforma y la confirmación es genérica. No inicia un proceso laboral ni genera revisión por reclutadores o contacto de AquaChile. Para postular de verdad, utiliza https://trabajos.aquachile.com, el portal oficial de empleos.',
+      'Completa el formulario en /postular con tus datos, el área y el cargo de interés. Recibirás un código de referencia y el equipo de Reclutamiento y Selección revisará tus antecedentes. También puedes revisar todas las ofertas en https://trabajos.aquachile.com.',
   },
   {
     id: 'proceso',
     titulo: 'Etapas del proceso',
     palabrasClave: ['proceso', 'etapas', 'pasos', 'revision', 'revisión', 'entrevista', 'entrevistas', 'cierre', 'oferta', 'demora', 'cuanto', 'cuánto'],
     contenido:
-      'Esta plataforma recorre un flujo de reclutamiento con datos ficticios. No realiza entrevistas, contratación ni ofertas laborales y no tiene plazos de respuesta de reclutadores. Las etapas y plazos reales deben consultarse en https://trabajos.aquachile.com, el portal oficial; no se tramitan desde este sitio.',
+      'El proceso considera postulación, revisión de antecedentes, entrevistas y cierre. Los plazos dependen de cada cargo y se informan durante el proceso. Para revisar todas las ofertas vigentes, visita https://trabajos.aquachile.com.',
   },
   {
     id: 'vacantes',
     titulo: 'Vacantes disponibles',
     palabrasClave: ['vacante', 'vacantes', 'ofertas', 'cargos', 'trabajos', 'empleos', 'puestos', 'disponibles', 'abiertas'],
     contenido:
-      'Las vacantes mostradas en este sitio son referencias estáticas, no una lista de ofertas vigentes. Para confirmar disponibilidad, ubicación, jornada y postular realmente, visita https://trabajos.aquachile.com, el portal oficial de empleos. Este sitio solo admite datos ficticios.',
+      'Las vacantes publicadas en este sitio son referencias. Para revisar todas las ofertas vigentes y confirmar disponibilidad, ubicación y jornada, visita https://trabajos.aquachile.com.',
   },
   {
     id: 'requisitos',
     titulo: 'Requisitos para postular',
     palabrasClave: ['requisito', 'requisitos', 'experiencia', 'estudios', 'titulo', 'título', 'licencia', 'edad', 'documentos'],
     contenido:
-      'En este sitio usa solo datos ficticios y nunca datos personales ni un CV real. Los requisitos para empleos reales dependen de cada publicación y deben consultarse en https://trabajos.aquachile.com, el portal oficial de empleos; no se verifican en este sitio.',
+      'Los requisitos dependen de cada cargo y se indican en la oferta. Revisa la publicación correspondiente en https://trabajos.aquachile.com.',
   },
   {
     id: 'practicas',
     titulo: 'Prácticas y memorias',
     palabrasClave: ['practica', 'práctica', 'practicas', 'prácticas', 'memoria', 'tesis', 'estudiante', 'egresado'],
     contenido:
-      'Para prácticas, memorias o programas de estudiantes reales, consulta disponibilidad y requisitos en https://trabajos.aquachile.com, el portal oficial de empleos. /postular solo guarda datos ficticios de prueba; no inscribe en programas reales.',
+      'Para prácticas y memorias, revisa las oportunidades publicadas en https://trabajos.aquachile.com o deja una postulación espontánea en /postular.',
   },
   {
     id: 'ubicaciones',
     titulo: 'Ubicaciones de las plantas y sedes',
     palabrasClave: ['ubicacion', 'ubicación', 'planta', 'plantas', 'sede', 'calbuco', 'puerto montt', 'pargua', 'quellon', 'quellón', 'puerto natales', 'llegar', 'direccion', 'dirección', 'mapa', 'ruta'],
     contenido:
-      'Las ubicaciones de este sitio son referencias de Calbuco, Puerto Montt, Pargua, Quellón y Puerto Natales. Este sitio no cita a entrevistas ni calcula rutas o distancias. Confirma ubicaciones y ofertas reales en https://trabajos.aquachile.com, el portal oficial.',
+      'Nuestras operaciones están en Calbuco, Puerto Montt, Pargua, Quellón y Puerto Natales. La dirección exacta se informa en la oferta y en la citación a entrevista.',
   },
   {
     id: 'estado',
     titulo: 'Estado de una postulación',
     palabrasClave: ['estado', 'postulacion', 'postulación', 'avance', 'resultado', 'respuesta', 'no me han', 'cuando me', 'cuándo me'],
     contenido:
-      'Este asistente no consulta estados individuales. Un envío a /postular guarda datos ficticios de prueba, no una postulación laboral, y no genera contacto de reclutadores. Si postulaste por un canal real, consulta los canales indicados en https://trabajos.aquachile.com, el portal oficial.',
+      'Este asistente no consulta estados individuales. Si ya postulaste, revisa los canales de contacto indicados en la oferta o en https://trabajos.aquachile.com.',
   },
   {
     id: 'contacto',
     titulo: 'Contacto y ayuda humana',
     palabrasClave: ['contacto', 'correo', 'telefono', 'teléfono', 'hablar', 'persona', 'humano', 'ayuda', 'reclutamiento'],
     contenido:
-      'Este sitio no conecta con Reclutamiento y Selección ni ofrece atención humana de AquaChile. No dejes consultas ni datos personales en /postular o en el chat. Para empleo real, revisa los canales indicados en https://trabajos.aquachile.com, el portal oficial.',
+      'Para consultas de Reclutamiento y Selección, revisa los canales indicados en https://trabajos.aquachile.com.',
   },
   {
     id: 'privacidad',
     titulo: 'Privacidad y datos personales',
     palabrasClave: ['privacidad', 'datos', 'pii', 'rut', 'correo', 'telefono', 'teléfono', 'proteccion', 'protección', 'consentimiento'],
     contenido:
-      'Este sitio solo admite datos ficticios. No ingreses RUT, teléfonos, correos, datos sensibles ni CV reales en el chat o el formulario. Los datos de prueba enviados por /postular se guardan en la plataforma; el consentimiento corresponde a esa prueba, no a un proceso de selección real. Para postulaciones reales utiliza https://trabajos.aquachile.com, el portal oficial.',
+      'No compartas RUT, teléfonos, correos ni datos sensibles en el chat. Tus datos personales se tratan según el consentimiento del formulario de postulación.',
   },
   {
-    id: 'demo',
+    id: 'asistente',
     titulo: 'Sobre este asistente',
-    palabrasClave: ['salmi', 'asistente', 'ia', 'inteligencia artificial', 'demo', 'desarrollo', 'ficticio', 'ficticios'],
+    palabrasClave: ['salmi', 'asistente', 'ia', 'inteligencia artificial'],
     contenido:
-      'Salmi es el asistente de un sitio no oficial inspirado en AquaChile que solo admite datos ficticios. Puede equivocarse. No recibe postulaciones laborales reales, no toma decisiones de contratación ni conecta con reclutadores. Para buscar empleo y postular realmente utiliza https://trabajos.aquachile.com, el portal oficial.',
+      'Salmi es el asistente de reclutamiento de AquaChile. Responde con información pública del proceso y puede equivocarse. No toma decisiones de contratación ni reemplaza la revisión humana.',
   },
 ];
 

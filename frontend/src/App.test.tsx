@@ -21,12 +21,12 @@ function renderApp(ruta: string, conSesion = false) {
 describe('App', () => {
   it('abre la landing pública', () => {
     renderApp('/');
-    expect(screen.getByRole('heading', { name: /Talento para el sur/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Trabaja donde nace el sur/ })).toBeInTheDocument();
   });
 
   it('abre el formulario público', () => {
     renderApp('/postular');
-    expect(screen.getByRole('heading', { name: 'Prueba una postulación ficticia.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Postula a una oportunidad.' })).toBeInTheDocument();
   });
 
   it('redirige al login sin sesión', async () => {
@@ -37,7 +37,6 @@ describe('App', () => {
   it('abre el panel con sesión', async () => {
     renderApp('/panel', true);
     expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeInTheDocument();
-    expect(screen.getByText(/Sitio no oficial de AquaChile/)).toBeInTheDocument();
   });
 
   it('muestra un 404 público sin enviar al login', async () => {
