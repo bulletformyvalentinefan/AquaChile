@@ -14,3 +14,20 @@ export interface Conversacion {
   ultimoMensaje: string | null;
 }
 
+export interface MensajeConversacion {
+  id: string;
+  conversacionId: string;
+  rol: 'usuario' | 'asistente';
+  texto: string;
+  aviso: string | null;
+  modelo: string | null;
+  creadoEn: string;
+}
+
+export interface ContextoPublico {
+  tipo: ContextoConversacionTipo;
+  id: string | null;
+  etiqueta: string;
+  detalles: { etiqueta: string; valor: string }[];
+  archivos: string[];
+}
