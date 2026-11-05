@@ -1,0 +1,1 @@
+-- Texto extraído de los documentos para el asistente interno.
