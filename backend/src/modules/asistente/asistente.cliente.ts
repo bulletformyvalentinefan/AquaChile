@@ -15,6 +15,7 @@ export interface PerfilAsistente {
   responsable: string | null;
   observaciones: string | null;
   cvTexto: string | null;
+  documentos: string | null;
 }
 
 export interface ChatAsistenteRequest {
@@ -45,6 +46,105 @@ export interface OpcionesClienteAsistente {
   fetchImpl?: typeof fetch;
 }
 
+// Fallback local de desarrollo: usa el texto que ya llegó del backend para que
+// se pueda probar el flujo sin LLM. No reemplaza al pod ni toma decisiones.
+function respuestaLocal(payload: ChatAsistenteRequest): string {
+  const perfil = payload.perfil;
+  if (!perfil) {
+    return 'El asistente está en modo local. Configura ASISTENTE_URL y levanta el pod aquachile-asistente para obtener respuestas reales.';
+  }
+
+  const limpiar = (texto: string) =>
+    texto
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]')
+      .replace(/https?:\/\/\S+/gi, '[enlace]')
+      .replace(/\+?\d[\d\s().-]{7,}\d/g, (m) =>
+        m.replace(/\D/g, '').length >= 9 ? '[teléfono]' : m,
+      );
+
+  const cv = limpiar(perfil.cvTexto?.trim() ?? '');
+  const listaArchivos = perfil.documentos
+    ? perfil.documentos
+        .split('\n')
+        .filter((l) => l.startsWith('- '))
+        .map((l) => l.slice(2))
+    : [];
+  const archivos = listaArchivos.join(', ');
+  const cargo = perfil.cargo ?? 'el cargo';
+  const pregunta = payload.mensaje.toLowerCase();
+  const encabezado = `Contexto: ${[cargo, perfil.estado].filter(Boolean).join(' · ')}.`;
+
+  const preguntas = [
+    `¿Qué experiencia concreta tienes para ${cargo}?`,
+    'Cuéntame una situación difícil que resolviste en tu trabajo anterior.',
+    '¿Cómo trabajas en equipo y cómo manejas un desacuerdo?',
+    '¿Qué haces para cuidar la seguridad en tu puesto?',
+    `¿Qué conocimiento técnico de ${cargo} te gustaría reforzar?`,
+    '¿Por qué te interesa esta oportunidad y qué disponibilidad tienes?',
+  ];
+
+  if (/pregunta|entrevista/.test(pregunta)) {
+    return [
+      'Modo local de prueba (sin LLM).',
+      encabezado,
+      listaArchivos.length ? `Archivos: ${archivos}.` : 'Sin archivos cargados.',
+      '',
+      'Preguntas sugeridas',
+      ...preguntas.map((p, i) => `${i + 1}. ${p}`),
+    ].join('\n');
+  }
+
+  if (/documento|archivo|carpeta/.test(pregunta)) {
+    return [
+      'Modo local de prueba (sin LLM).',
+      encabezado,
+      '',
+      'Archivos de la carpeta:',
+      ...(listaArchivos.length ? listaArchivos.map((a) => `- ${a}`) : ['Sin archivos cargados.']),
+      '',
+      cv ? 'El CV tiene texto extraído y puedo resumirlo o usarlo para preparar preguntas.' : 'El CV no tiene texto extraído.',
+    ].join('\n');
+  }
+
+  if (/brecha|falta|mejorar/.test(pregunta)) {
+    return [
+      'Modo local de prueba (sin LLM).',
+      encabezado,
+      '',
+      'Brechas a explorar',
+      `- Verificar experiencia concreta para ${cargo}.`,
+      '- Profundizar en certificaciones o cursos relevantes.',
+      '- Confirmar disponibilidad, condiciones y expectativas.',
+      listaArchivos.length ? `- Revisar los archivos: ${archivos}.` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  if (cv) {
+    return [
+      'Modo local de prueba (sin LLM).',
+      encabezado,
+      '',
+      'Resumen del CV (texto extraído)',
+      cv.slice(0, 900) + (cv.length > 900 ? '…' : ''),
+      '',
+      listaArchivos.length ? `Archivos: ${archivos}.` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  return [
+    'Modo local de prueba (sin LLM).',
+    encabezado,
+    listaArchivos.length ? `Archivos: ${archivos}.` : 'Sin archivos cargados.',
+    '',
+    'El CV no tiene texto extraído. Preguntas sugeridas',
+    ...preguntas.slice(0, 3).map((p, i) => `${i + 1}. ${p}`),
+  ].join('\n');
+}
+
 export function crearClienteAsistente(opciones: OpcionesClienteAsistente = {}): ClienteAsistente {
   const url = (opciones.url ?? '').trim().replace(/\/+$/, '');
   const token = (opciones.token ?? '').trim();
@@ -56,12 +156,10 @@ export function crearClienteAsistente(opciones: OpcionesClienteAsistente = {}): 
     if (nodeEnv !== 'production') {
       return {
         async chat(payload) {
-          const perfil = payload.perfil ? ' con contexto de perfil' : '';
           return {
-            respuesta:
-              `El asistente está en modo local${perfil}. Configura ASISTENTE_URL y levanta el pod ` +
-              'aquachile-asistente para obtener respuestas reales.',
+            respuesta: respuestaLocal(payload),
             modelo: 'mock-local',
+            aviso: 'Respuesta local de prueba. Configura ASISTENTE_URL para usar el modelo real.',
           };
         },
       };
