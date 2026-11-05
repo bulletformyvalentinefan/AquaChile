@@ -21,5 +21,13 @@ export const ESTADOS_SOLICITUD = ['Pendiente', 'En proceso', 'Finalizada'] as co
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
 export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 
+export const ETAPAS_PLANNER = [
+  'Evaluación Recibida',
+  'Entrevista Agendada',
+  'Entrevista Realizada',
+  'Informe enviado',
+] as const;
+export type EtapaPlanner = (typeof ETAPAS_PLANNER)[number];
+
 export const ROLES = ['admin', 'analista', 'evaluador', 'jefatura'] as const;
 export type Rol = (typeof ROLES)[number];
