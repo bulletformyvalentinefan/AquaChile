@@ -262,3 +262,135 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
     }
   }
 
+  async function descargar(documento: Documento) {
+    setErrorAccion('');
+    try {
+      await apiDocumentos.descargar(documento);
+    } catch (e) {
+      setErrorAccion(mensajeError(e));
+    }
+  }
+
+  if (cargando) return <Empty>Cargando archivos…</Empty>;
+
+  return (
+    <div>
+      {error && <Alert tone="err">{error}</Alert>}
+      {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
+
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-[12px] text-muted">Archivos de la carpeta</p>
+        <Button sm onClick={() => abrir('cv')}>Subir archivo</Button>
+      </div>
+
+      {TIPOS_DOCUMENTO.map((tipo) => {
+        const meta = ARCHIVOS[tipo];
+        const documento = documentos.find((d) => d.tipo === tipo);
+        return (
+          <div
+            key={tipo}
+            className="w-full flex gap-3 items-center bg-paper border border-line rounded-xl px-4 py-3.5 mb-2.5"
+          >
+            <span className="material-symbols-rounded text-xl">{meta.icon}</span>
+            <span className="flex-1 min-w-0">
+              <b className="block truncate">{documento?.nombreOriginal ?? meta.label}</b>
+              <span className="text-xs text-muted">
+                {documento ? (documento.url ? 'Enlace externo' : `${(documento.bytes / 1024).toFixed(1)} KB`) : meta.desc}
+              </span>
+            </span>
+            {documento && (
+              <Button sm variant="ghost" onClick={() => void descargar(documento)}>Descargar</Button>
+            )}
+            <Button sm variant="ghost" onClick={() => abrir(tipo)}>
+              {documento ? 'Reemplazar' : 'Subir'}
+            </Button>
+          </div>
+        );
+      })}
+
+      {modal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) cerrar(); }}
+        >
+          <div role="dialog" aria-modal="true" aria-label="Subir archivo" className="w-full max-w-md rounded-2xl border border-line bg-paper p-5 shadow-xl">
+            <h3 className="text-base font-semibold">Subir archivo</h3>
+            <p className="mt-1 text-[12px] text-muted">Carpeta de {expediente.nombre}</p>
+
+            <label className="mt-4 flex flex-col gap-1.5 text-xs font-medium uppercase tracking-wide">
+              Tipo de archivo
+              <Select value={modal} onChange={(e) => abrir(e.target.value as TipoDocumento)}>
+                {TIPOS_DOCUMENTO.map((t) => <option key={t} value={t}>{ARCHIVOS[t].label}</option>)}
+              </Select>
+            </label>
+
+            <label
+              className="mt-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-surface px-4 py-7 text-center transition hover:border-ink"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const soltado = e.dataTransfer.files?.[0];
+                if (soltado) setArchivo(soltado);
+              }}
+            >
+              <span className="material-symbols-rounded text-2xl">upload_file</span>
+              <span className="text-[13px] font-medium">{archivo ? archivo.name : 'Arrastra un archivo o haz clic aquí'}</span>
+              <span className="text-[11px] text-muted">{archivo ? `${(archivo.size / 1024).toFixed(1)} KB` : ARCHIVOS[modal].desc}</span>
+              <input
+                type="file"
+                className="sr-only"
+                accept={ARCHIVOS[modal].accept}
+                onChange={(e) => {
+                  const elegido = e.target.files?.[0];
+                  e.target.value = '';
+                  if (elegido) setArchivo(elegido);
+                }}
+              />
+            </label>
+
+            {errorModal && <div className="mt-3"><Alert tone="err">{errorModal}</Alert></div>}
+
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="ghost" sm onClick={cerrar} disabled={subiendo}>Cancelar</Button>
+              <Button sm onClick={() => void subir()} disabled={!archivo || subiendo}>
+                {subiendo ? 'Subiendo…' : 'Subir archivo'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditorNotas({ expediente, onGuardado }: { expediente: Expediente; onGuardado: (texto: string) => void }) {
+  const [texto, setTexto] = useState(expediente.notas);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function guardar() {
+    setGuardando(true);
+    setError(null);
+    try {
+      await apiSolicitudes.actualizar(expediente.id, { observaciones: texto.trim() });
+      onGuardado(texto.trim());
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      {error && <Alert tone="err">{error}</Alert>}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium uppercase tracking-wide">Notas de entrevista</span>
+        <Textarea rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </label>
+      <Button sm className="mt-2" disabled={guardando} onClick={() => void guardar()}>
+        Guardar notas
+      </Button>
+    </div>
+  );
+}
