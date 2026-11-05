@@ -17,6 +17,7 @@ const perfilSchema = z
     responsable: z.string().max(200).nullable().optional(),
     observaciones: z.string().max(2000).nullable().optional(),
     cvTexto: z.string().max(30000).nullable().optional(),
+    documentos: z.string().max(30000).nullable().optional(),
   })
   .strict();
 
