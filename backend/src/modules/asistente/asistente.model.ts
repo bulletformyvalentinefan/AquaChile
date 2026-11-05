@@ -34,3 +34,23 @@ export const chatPublicoSchema = z
 
 export type ChatInterno = z.infer<typeof chatInternoSchema>;
 export type ChatPublico = z.infer<typeof chatPublicoSchema>;
+
+export const crearConversacionSchema = z
+  .object({
+    solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),
+    candidatoId: z.uuid({ error: 'Candidato inválido' }).optional(),
+    nueva: z.boolean().optional(),
+  })
+  .strict()
+  .refine((d) => !(d.solicitudId && d.candidatoId), {
+    error: 'Indica una solicitud o un candidato, no ambos',
+    path: ['solicitudId'],
+  });
+
+export type CrearConversacion = z.infer<typeof crearConversacionSchema>;
+
+export const enviarMensajeSchema = z
+  .object({ mensaje })
+  .strict();
+
+export type EnviarMensaje = z.infer<typeof enviarMensajeSchema>;
