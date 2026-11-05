@@ -132,7 +132,7 @@ export function PlannerPage() {
       {cargando ? (
         <Empty>Cargando…</Empty>
       ) : (
-        <div className="grid gap-5 overflow-x-auto pb-3" style={{ gridTemplateColumns: 'repeat(4,minmax(280px,1fr))' }}>
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {COLUMNAS.map((est) => {
             const items = lista.filter((x) => x.columna === est);
             const activa = sobre === est;
@@ -150,7 +150,7 @@ export function PlannerPage() {
                   setSobre(null);
                   soltar(est);
                 }}
-                className={`rounded-xl min-h-[140px] px-2 py-2 ring-1 transition ${
+                className={`min-w-0 rounded-xl min-h-[140px] px-2 py-2 ring-1 transition ${
                   activa ? 'bg-surface ring-ink' : 'ring-transparent'
                 }`}
               >
@@ -219,15 +219,15 @@ function TaskCard({
         {done && <span className="material-symbols-rounded text-[12px]">check</span>}
       </span>
       <div className="min-w-0 flex-1">
-        <div className={`text-sm font-semibold ${done ? 'line-through text-muted font-normal' : ''}`}>{e.nombre}</div>
+        <div className={`text-sm font-semibold break-words ${done ? 'line-through text-muted font-normal' : ''}`}>{e.nombre}</div>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-          <span className="material-symbols-rounded text-[14px]">work</span>
-          {e.cargo}
+          <span className="material-symbols-rounded shrink-0 text-[14px]">work</span>
+          <span className="min-w-0 break-words">{e.cargo}</span>
         </div>
         {e.fechaEntrevista && (
           <div className="mt-1 flex items-center gap-1.5 text-xs tabular-nums text-muted">
-            <span className="material-symbols-rounded text-[14px]">event</span>
-            {e.fechaEntrevista}
+            <span className="material-symbols-rounded shrink-0 text-[14px]">event</span>
+            <span>{e.fechaEntrevista}</span>
           </div>
         )}
         <div className="mt-2 flex items-center gap-1.5">
