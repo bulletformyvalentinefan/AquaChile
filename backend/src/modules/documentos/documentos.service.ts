@@ -43,3 +43,49 @@ export function crearServicioDocumentos({ documentos, solicitudes }: Deps) {
       if (!EXTENSIONES[tipo].some((ext) => nombreOriginal.toLowerCase().endsWith(ext))) {
         throw new HttpError(400, `Formato no permitido. Usa ${EXTENSIONES[tipo].join(', ')}`);
       }
+      const mime = archivo.mime.trim() || 'application/octet-stream';
+      return documentos.guardar({
+        solicitudId,
+        tipo,
+        nombreOriginal,
+        mime,
+        bytes: archivo.contenido.length,
+        contenido: archivo.contenido,
+        url: null,
+        textoExtraido: await extraerTexto(archivo.contenido, nombreOriginal, mime),
+        creadoPor,
+      });
+    },
+
+    // Enlace recibido en la postulación pública (por ejemplo, el CV).
+    async registrarEnlace(
+      solicitudId: string,
+      tipo: TipoDocumento,
+      nombreOriginal: string,
+      url: string,
+      creadoPor: string | null,
+    ): Promise<Documento> {
+      await exigirSolicitud(solicitudId);
+      if (!/^https?:\/\//i.test(url)) throw new HttpError(400, 'El enlace del documento no es válido');
+      return documentos.guardar({
+        solicitudId,
+        tipo,
+        nombreOriginal: nombreOriginal.trim().slice(0, 200) || 'Documento',
+        mime: 'text/uri-list',
+        bytes: 0,
+        contenido: null,
+        url,
+        textoExtraido: null,
+        creadoPor,
+      });
+    },
+
+    async obtener(id: string) {
+      const documento = await documentos.obtener(id);
+      if (!documento) throw noEncontrado('Documento');
+      return documento;
+    },
+  };
+}
+
+export type ServicioDocumentos = ReturnType<typeof crearServicioDocumentos>;
