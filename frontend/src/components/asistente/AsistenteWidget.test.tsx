@@ -27,6 +27,14 @@ function ConContexto() {
   return <AsistenteWidget modo="interno" />;
 }
 
+function ConCarpeta() {
+  const { setContexto } = useAsistenteContexto();
+  useEffect(() => {
+    setContexto({ tipo: 'carpeta', solicitudId: 's1', etiqueta: 'Carpeta de Lucas Prueba' });
+  }, [setContexto]);
+  return <AsistenteWidget modo="interno" />;
+}
+
 describe('AsistenteWidget', () => {
   it('abre el panel público con un saludo breve', async () => {
     renderWidget();
@@ -57,5 +65,12 @@ describe('AsistenteWidget', () => {
     expect(screen.getByText('Contexto: Lucas Prueba')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Resume la experiencia' }));
     expect(await screen.findByText('El perfil muestra 3 años de experiencia.')).toBeInTheDocument();
+  });
+
+  it('usa sugerencias de carpeta cuando hay archivos en contexto', async () => {
+    render(<MemoryRouter><AsistenteProvider><ConCarpeta /></AsistenteProvider></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
+    expect(await screen.findByRole('button', { name: 'Resume los archivos' })).toBeInTheDocument();
+    expect(screen.getByText('Contexto: Carpeta de Lucas Prueba')).toBeInTheDocument();
   });
 });
