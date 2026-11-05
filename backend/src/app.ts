@@ -9,11 +9,15 @@ import { cargarSesion, exigirSesion } from './middleware/sesion.js';
 import { crearClienteAsistente, type ClienteAsistente } from './modules/asistente/asistente.cliente.js';
 import { rutasAsistente } from './modules/asistente/asistente.routes.js';
 import { crearServicioAsistente } from './modules/asistente/asistente.service.js';
+import type { RepoConversaciones } from './modules/asistente/conversaciones.repository.js';
 import { rutasAuth } from './modules/auth/auth.routes.js';
 import type { RepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { rutasCandidatos } from './modules/candidatos/candidatos.routes.js';
 import { crearServicioCandidatos } from './modules/candidatos/candidatos.service.js';
 import { rutasDashboard } from './modules/dashboard/dashboard.routes.js';
+import type { RepoDocumentos } from './modules/documentos/documentos.repository.js';
+import { rutasDocumentos } from './modules/documentos/documentos.routes.js';
+import { crearServicioDocumentos } from './modules/documentos/documentos.service.js';
 import type { RepoDashboard } from './modules/dashboard/dashboard.repository.js';
 import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
@@ -34,6 +38,8 @@ export interface Repositorios {
   evaluaciones: RepoEvaluaciones;
   dashboard: RepoDashboard;
   postulaciones: RepoPostulaciones;
+  documentos: RepoDocumentos;
+  conversaciones: RepoConversaciones;
 }
 
 export interface OpcionesApp {
@@ -106,17 +112,19 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
 
   app.use(
     '/api/asistente',
-    rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, cliente: clienteAsistente })),
+    rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, documentos: repos.documentos, conversaciones: repos.conversaciones, cliente: clienteAsistente })),
   );
 
+  const servicioDocumentos = crearServicioDocumentos(repos);
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
-  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones(repos)));
+  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
+  app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
   app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes(repos)));
   app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones(repos)));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
-  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones(repos)));
+  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' });
