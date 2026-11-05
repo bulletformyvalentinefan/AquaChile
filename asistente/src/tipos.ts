@@ -16,6 +16,7 @@ export interface PerfilEntrada {
   responsable?: string | null;
   observaciones?: string | null;
   cvTexto?: string | null;
+  documentos?: string | null;
 }
 
 export interface PerfilSeguro {
@@ -25,6 +26,7 @@ export interface PerfilSeguro {
   responsable: string;
   observaciones: string;
   cv: string;
+  documentos: string;
   descartado: string[];
   inyeccionDetectada: boolean;
 }

@@ -1,4 +1,11 @@
-import type { ContextoAsistente, MensajeAsistente, RespuestaAsistente } from '../lib/tiposAsistente';
+import type {
+  ContextoAsistente,
+  Conversacion,
+  ConversacionDetalle,
+  MensajeAsistente,
+  RespuestaAsistente,
+  RespuestaMensaje,
+} from '../lib/tiposAsistente';
 import { pedir } from './cliente';
 
 function historialApi(mensajes: MensajeAsistente[]) {
@@ -22,4 +29,24 @@ export const apiAsistente = {
       method: 'POST',
       body: JSON.stringify({ mensaje, historial: historialApi(historial) }),
     }),
+
+  conversaciones: () => pedir<Conversacion[]>('/api/asistente/conversaciones'),
+
+  abrirConversacion: (contexto: { solicitudId?: string; candidatoId?: string; nueva?: boolean }) =>
+    pedir<ConversacionDetalle>('/api/asistente/conversaciones', {
+      method: 'POST',
+      body: JSON.stringify(contexto),
+    }),
+
+  obtenerConversacion: (id: string) =>
+    pedir<ConversacionDetalle>(`/api/asistente/conversaciones/${id}`),
+
+  enviarMensaje: (id: string, mensaje: string) =>
+    pedir<RespuestaMensaje>(`/api/asistente/conversaciones/${id}/mensajes`, {
+      method: 'POST',
+      body: JSON.stringify({ mensaje }),
+    }),
+
+  archivarConversacion: (id: string) =>
+    pedir<void>(`/api/asistente/conversaciones/${id}`, { method: 'DELETE' }),
 };

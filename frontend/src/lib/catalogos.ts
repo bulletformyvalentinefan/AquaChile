@@ -19,6 +19,13 @@ export const FAMILIAS_CARGO = [
 
 export const ESTADOS_SOLICITUD = ['Pendiente', 'En proceso', 'Finalizada'] as const;
 
+export const ETAPAS_PLANNER = [
+  'Evaluación Recibida',
+  'Entrevista Agendada',
+  'Entrevista Realizada',
+  'Informe enviado',
+] as const;
+
 export const RESULTADOS_EVALUACION = ['Recomendado', 'Recomendado con observaciones', 'No recomendado'] as const;
 
 export const ESTADOS_EVALUACION = ['Borrador', 'Completada'] as const;

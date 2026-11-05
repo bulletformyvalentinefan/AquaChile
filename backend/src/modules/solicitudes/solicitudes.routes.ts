@@ -12,5 +12,6 @@ export function rutasSolicitudes(servicio: ServicioSolicitudes): Router {
   r.post('/', exigirRol('admin', 'analista'), c.crear);
   r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
   r.patch('/:id/estado', exigirRol('admin', 'evaluador'), c.cambiarEstado);
+  r.patch('/:id/planner', exigirRol('admin', 'analista', 'evaluador'), c.moverPlanner);
   return r;
 }

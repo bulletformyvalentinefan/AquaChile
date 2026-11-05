@@ -1,7 +1,15 @@
-import type { ESTADOS_EVALUACION, ESTADOS_SOLICITUD, FAMILIAS_CARGO, RESULTADOS_EVALUACION, ROLES } from './catalogos';
+import type {
+  ESTADOS_EVALUACION,
+  ESTADOS_SOLICITUD,
+  ETAPAS_PLANNER,
+  FAMILIAS_CARGO,
+  RESULTADOS_EVALUACION,
+  ROLES,
+} from './catalogos';
 
 export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+export type EtapaPlanner = (typeof ETAPAS_PLANNER)[number];
 export type ResultadoEvaluacion = (typeof RESULTADOS_EVALUACION)[number];
 export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[number];
 export type Rol = (typeof ROLES)[number];
@@ -40,6 +48,9 @@ export interface Solicitud {
   familia: FamiliaCargo;
   fechaSolicitud: string; // YYYY-MM-DD
   estado: EstadoSolicitud;
+  etapaPlanner: EtapaPlanner;
+  fechaEntrevista: string | null; // YYYY-MM-DD
+  categoria: ResultadoEvaluacion | null;
   responsableId: string | null;
   responsableNombre: string | null;
   observaciones: string;
@@ -114,6 +125,20 @@ export interface FormularioEvaluacion {
   resultado: ResultadoEvaluacion | '';
   observaciones: string;
   estado: EstadoEvaluacion;
+}
+
+export const TIPOS_DOCUMENTO = ['cv', 'entrevista', 'informe'] as const;
+export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
+
+export interface Documento {
+  id: string;
+  solicitudId: string;
+  tipo: TipoDocumento;
+  nombreOriginal: string;
+  mime: string;
+  bytes: number;
+  url: string | null;
+  creadoEn: string;
 }
 
 export interface IndicadoresDashboard {

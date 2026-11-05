@@ -48,7 +48,7 @@ function Contenido() {
     try {
       if (aceptar) await apiPostulaciones.aceptar(id);
       else await apiPostulaciones.rechazar(id);
-      setAviso(aceptar ? 'Postulación aceptada. El candidato y la solicitud fueron creados.' : 'Postulación rechazada.');
+      setAviso(aceptar ? 'Postulación aceptada. Se creó el candidato, la solicitud y su carpeta de archivos.' : 'Postulación rechazada.');
       if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
       else await recargar();
     } catch (err) {

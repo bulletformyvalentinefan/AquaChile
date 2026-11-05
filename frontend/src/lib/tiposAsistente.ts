@@ -20,8 +20,51 @@ export interface DetalleContexto {
 }
 
 export interface ContextoAsistente {
+  tipo?: 'ficha' | 'carpeta';
   solicitudId?: string;
   candidatoId?: string;
   etiqueta?: string;
   detalles?: DetalleContexto[];
+}
+
+export type ContextoConversacionTipo = 'solicitud' | 'candidato' | 'general';
+
+export interface Conversacion {
+  id: string;
+  titulo: string;
+  contextoTipo: ContextoConversacionTipo;
+  contextoId: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  archivadaEn: string | null;
+  ultimoMensaje: string | null;
+}
+
+export interface MensajeConversacion {
+  id: string;
+  conversacionId: string;
+  rol: 'usuario' | 'asistente';
+  texto: string;
+  aviso: string | null;
+  modelo: string | null;
+  creadoEn: string;
+}
+
+export interface ContextoConversacion {
+  tipo: ContextoConversacionTipo;
+  id: string | null;
+  etiqueta: string;
+  detalles: DetalleContexto[];
+  archivos: string[];
+}
+
+export interface ConversacionDetalle {
+  conversacion: Conversacion;
+  mensajes: MensajeConversacion[];
+  contexto: ContextoConversacion;
+}
+
+export interface RespuestaMensaje extends RespuestaAsistente {
+  mensajeUsuario: MensajeConversacion;
+  mensajeAsistente: MensajeConversacion;
 }

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { FamiliaCargo } from '../../catalogos.js';
 import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
+import type { ServicioDocumentos } from '../documentos/documentos.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
@@ -11,13 +12,23 @@ interface Deps {
   postulaciones: RepoPostulaciones;
   candidatos: RepoCandidatos;
   solicitudes: RepoSolicitudes;
+  documentos: ServicioDocumentos;
 }
 
 function codigo(id: string): string {
   return id.replace(/-/g, '').slice(0, 8).toUpperCase();
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes }: Deps) {
+function nombreCv(url: string, nombre: string): string {
+  try {
+    const archivo = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+    return archivo || `CV ${nombre}`;
+  } catch {
+    return `CV ${nombre}`;
+  }
+}
+
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -56,7 +67,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         });
       }
 
-      await solicitudes.crear({
+      const solicitud = await solicitudes.crear({
         candidatoId: candidato.id,
         cargo: postulacion.cargo,
         familia: postulacion.familia as FamiliaCargo,
@@ -66,6 +77,12 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
           postulacion.mensaje ? `Mensaje: ${postulacion.mensaje}` : '',
         ].filter(Boolean).join('\n'),
       });
+
+      // La carpeta del postulante queda con el CV que envió en el formulario.
+      if (postulacion.cvUrl) {
+        await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
+      }
+
       return actualizar(id, 'Aceptada');
     },
 

@@ -231,8 +231,17 @@ export function sanitizarPerfil(
     responsable: perfil.responsable,
     maxCaracteres: 1000,
   });
+  // Los archivos son contexto de la carpeta: se conservan nombres y texto,
+  // pero se aplican las mismas protecciones de PII e inyección.
+  const documentos = sanitizarTexto(perfil.documentos, {
+    ...opciones,
+    soloExperiencia: false,
+    candidato: perfil.candidatoNombre,
+    responsable: perfil.responsable,
+    maxCaracteres: 12000,
+  });
 
-  const descartado = [...new Set([...cv.descartado, ...observaciones.descartado])];
+  const descartado = [...new Set([...cv.descartado, ...observaciones.descartado, ...documentos.descartado])];
 
   return {
     cargo: campoLimpiado(perfil.cargo),
@@ -241,7 +250,8 @@ export function sanitizarPerfil(
     responsable: perfil.responsable ? '[RESPONSABLE]' : 'Sin asignar',
     observaciones: observaciones.texto,
     cv: cv.texto,
+    documentos: documentos.texto,
     descartado,
-    inyeccionDetectada: cv.inyeccionDetectada || observaciones.inyeccionDetectada,
+    inyeccionDetectada: cv.inyeccionDetectada || observaciones.inyeccionDetectada || documentos.inyeccionDetectada,
   };
 }

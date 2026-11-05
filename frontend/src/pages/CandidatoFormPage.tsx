@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
-import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
 import { Alert, Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
@@ -37,23 +36,6 @@ export function CandidatoFormPage() {
       familia: datos.familia,
     });
   }, [datos]);
-
-  const { setContexto } = useAsistenteContexto();
-
-  // La ficha del candidato también es contexto: el backend busca su última
-  // solicitud o usa los datos básicos si aún no tiene evaluación.
-  useEffect(() => {
-    if (!id || !datos) return;
-    setContexto({
-      candidatoId: datos.id,
-      etiqueta: datos.nombre,
-      detalles: [
-        { etiqueta: 'Cargo', valor: datos.cargo },
-        { etiqueta: 'Familia', valor: datos.familia },
-      ],
-    });
-    return () => setContexto({});
-  }, [id, datos?.id, datos?.nombre, datos?.cargo, datos?.familia, setContexto]);
 
   if (!puede(rol, 'editarCandidato')) {
     return (
@@ -112,6 +94,16 @@ export function CandidatoFormPage() {
       <PageHeader
         title={editando ? 'Editar candidato' : 'Registrar candidato'}
         subtitle="Los campos marcados con * son obligatorios."
+        actions={
+          editando && datos ? (
+            <Link
+              to={`/asistente?candidato=${datos.id}`}
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
+            >
+              Abrir en Salmi
+            </Link>
+          ) : undefined
+        }
       />
       {intentado && Object.keys(validarCandidato(form)).length > 0 && <Alert tone="err">Revisa los campos marcados antes de enviar.</Alert>}
       {errorServidor && <Alert tone="err">{errorServidor}</Alert>}

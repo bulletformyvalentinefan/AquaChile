@@ -1,8 +1,10 @@
 import { crearApp } from './app.js';
 import { config } from './config.js';
 import { cerrarPool, consultar, verificarBase } from './db.js';
+import { crearRepoConversaciones } from './modules/asistente/conversaciones.repository.js';
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js';
+import { crearRepoDocumentos } from './modules/documentos/documentos.repository.js';
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
@@ -16,6 +18,8 @@ const app = crearApp(
     evaluaciones: crearRepoEvaluaciones(consultar),
     dashboard: crearRepoDashboard(consultar),
     postulaciones: crearRepoPostulaciones(consultar),
+    documentos: crearRepoDocumentos(consultar),
+    conversaciones: crearRepoConversaciones(consultar),
   },
   { verificarBase },
 );

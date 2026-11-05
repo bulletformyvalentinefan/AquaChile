@@ -31,7 +31,20 @@ describe('evaluaciones', () => {
     const r = await request(app).post('/api/evaluaciones').set(como(EVALUADORA)).send(cuerpo(repos.datos[0].id, { estado: 'Completada' }));
     expect(r.status).toBe(201);
     expect(repos.datos[0].estado).toBe('Finalizada');
+    expect(repos.datos[0].etapaPlanner).toBe('Informe enviado');
     expect((await request(app).get('/api/dashboard').set(como(EVALUADORA))).body.finalizadas).toBe(1);
+  });
+
+  it('asegura la etapa del Planner al completar una evaluación ya cerrada por el trigger', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'Finalizada', etapaPlanner: 'Entrevista Realizada' })]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id }));
+    const app = crearApp(repos);
+    const r = await request(app)
+      .put(`/api/evaluaciones/${repos.evaluacionesDatos[0].id}`)
+      .set(como(EVALUADORA))
+      .send({ estado: 'Completada' });
+    expect(r.status).toBe(200);
+    expect(repos.datos[0]).toMatchObject({ estado: 'Finalizada', etapaPlanner: 'Informe enviado' });
   });
 
   it('actualiza la evaluación y no permite volver a Borrador', async () => {

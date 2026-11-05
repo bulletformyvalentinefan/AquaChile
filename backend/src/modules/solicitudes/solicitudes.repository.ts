@@ -1,23 +1,33 @@
 // Acceso a datos de solicitudes (SQL). El servicio solo conoce la interfaz.
 import type { Consultar } from '../../db.js';
-import type { CambiosSolicitud, FiltrosSolicitud, NuevaSolicitud, Solicitud } from './solicitudes.model.js';
+import type { CambiosPersistidos, FiltrosSolicitud, NuevaSolicitud, Solicitud } from './solicitudes.model.js';
 
 export interface RepoSolicitudes {
   listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
   obtener(id: string): Promise<Solicitud | null>;
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
-  actualizar(id: string, cambios: CambiosSolicitud & { estado?: Solicitud['estado'] }, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
+  actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
 }
 
 const SELECT = `
   select s.id, s.candidato_id as "candidatoId", c.nombre as "candidatoNombre",
          s.cargo, s.familia, to_char(s.fecha_solicitud, 'YYYY-MM-DD') as "fechaSolicitud",
-         s.estado, s.responsable_id as "responsableId", u.nombre as "responsableNombre",
-         s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn"
+         s.estado, s.etapa_planner as "etapaPlanner",
+         to_char(s.fecha_entrevista, 'YYYY-MM-DD') as "fechaEntrevista",
+         s.responsable_id as "responsableId", u.nombre as "responsableNombre",
+         s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn",
+         ev.resultado as "categoria"
     from solicitudes s
     join candidatos c on c.id = s.candidato_id
-    left join usuarios u on u.id = s.responsable_id`;
+    left join usuarios u on u.id = s.responsable_id
+    left join lateral (
+      select resultado
+        from evaluaciones
+       where solicitud_id = s.id and estado = 'Completada'
+       order by actualizado_en desc
+       limit 1
+    ) ev on true`;
 
 // Campo del modelo → columna en la tabla (solo los editables).
 const COLUMNAS: Record<string, string> = {
@@ -26,6 +36,8 @@ const COLUMNAS: Record<string, string> = {
   responsableId: 'responsable_id',
   observaciones: 'observaciones',
   estado: 'estado',
+  etapaPlanner: 'etapa_planner',
+  fechaEntrevista: 'fecha_entrevista',
 };
 
 export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {

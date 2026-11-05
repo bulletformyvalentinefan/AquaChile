@@ -14,6 +14,7 @@ describe('postulaciones', () => {
     expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
     const s = repos.datos[0];
     expect(s.observaciones).toBe(`Postulación recibida desde el portal público.\nCV: ${p.cvUrl}\nMensaje: ${p.mensaje}`);
+    expect(repos.documentosDatos[0]).toMatchObject({ solicitudId: s.id, tipo: 'cv', url: p.cvUrl });
     expect((await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones })).status).toBe(200);
   });
 

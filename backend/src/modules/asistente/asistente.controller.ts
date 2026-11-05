@@ -1,6 +1,26 @@
-import type { RequestHandler } from 'express';
-import { chatInternoSchema, chatPublicoSchema } from './asistente.model.js';
+import type { RequestHandler, Response } from 'express';
+import { z } from 'zod';
+import { noEncontrado } from '../../errores.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
+import {
+  chatInternoSchema,
+  chatPublicoSchema,
+  crearConversacionSchema,
+  enviarMensajeSchema,
+} from './asistente.model.js';
 import type { ServicioAsistente } from './asistente.service.js';
+
+const idSchema = z.uuid();
+
+function leerId(id: unknown): string {
+  const r = idSchema.safeParse(id);
+  if (!r.success) throw noEncontrado('Conversación');
+  return r.data;
+}
+
+function usuario(res: Response): Usuario {
+  return res.locals.usuario as Usuario;
+}
 
 export function crearControladorAsistente(servicio: ServicioAsistente) {
   const interno: RequestHandler = async (req, res) => {
@@ -11,5 +31,35 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     res.json(await servicio.publico(chatPublicoSchema.parse(req.body)));
   };
 
-  return { interno, publico };
+  const listarConversaciones: RequestHandler = async (_req, res) => {
+    res.json(await servicio.listarConversaciones(usuario(res).id));
+  };
+
+  const crearConversacion: RequestHandler = async (req, res) => {
+    res.json(await servicio.crearConversacion(usuario(res).id, crearConversacionSchema.parse(req.body)));
+  };
+
+  const obtenerConversacion: RequestHandler = async (req, res) => {
+    res.json(await servicio.obtenerConversacion(usuario(res).id, leerId(req.params.id)));
+  };
+
+  const enviarMensaje: RequestHandler = async (req, res) => {
+    const { mensaje } = enviarMensajeSchema.parse(req.body);
+    res.json(await servicio.enviarEnConversacion(usuario(res).id, leerId(req.params.id), mensaje));
+  };
+
+  const archivarConversacion: RequestHandler = async (req, res) => {
+    await servicio.archivarConversacion(usuario(res).id, leerId(req.params.id));
+    res.status(204).end();
+  };
+
+  return {
+    interno,
+    publico,
+    listarConversaciones,
+    crearConversacion,
+    obtenerConversacion,
+    enviarMensaje,
+    archivarConversacion,
+  };
 }
