@@ -18,3 +18,24 @@ export const apiDocumentos = {
     }),
 
   descargar: async (documento: Documento) => {
+    // Los CV recibidos en la postulación son enlaces externos, no archivos.
+    if (documento.url) {
+      const enlace = new URL(documento.url);
+      if (!['http:', 'https:'].includes(enlace.protocol)) throw new ErrorApi(400, 'Enlace de documento inválido');
+      window.open(enlace.href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const headers = new Headers();
+    const sesion = leerSesion();
+    if (sesion) headers.set('x-usuario-id', sesion.id);
+    const res = await fetch(`${API_URL}/api/documentos/${documento.id}/download`, { headers });
+    if (!res.ok) throw new ErrorApi(res.status, `Error ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = documento.nombreOriginal;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+};
