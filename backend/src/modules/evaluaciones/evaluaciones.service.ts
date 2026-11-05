@@ -18,8 +18,14 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
   // Al completar la evaluación, la solicitud se cierra.
   async function finalizarSolicitud(solicitudId: string) {
     const solicitud = await solicitudes.obtener(solicitudId);
-    if (solicitud && solicitud.estado !== 'Finalizada') {
-      const actualizada = await solicitudes.actualizar(solicitudId, { estado: 'Finalizada' }, solicitud);
+    // El trigger de la base ya cierra la solicitud; igual aseguramos la etapa
+    // para que el Planner quede consistente si el trigger no la actualizó.
+    if (solicitud && (solicitud.estado !== 'Finalizada' || solicitud.etapaPlanner !== 'Informe enviado')) {
+      const actualizada = await solicitudes.actualizar(
+        solicitudId,
+        { estado: 'Finalizada', etapaPlanner: 'Informe enviado' },
+        solicitud,
+      );
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de completar la evaluación');
     }
   }
