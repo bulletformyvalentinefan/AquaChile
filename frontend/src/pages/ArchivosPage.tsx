@@ -130,3 +130,135 @@ export function ArchivosPage() {
               <span key={i} className="flex items-center gap-0.5">
                 {i > 0 && <span className="text-muted2">›</span>}
                 <button
+                  type="button"
+                  className="rounded-full px-2.5 py-1.5 hover:bg-surface font-medium"
+                  onClick={() => setCamino(m.hasta)}
+                >
+                  {m.label}
+                </button>
+              </span>
+            ))}
+          </div>
+
+          <div className="grid gap-7 items-start" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)' }}>
+            <Card>
+              <h3 className="text-base font-semibold">{titulo}</h3>
+              <div className="mt-2.5">
+                {carpetas.length === 0 && <Empty>Vacía.</Empty>}
+                {carpetas.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => abrir(c)}
+                    className="w-full text-left flex gap-3 items-center bg-paper border border-line rounded-xl px-4 py-3.5 mb-2.5 hover:bg-surface"
+                  >
+                    <span className="material-symbols-rounded">folder</span>
+                    <b>{c.label}</b>
+                    <span className="ml-auto text-muted text-xs">{c.tipo}</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+
+            <Card>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <h3 className="text-base font-semibold">{candidato ? candidato.nombre : 'Archivos'}</h3>
+                {candidato && (
+                  <div className="flex items-center gap-2">
+                    <Chip solid={candidato.estado === 'Finalizada'}>{candidato.estado}</Chip>
+                    <Link
+                      to={`/asistente?solicitud=${candidato.id}`}
+                      className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
+                    >
+                      Abrir en Salmi
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {!candidato ? (
+                <div className="mt-2.5">
+                  <Empty>Selecciona un postulante para ver sus documentos.</Empty>
+                </div>
+              ) : (
+                <div className="mt-2.5">
+                  <DocumentosCandidato key={candidato.id} expediente={candidato} onAviso={setAviso} />
+
+                  {candidato.categoria && (
+                    <p className="mt-3 text-[13px] text-muted">Categoría de la evaluación: <Chip>{candidato.categoria}</Chip></p>
+                  )}
+
+                  {candidato.estado === 'Finalizada' ? (
+                    <p className="mt-4 text-[13px] text-muted">La solicitud está finalizada; las notas ya no se pueden editar.</p>
+                  ) : (
+                    <EditorNotas
+                      key={`notas-${candidato.id}`}
+                      expediente={candidato}
+                      onGuardado={(texto) => {
+                        setDatos((prev) => prev?.map((s) => (s.id === candidato.id ? { ...s, observaciones: texto } : s)) ?? null);
+                        setAviso('Notas guardadas');
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; onAviso: (texto: string) => void }) {
+  const { datos, cargando, error, recargar } = useCarga(() => apiDocumentos.listar(expediente.id), [expediente.id]);
+  const [modal, setModal] = useState<TipoDocumento | null>(null);
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [errorAccion, setErrorAccion] = useState('');
+  const [errorModal, setErrorModal] = useState('');
+
+  const documentos = datos ?? [];
+
+  function abrir(tipo: TipoDocumento) {
+    setModal(tipo);
+    setArchivo(null);
+    setErrorModal('');
+  }
+
+  function cerrar() {
+    if (subiendo) return;
+    setModal(null);
+    setArchivo(null);
+    setErrorModal('');
+  }
+
+  async function subir() {
+    if (!modal || !archivo) return;
+    const meta = ARCHIVOS[modal];
+    if (archivo.size > MAX_BYTES) {
+      setErrorModal('El archivo supera los 5 MB.');
+      return;
+    }
+    const extensiones = meta.accept.split(',').filter((x) => x.startsWith('.')).map((x) => x.toLowerCase());
+    const ext = archivo.name.toLowerCase().match(/\.[^.]+$/)?.[0] ?? '';
+    if (!extensiones.includes(ext)) {
+      setErrorModal(`Formato no permitido. Usa ${extensiones.join(', ')}`);
+      return;
+    }
+
+    setSubiendo(true);
+    setErrorModal('');
+    try {
+      await apiDocumentos.subir(expediente.id, modal, archivo);
+      onAviso(`${archivo.name} cargado en la carpeta`);
+      await recargar();
+      setModal(null);
+      setArchivo(null);
+    } catch (e) {
+      setErrorModal(mensajeError(e));
+    } finally {
+      setSubiendo(false);
+    }
+  }
+
