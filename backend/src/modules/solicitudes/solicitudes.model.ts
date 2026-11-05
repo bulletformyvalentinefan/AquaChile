@@ -1,6 +1,12 @@
 // Modelo y validaciones de una solicitud de evaluación (RF04 a RF08).
 import { z } from 'zod';
-import { ESTADOS_SOLICITUD, FAMILIAS_CARGO, type EstadoSolicitud } from '../../catalogos.js';
+import {
+  ESTADOS_SOLICITUD,
+  ETAPAS_PLANNER,
+  FAMILIAS_CARGO,
+  type EstadoSolicitud,
+  type EtapaPlanner,
+} from '../../catalogos.js';
 import { paginacion } from '../../paginacion.js';
 
 export interface Solicitud {
@@ -11,6 +17,9 @@ export interface Solicitud {
   familia: string;
   fechaSolicitud: string; // YYYY-MM-DD
   estado: EstadoSolicitud;
+  etapaPlanner: EtapaPlanner;
+  fechaEntrevista: string | null; // YYYY-MM-DD
+  categoria: string | null; // resultado de la evaluación completada
   responsableId: string | null;
   responsableNombre: string | null;
   observaciones: string;
@@ -43,6 +52,19 @@ export type CambiosSolicitud = z.infer<typeof actualizarSolicitudSchema>;
 export const cambiarEstadoSchema = z.object({
   estado: z.enum(ESTADOS_SOLICITUD, { error: 'Estado inválido' }),
 });
+
+export const moverPlannerSchema = z.object({
+  etapa: z.enum(ETAPAS_PLANNER, { error: 'Etapa del Planner inválida' }),
+  fechaEntrevista: z.iso.date({ error: 'Fecha de entrevista inválida' }).nullable().optional(),
+});
+export type MoverPlanner = z.infer<typeof moverPlannerSchema>;
+
+// Campos que el repositorio puede persistir además de los editables.
+export type CambiosPersistidos = CambiosSolicitud & {
+  estado?: EstadoSolicitud;
+  etapaPlanner?: EtapaPlanner;
+  fechaEntrevista?: string | null;
+};
 
 export const filtrosSchema = z.object({
   ...paginacion,
