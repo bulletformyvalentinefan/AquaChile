@@ -1,6 +1,8 @@
 // Repositorios en memoria para testear servicios y rutas sin base de datos.
 import type { Repositorios } from '../app.js';
+import type { Conversacion, MensajeConversacion } from '../modules/asistente/conversaciones.model.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
+import type { DocumentoConContenido } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
@@ -36,11 +38,30 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     familia: 'Operativo',
     fechaSolicitud: '2026-10-01',
     estado: 'Pendiente',
+    etapaPlanner: 'Evaluación Recibida',
+    fechaEntrevista: null,
+    categoria: null,
     responsableId: null,
     responsableNombre: null,
     observaciones: '',
     creadoEn: '2026-10-01T00:00:00Z',
     actualizadoEn: '2026-10-01T00:00:00Z',
+    ...extra,
+  };
+}
+
+export function documento(extra: Partial<DocumentoConContenido> = {}): DocumentoConContenido {
+  return {
+    id: '50000000-0000-4000-8000-000000000001',
+    solicitudId: '20000000-0000-4000-8000-000000000001',
+    tipo: 'cv',
+    nombreOriginal: 'cv.pdf',
+    mime: 'application/pdf',
+    bytes: 4,
+    contenido: Buffer.from('test'),
+    url: null,
+    textoExtraido: null,
+    creadoEn: '2026-10-02T00:00:00Z',
     ...extra,
   };
 }
@@ -89,21 +110,33 @@ export function reposEnMemoria(
   candidatosDatos: Candidato[];
   evaluacionesDatos: Evaluacion[];
   postulacionesDatos: Postulacion[];
+  documentosDatos: DocumentoConContenido[];
+  conversacionesDatos: Conversacion[];
+  mensajesDatos: MensajeConversacion[];
 } {
   const datos = [...inicial];
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
+  const documentosDatos: DocumentoConContenido[] = [];
+  const conversacionesDatos: Conversacion[] = [];
+  const mensajesDatos: MensajeConversacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
   let n = datos.length;
   let nCandidato = candidatosDatos.length;
   let nEvaluacion = evaluacionesDatos.length;
   let nPostulacion = postulacionesDatos.length;
+  let nDocumento = documentosDatos.length;
+  let nConversacion = conversacionesDatos.length;
+  let nMensaje = mensajesDatos.length;
   return {
     datos,
     candidatosDatos,
     evaluacionesDatos,
     postulacionesDatos,
+    documentosDatos,
+    conversacionesDatos,
+    mensajesDatos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -188,6 +221,87 @@ export function reposEnMemoria(
         if (i < 0) return null;
         postulacionesDatos[i] = { ...postulacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
         return postulacionesDatos[i];
+      },
+    },
+    documentos: {
+      listar: async (solicitudId) =>
+        documentosDatos
+          .filter((d) => d.solicitudId === solicitudId)
+          .map(({ contenido: _contenido, ...d }) => d),
+      listarTextos: async (solicitudId) =>
+        documentosDatos
+          .filter((d) => d.solicitudId === solicitudId)
+          .map((d) => ({ tipo: d.tipo, textoExtraido: d.textoExtraido })),
+      obtener: async (id) => documentosDatos.find((d) => d.id === id) ?? null,
+      async guardar(d) {
+        const i = documentosDatos.findIndex((x) => x.solicitudId === d.solicitudId && x.tipo === d.tipo);
+        if (i >= 0) {
+          documentosDatos[i] = { ...documentosDatos[i], ...d };
+          const { contenido: _contenido, ...doc } = documentosDatos[i];
+          return doc;
+        }
+        nDocumento += 1;
+        const doc = documento({
+          id: `50000000-0000-4000-8000-${String(nDocumento).padStart(12, '0')}`,
+          ...d,
+        });
+        documentosDatos.push(doc);
+        const { contenido: _contenido, ...sinContenido } = doc;
+        return sinContenido;
+      },
+    },
+    conversaciones: {
+      listar: async (usuarioId) =>
+        conversacionesDatos
+          .filter((c) => c.usuarioId === usuarioId && !c.archivadaEn)
+          .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn) || b.id.localeCompare(a.id))
+          .map((c) => ({ ...c, ultimoMensaje: [...mensajesDatos].reverse().find((m) => m.conversacionId === c.id)?.texto ?? null })),
+      obtener: async (id, usuarioId) =>
+        conversacionesDatos.find((c) => c.id === id && c.usuarioId === usuarioId && !c.archivadaEn) ?? null,
+      ultimaPorContexto: async (usuarioId, tipo, contextoId) =>
+        conversacionesDatos
+          .filter((c) => c.usuarioId === usuarioId && c.contextoTipo === tipo && c.contextoId === contextoId && !c.archivadaEn)
+          .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn) || b.id.localeCompare(a.id))[0] ?? null,
+      async crear(d) {
+        nConversacion += 1;
+        const c: Conversacion = {
+          id: `60000000-0000-4000-8000-${String(nConversacion).padStart(12, '0')}`,
+          usuarioId: d.usuarioId,
+          titulo: d.titulo,
+          contextoTipo: d.contextoTipo,
+          contextoId: d.contextoId,
+          creadoEn: '2026-11-04T00:00:00Z',
+          actualizadoEn: '2026-11-04T00:00:00Z',
+          archivadaEn: null,
+          ultimoMensaje: null,
+        };
+        conversacionesDatos.push(c);
+        return c;
+      },
+      async tocar(id) {
+        const c = conversacionesDatos.find((x) => x.id === id);
+        if (c) c.actualizadoEn = '2026-11-04T00:01:00Z';
+      },
+      async archivar(id, usuarioId) {
+        const c = conversacionesDatos.find((x) => x.id === id && x.usuarioId === usuarioId && !x.archivadaEn);
+        if (!c) return false;
+        c.archivadaEn = '2026-11-04T00:02:00Z';
+        return true;
+      },
+      mensajes: async (conversacionId) => mensajesDatos.filter((m) => m.conversacionId === conversacionId),
+      async agregarMensaje(d) {
+        nMensaje += 1;
+        const m: MensajeConversacion = {
+          id: `70000000-0000-4000-8000-${String(nMensaje).padStart(12, '0')}`,
+          conversacionId: d.conversacionId,
+          rol: d.rol,
+          texto: d.texto,
+          aviso: d.aviso ?? null,
+          modelo: d.modelo ?? null,
+          creadoEn: '2026-11-04T00:00:00Z',
+        };
+        mensajesDatos.push(m);
+        return m;
       },
     },
     usuarios: {
