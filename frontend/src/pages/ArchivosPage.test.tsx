@@ -25,3 +25,30 @@ beforeEach(() => {
 
 describe('ArchivosPage', () => {
   it('abre directamente la carpeta del postulante desde /archivos/:solicitudId', async () => {
+    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
+
+    expect(await screen.findByText('octubre 2026')).toBeInTheDocument();
+    await waitFor(() => expect(documentos.listar).toHaveBeenCalledWith('s1'));
+  });
+
+  it('carga la solicitud por id aunque no esté en el listado', async () => {
+    solicitudes.listar.mockResolvedValue([]);
+    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
+
+    expect(await screen.findByText('octubre 2026')).toBeInTheDocument();
+    expect(solicitudes.obtener).toHaveBeenCalledWith('s1');
+  });
+
+  it('sube un archivo desde el diálogo de carga', async () => {
+    documentos.subir.mockResolvedValue({});
+    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Subir archivo' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Subir archivo' });
+    const archivo = new File(['contenido'], 'cv.pdf', { type: 'application/pdf' });
+    fireEvent.change(dialogo.querySelector('input[type="file"]')!, { target: { files: [archivo] } });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Subir archivo' }));
+
+    await waitFor(() => expect(documentos.subir).toHaveBeenCalledWith('s1', 'cv', archivo));
+  });
+});
