@@ -10,3 +10,15 @@ export interface Documento {
   mime: string;
   bytes: number;
   url: string | null;
+  creadoEn: string;
+}
+
+export interface DocumentoConContenido extends Documento {
+  contenido: Buffer | null;
+  textoExtraido: string | null;
+}
+
+export interface TextoDocumento {
+  tipo: TipoDocumento;
+  textoExtraido: string | null;
+}
