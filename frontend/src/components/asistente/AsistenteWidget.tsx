@@ -8,6 +8,7 @@ import { useAsistente } from './useAsistente';
 const SUGERENCIAS_PUBLICO = ['¿Cómo postulo?', '¿Qué vacantes hay?', 'Etapas del proceso'];
 const SUGERENCIAS_INTERNO = ['¿Qué puedo hacer en el panel?', 'Estados del proceso', 'Crear una solicitud'];
 const SUGERENCIAS_FICHA = ['Resume la experiencia', 'Brechas frente al cargo', 'Sugiere 5 preguntas'];
+const SUGERENCIAS_CARPETA = ['Resume los archivos', '¿Qué documentos hay?', 'Sugiere preguntas de entrevista'];
 
 export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
   const { contexto } = useAsistenteContexto();
@@ -19,7 +20,13 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
 
   const esPublico = modo === 'publico';
   const enFicha = Boolean(contexto.solicitudId || contexto.candidatoId);
-  const sugerencias = esPublico ? SUGERENCIAS_PUBLICO : enFicha ? SUGERENCIAS_FICHA : SUGERENCIAS_INTERNO;
+  const sugerencias = esPublico
+    ? SUGERENCIAS_PUBLICO
+    : contexto.tipo === 'carpeta'
+      ? SUGERENCIAS_CARPETA
+      : enFicha
+        ? SUGERENCIAS_FICHA
+        : SUGERENCIAS_INTERNO;
 
   useEffect(() => {
     if (!abierto) return;
