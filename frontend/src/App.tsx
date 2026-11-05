@@ -2,11 +2,14 @@ import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
 import { RutaPrivada } from './components/RutaPrivada';
+import { ArchivosPage } from './pages/ArchivosPage';
+import { AsistentePage } from './pages/AsistentePage';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
 import { CandidatosPage } from './pages/CandidatosPage';
 import { InicioPage } from './pages/InicioPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { PlannerPage } from './pages/PlannerPage';
 import { PostularPage } from './pages/PostularPage';
 import { PostulacionesPage } from './pages/PostulacionesPage';
 import { SolicitudDetallePage } from './pages/SolicitudDetallePage';
@@ -57,6 +60,10 @@ export function App() {
         <Route path="/solicitudes/nueva" element={<SolicitudNuevaPage />} />
         <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
         <Route path="/postulaciones" element={<PostulacionesPage />} />
+        <Route path="/planner" element={<PlannerPage />} />
+        <Route path="/archivos" element={<ArchivosPage />} />
+        <Route path="/archivos/:solicitudId" element={<ArchivosPage />} />
+        <Route path="/asistente" element={<AsistentePage />} />
       </Route>
       <Route path="*" element={<PaginaNoEncontrada />} />
     </Routes>
