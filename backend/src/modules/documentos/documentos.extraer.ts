@@ -17,3 +17,22 @@ export async function extraerTexto(contenido: Buffer, nombre: string, mime: stri
     if (ext === '.pdf' || mime === 'application/pdf') {
       const { text } = await extractText(new Uint8Array(contenido), { mergePages: true });
       return text.trim().slice(0, MAX_TEXTO) || null;
+    }
+
+    if (ext === '.docx' || mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+      const { value } = await mammoth.extractRawText({ buffer: contenido });
+      return value.trim().slice(0, MAX_TEXTO) || null;
+    }
+
+    if (ext === '.xlsx' || ext === '.xls' || mime.includes('spreadsheetml') || mime === 'application/vnd.ms-excel') {
+      const libro = XLSX.read(contenido, { type: 'buffer' });
+      const texto = libro.SheetNames.map((hoja) => `## ${hoja}\n${XLSX.utils.sheet_to_csv(libro.Sheets[hoja])}`).join('\n\n');
+      return texto.trim().slice(0, MAX_TEXTO) || null;
+    }
+  } catch (error) {
+    console.warn(`No se pudo extraer texto de ${nombre}:`, error instanceof Error ? error.message : error);
+  }
+  // shortcut: .doc binario antiguo se guarda pero no se extrae; usar .docx
+  // cuando se necesite que el asistente lea la entrevista.
+  return null;
+}
