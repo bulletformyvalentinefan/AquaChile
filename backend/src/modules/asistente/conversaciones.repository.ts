@@ -63,3 +63,68 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
         [id, usuarioId],
       );
       return fila ?? null;
+    },
+
+    async ultimaPorContexto(usuarioId, tipo, contextoId) {
+      const [fila] = await consultar<Conversacion>(
+        `select ${CAMPOS}
+           from conversaciones c
+          where c.usuario_id = $1
+            and c.contexto_tipo = $2
+            and c.contexto_id is not distinct from $3
+            and c.archivada_en is null
+          order by c.actualizado_en desc, c.id desc
+          limit 1`,
+        [usuarioId, tipo, contextoId],
+      );
+      return fila ?? null;
+    },
+
+    async crear(datos) {
+      const [fila] = await consultar<Conversacion>(
+        `insert into conversaciones (usuario_id, titulo, contexto_tipo, contexto_id)
+         values ($1, $2, $3, $4)
+         returning id, usuario_id as "usuarioId", titulo,
+           contexto_tipo as "contextoTipo", contexto_id as "contextoId",
+           creado_en as "creadoEn", actualizado_en as "actualizadoEn",
+           archivada_en as "archivadaEn", null::text as "ultimoMensaje"`,
+        [datos.usuarioId, datos.titulo, datos.contextoTipo, datos.contextoId],
+      );
+      return fila;
+    },
+
+    async tocar(id) {
+      await consultar('update conversaciones set actualizado_en = now() where id = $1', [id]);
+    },
+
+    async archivar(id, usuarioId) {
+      const filas = await consultar<{ id: string }>(
+        `update conversaciones
+            set archivada_en = now(), actualizado_en = now()
+          where id = $1 and usuario_id = $2 and archivada_en is null
+          returning id`,
+        [id, usuarioId],
+      );
+      return filas.length > 0;
+    },
+
+    mensajes: (conversacionId) =>
+      consultar<MensajeConversacion>(
+        `select ${CAMPOS_MENSAJE}
+           from conversacion_mensajes
+          where conversacion_id = $1
+          order by creado_en, id`,
+        [conversacionId],
+      ),
+
+    async agregarMensaje(datos) {
+      const [fila] = await consultar<MensajeConversacion>(
+        `insert into conversacion_mensajes (conversacion_id, rol, texto, aviso, modelo)
+         values ($1, $2, $3, $4, $5)
+         returning ${CAMPOS_MENSAJE}`,
+        [datos.conversacionId, datos.rol, datos.texto, datos.aviso ?? null, datos.modelo ?? null],
+      );
+      return fila;
+    },
+  };
+}
