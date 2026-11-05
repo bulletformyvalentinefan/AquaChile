@@ -1,6 +1,80 @@
-# Frontend — AquaChile
+<p align="center">
+  <img src="public/img/aquachilemarca.png" alt="AquaChile" width="160">
+</p>
 
-Interfaz React + TypeScript + Vite para el portal público y la gestión interna de reclutamiento y evaluaciones.
+<h1 align="center">Frontend · AquaChile</h1>
+
+<p align="center">
+  Portal público y consola interna en React + TypeScript + Vite + Tailwind CSS.
+</p>
+
+---
+
+## Visión general
+
+La aplicación cubre el flujo completo de reclutamiento y evaluación psicolaboral:
+
+- Portal público con vacantes y formulario de postulación.
+- Login interno con roles de administrador, analista, evaluador y jefatura.
+- Dashboard con indicadores del proceso.
+- Revisión y triaje de postulaciones.
+- Gestión de candidatos y solicitudes.
+- Evaluaciones psicolaborales.
+- Planner de cuatro etapas y carpetas de documentos.
+- Asistente Salmi.
+
+Todos los datos son ficticios. La aplicación no es un portal oficial de AquaChile ni debe usarse con información personal real.
+
+## Stack
+
+| Componente | Tecnología |
+|---|---|
+| UI | React 19 |
+| Lenguaje | TypeScript |
+| Build y dev server | Vite 8 |
+| Estilos | Tailwind CSS 4 |
+| Navegación | React Router 7 |
+| Pruebas | Vitest 5 + Testing Library + jsdom |
+
+## Estructura
+
+```text
+frontend/src/
+├── main.tsx          Arranque, BrowserRouter y SesionProvider
+├── App.tsx           Rutas públicas y privadas
+├── pages/            Una pantalla por ruta
+├── components/       UI reutilizable y componentes de dominio
+├── context/          Sesión global y permisos por rol
+├── api/              Un módulo por recurso; todo pasa por cliente.ts
+├── lib/              Tipos, catálogos, validaciones y useCarga
+├── test/             Setup de Vitest y helpers de render
+└── index.css         Tokens y estilos globales de Tailwind
+```
+
+Criterio de separación: `pages` compone la pantalla, `components` concentra piezas reutilizables, `api` aísla HTTP, `lib` contiene lógica pura y `context` mantiene el estado global de sesión.
+
+## Rutas
+
+| Ruta | Acceso | Pantalla |
+|---|---|---|
+| `/` | Público | Landing y vacantes. |
+| `/postular` | Público | Formulario de postulación. |
+| `/login` | Público | Acceso interno por correo. |
+| `/panel` | Sesión | Dashboard e indicadores. |
+| `/candidatos` | Sesión | Listado y búsqueda. |
+| `/candidatos/nuevo` | Admin, analista | Registro de candidato. |
+| `/candidatos/:id` | Admin, analista | Edición de candidato. |
+| `/solicitudes` | Sesión | Listado, filtros y paginación. |
+| `/solicitudes/nueva` | Admin, analista | Nueva solicitud. |
+| `/solicitudes/:id` | Sesión | Detalle, gestión y evaluación. |
+| `/postulaciones` | Admin, analista | Triaje de postulaciones. |
+| `/planner` | Sesión | Tablero de cuatro etapas. |
+| `/archivos` | Sesión | Carpetas por responsable, mes y postulante. |
+| `/archivos/:solicitudId` | Sesión | Carpeta directa de una solicitud. |
+| `/asistente` | Sesión | Asistente Salmi. |
+| `*` | Público | Página 404. |
+
+Las rutas internas están protegidas por `RutaPrivada`; la UI además oculta acciones según `puede()` en `context/SesionContext.tsx`.
 
 ## Desarrollo
 
@@ -8,22 +82,47 @@ Requisitos: Node.js 22 o superior y pnpm 10.
 
 ```bash
 pnpm install
-pnpm dev
+pnpm --filter frontend dev
 ```
 
 Vite sirve la aplicación en `http://localhost:5173` y redirige `/api` al backend en `http://localhost:3000`.
 
-## Tests y build
+Cuentas de demostración (sin contraseña):
+
+| Correo | Rol |
+|---|---|
+| `admin@demo.cl` | Administrador |
+| `analista@demo.cl` | Analista |
+| `evaluador@demo.cl` | Evaluador |
+| `jefatura@demo.cl` | Jefatura |
+
+## Pruebas y build
 
 ```bash
-pnpm test           # Vitest + Testing Library
-pnpm test:watch     # modo interactivo
-pnpm test:coverage  # reporte de cobertura
-pnpm build          # tsc --noEmit && vite build
+pnpm --filter frontend test
+pnpm --filter frontend test:watch
+pnpm --filter frontend test:coverage
+pnpm --filter frontend build
 ```
 
-Las pruebas no necesitan base de datos ni servicios externos. El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md).
+Al 2026-11-05: **21 archivos y 75 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
-## API
+El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
+
+## API y responsive
 
 El cliente usa rutas relativas (`/api`). En desarrollo, Vite las redirige al backend; en producción, el Ingress de k3s envía `/api` al servicio de la API.
+
+El diseño es responsivo con Tailwind: sidebar en escritorio y barra superior en móvil, grillas de 1/2/4 columnas, tablas con scroll horizontal y formularios que pasan de una a dos columnas según el ancho.
+
+## Documentación relacionada
+
+- [Arquitectura](../docs/arquitectura/ARQUITECTURA.md)
+- [ERS académico](../docs/frontend/ERS.md)
+- [Cobertura de pruebas](../docs/frontend/COBERTURA_TESTING.md)
+- [Guía de pruebas](../docs/GUIA_TESTS.md)
+- [README principal](../README.md)
+
+---
+
+Volver al [índice de documentación](../docs/README.md).

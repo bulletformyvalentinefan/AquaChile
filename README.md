@@ -30,13 +30,15 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 
 | Área | Capacidad |
 |---|---|
-| Captación | Formulario público de prueba, consentimiento de prueba y enlace ficticio de CV opcional. |
+| Captación | Formulario público de prueba, consentimiento y enlace ficticio de CV opcional. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
-| Evaluaciones | Registro de fecha, resultado, observaciones y actualización de la evaluación. |
-| Analítica | Dashboard con indicadores del proceso de reclutamiento y evaluación. |
-| Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection; deriva empleo real al portal oficial. |
+| Evaluaciones | Registro de fecha, resultado, observaciones y actualización. |
+| Planner | Tablero de cuatro etapas con fecha de entrevista persistente. |
+| Archivos | Carpetas por responsable, mes y postulante; carga y descarga autenticada. |
+| Analítica | Dashboard con cuatro indicadores del proceso. |
+| Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 
 ## Roles y responsabilidades
@@ -48,13 +50,37 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Evaluador | Registro y actualización de evaluaciones psicolaborales. |
 | Jefatura | Consulta y seguimiento del proceso. |
 
-## Estado del MVP (2026-11-01)
+## Ejecución local
+
+Requisitos: Node.js 22 o superior, pnpm 10 y un archivo `backend/.env` con la conexión a PostgreSQL/Supabase.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+| Servicio | URL |
+|---|---|
+| Frontend | `http://localhost:5173` |
+| API | `http://localhost:3000` |
+| Salud de la API | `http://localhost:3000/api/salud` |
+
+Cuentas de demostración (sin contraseña):
+
+| Correo | Rol |
+|---|---|
+| `admin@demo.cl` | Administrador |
+| `analista@demo.cl` | Analista |
+| `evaluador@demo.cl` | Evaluador |
+| `jefatura@demo.cl` | Jefatura |
+
+## Estado del MVP (2026-11-05)
 
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
-**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje de postulaciones, evaluaciones, dashboard, asistente Salmi y operación en k3s.
+**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje, evaluaciones, dashboard, Planner, carpetas de documentos, asistente Salmi y operación en k3s.
 
-**Pendiente:** almacenamiento privado y retención de CV, RLS por usuario/asignación, transacciones e idempotencia del triaje, auditoría y notificaciones, Planner/M365, autenticación real (hoy es por correo, sin contraseña), E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+**Pendiente:** autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, Supabase Storage y retención de documentos, auditoría, notificaciones, integración M365, pruebas E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
 ## Arquitectura
 
@@ -72,7 +98,7 @@ flowchart LR
   CF --> T
   T -->|/| WEB
   T -->|/api| API
-  API --> DB[(Supabase PostgreSQL)]
+  API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
   IA --> LLM[OpenRouter]
 
@@ -85,46 +111,50 @@ flowchart LR
 | Capa | Tecnología | Responsabilidad |
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
-| Servicios | Node.js, Express y Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod y LLM API | Pod interno `aquachile-asistente`: sanitiza el perfil y consulta OpenRouter con fallback nativo. |
+| Servicios | Node.js, Express 5 y Zod | API REST, validación y reglas de negocio. |
+| Asistente | Node.js, Express, Zod y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
-| Infraestructura | k3s, Traefik, Cloudflare Tunnel y GHCR | Ejecución, enrutamiento, TLS y distribución de imágenes. |
+| Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
 | Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
 
 ## Flujo principal
 
-1. **Envío de prueba:** se completa el formulario público solo con datos ficticios y, opcionalmente, un enlace ficticio de CV. Los datos enviados se guardan en la plataforma.
-2. **Triaje:** un usuario con rol de analista revisa los datos ficticios y decide si la postulación continúa.
+1. **Postulación:** se completa el formulario público solo con datos ficticios y, opcionalmente, un enlace ficticio de CV.
+2. **Triaje:** un analista revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
-4. **Evaluación:** el evaluador registra el resultado, las observaciones y la fecha. Guardar como `Completada` finaliza la solicitud; no hay cierre manual independiente.
-5. **Seguimiento:** jefatura y administración consultan el estado del proceso y los indicadores.
+4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` finaliza la solicitud y mueve el Planner a `Informe enviado`.
+5. **Seguimiento:** jefatura y administración consultan el estado y los indicadores.
 
 El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no solicitudes cerradas sin evaluación. El campo JSON `finalizadas` conserva ese nombre en el contrato de la API.
 
-La comprobación del flujo persistido y la publicación están descritas en el [checklist de aceptación](docs/entregas/ACEPTACION_MVP.md). La existencia del checklist no acredita que se haya ejecutado.
-
 ## API
 
-La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones y dashboard. Las rutas internas requieren sesión y validan permisos por rol; el contrato detallado está en [requerimientos de backend](docs/backend/REQUERIMIENTOS_MVP.md).
+La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard y asistente. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
+
+La sesión es de demostración: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña ni JWT.
 
 ## Seguridad y operación
 
 - Sesión interna con permisos diferenciados por rol.
-- Validación de esquemas, CORS restringido, rate limiting, cabeceras de seguridad y límite de tamaño de las solicitudes.
+- Validación de esquemas con Zod, CORS restringido, rate limiting, cabeceras de seguridad y límite de tamaño de las solicitudes.
 - Conexión TLS validada contra PostgreSQL de Supabase.
-- Endpoints de salud y readiness para monitoreo del servicio.
+- Endpoints de salud y readiness para monitoreo.
+- Documentos con descarga autenticada y límite de 5 MB.
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
 - Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
-- El asistente no recibe el contexto crudo del navegador: solo `solicitudId`; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
+- El asistente no recibe el contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
 - Solo se usan datos ficticios; los tiers gratuitos no son aptos para PII real.
 
 ## Calidad y entrega
 
-- **Frontend:** pruebas automatizadas con Vitest y Testing Library.
-- **Backend:** pruebas automatizadas con Vitest y Supertest.
-- **Asistente:** pruebas de sanitización, inyección, fallback y contrato.
+- **43 archivos y 176 pruebas en verde** al 2026-11-05.
+- **Frontend:** 21 archivos y 75 pruebas con Vitest y Testing Library.
+- **Backend:** 16 archivos y 72 pruebas con Vitest y Supertest.
+- **Asistente:** 6 archivos y 29 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
+
+El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 
 ## Estructura del repositorio
 
@@ -135,20 +165,24 @@ La API REST expone servicios para salud, autenticación, postulaciones, candidat
 | `asistente/` | Pod interno de Salmi: sanitización, prompts, LLM con fallback y pruebas. |
 | `supabase/` | Migraciones, esquema y datos de referencia. |
 | `k8s/` | Manifiestos de despliegue en k3s. |
-| `docs/` | Arquitectura, requisitos, pruebas y operación. |
+| `clusters/` | Bootstrap y automatización de Flux. |
+| `docs/` | Arquitectura, backend, frontend, operación y entregables. |
 | `.github/` | Workflows de integración continua y publicación de imágenes. |
 
 ## Documentación
 
+- [Índice de documentación](docs/README.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
+- [Frontend](frontend/README.md)
+- [Backend](backend/README.md)
 - [Asistente Salmi](docs/asistente/ARQUITECTURA.md)
-- [Política de datos del asistente](docs/asistente/POLITICA_DATOS.md)
-- [Requerimientos de backend](docs/backend/REQUERIMIENTOS_MVP.md)
-- [Especificación de requisitos](docs/frontend/ERS.md)
+- [Base de datos y migraciones](supabase/README.md)
 - [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)
 - [Despliegue en k3s](docs/despliegue/K3S.md)
-- [Base de datos y migraciones](supabase/README.md)
+- [ERS académico](docs/frontend/ERS.md)
+- [Sprints](docs/entregas/SPRINTS.md)
+- [Checklist de aceptación](docs/entregas/ACEPTACION_MVP.md)
 
 ## Evolución
 
-La arquitectura está preparada para incorporar integraciones con Microsoft 365, automatización documental, generación asistida de informes y analítica avanzada del proceso de selección.
+La arquitectura está preparada para incorporar integraciones con Microsoft 365, automatización documental, generación asistida de informes y analítica avanzada del proceso de selección. El diseño de esa etapa está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md) y **no forma parte del MVP desplegado**.
