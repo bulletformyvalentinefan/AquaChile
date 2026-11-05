@@ -1,6 +1,6 @@
 # FLUJO — Lo que vamos a construir (documentación)
 
-> **Nota 2026-11-01:** este es el flujo objetivo (incluye Vía 2 M365). La implementación vigente es Express + React + PostgreSQL/Supabase + k3s y no incluye Planner, SharePoint, Teams ni correo. Ver [`SPRINTS.md`](../entregas/SPRINTS.md).
+> **Nota 2026-11-05:** este es el flujo objetivo histórico (incluye Vía 2 M365). La implementación vigente es Express + React + PostgreSQL/Supabase + k3s e incluye el Planner interno, pero no Planner de Microsoft 365, SharePoint, Teams ni correo. Ver [`ARQUITECTURA.md`](ARQUITECTURA.md) y [`SPRINTS.md`](../entregas/SPRINTS.md).
 >
 > Flujo definitivo AquaChile. Orquesta M365 desde web propia (React + Go + Supabase). Elimina trabajo manual de M.V. Bustamante sin sacar a la empresa de Teams/Excel/SharePoint. Ver `CONTEXTO.md` y `ARQUITECTURA.md §2-4` (contrato Drive/estados).
 

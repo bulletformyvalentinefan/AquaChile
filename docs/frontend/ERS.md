@@ -8,7 +8,7 @@ Equipo: Vicente Herrera (Líder Técnico de Proyecto), Nicolás (Analista Progra
 Alcance de esta versión: frontend MVP con datos simulados. Sin integración real a M365/Graph en esta etapa.
 Documentos relacionados: `docs/arquitectura/CONTEXTO.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/frontend/COBERTURA_TESTING.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
-> **Nota 2026-11-01:** este es el documento académico original del Parcial 2 (datos simulados). La implementación vigente es **Express + React + PostgreSQL/Supabase + k3s**. Rutas reales: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/candidatos/nuevo`, `/candidatos/:id`, `/solicitudes`, `/solicitudes/nueva`, `/solicitudes/:id` y `/postulaciones`. Las rutas `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas` y `/admin` son **hoja de ruta**, no implementadas. El estado real está en [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md).
+> **Nota 2026-11-05:** este es el documento académico original del Parcial 2 (datos simulados). La implementación vigente es **Express + React + PostgreSQL/Supabase + k3s**. Rutas reales: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/candidatos/nuevo`, `/candidatos/:id`, `/solicitudes`, `/solicitudes/nueva`, `/solicitudes/:id`, `/postulaciones`, `/planner`, `/archivos`, `/archivos/:solicitudId` y `/asistente`. Las rutas `/bandeja`, `/triaje`, `/metricas` y `/admin` son **hoja de ruta**, no implementadas. El estado real está en [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md) y [`docs/frontend/COBERTURA_TESTING.md`](COBERTURA_TESTING.md).
 
 ---
 
@@ -93,7 +93,7 @@ Mapeo a equipo del curso: Vicente diseña y asegura estos roles; Nicolás los im
 
 Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `/solicitud/nueva`, `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin` (auditoría). Navegación lateral interna, breadcrumb, búsqueda global Ctrl+K, notificaciones y drawer de detalle.
 
-### 7.1 Implementación actual (2026-11-01)
+### 7.1 Implementación actual (2026-11-05)
 
 | Ruta | Estado | Qué hace |
 |---|---|---|
@@ -106,14 +106,16 @@ Rutas: `/postular` (pública, layout mínimo sin menú interno), `/` (Inicio), `
 | `/solicitudes` | Implementada | Listado con filtros por estado, familia, responsable y fechas. |
 | `/solicitudes/nueva`, `/solicitudes/:id` | Implementadas | Alta y detalle con evaluación. |
 | `/postulaciones` | Implementada | Revisión, aceptación y rechazo de postulaciones. |
-| `/bandeja`, `/triaje`, `/planner`, `/archivos`, `/metricas`, `/admin` | **No implementadas** | Hoja de ruta del ERS; no existen en el router actual. |
+| `/planner` | Implementada | Tablero persistente de cuatro etapas. |
+| `/archivos`, `/archivos/:solicitudId` | Implementadas | Carpetas y documentos de la solicitud. |
+| `/bandeja`, `/triaje`, `/metricas`, `/admin` | **No implementadas** | Hoja de ruta del ERS; no existen en el router actual. |
 
-La evaluación se registra dentro de `/solicitudes/:id` (`EvaluacionSeccion`), no en una ruta separada. El asistente Salmi se muestra como widget interno.
+La evaluación se registra dentro de `/solicitudes/:id` (`EvaluacionSeccion`), no en una ruta separada. El asistente Salmi se muestra como widget interno y también en `/asistente`.
 
 ## 8. Criterios de aceptación por indicador de rúbrica
 
-* **IE2.1.1.** `frontend/` Vite+React+TS corre con pnpm, estructura `app/features/components/lib` documentada en README, 5 vistas funcionales con datos simulados.
-* **IE2.1.2.** Cada componente declara props tipadas y estados; diseño Tailwind verifica en 360px y 1440px (capturas en informe).
+* **IE2.1.1.** `frontend/` Vite + React + TypeScript corre con pnpm, estructura `pages/components/api/lib/context/test` documentada en el README, rutas funcionales con datos persistidos.
+* **IE2.1.2.** Cada componente declara props tipadas y estados; diseño Tailwind verificado en 360 px y 1440 px (capturas en informe).
 * **IE2.2.1.** Pruebas de frontend listadas en `docs/frontend/COBERTURA_TESTING.md`, todas en verde con Vitest.
 * **IE2.3.1.** Configuración de Vitest + mocks + reporte `coverage/` + análisis en el documento de cobertura.
 
@@ -121,13 +123,13 @@ La evaluación se registra dentro de `/solicitudes/:id` (`EvaluacionSeccion`), n
 
 | Indicador | Requisito | Componente | Prueba |
 |---|---|---|---|
-| IE2.1.1 | RF-SOL-01, RF-SEG-01, RF-MET-01 | App, Router, Layout | API-mock |
-| IE2.1.2 | RF-SOL-01/02, RF-SEG-01/03, RF-PUB-01 | SolicitudForm, BandejaTable, PlannerBoard, DetalleExpediente, PostularForm, MetricasPanel | Filtros, mover, aprobar |
-| IE2.2.1 (1-2) | RF-PUB-01/02 | PostularForm | PUB-01 validación archivo, PUB-02 doble envío |
-| IE2.2.1 (3) | RF-PUB-03 | job TTL simulado | TTL expira y anonimiza |
-| IE2.2.1 (4-5) | RF-TRI-02/03 | TriajeTable | aceptar crea solicitud, rechazar exige motivo |
-| IE2.2.1 (6-10) | RF-SOL-03, RF-SEG-01/04, RF-MET-01, roles | Bandeja, Planner, Detalle, Métricas | filtros, mover, aprobar, donut, permisos |
-| IE2.3.1 | RNF-04 | Vitest, mocks | cobertura + análisis |
+| IE2.1.1 | RF-SOL-01, RF-SEG-01, RF-MET-01 | `App`, `Layout`, `RutaPrivada` | `App.test.tsx` |
+| IE2.1.2 | RF-SOL-01/02, RF-SEG-01/03, RF-PUB-01 | `CandidatoFormPage`, `SolicitudesPage`, `PlannerPage`, `EvaluacionSeccion`, `PostularPage`, `InicioPage` | Filtros, mover, evaluar |
+| IE2.2.1 (1-2) | RF-PUB-01/02 | `PostularPage` | Validación y consentimiento |
+| IE2.2.1 (3) | RF-PUB-03 | Datos ficticios y reglas de fecha | `validaciones.test.ts` |
+| IE2.2.1 (4-5) | RF-TRI-02/03 | `PostulacionesPage` | Aceptar crea solicitud, rechazar |
+| IE2.2.1 (6-10) | RF-SOL-03, RF-SEG-01/04, RF-MET-01, roles | `CandidatosPage`, `SolicitudesPage`, `PlannerPage`, `SolicitudDetallePage`, `InicioPage` | Filtros, mover, evaluar, indicadores, permisos |
+| IE2.3.1 | RNF-04 | Vitest, mocks y cobertura | `COBERTURA_TESTING.md` |
 
 ## 10. Supuestos, restricciones y riesgos
 

@@ -1,6 +1,6 @@
 # REQUERIMIENTOS — MVP funcional AquaChile
 
-> **Actualización 2026-11-01 — documento histórico/propuesto.** La implementación vigente es **Express + TypeScript**, no Go. Este documento conserva el contrato propuesto y las decisiones; para el estado real ver [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md), [`docs/entregas/REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`CHANGELOG.md`](../../CHANGELOG.md). Una fila marcada como “aprobado” significa decisión tomada, **no necesariamente implementada**.
+> **Actualización 2026-11-05 — documento histórico/propuesto.** La implementación vigente es **Express + TypeScript**, no Go. Este documento conserva el contrato propuesto y las decisiones; para el estado real y los endpoints vigentes ver [`backend/README.md`](../../backend/README.md), [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md), [`docs/entregas/REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`CHANGELOG.md`](../../CHANGELOG.md). Una fila marcada como “aprobado” significa decisión tomada, **no necesariamente implementada**.
 >
 > **Estado:** decisiones de arquitectura **aprobadas** por el Líder Técnico (ARQ-02, ARQ-03, ARQ-04). Las decisiones que dependen del rol de datos siguen `por confirmar` y se cierran con Jeremy (DB-02, DB-03, DB-05, DB-07).
 > **Fuente:** `docs/arquitectura/ALCANCE_MVP.md`, `docs/frontend/ERS.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).
@@ -26,7 +26,7 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 6. **Provisioning de usuarios, cutover a producción y despliegue**.
 7. **Documentación final** que reemplace el discurso de demo.
 
-### 0.1 Estado real al 2026-11-01
+### 0.1 Estado real al 2026-11-05
 
 | Capacidad | Estado | Evidencia |
 |---|---|---|
@@ -34,20 +34,22 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 | Login demo y sesión | Parcial: correo, `x-usuario-id`, localStorage; sin password/JWT | `backend/src/modules/auth/auth.routes.ts`, `frontend/src/context/SesionContext.tsx` |
 | Usuarios y roles | Implementado en API/UI; RLS por usuario pendiente | `backend/src/middleware/sesion.ts`, `frontend/src/context/SesionContext.tsx` |
 | Candidatos | CRUD, búsqueda y formulario | `backend/src/modules/candidatos/*` |
-| Solicitudes | Alta, edición, detalle, filtros y transiciones; sin paginación/bandeja/CSV | `backend/src/modules/solicitudes/*` |
-| Postulaciones | Persistencia, consentimiento, honeypot, rate limit y triaje; CV solo como URL | `backend/src/modules/postulaciones/*` |
+| Solicitudes | Alta, edición, detalle, filtros, paginación y transiciones | `backend/src/modules/solicitudes/*` |
+| Postulaciones | Persistencia, consentimiento, honeypot, rate limit y triaje; CV como URL o documento | `backend/src/modules/postulaciones/*` |
 | Evaluaciones | Persistencia, borrador/completada, permisos y trigger de cierre | `backend/src/modules/evaluaciones/*`, `supabase/migrations/*` |
 | Dashboard | Cuatro KPIs SQL y últimas cinco solicitudes | `backend/src/modules/dashboard/*` |
-| Asistente Salmi | Servicio interno, guardrails, fallback y widget | `asistente/`, `backend/src/modules/asistente/*` |
+| Planner | Cuatro etapas persistentes y fecha de entrevista | `backend/src/modules/solicitudes/*`, `frontend/src/pages/PlannerPage.tsx` |
+| Documentos | Carga, extracción de texto y descarga autenticada; binario en `bytea` | `backend/src/modules/documentos/*`, `frontend/src/pages/ArchivosPage.tsx` |
+| Asistente Salmi | Servicio interno, guardrails, fallback, historial y widget | `asistente/`, `backend/src/modules/asistente/*` |
 | Storage/retención | **No implementado** | ARQ-05/DB-05 |
 | Auditoría/notificaciones | **No implementado** | DB-06/DEV-07 |
-| Planner/M365 | **No implementado**; solo diseño | `docs/producto-m365/*` |
+| M365 | **No implementado**; solo diseño | `docs/producto-m365/*` |
 | Despliegue | k3s + GHCR + Cloudflare; aceptación pendiente | `k8s/`, `docs/despliegue/K3S.md` |
-| Pruebas | 22 archivos, 122 pruebas; sin E2E persistido | `.github/workflows/ci.yml` |
+| Pruebas | 43 archivos, 176 pruebas; sin E2E persistido | `.github/workflows/ci.yml` |
 
-**Endpoints vigentes:** `/api/salud`, `/api/auth/login`, `/api/usuarios`, `/api/candidatos`, `/api/solicitudes`, `/api/evaluaciones`, `/api/dashboard`, `/api/public/postulaciones`, `/api/postulaciones`, `/api/asistente`.
+**Endpoints vigentes:** `/api/salud`, `/api/auth/login`, `/api/usuarios`, `/api/candidatos`, `/api/solicitudes`, `/api/evaluaciones`, `/api/dashboard`, `/api/public/postulaciones`, `/api/postulaciones`, `/api/documentos`, `/api/asistente`.
 
-**No implementado:** paginación, `documentos`, `eventos`, notificaciones, Planner, Storage, retención/anonimización, auth real y E2E.
+**No implementado:** `eventos`, notificaciones, Storage, retención/anonimización, auth real, M365 y E2E.
 
 ---
 

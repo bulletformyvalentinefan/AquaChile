@@ -1,66 +1,105 @@
-# Documentación AquaChile — Índice
+<p align="center">
+  <img src="../frontend/public/img/aquachilemarca.png" alt="AquaChile" width="140">
+</p>
 
-> Reorganizada en 5 carpetas (2026-10-27). Actualizada al 2026-11-01. Si agregas un documento, colócalo en la carpeta que le corresponda y enlázalo desde aquí.
->
-> **Documentos históricos:** `ERS.md`, `REQUERIMIENTOS_MVP.md`, `DEV_NICOLAS.md` y `MANUAL_PRESENTACION.md` conservan el contexto académico y la API Go. La implementación vigente es Express + PostgreSQL/Supabase + k3s; el estado real está en [`SPRINTS.md`](entregas/SPRINTS.md) y [`REGISTRO_APORTES.md`](entregas/REGISTRO_APORTES.md).
+<h1 align="center">Documentación · AquaChile</h1>
 
-## `arquitectura/` — decisiones, alcance y flujos
+<p align="center">
+  Índice único de arquitectura, producto, operación, pruebas y entregables académicos.
+</p>
 
-| Documento | Qué contiene |
+---
+
+## Cómo leer esta documentación
+
+| Tipo | Uso |
 |---|---|
-| [ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Capas, modelo, roles y separación MVP académico / Vía 2 M365 |
-| [ALCANCE_MVP.md](arquitectura/ALCANCE_MVP.md) | Matriz de alcance funcional ARQ-01 (qué debe funcionar y con qué criterio) |
-| [CONTEXTO.md](arquitectura/CONTEXTO.md) | Contexto del negocio, dolor AS-IS, arquitectura híbrida y bloqueantes |
-| [FLUJO.md](arquitectura/FLUJO.md) | Flujo de negocio de punta a punta (Forms → carpeta → entrevista → informe → correo) |
-| [DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Estado y plan de CVs, documentos, Storage y SharePoint/Graph |
+| **Vigente** | Describe el código y la operación actual. Es la fuente de verdad. |
+| **Académico** | Entregables del Parcial 2 (ERS, rúbrica, registro de aportes). Se conservan como evidencia. |
+| **Hoja de ruta** | Diseño de la integración Microsoft 365. No está implementado. |
+| **Histórico** | Decisiones o prototipos reemplazados. Se conservan solo para trazabilidad. |
 
-## `backend/` — API Express, modelo de datos y contratos
+Si un documento contradice el código, manda el código y se actualiza el documento. El estado funcional resumido está en el [README principal](../README.md) y en [SPRINTS.md](entregas/SPRINTS.md).
 
-| Documento | Qué contiene |
+## Arquitectura y producto
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Vigente | Capas, stack, modelo de datos, seguridad y límites del MVP desplegado. |
+| [ALCANCE_MVP.md](arquitectura/ALCANCE_MVP.md) | Académico | Matriz de alcance y criterios verificables (ARQ-01). |
+| [CONTEXTO.md](arquitectura/CONTEXTO.md) | Histórico | Contexto del negocio, dolor AS-IS y diseño de la Vía 2 M365. |
+| [FLUJO.md](arquitectura/FLUJO.md) | Hoja de ruta | Flujo objetivo con Forms, SharePoint, Teams y Planner. |
+| [DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Hoja de ruta | Estado de CVs, documentos y plan de Storage/SharePoint. |
+
+## Frontend
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [../frontend/README.md](../frontend/README.md) | Vigente | Estructura, rutas, desarrollo y pruebas del frontend. |
+| [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Vigente | Alcance real de Vitest, comandos, mocks y CI. |
+| [GUIA_TESTS.md](GUIA_TESTS.md) | Vigente | Convenciones para escribir pruebas por pantalla. |
+| [ERS.md](frontend/ERS.md) | Académico | Especificación de requisitos del Parcial 2. |
+
+## Backend y datos
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [../backend/README.md](../backend/README.md) | Vigente | Stack Express, estructura, variables, endpoints y pruebas. |
+| [REQUERIMIENTOS_MVP.md](backend/REQUERIMIENTOS_MVP.md) | Histórico | Contrato y decisiones del MVP; conserva referencias a la API Go. |
+| [../supabase/README.md](../supabase/README.md) | Vigente | Migraciones, seed, vínculo con Supabase y reglas de datos. |
+
+## Asistente Salmi
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Vigente | Pod interno, endpoints, flujo y decisiones. |
+| [POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | Vigente | Sanitización de PII, prompt injection y límites éticos. |
+| [PROMPT.md](asistente/PROMPT.md) | Vigente | Prompts de referencia público e interno. |
+| [MODELOS.md](asistente/MODELOS.md) | Vigente | OpenRouter, fallback nativo y costos. |
+
+## Operación y despliegue
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [K3S.md](despliegue/K3S.md) | Vigente | Publicación en k3s, GHCR, Cloudflare Tunnel y Traefik. |
+| [../clusters/k3s/README.md](../clusters/k3s/README.md) | Vigente | Bootstrap de Flux y actualización automática de imágenes. |
+| [../k8s/asistente/README.md](../k8s/asistente/README.md) | Vigente | Manifiestos y secretos del pod de Salmi. |
+| [../backend/certs/README.md](../backend/certs/README.md) | Vigente | Certificado TLS de Supabase. |
+
+## Entregas y gobernanza
+
+| Documento | Tipo | Contenido |
+|---|---|---|
+| [SPRINTS.md](entregas/SPRINTS.md) | Académico | Sprints, objetivos y brechas por periodo. |
+| [REGISTRO_APORTES.md](entregas/REGISTRO_APORTES.md) | Académico | Aporte por persona con evidencia. |
+| [REGLAS_DESARROLLO_ASISTIDO_IA.md](entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md) | Académico | Gobernanza del desarrollo asistido por IA. |
+| [ACEPTACION_MVP.md](entregas/ACEPTACION_MVP.md) | Académico | Checklist de aceptación con datos ficticios. |
+| [MANUAL_PRESENTACION.md](entregas/MANUAL_PRESENTACION.md) | Académico | Guion vigente de la presentación individual de 10 minutos. |
+| [RUBRICA_PARCIAL2.md](entregas/RUBRICA_PARCIAL2.md) | Académico | Rúbrica oficial del Parcial 2. |
+
+## Integración Microsoft 365 (hoja de ruta)
+
+| Documento | Contenido |
 |---|---|
-| [REQUERIMIENTOS_MVP.md](backend/REQUERIMIENTOS_MVP.md) | Contrato histórico/propuesto de APIs, modelo, roles, seguridad y storage; incluye el estado real al 2026-11-01 |
+| [PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) | Arquitectura del producto real con Graph, worker y costos. |
+| [MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Pipeline VTT → JSON → Excel y gobernanza de IA. |
+| [M365_REFERENCIA_TECNICA.md](producto-m365/M365_REFERENCIA_TECNICA.md) | Restricciones verificadas de Graph, Planner, SharePoint y Excel. |
+| [ACCESO_M365_AQUACHILE.md](producto-m365/ACCESO_M365_AQUACHILE.md) | Solicitud de acceso para TI/Seguridad y plan de piloto. |
+| [CHECKLIST_ETAPA2.md](producto-m365/CHECKLIST_ETAPA2.md) | Bloqueantes históricos de la integración real. |
 
-> El esquema y las migraciones de la base viven en [`supabase/`](../supabase/README.md).
+## Documentos retirados
 
-## `frontend/` — especificación, pruebas y avances
-
-| Documento | Qué contiene |
+| Documento | Motivo |
 |---|---|
-| [ERS.md](frontend/ERS.md) | Especificación de requisitos de software v2.0 (entregable obligatorio) |
-| [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Alcance de pruebas Vitest de frontend y backend, comandos y CI (entregable obligatorio) |
-| [DEV_NICOLAS.md](frontend/DEV_NICOLAS.md) | Avance histórico de Nicolás sobre la API Go y el prototipo (no vigente) |
+| `API/README.md` | Propuesta de API Go + Microsoft Graph reemplazada por la API Express y por la hoja de ruta de `producto-m365/`. |
+| `docs/frontend/DEV_NICOLAS.md` | Avance histórico sobre la API Go y el prototipo, sin relación con el estado actual. |
 
-## `asistente/` — Salmi, asistente IA con guardrails
+Ambos siguen disponibles en el historial de Git. No se enlazan desde la documentación vigente.
 
-| Documento | Qué contiene |
-|---|---|
-| [ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Pod, endpoints, flujos y decisiones del asistente |
-| [POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | Sanitización de PII, prompt injection y límites éticos |
-| [PROMPT.md](asistente/PROMPT.md) | System prompts público e interno |
-| [MODELOS.md](asistente/MODELOS.md) | OpenRouter free, fallback nativo y costos |
+## Mantenimiento
 
-## `producto-m365/` — integración con Microsoft 365 (etapa de producto real)
-
-| Documento | Qué contiene |
-|---|---|
-| [PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) | Arquitectura del producto: Postgres + Microsoft Graph + worker de sync, costos y fases |
-| [MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Flujo de llamadas: asistente pre-entrevista (CV + pauta), pipeline VTT → JSON → Excel, modelos gratuitos, trial Premium y gobernanza IA |
-| [M365_REFERENCIA_TECNICA.md](producto-m365/M365_REFERENCIA_TECNICA.md) | Restricciones verificadas de Graph/Planner/SharePoint/Teams/Excel/Supabase con fuentes |
-| [ACCESO_M365_AQUACHILE.md](producto-m365/ACCESO_M365_AQUACHILE.md) | Solicitud de acceso para TI/Seguridad: permisos, recursos y plan de piloto |
-| [CHECKLIST_ETAPA2.md](producto-m365/CHECKLIST_ETAPA2.md) | Bloqueantes históricos de la Vía 2 (plantillas, cell_mapping, tenant) |
-
-## `entregas/` — gobernanza, presentación y registro
-
-| Documento | Qué contiene |
-|---|---|
-| [SPRINTS.md](entregas/SPRINTS.md) | Sprints, fechas, objetivos, criterios de salida y arrastre |
-| [REGISTRO_APORTES.md](entregas/REGISTRO_APORTES.md) | Aporte por persona, commits vigentes vs históricos y evidencia |
-| [REGLAS_DESARROLLO_ASISTIDO_IA.md](entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md) | Gobernanza de código con IA (roles, prohibiciones, revisión) |
-| [MANUAL_PRESENTACION.md](entregas/MANUAL_PRESENTACION.md) | Guion histórico del Parcial 2 (la demo vigente usa otras rutas) |
-| [RUBRICA_PARCIAL2.md](entregas/RUBRICA_PARCIAL2.md) | Rúbrica del parcial 2 y trazabilidad |
-
-## Registro de cambios
-
-| Documento | Qué contiene |
-|---|---|
-| [CHANGELOG.md](../CHANGELOG.md) | Cambios por sprint: Added, Changed, Fixed, Security, Infrastructure y aportes |
+1. Un tema, un documento. Si un contenido ya vive en el README principal, se enlaza en vez de duplicarlo.
+2. Los documentos nuevos se agregan a este índice con su tipo.
+3. Los cambios de estado funcional se reflejan primero en `README.md` y `SPRINTS.md`.
+4. No se incluyen credenciales, tokens, correos reales ni datos personales.
+5. Las capturas y evidencias van en `docs/`, nunca en la raíz del repositorio.

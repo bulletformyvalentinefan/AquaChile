@@ -20,6 +20,8 @@ certificar automaticamente que el contenido introducido sea ficticio.
 - [ ] Como evaluador, buscar la solicitud por candidato/responsable y marcar En proceso. No debe existir un boton para finalizarla manualmente.
 - [ ] Registrar una evaluacion Borrador con fecha, resultado y observaciones ficticias. Recargar: la evaluacion debe persistir y la solicitud seguir En proceso.
 - [ ] Editar la evaluacion a Completada. Recargar: deben persistir la evaluacion Completada y la solicitud Finalizada.
+- [ ] En `/planner`, mover una solicitud a `Entrevista Agendada`, registrar la fecha y recargar: la etapa y la fecha deben persistir.
+- [ ] En `/archivos`, subir un PDF, un Word y un Excel ficticios dentro de una solicitud, recargar y descargar: deben persistir y descargarse con sesion.
 - [ ] Verificar que Evaluaciones completadas aumenta en uno respecto del valor anterior y que el estado se refleja en los listados.
 - [ ] Como jefatura, comprobar consulta sin acciones de escritura. Sin sesion, abrir `/panel` y comprobar redireccion al login.
 - [ ] A 375 px de ancho y en escritorio, revisar avisos, navegacion, formularios, tablas y chat sin contenido inaccesible ni botones tapados.

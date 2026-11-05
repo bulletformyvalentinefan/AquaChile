@@ -6,6 +6,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Sprint 3] — 2026-11-01 → 2026-11-05
+
+**Objetivo:** consolidar el MVP, la documentación y la evidencia de pruebas.
+
+### Added
+- Planner persistente de cuatro etapas y fecha de entrevista (`supabase/migrations/20261104120000_planner_documentos.sql`).
+- Carpetas de documentos por responsable, mes y postulante, con carga, extracción de texto y descarga autenticada.
+- Historial de conversaciones del asistente Salmi (`20261104170000_asistente_conversaciones.sql`).
+
+### Changed
+- README principal, README de frontend, README de backend e índice de documentación reescritos para reflejar el stack Express vigente.
+- `docs/arquitectura/ARQUITECTURA.md` reemplazado por la arquitectura desplegada; la Vía 2 M365 queda como hoja de ruta.
+- `docs/frontend/COBERTURA_TESTING.md` actualizado a 43 archivos y 176 pruebas.
+- `docs/entregas/MANUAL_PRESENTACION.md` reemplazado por el guion vigente de 10 minutos por integrante.
+
+### Removed
+- `API/README.md`: propuesta de API Go + Microsoft Graph reemplazada por Express y por `docs/producto-m365/`.
+- `docs/frontend/DEV_NICOLAS.md`: avance histórico sobre la API Go, sin relación con el código actual.
+
+### Fixed
+- `backend/README.md` describía una API Go inexistente; ahora documenta Express, TypeScript, endpoints y variables reales.
+- Dependencias del backend restauradas con `pnpm install`; la suite local vuelve a ejecutarse.
+
+### Verification
+- `pnpm --filter frontend test`: 21 archivos, 75 pruebas.
+- `pnpm --filter backend test`: 16 archivos, 72 pruebas.
+- `pnpm --filter asistente test`: 6 archivos, 29 pruebas.
+
+---
+
 ## [Sprint 2] — 2026-10-29 → 2026-10-31
 
 **Objetivo:** cerrar el MVP fullstack, el portal público, Salmi y el despliegue.

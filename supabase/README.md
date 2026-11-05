@@ -1,6 +1,30 @@
-# Supabase
+<p align="center">
+  <img src="../frontend/public/img/aquachilemarca.png" alt="AquaChile" width="140">
+</p>
+
+<h1 align="center">Supabase · AquaChile</h1>
+
+<p align="center">
+  Esquema, migraciones y datos ficticios de PostgreSQL.
+</p>
+
+---
 
 El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es la fuente de verdad del esquema y de los datos ficticios.
+
+## Tablas principales
+
+| Tabla | Contenido |
+|---|---|
+| `usuarios` | Cuentas ficticias y rol. |
+| `candidatos` | Personas registradas por el equipo interno. |
+| `solicitudes` | Evaluaciones solicitadas, estado y etapa del Planner. |
+| `evaluaciones` | Resultado, observaciones y estado de la evaluación. |
+| `postulaciones` | Envíos del portal público y su triaje. |
+| `documentos` | CV, entrevista e informe en `bytea`. |
+| `conversaciones` | Historial del asistente interno. |
+
+Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres.
 
 ## Estructura
 
@@ -74,3 +98,7 @@ npx supabase db advisors --linked
 - No ejecutar `db push --include-seed` sobre producción.
 - No usar `supabase start` para este proyecto: el backend trabaja contra el proyecto remoto.
 - Mantener `backend/.env` fuera de Git.
+
+---
+
+Volver al [índice de documentación](../docs/README.md).
