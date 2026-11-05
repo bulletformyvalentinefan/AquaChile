@@ -2,8 +2,6 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion } from '../context/SesionContext';
-import { AsistenteProvider } from './asistente/AsistenteContexto';
-import { AsistenteWidget } from './asistente/AsistenteWidget';
 import { Avatar, Button, Chip } from './ui';
 
 const NAV = [
@@ -11,6 +9,9 @@ const NAV = [
   { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox' },
   { to: '/candidatos', label: 'Candidatos', icon: 'group' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment' },
+  { to: '/planner', label: 'Planner', icon: 'dashboard' },
+  { to: '/archivos', label: 'Archivos', icon: 'folder' },
+  { to: '/asistente', label: 'Asistente', icon: 'smart_toy' },
   { to: '/solicitudes/nueva', label: 'Nueva solicitud', icon: 'note_add' },
 ] as const;
 
@@ -31,8 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AsistenteProvider>
-      <div className="panel-legacy flex min-h-screen bg-canvas">
+    <div className="panel-legacy flex min-h-screen bg-canvas">
         <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-screen">
           <div className="px-4 pt-5 pb-2">
             <div className="text-base font-semibold text-ink">AquaChile</div>
@@ -113,8 +113,6 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/" className="underline underline-offset-4 hover:text-ink">Ver sitio público</Link>
           </footer>
         </div>
-        <AsistenteWidget modo="interno" />
-      </div>
-    </AsistenteProvider>
+    </div>
   );
 }
