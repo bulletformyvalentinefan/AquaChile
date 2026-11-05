@@ -59,10 +59,10 @@ npx supabase db push --linked
 
 ## Cargar datos ficticios
 
-El seed solo funciona si las tablas de la aplicación están vacías. Si hay datos, aborta para no mezclar demo con datos reales.
+El seed es idempotente: funciona sobre una base vacía o poblada y no duplica filas, porque cada bloque usa correos propios y claves naturales. Aporta 30 solicitudes (10 por estado del proceso) con sus evaluaciones y tres documentos cada una, 30 postulaciones (10 por estado del triaje) y 10 conversaciones del asistente.
 
 ```bash
-npx supabase db query --linked --file supabase/seed.sql
+npx supabase db query --remote --yes --file supabase/seed.sql
 ```
 
 Para vaciar solo una base de demo:

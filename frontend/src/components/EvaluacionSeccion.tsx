@@ -1,5 +1,5 @@
 // Sección "Evaluación" dentro del detalle de una solicitud (RF09).
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiEvaluaciones } from '../api/evaluaciones';
 import { puede, useSesion } from '../context/SesionContext';
@@ -7,18 +7,9 @@ import { ESTADOS_EVALUACION, RESULTADOS_EVALUACION } from '../lib/catalogos';
 import type { FormularioEvaluacion, Solicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { hoyIso, validarEvaluacion, type Errores } from '../lib/validaciones';
-import { Alert, Button, Card, Chip, Empty, Field, Input, Select, Textarea } from './ui';
+import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, Field, Input, Select, Textarea } from './ui';
 
 const VACIO: FormularioEvaluacion = { fechaEvaluacion: '', resultado: '', observaciones: '', estado: 'Borrador' };
-
-function Dato({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
-  return (
-    <div className={className}>
-      <dt className="text-xs text-muted uppercase tracking-wide">{label}</dt>
-      <dd className="mt-0.5">{children || '—'}</dd>
-    </div>
-  );
-}
 
 export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitud; onCambio?: () => void }) {
   const { usuario } = useSesion();
@@ -84,10 +75,11 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
 
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 className="font-semibold">Evaluación</h2>
-        {evaluacion && <Chip solid={evaluacion.estado === 'Completada'}>{evaluacion.estado}</Chip>}
-      </div>
+      <CardTitle
+        title="Evaluación"
+        description="Registro profesional del resultado y su estado."
+        actions={evaluacion && <Chip solid={evaluacion.estado === 'Completada'}>{evaluacion.estado}</Chip>}
+      />
 
       {cargando && <Empty>Cargando…</Empty>}
       {error && <Alert tone="err">{error}</Alert>}
@@ -114,7 +106,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
         <>
           {errorServidor && <Alert tone="err">{errorServidor}</Alert>}
           <form noValidate onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2 pt-4 border-t border-line">
-            <Field label="Fecha de evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
+            <Field label="Fecha De Evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
               <Input {...aria('fechaEvaluacion')} type="date" value={form.fechaEvaluacion} onChange={(e) => set('fechaEvaluacion', e.target.value)} />
             </Field>
 
@@ -141,7 +133,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
 
             <div className="md:col-span-2 flex justify-end">
               <Button type="submit" disabled={enviando}>
-                {enviando ? 'Guardando…' : evaluacion ? 'Guardar evaluación' : 'Registrar evaluación'}
+                {enviando ? 'Guardando…' : evaluacion ? 'Guardar Evaluación' : 'Registrar Evaluación'}
               </Button>
             </div>
           </form>

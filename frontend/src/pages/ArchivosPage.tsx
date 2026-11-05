@@ -1,15 +1,24 @@
-// Archivos: navegación responsable/mes/postulante con documentos reales.
+// Archivos: biblioteca de documentos con carpetas por responsable, mes y postulante.
+// El permiso nace de la carpeta: como en SharePoint, cada solicitud es una carpeta
+// y se ve solo si el rol tiene acceso a ella.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Alert, Button, Card, Chip, Empty, Select, Textarea } from '../components/ui';
+import { Alert, Avatar, Button, Card, Chip, Empty, PageHeader, Select, Textarea } from '../components/ui';
+import { useSesion } from '../context/SesionContext';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
 import { TIPOS_DOCUMENTO, type Documento, type TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
-type Carpeta = { id: string; label: string; tipo: 'responsable' | 'mes' | 'postulante' };
+type Carpeta = {
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  icono: string;
+  tipo: 'responsable' | 'mes' | 'postulante';
+};
 
 const ARCHIVOS: Record<TipoDocumento, { label: string; desc: string; icon: string; accept: string }> = {
   cv: {
@@ -36,6 +45,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 export function ArchivosPage() {
   const { solicitudId } = useParams();
+  const { usuario } = useSesion();
   const { datos, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar({ limit: 200 }), []);
   const { datos: solicitudDirecta, error: errorDirecta, recargar: recargarDirecta } = useCarga(
     () => (solicitudId ? apiSolicitudes.obtener(solicitudId) : Promise.resolve(null)),
@@ -50,16 +60,25 @@ export function ArchivosPage() {
     return solicitudDirecta && !lista.some((s) => s.id === solicitudDirecta.id) ? [...lista, solicitudDirecta] : lista;
   }, [datos, solicitudDirecta]);
 
-  const expedientes = useMemo(() => aExpedientes(todas), [todas]);
+  // Regla de acceso: admin ve todas las carpetas; el resto ve su carpeta
+  // (donde es responsable) y las solicitudes que siguen en curso, que son las
+  // que necesitan guardar o abrir archivos. Las finalizadas de otros se ocultan.
+  const visibles = useMemo(() => {
+    if (usuario?.rol === 'admin') return todas;
+    return todas.filter((s) => s.responsableId === usuario?.id || s.estado !== 'Finalizada');
+  }, [todas, usuario]);
+
+  const expedientes = useMemo(() => aExpedientes(visibles), [visibles]);
+  const bloqueada = Boolean(solicitudDirecta) && !visibles.some((s) => s.id === solicitudDirecta!.id);
 
   // Abre directamente la carpeta del postulante cuando se llega desde su detalle.
   useEffect(() => {
-    if (!solicitudId || abierta.current === solicitudId) return;
+    if (!solicitudId || bloqueada || abierta.current === solicitudId) return;
     const expediente = expedientes.find((e) => e.id === solicitudId);
     if (!expediente) return;
     abierta.current = solicitudId;
     setCamino([expediente.responsable, expediente.mes, expediente.id]);
-  }, [solicitudId, expedientes]);
+  }, [solicitudId, expedientes, bloqueada]);
 
   const grupos = useMemo(() => {
     const g: Record<string, Record<string, Expediente[]>> = {};
@@ -75,16 +94,23 @@ export function ArchivosPage() {
   const candidatos = responsable && mes ? (grupos[responsable]?.[mes] ?? []) : [];
   const candidato = candidatoId ? (candidatos.find((e) => e.id === candidatoId) ?? null) : null;
 
+  const cuenta = (n: number) => `${n} ${n === 1 ? 'solicitud' : 'solicitudes'}`;
+
   let titulo = 'Responsables';
   const carpetas: Carpeta[] = [];
   if (!responsable) {
-    for (const r of Object.keys(grupos)) carpetas.push({ id: r, label: r, tipo: 'responsable' });
+    for (const r of Object.keys(grupos)) {
+      const n = Object.values(grupos[r]).reduce((t, lista) => t + lista.length, 0);
+      carpetas.push({ id: r, titulo: r, subtitulo: cuenta(n), icono: 'person', tipo: 'responsable' });
+    }
   } else if (!mes) {
-    titulo = `${responsable} — meses`;
-    for (const m of Object.keys(grupos[responsable] ?? {})) carpetas.push({ id: m, label: m, tipo: 'mes' });
+    titulo = `${responsable} — Meses`;
+    for (const m of Object.keys(grupos[responsable] ?? {})) {
+      carpetas.push({ id: m, titulo: m, subtitulo: cuenta(grupos[responsable][m].length), icono: 'calendar_month', tipo: 'mes' });
+    }
   } else {
-    titulo = candidato ? 'Postulantes' : `${responsable} / ${mes} — postulantes`;
-    for (const e of candidatos) carpetas.push({ id: e.id, label: `${e.nombre} - ${e.cargo}`, tipo: 'postulante' });
+    titulo = `${responsable} — ${mes}`;
+    for (const e of candidatos) carpetas.push({ id: e.id, titulo: e.nombre, subtitulo: e.cargo, icono: 'description', tipo: 'postulante' });
   }
 
   const migas = [
@@ -105,7 +131,15 @@ export function ArchivosPage() {
 
   return (
     <div>
-      {aviso && <p role="status" className="text-[13px] text-muted mb-4">{aviso}</p>}
+      <PageHeader
+        title="Archivos"
+        subtitle={
+          usuario?.rol === 'admin'
+            ? 'Biblioteca de documentos por responsable, mes y postulante.'
+            : 'Biblioteca de documentos por responsable, mes y postulante. Ves tu carpeta y las solicitudes que siguen en curso.'
+        }
+      />
+      {aviso && <p role="status" className="mb-4 text-[13px] text-muted">{aviso}</p>}
       {errorVisible && (
         <Alert tone="err">
           {errorVisible}{' '}
@@ -121,56 +155,93 @@ export function ArchivosPage() {
         </Alert>
       )}
 
-      {cargando || cargandoDirecta ? (
+      {bloqueada ? (
+        <Alert tone="err">
+          No tienes acceso a esta carpeta.{' '}
+          <Link to="/archivos" className="underline">
+            Volver a Archivos
+          </Link>
+        </Alert>
+      ) : cargando || cargandoDirecta ? (
         <Empty>Cargando…</Empty>
       ) : (
         <>
-          <div className="flex gap-0.5 items-center text-[13px] mb-4 flex-wrap">
-            {migas.map((m, i) => (
-              <span key={i} className="flex items-center gap-0.5">
-                {i > 0 && <span className="text-muted2">›</span>}
-                <button
-                  type="button"
-                  className="rounded-full px-2.5 py-1.5 hover:bg-surface font-medium"
-                  onClick={() => setCamino(m.hasta)}
-                >
-                  {m.label}
-                </button>
-              </span>
-            ))}
-          </div>
+          <nav aria-label="Ruta de carpetas" className="mb-4 flex flex-wrap items-center gap-0.5 text-[13px]">
+            {migas.map((m, i) => {
+              const ultima = i === migas.length - 1;
+              return (
+                <span key={i} className="flex items-center gap-0.5">
+                  {i > 0 && (
+                    <span className="text-muted2" aria-hidden>
+                      ›
+                    </span>
+                  )}
+                  {ultima ? (
+                    <span aria-current="page" className="rounded-lg bg-surface px-2.5 py-1.5 font-semibold text-ink">
+                      {m.label}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rounded-lg px-2.5 py-1.5 font-medium text-muted transition hover:bg-surface hover:text-ink"
+                      onClick={() => setCamino(m.hasta)}
+                    >
+                      {m.label}
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </nav>
 
-          <div className="grid gap-7 items-start" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)' }}>
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
             <Card>
-              <h3 className="text-base font-semibold">{titulo}</h3>
-              <div className="mt-2.5">
-                {carpetas.length === 0 && <Empty>Vacía.</Empty>}
+              <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{titulo}</h3>
+              <div className="mt-3">
+                {carpetas.length === 0 && <Empty>Sin Carpetas</Empty>}
                 {carpetas.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => abrir(c)}
-                    className="w-full text-left flex gap-3 items-center bg-paper border border-line rounded-xl px-4 py-3.5 mb-2.5 hover:bg-surface"
+                    className="group mb-2.5 flex w-full items-center gap-3 rounded-xl border border-line bg-paper px-3.5 py-3 text-left transition last:mb-0 hover:border-ink hover:bg-surface"
                   >
-                    <span className="material-symbols-rounded">folder</span>
-                    <b>{c.label}</b>
-                    <span className="ml-auto text-muted text-xs">{c.tipo}</span>
+                    {c.tipo === 'postulante' ? (
+                      <Avatar name={c.titulo} size={36} />
+                    ) : (
+                      <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-surface text-ink transition group-hover:bg-paper">
+                        <span className="material-symbols-rounded text-[18px]" aria-hidden>
+                          {c.icono}
+                        </span>
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-ink">{c.titulo}</span>
+                      <span className="mt-0.5 block truncate text-[12px] text-muted">{c.subtitulo}</span>
+                    </span>
+                    <span className="material-symbols-rounded text-[18px] text-muted2" aria-hidden>
+                      chevron_right
+                    </span>
                   </button>
                 ))}
               </div>
             </Card>
 
             <Card>
-              <div className="flex flex-wrap justify-between items-center gap-3">
-                <h3 className="text-base font-semibold">{candidato ? candidato.nombre : 'Archivos'}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+                  {candidato ? candidato.nombre : 'Documentos'}
+                </h3>
                 {candidato && (
                   <div className="flex items-center gap-2">
-                    <Chip solid={candidato.estado === 'Finalizada'}>{candidato.estado}</Chip>
+                    <Chip tone={candidato.estado === 'Finalizada' ? 'neutral' : 'mint'} solid={candidato.estado === 'Finalizada'}>
+                      {candidato.estado}
+                    </Chip>
                     <Link
                       to={`/asistente?solicitud=${candidato.id}`}
                       className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
                     >
-                      Abrir en Salmi
+                      Abrir En Salmi
                     </Link>
                   </div>
                 )}
@@ -185,7 +256,9 @@ export function ArchivosPage() {
                   <DocumentosCandidato key={candidato.id} expediente={candidato} onAviso={setAviso} />
 
                   {candidato.categoria && (
-                    <p className="mt-3 text-[13px] text-muted">Categoría de la evaluación: <Chip>{candidato.categoria}</Chip></p>
+                    <p className="mt-3 text-[13px] text-muted">
+                      Categoría de la evaluación: <Chip>{candidato.categoria}</Chip>
+                    </p>
                   )}
 
                   {candidato.estado === 'Finalizada' ? (
@@ -278,32 +351,62 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
       {error && <Alert tone="err">{error}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
 
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-[12px] text-muted">Archivos de la carpeta</p>
-        <Button sm onClick={() => abrir('cv')}>Subir archivo</Button>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-[13px] font-semibold text-ink">Archivos De La Carpeta</p>
+          <p className="text-[12px] text-muted">Haz clic en un documento para subirlo o reemplazarlo.</p>
+        </div>
+        <Button sm onClick={() => abrir('cv')}>
+          Subir Archivo
+        </Button>
       </div>
 
       {TIPOS_DOCUMENTO.map((tipo) => {
         const meta = ARCHIVOS[tipo];
         const documento = documentos.find((d) => d.tipo === tipo);
+        const detalle = documento
+          ? documento.url
+            ? 'Enlace externo'
+            : `${(documento.bytes / 1024).toFixed(1)} KB`
+          : meta.desc;
         return (
           <div
             key={tipo}
-            className="w-full flex gap-3 items-center bg-paper border border-line rounded-xl px-4 py-3.5 mb-2.5"
+            className="relative mb-2.5 flex items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 transition last:mb-0 hover:bg-surface"
           >
-            <span className="material-symbols-rounded text-xl">{meta.icon}</span>
-            <span className="flex-1 min-w-0">
-              <b className="block truncate">{documento?.nombreOriginal ?? meta.label}</b>
-              <span className="text-xs text-muted">
-                {documento ? (documento.url ? 'Enlace externo' : `${(documento.bytes / 1024).toFixed(1)} KB`) : meta.desc}
+            <button
+              type="button"
+              onClick={() => abrir(tipo)}
+              aria-label={`Subir o reemplazar ${meta.label}`}
+              className="absolute inset-0 rounded-xl"
+            />
+            <span className="relative grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-surface">
+              <span className="material-symbols-rounded text-[20px]" aria-hidden>
+                {meta.icon}
               </span>
             </span>
+            <span className="relative min-w-0 flex-1">
+              <b className="block truncate text-[13px] font-medium text-ink">{documento?.nombreOriginal ?? meta.label}</b>
+              <span className="mt-0.5 block truncate text-[12px] text-muted">
+                {documento ? detalle : meta.desc}
+              </span>
+            </span>
+            <Chip tone={documento ? 'mint' : 'peach'} className="relative">
+              {documento ? 'Subido' : 'Pendiente'}
+            </Chip>
             {documento && (
-              <Button sm variant="ghost" onClick={() => void descargar(documento)}>Descargar</Button>
+              <button
+                type="button"
+                onClick={() => void descargar(documento)}
+                aria-label={`Descargar ${meta.label}`}
+                title="Descargar"
+                className="relative z-10 grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg border border-line bg-paper text-ink transition hover:bg-surface"
+              >
+                <span className="material-symbols-rounded text-[18px]" aria-hidden>
+                  download
+                </span>
+              </button>
             )}
-            <Button sm variant="ghost" onClick={() => abrir(tipo)}>
-              {documento ? 'Reemplazar' : 'Subir'}
-            </Button>
           </div>
         );
       })}
@@ -311,16 +414,22 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
       {modal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-          onMouseDown={(e) => { if (e.target === e.currentTarget) cerrar(); }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) cerrar();
+          }}
         >
-          <div role="dialog" aria-modal="true" aria-label="Subir archivo" className="w-full max-w-md rounded-2xl border border-line bg-paper p-5 shadow-xl">
-            <h3 className="text-base font-semibold">Subir archivo</h3>
+          <div role="dialog" aria-modal="true" aria-label="Subir Archivo" className="w-full max-w-md rounded-2xl border border-line bg-paper p-5 shadow-xl">
+            <h3 className="text-base font-semibold">Subir Archivo</h3>
             <p className="mt-1 text-[12px] text-muted">Carpeta de {expediente.nombre}</p>
 
-            <label className="mt-4 flex flex-col gap-1.5 text-xs font-medium uppercase tracking-wide">
-              Tipo de archivo
+            <label className="mt-4 flex flex-col gap-1.5 text-xs font-medium text-ink">
+              Tipo De Archivo
               <Select value={modal} onChange={(e) => abrir(e.target.value as TipoDocumento)}>
-                {TIPOS_DOCUMENTO.map((t) => <option key={t} value={t}>{ARCHIVOS[t].label}</option>)}
+                {TIPOS_DOCUMENTO.map((t) => (
+                  <option key={t} value={t}>
+                    {ARCHIVOS[t].label}
+                  </option>
+                ))}
               </Select>
             </label>
 
@@ -348,12 +457,18 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
               />
             </label>
 
-            {errorModal && <div className="mt-3"><Alert tone="err">{errorModal}</Alert></div>}
+            {errorModal && (
+              <div className="mt-3">
+                <Alert tone="err">{errorModal}</Alert>
+              </div>
+            )}
 
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="ghost" sm onClick={cerrar} disabled={subiendo}>Cancelar</Button>
+              <Button variant="ghost" sm onClick={cerrar} disabled={subiendo}>
+                Cancelar
+              </Button>
               <Button sm onClick={() => void subir()} disabled={!archivo || subiendo}>
-                {subiendo ? 'Subiendo…' : 'Subir archivo'}
+                {subiendo ? 'Subiendo…' : 'Subir Archivo'}
               </Button>
             </div>
           </div>
@@ -367,6 +482,7 @@ function EditorNotas({ expediente, onGuardado }: { expediente: Expediente; onGua
   const [texto, setTexto] = useState(expediente.notas);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sinCambios = texto === expediente.notas;
 
   async function guardar() {
     setGuardando(true);
@@ -382,15 +498,18 @@ function EditorNotas({ expediente, onGuardado }: { expediente: Expediente; onGua
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 border-t border-line pt-4">
       {error && <Alert tone="err">{error}</Alert>}
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide">Notas de entrevista</span>
+        <span className="text-xs font-medium text-ink">Notas De Entrevista</span>
         <Textarea rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} />
       </label>
-      <Button sm className="mt-2" disabled={guardando} onClick={() => void guardar()}>
-        Guardar notas
-      </Button>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="text-[12px] text-muted">Se guardan en la solicitud.</span>
+        <Button sm disabled={guardando || sinCambios} onClick={() => void guardar()}>
+          {guardando ? 'Guardando…' : 'Guardar Notas'}
+        </Button>
+      </div>
     </div>
   );
 }

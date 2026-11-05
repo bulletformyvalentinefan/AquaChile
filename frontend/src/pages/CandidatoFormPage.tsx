@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Empty, Field, Input, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevoCandidato } from '../lib/types';
@@ -48,7 +48,7 @@ export function CandidatoFormPage() {
     );
   }
 
-  if (editando && cargando) return <p>Cargando…</p>;
+  if (editando && cargando) return <Empty>Cargando…</Empty>;
   if (editando && error) {
     return (
       <Alert tone="err">
@@ -92,7 +92,7 @@ export function CandidatoFormPage() {
   return (
     <>
       <PageHeader
-        title={editando ? 'Editar candidato' : 'Registrar candidato'}
+        title={editando ? 'Editar Candidato' : 'Registrar Candidato'}
         subtitle="Los campos marcados con * son obligatorios."
         actions={
           editando && datos ? (
@@ -100,7 +100,7 @@ export function CandidatoFormPage() {
               to={`/asistente?candidato=${datos.id}`}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
             >
-              Abrir en Salmi
+              Abrir En Salmi
             </Link>
           ) : undefined
         }
@@ -110,6 +110,11 @@ export function CandidatoFormPage() {
 
       <Card>
         <form noValidate onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Datos Personales</h2>
+            <p className="mt-1 text-[12px] text-muted">Cómo identificamos y contactamos a la persona.</p>
+          </div>
+
           <Field label="Nombre" htmlFor="nombre" required error={errores.nombre} className="md:col-span-2">
             <Input {...aria('nombre')} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="name" />
           </Field>
@@ -122,11 +127,16 @@ export function CandidatoFormPage() {
             <Input {...aria('telefono')} type="tel" placeholder="+56 9 1234 5678" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} />
           </Field>
 
-          <Field label="Cargo al que postula" htmlFor="cargo" required error={errores.cargo}>
+          <div className="md:col-span-2 border-t border-line pt-5">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Datos Del Cargo</h2>
+            <p className="mt-1 text-[12px] text-muted">El puesto al que postula y su familia.</p>
+          </div>
+
+          <Field label="Cargo Al Que Postula" htmlFor="cargo" required error={errores.cargo}>
             <Input {...aria('cargo')} value={form.cargo} onChange={(e) => set('cargo', e.target.value)} />
           </Field>
 
-          <Field label="Familia de cargo" htmlFor="familia" required error={errores.familia}>
+          <Field label="Familia De Cargo" htmlFor="familia" required error={errores.familia}>
             <Select {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevoCandidato['familia'])}>
               <option value="">Selecciona…</option>
               {FAMILIAS_CARGO.map((f) => (
@@ -135,12 +145,12 @@ export function CandidatoFormPage() {
             </Select>
           </Field>
 
-          <div className="md:col-span-2 flex gap-3 justify-end">
+          <div className="md:col-span-2 flex gap-3 justify-end border-t border-line pt-5">
             <Button variant="ghost" onClick={() => navigate(-1)}>
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
-              {enviando ? 'Guardando…' : 'Guardar candidato'}
+              {enviando ? 'Guardando…' : 'Guardar Candidato'}
             </Button>
           </div>
         </form>

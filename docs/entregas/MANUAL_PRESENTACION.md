@@ -2,17 +2,19 @@
 
 **Evaluación:** DSY1104 Desarrollo Fullstack II · 30% de la asignatura.
 **Modalidad:** 10 minutos por integrante.
-**Equipo:** Vicente Herrera, Nicolás Irarrazabal y Jeremy.
+**Equipo:** Vicente Herrera, Nicolás Irarrazabal y Jeremy Ibáñez.
 
-Este guion reemplaza el manual anterior, que describía rutas y una estructura que ya no existen. La demo vigente usa React + Vite + TypeScript + Tailwind y las rutas reales de `frontend/src/App.tsx`.
+Este guion reemplaza el manual anterior, que describía rutas y una estructura que ya no existen. La implementación vigente usa React + Vite + TypeScript + Tailwind y las rutas reales de `frontend/src/App.tsx`.
+
+> **Guiones individuales:** [Vicente](../presentacion/VICENTE.md) · [Nicolás](../presentacion/NICOLAS.md) · [Jeremy Ibáñez](../presentacion/JEREMY.md). Este documento queda como guía general de la presentación.
 
 ## 1. Reparto sugerido
 
 | Integrante | Enfoque | Pantalla para el test en vivo |
 |---|---|---|
 | Vicente | Arquitectura, rutas, por qué React/Vite/TypeScript/Tailwind | `CandidatosPage` |
-| Nicolás | Componentes, props, estado, formularios y validaciones | `CandidatoFormPage` |
-| Jeremy | Flujo de datos, API, indicadores y roles | `InicioPage` |
+| Nicolás | Backend, validaciones, componentes y estado | `CandidatoFormPage` |
+| Jeremy Ibáñez | Datos, persistencia, Planner y documentos | `PlannerPage` |
 
 La evaluación es individual: los tres deben poder explicar la estructura general, los roles y el proceso de testing.
 
@@ -20,13 +22,13 @@ La evaluación es individual: los tres deben poder explicar la estructura genera
 
 | Minuto | Contenido |
 |---|---|
-| 0:00–1:00 | Problema, solución y datos ficticios. |
-| 1:00–3:00 | Estructura del frontend y rutas. |
-| 3:00–4:30 | Demo de una pantalla: props, `useState`, `map` y validación. |
-| 4:30–7:00 | Test en vivo y ejecución con Vitest. |
-| 7:00–8:30 | Mocks, Testing Library, cobertura y CI. |
-| 8:30–9:30 | Roles y diseño responsivo. |
-| 9:30–10:00 | Pendientes y cierre. |
+| 0:00–0:30 | Problema, solución y datos de prueba. |
+| 0:30–1:30 | Roles y flujo completo. |
+| 1:30–3:30 | Código: dos o tres archivos clave. |
+| 3:30–6:30 | Tests: describir la suite, crear un test y ejecutarlo. |
+| 6:30–8:00 | Recorrido de una pantalla y persistencia. |
+| 8:00–9:00 | Mocks, Testing Library, cobertura y CI. |
+| 9:00–10:00 | Pendientes y cierre. |
 
 ## 3. Estructura del frontend
 
@@ -56,11 +58,11 @@ Frase clave:
 | Jefatura | Consulta e indicadores. |
 | Administrador | Operación completa. |
 
-La UI oculta acciones con `puede()` (`frontend/src/context/SesionContext.tsx`), pero el backend vuelve a validar con `exigirRol`. La autenticación es de demostración: correo sin contraseña.
+La UI oculta acciones con `puede()` (`frontend/src/context/SesionContext.tsx`), pero el backend vuelve a validar con `exigirRol`. La autenticación es simplificada de prueba: correo sin contraseña.
 
-## 5. Demo mínima
+## 5. Recorrido mínimo
 
-1. `/` → portada y aviso de datos ficticios.
+1. `/` → portada y aviso de datos de prueba.
 2. `/postular` → formulario y validación en 360 px.
 3. `/login` → `admin@demo.cl`, `analista@demo.cl`, `evaluador@demo.cl` o `jefatura@demo.cl`.
 4. `/panel` → cuatro indicadores.

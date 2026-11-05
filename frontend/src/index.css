@@ -22,36 +22,9 @@
   --font-mono: "JetBrains Mono", monospace;
 }
 
-.panel-legacy {
-  --color-ink: #211f1d;
-  --color-paper: #fbfaf8;
-  --color-surface: #f3f1ed;
-  --color-line: #e4e1da;
-  --color-muted: #716e68;
-  --color-muted2: #a8a49c;
-  --color-canvas: #eceae6;
-  --color-bone: #fbfaf8;
-  --color-linen: #f3f1ed;
-  --color-pebble: #e4e1da;
-  --color-bark: #716e68;
-  --color-mint: #eaf6f5;
-  --color-blush: #fdf3f2;
-  --color-peach: #f6f1e7;
-  --color-danger: #b3261e;
-  --color-danger-bg: #fdf3f2;
-  --color-ocean: #00344f;
-  --color-deep: #002437;
-  --color-aqua: #19b7b0;
-  --color-ice: #eaf6f5;
-  --color-coral: #f26d5b;
-  --color-sand: #f6f1e7;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
-  font-family: var(--font-sans);
-}
-
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -59,8 +32,10 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 14px;
+  font-optical-sizing: auto;
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -77,8 +52,20 @@ body {
   color: var(--color-bone);
 }
 
+/* Títulos largos no deben romper en dos líneas desiguales. */
+.titulo {
+  text-wrap: balance;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

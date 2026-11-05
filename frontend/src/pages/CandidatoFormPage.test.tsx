@@ -20,15 +20,15 @@ async function completar() {
   await u.type(screen.getByLabelText(/Nombre/), 'María Ejemplo');
   await u.type(screen.getByLabelText(/Correo/), 'maria@correo.test');
   await u.type(screen.getByLabelText(/Teléfono/), '+56 9 2222 2222');
-  await u.type(screen.getByLabelText(/Cargo al que postula/), 'Ingeniera de procesos');
-  await u.selectOptions(screen.getByLabelText(/Familia de cargo/), 'Profesional B C');
+  await u.type(screen.getByLabelText(/Cargo Al Que Postula/), 'Ingeniera de procesos');
+  await u.selectOptions(screen.getByLabelText(/Familia De Cargo/), 'Profesional B C');
   return u;
 }
 
 describe('CandidatoFormPage', () => {
   it('valida los campos al enviar vacío', async () => {
     renderEn(<CandidatoFormPage />, { ruta: '/candidatos/nuevo' });
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar candidato' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar Candidato' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
     expect(api.crear).not.toHaveBeenCalled();
   });
@@ -37,9 +37,9 @@ describe('CandidatoFormPage', () => {
     renderEn(<CandidatoFormPage />, { ruta: '/candidatos/c1', patron: '/candidatos/:id' });
     expect(await screen.findByDisplayValue('Pedro Ficticio')).toBeInTheDocument();
     const u = userEvent.setup();
-    await u.clear(screen.getByLabelText(/Cargo al que postula/));
-    await u.type(screen.getByLabelText(/Cargo al que postula/), 'Supervisor');
-    await u.click(screen.getByRole('button', { name: 'Guardar candidato' }));
+    await u.clear(screen.getByLabelText(/Cargo Al Que Postula/));
+    await u.type(screen.getByLabelText(/Cargo Al Que Postula/), 'Supervisor');
+    await u.click(screen.getByRole('button', { name: 'Guardar Candidato' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('c1', expect.objectContaining({ cargo: 'Supervisor' })));
   });
 
@@ -47,7 +47,7 @@ describe('CandidatoFormPage', () => {
     api.crear.mockRejectedValue(new ErrorApi(409, 'Ya existe un candidato con ese correo', { correo: 'Ya existe un candidato con ese correo' }));
     renderEn(<CandidatoFormPage />, { ruta: '/candidatos/nuevo' });
     const u = await completar();
-    await u.click(screen.getByRole('button', { name: 'Guardar candidato' }));
+    await u.click(screen.getByRole('button', { name: 'Guardar Candidato' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un candidato');
   });
 

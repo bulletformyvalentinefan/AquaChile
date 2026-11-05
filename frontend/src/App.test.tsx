@@ -31,17 +31,17 @@ describe('App', () => {
 
   it('redirige al login sin sesión', async () => {
     renderApp('/panel');
-    expect(await screen.findByRole('heading', { name: 'Acceso interno' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acceso Interno' })).toBeInTheDocument();
   });
 
   it('abre el panel con sesión', async () => {
     renderApp('/panel', true);
-    expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Panel De Control' })).toBeInTheDocument();
   });
 
   it('muestra un 404 público sin enviar al login', async () => {
     renderApp('/vacante');
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Acceso interno' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Acceso Interno' })).not.toBeInTheDocument();
   });
 });

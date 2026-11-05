@@ -66,6 +66,26 @@ Si un documento contradice el código, manda el código y se actualiza el docume
 | [../k8s/asistente/README.md](../k8s/asistente/README.md) | Vigente | Manifiestos y secretos del pod de Salmi. |
 | [../backend/certs/README.md](../backend/certs/README.md) | Vigente | Certificado TLS de Supabase. |
 
+## Presentación por integrante
+
+| Documento | Integrante | Enfoque |
+|---|---|---|
+| [VICENTE.md](presentacion/VICENTE.md) | Vicente Herrera | Líder Técnico · Arquitecto de Software y Cloud. |
+| [NICOLAS.md](presentacion/NICOLAS.md) | Nicolás Irarrazabal | Desarrollador Backend · QA y Requisitos. |
+| [JEREMY.md](presentacion/JEREMY.md) | Jeremy Ibáñez | DBA · Soporte Full-stack y Datos. |
+
+Cada documento incluye guion de 10 minutos, código que debe mostrar, test en vivo asignado, flujo a validar y lo que todos deben saber.
+
+## Informes individuales
+
+| Documento | Integrante | Enfoque |
+|---|---|---|
+| [INFORME_VICENTE.md](informes/INFORME_VICENTE.md) | Vicente Herrera | Arquitectura, producto y despliegue. |
+| [INFORME_NICOLAS.md](informes/INFORME_NICOLAS.md) | Nicolás Irarrazabal | Backend, validaciones y testing. |
+| [INFORME_JEREMY.md](informes/INFORME_JEREMY.md) | Jeremy Ibáñez | Datos, persistencia y soporte full-stack. |
+
+Informes de 3 páginas con portada, resumen ejecutivo, objetivos, rol, implementación, testing, resultados y conclusiones.
+
 ## Entregas y gobernanza
 
 | Documento | Tipo | Contenido |

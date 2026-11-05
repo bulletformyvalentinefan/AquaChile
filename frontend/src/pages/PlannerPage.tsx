@@ -15,6 +15,7 @@ export function PlannerPage() {
   const [familia, setFamilia] = useState('');
   const [responsable, setResponsable] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<Columna | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [errorAccion, setErrorAccion] = useState('');
@@ -79,7 +80,7 @@ export function PlannerPage() {
     <div>
       <PageHeader
         title="Planner"
-        subtitle="Arrastra las cards entre columnas para cambiar de etapa."
+        subtitle="Arrastra las tarjetas entre columnas para cambiar la etapa de cada solicitud."
         actions={
           <Button variant="ghost" sm onClick={() => void recargar()} disabled={guardando}>
             Actualizar
@@ -131,36 +132,50 @@ export function PlannerPage() {
       {cargando ? (
         <Empty>Cargando…</Empty>
       ) : (
-        <div className="grid gap-5 overflow-x-auto pb-3" style={{ gridTemplateColumns: 'repeat(4,minmax(280px,1fr))' }}>
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {COLUMNAS.map((est) => {
             const items = lista.filter((x) => x.columna === est);
+            const activa = sobre === est;
             return (
               <div
                 key={est}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => soltar(est)}
-                className="rounded-xl min-h-[140px]"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!activa) setSobre(est);
+                }}
+                onDragLeave={() => {
+                  if (activa) setSobre(null);
+                }}
+                onDrop={() => {
+                  setSobre(null);
+                  soltar(est);
+                }}
+                className={`min-w-0 rounded-xl min-h-[140px] px-2 py-2 ring-1 transition ${
+                  activa ? 'bg-surface ring-ink' : 'ring-transparent'
+                }`}
               >
-                <div className="text-[10px] tracking-[.12em] text-muted font-semibold uppercase flex items-center gap-2 mb-1">
+                <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-ink">
                   {est}
-                  <span className="text-[11px] font-medium bg-surface border border-line rounded-full px-2 py-0.5 text-ink normal-case tracking-normal">
+                  <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink tabular-nums">
                     {items.length}
                   </span>
+                  {activa && <span className="ml-auto text-[11px] font-medium text-muted">Soltar aquí</span>}
                 </div>
                 <button
                   type="button"
-                  className="text-[13px] font-medium py-2 flex gap-1.5 items-center hover:bg-surface rounded-lg w-full"
+                  className="flex w-full items-center gap-1.5 rounded-lg py-2 text-[13px] font-medium text-ink transition hover:bg-surface"
                   onClick={() => navigate('/solicitudes/nueva')}
                 >
-                  + Agregar tarea
+                  + Agregar Tarea
                 </button>
-                <div className="space-y-2 mt-1">
-                  {items.length === 0 && <Empty>Vacía.</Empty>}
+                <div className="mt-1 space-y-2">
+                  {items.length === 0 && <Empty>Sin Tareas</Empty>}
                   {items.map((e) => (
                     <TaskCard
                       key={e.id}
                       e={e}
                       done={est === 'Informe enviado'}
+                      arrastrando={dragId === e.id}
                       onDragStart={() => setDragId(e.id)}
                       onClick={() => navigate(`/solicitudes/${e.id}`)}
                     />
@@ -178,11 +193,13 @@ export function PlannerPage() {
 function TaskCard({
   e,
   done,
+  arrastrando,
   onDragStart,
   onClick,
 }: {
   e: Expediente;
   done: boolean;
+  arrastrando: boolean;
   onDragStart: () => void;
   onClick: () => void;
 }) {
@@ -191,25 +208,29 @@ function TaskCard({
       draggable
       onDragStart={onDragStart}
       onClick={onClick}
-      className={`bg-paper border border-line rounded p-2.5 flex gap-2.5 cursor-grab active:cursor-grabbing hover:bg-surface shadow-sm border-l-[3px] ${done ? 'opacity-80 border-l-muted' : 'border-l-ink'}`}
+      className={`flex cursor-grab gap-2.5 rounded-lg border border-l-[3px] bg-paper p-2.5 transition active:cursor-grabbing hover:bg-surface ${
+        arrastrando ? 'opacity-50 shadow-none' : 'shadow-sm'
+      } ${done ? 'border-line border-l-muted opacity-80' : 'border-line border-l-ink'}`}
     >
       <span
-        className={`rounded-full border-[1.5px] border-ink flex-shrink-0 mt-0.5 grid place-items-center ${done ? 'bg-ink text-paper' : ''}`}
+        className={`mt-0.5 grid flex-shrink-0 place-items-center rounded-full border-[1.5px] border-ink ${done ? 'bg-ink text-paper' : ''}`}
         style={{ width: 18, height: 18 }}
       >
         {done && <span className="material-symbols-rounded text-[12px]">check</span>}
       </span>
-      <div className="flex-1 min-w-0">
-        <div className={`text-sm font-semibold ${done ? 'line-through text-muted font-normal' : ''}`}>{e.nombre}</div>
-        <div className="text-xs text-muted mt-1 flex items-center gap-1.5">
-          <span className="material-symbols-rounded text-[14px]">work</span>{e.cargo}
+      <div className="min-w-0 flex-1">
+        <div className={`text-sm font-semibold break-words ${done ? 'line-through text-muted font-normal' : ''}`}>{e.nombre}</div>
+        <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+          <span className="material-symbols-rounded shrink-0 text-[14px]">work</span>
+          <span className="min-w-0 break-words">{e.cargo}</span>
         </div>
         {e.fechaEntrevista && (
-          <div className="text-xs text-muted mt-1 flex items-center gap-1.5">
-            <span className="material-symbols-rounded text-[14px]">event</span>{e.fechaEntrevista}
+          <div className="mt-1 flex items-center gap-1.5 text-xs tabular-nums text-muted">
+            <span className="material-symbols-rounded shrink-0 text-[14px]">event</span>
+            <span>{e.fechaEntrevista}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 mt-2">
+        <div className="mt-2 flex items-center gap-1.5">
           {e.categoria ? (
             <Chip solid className="!h-6 !text-[11px]">{e.categoria}</Chip>
           ) : (
