@@ -43,11 +43,11 @@ describe('ArchivosPage', () => {
     documentos.subir.mockResolvedValue({});
     renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Subir archivo' }));
-    const dialogo = screen.getByRole('dialog', { name: 'Subir archivo' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Subir Archivo' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Subir Archivo' });
     const archivo = new File(['contenido'], 'cv.pdf', { type: 'application/pdf' });
     fireEvent.change(dialogo.querySelector('input[type="file"]')!, { target: { files: [archivo] } });
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Subir archivo' }));
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Subir Archivo' }));
 
     await waitFor(() => expect(documentos.subir).toHaveBeenCalledWith('s1', 'cv', archivo));
   });

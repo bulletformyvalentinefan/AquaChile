@@ -22,18 +22,18 @@ beforeEach(() => {
 describe('SolicitudNuevaPage', () => {
   it('busca en servidor sin perder el candidato seleccionado', async () => {
     renderEn(<SolicitudNuevaPage />);
-    await userEvent.selectOptions(await screen.findByLabelText(/Candidato/), CANDIDATO.id);
+    await userEvent.selectOptions(await screen.findByLabelText(/^Candidato/), CANDIDATO.id);
     candidatos.listar.mockResolvedValue([]);
-    await userEvent.type(screen.getByLabelText('Buscar candidato por nombre o correo'), 'otra persona');
-    await userEvent.click(screen.getByRole('button', { name: 'Buscar candidatos' }));
+    await userEvent.type(screen.getByLabelText('Buscar Candidato Por Nombre O Correo'), 'otra persona');
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar Candidatos' }));
     expect(await screen.findByText('No hay coincidencias.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Candidato/)).toHaveValue(CANDIDATO.id);
+    expect(screen.getByLabelText(/^Candidato/)).toHaveValue(CANDIDATO.id);
   });
 
   it('valida el formulario vacío', async () => {
     renderEn(<SolicitudNuevaPage />);
     await screen.findByRole('option', { name: /Pedro Ficticio/ });
-    await userEvent.click(screen.getByRole('button', { name: 'Crear solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear Solicitud' }));
     expect(screen.getByText('Selecciona un candidato')).toBeInTheDocument();
     expect(api.crear).not.toHaveBeenCalled();
   });
@@ -41,17 +41,17 @@ describe('SolicitudNuevaPage', () => {
   it('crea la solicitud con el candidato elegido', async () => {
     renderEn(<SolicitudNuevaPage />);
     const u = userEvent.setup();
-    await u.selectOptions(await screen.findByLabelText(/Candidato/), CANDIDATO.id);
-    await u.selectOptions(screen.getByLabelText(/Profesional responsable/), EVALUADORA.id);
-    await u.click(screen.getByRole('button', { name: 'Crear solicitud' }));
+    await u.selectOptions(await screen.findByLabelText(/^Candidato/), CANDIDATO.id);
+    await u.selectOptions(screen.getByLabelText(/Profesional Responsable/), EVALUADORA.id);
+    await u.click(screen.getByRole('button', { name: 'Crear Solicitud' }));
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ candidatoId: CANDIDATO.id, responsableId: EVALUADORA.id })));
   });
 
   it('muestra errores de campo del backend', async () => {
     api.crear.mockRejectedValue(new ErrorApi(400, 'Datos inválidos', { candidatoId: 'El candidato no existe' }));
     renderEn(<SolicitudNuevaPage />);
-    await userEvent.selectOptions(await screen.findByLabelText(/Candidato/), CANDIDATO.id);
-    await userEvent.click(screen.getByRole('button', { name: 'Crear solicitud' }));
+    await userEvent.selectOptions(await screen.findByLabelText(/^Candidato/), CANDIDATO.id);
+    await userEvent.click(screen.getByRole('button', { name: 'Crear Solicitud' }));
     expect(await screen.findByText('El candidato no existe')).toBeInTheDocument();
   });
 });

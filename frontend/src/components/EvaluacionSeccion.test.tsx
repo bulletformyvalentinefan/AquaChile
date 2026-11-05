@@ -18,16 +18,16 @@ describe('EvaluacionSeccion', () => {
   it('no ofrece registrar en una solicitud pendiente', async () => {
     renderEn(<EvaluacionSeccion solicitud={solicitud()} />, { rol: 'evaluador' });
     expect(await screen.findByText(/estará disponible cuando/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Registrar evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar Evaluación' })).not.toBeInTheDocument();
   });
 
   it('exige un resultado y luego registra la evaluación', async () => {
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Registrar evaluación' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
     expect(screen.getByText('Selecciona un resultado')).toBeInTheDocument();
     expect(api.crear).not.toHaveBeenCalled();
     await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
-    await userEvent.click(screen.getByRole('button', { name: 'Registrar evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ solicitudId: 's1', resultado: 'Recomendado' })));
   });
 
@@ -35,14 +35,14 @@ describe('EvaluacionSeccion', () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion({ resultado: 'No recomendado', observaciones: 'Faltó experiencia.' })]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'jefatura' });
     expect(await screen.findByText('No recomendado')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
   });
 
   it('actualiza una evaluación existente', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
     await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar Evaluación' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('e1', expect.objectContaining({ estado: 'Completada' })));
   });
 });

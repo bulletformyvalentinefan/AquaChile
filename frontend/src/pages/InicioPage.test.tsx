@@ -29,7 +29,7 @@ describe('InicioPage', () => {
   it('muestra carga y luego ceros reales', async () => {
     dashboard.obtener.mockResolvedValue({ totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0 });
     renderEn(<InicioPage />);
-    expect(screen.getAllByText('…')).toHaveLength(4);
+    expect(screen.getAllByText('Cargando')).toHaveLength(4);
     expect(await screen.findAllByText('0')).toHaveLength(4);
     expect(screen.queryByText('—')).not.toBeInTheDocument();
     expect(await screen.findByText('Aún no hay solicitudes.')).toBeInTheDocument();

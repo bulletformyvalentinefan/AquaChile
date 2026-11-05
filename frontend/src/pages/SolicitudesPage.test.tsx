@@ -20,12 +20,34 @@ describe('SolicitudesPage', () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
     expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedro Ficticio' })).toHaveAttribute('href', '/solicitudes/s1');
-    expect(screen.getAllByRole('link', { name: /^Ver archivos de / })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Ver archivos de Pedro Ficticio' })).toHaveAttribute('href', '/archivos/s1');
-    expect(screen.getByRole('link', { name: 'Ver archivos de María Ejemplo' })).toHaveAttribute('href', '/archivos/s2');
+    expect(screen.getAllByRole('link', { name: /^Ver Archivos de / })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Ver Archivos de Pedro Ficticio' })).toHaveAttribute('href', '/archivos/s1');
+    expect(screen.getByRole('link', { name: 'Ver Archivos de María Ejemplo' })).toHaveAttribute('href', '/archivos/s2');
     await userEvent.selectOptions(screen.getByLabelText('Filtrar por estado'), 'En proceso');
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'En proceso' })));
   });
+
+  it('filtra por familia y ofrece limpiar los filtros', async () => {
+      renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
+
+      expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Limpiar Filtros' })).not.toBeInTheDocument();
+
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por familia'), 'Operativo');
+
+      expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ familia: 'Operativo' })),
+      );
+    });
+
+    it('muestra el mensaje de no coincidencias cuando hay filtros', async () => {
+      api.listar.mockResolvedValue([]);
+      renderEn(<SolicitudesPage />, { ruta: '/solicitudes?estado=En proceso' });
+
+      expect(await screen.findByText('No hay solicitudes que coincidan con los filtros.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeInTheDocument();
+    });
 
   it('muestra el estado vacío', async () => {
     api.listar.mockResolvedValue([]);

@@ -33,14 +33,14 @@ export function LoginPage() {
   }
 
   return (
-    <div className="panel-legacy min-h-screen grid place-items-center p-4 bg-canvas">
+    <div className="min-h-screen grid place-items-center p-4 bg-surface">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-6 inline-flex items-center" aria-label="AquaChile, volver al sitio">
           <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
         </Link>
         <Card className="w-full">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">Reclutamiento y Selección</p>
-          <h1 className="mt-2 font-display text-3xl font-normal tracking-tight text-ink">Acceso interno</h1>
+          <p className="text-[11px] font-medium text-muted">Reclutamiento y Selección</p>
+          <h1 className="titulo mt-2 text-3xl font-semibold leading-tight tracking-[-0.03em] text-ink">Acceso Interno</h1>
           <p className="mt-1 mb-5 text-[13px] text-muted">Selecciona tu cuenta para continuar.</p>
 
           {error && <Alert tone="err">{error}</Alert>}

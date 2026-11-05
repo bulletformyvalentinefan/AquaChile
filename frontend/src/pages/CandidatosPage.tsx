@@ -1,7 +1,7 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
-import { Alert, Button, Card, Empty, PageHeader } from '../components/ui';
+import { Alert, Avatar, Button, Card, Empty, PageHeader } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -31,17 +31,19 @@ export function CandidatosPage() {
         title="Candidatos"
         subtitle={candidatos ? `${candidatos.length} candidatos en esta página` : undefined}
         actions={
-          puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar candidato</Button>
+          puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar Candidato</Button>
         }
       />
 
       <Card className="mb-4">
-        <BusquedaInput
-          aria-label="Buscar candidato"
-          placeholder="Buscar por nombre o correo"
-          value={q}
-          onBuscar={buscar}
-        />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-medium tracking-[-0.01em] text-ink">Buscar Candidato</span>
+          <BusquedaInput
+            placeholder="Buscar por nombre o correo"
+            value={q}
+            onBuscar={buscar}
+          />
+        </label>
       </Card>
 
       {error && (
@@ -61,27 +63,32 @@ export function CandidatosPage() {
             <Empty>{q ? 'No hay candidatos que coincidan con la búsqueda.' : 'Aún no hay candidatos registrados.'}</Empty>
           ) : (
             <table className="w-full text-[13px]">
-              <thead className="text-left text-xs text-muted uppercase tracking-wide">
+              <thead className="text-left text-[11px] font-medium text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-medium">Nombre</th>
                   <th className="px-4 py-3 font-medium">Correo</th>
                   <th className="px-4 py-3 font-medium">Teléfono</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Familia</th>
-                  <th className="px-4 py-3 font-medium">Acciones</th>
+                  <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {candidatos.map((c) => (
-                  <tr key={c.id} className="border-b border-line last:border-0 hover:bg-surface">
-                    <td className="px-4 py-3 font-medium whitespace-nowrap">{c.nombre}</td>
-                    <td className="px-4 py-3">{c.correo}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{c.telefono}</td>
+                  <tr key={c.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                    <td className="px-4 py-3">
+                      <span className="flex items-center gap-3">
+                        <Avatar name={c.nombre} size={30} />
+                        <span className="font-medium whitespace-nowrap">{c.nombre}</span>
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{c.correo}</td>
+                    <td className="px-4 py-3 tabular-nums text-muted whitespace-nowrap">{c.telefono}</td>
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-right">
                       {puede(rol, 'editarCandidato') ? (
-                        <Link to={`/candidatos/${c.id}`} className="underline">
+                        <Link to={`/candidatos/${c.id}`} className="underline underline-offset-4 hover:text-muted">
                           Editar
                         </Link>
                       ) : (

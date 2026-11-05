@@ -63,7 +63,7 @@ function Contenido() {
       <PageHeader
         title="Postulaciones"
         subtitle={!cargando && !error && datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} en esta página` : undefined}
-        actions={<Link to="/solicitudes" className="text-[13px] underline">Ver solicitudes</Link>}
+        actions={<Link to="/solicitudes" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">Ver Solicitudes</Link>}
       />
       {aviso && <Alert>{aviso}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
@@ -82,7 +82,7 @@ function Contenido() {
             <Empty>No hay postulaciones pendientes.</Empty>
           ) : (
             <table className="w-full text-[13px]">
-              <thead className="text-left text-xs text-muted uppercase tracking-wide">
+              <thead className="text-left text-[11px] font-medium text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-medium">Nombre</th>
                   <th className="px-4 py-3 font-medium">Contacto</th>
@@ -90,16 +90,16 @@ function Contenido() {
                   <th className="px-4 py-3 font-medium">Antecedentes</th>
                   <th className="px-4 py-3 font-medium hidden md:table-cell">Familia</th>
                   <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
-                  <th className="px-4 py-3 font-medium">Acciones</th>
+                  <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {datos.map((p) => (
-                  <tr key={p.id} className="border-b border-line last:border-0 hover:bg-surface">
+                  <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
                     <td className="px-4 py-3 font-medium">{p.nombre}</td>
                     <td className="px-4 py-3">
                       <div>{p.correo}</div>
-                      <div className="text-muted">{p.telefono}</div>
+                      <div className="text-muted tabular-nums">{p.telefono}</div>
                     </td>
                     <td className="px-4 py-3">{p.cargo}</td>
                     <td className="px-4 py-3">
@@ -110,8 +110,8 @@ function Contenido() {
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
                     <td className="px-4 py-3 hidden sm:table-cell">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex gap-2 justify-end">
                         <Button sm disabled={accion !== null} onClick={() => void ejecutar(p.id, true)}>Aceptar</Button>
                         <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
                       </div>

@@ -195,10 +195,10 @@ export function AsistentePage() {
         actions={
           <div className="flex gap-2">
             <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
-              {enfocado ? 'Ver historial' : 'Pantalla completa'}
+              {enfocado ? 'Ver Historial' : 'Pantalla Completa'}
             </Button>
             <Button sm onClick={() => void nueva()}>
-              Nueva conversación
+              Nueva Conversación
             </Button>
           </div>
         }
@@ -231,7 +231,7 @@ export function AsistentePage() {
           {!detalle ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <div className="max-w-md text-center">
-                <h2 className="text-base font-semibold">Elige una conversación</h2>
+                <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Elige Una Conversación</h2>
                 <p className="mt-2 text-[13px] text-muted">
                   Abre una carpeta o una ficha y usa “Abrir en Salmi” para conversar con el CV y los archivos de esa persona.
                 </p>
@@ -248,7 +248,7 @@ export function AsistentePage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
-                    {enfocado ? 'Salir de pantalla completa' : 'Ampliar'}
+                    {enfocado ? 'Salir De Pantalla Completa' : 'Ampliar'}
                   </Button>
                   <Button variant="ghost" sm onClick={() => void archivar()}>
                     Archivar
@@ -349,7 +349,7 @@ export function AsistentePage() {
                 <dl className="mt-3 grid gap-2 text-[12px]">
                   {contexto.detalles.map((d) => (
                     <div key={d.etiqueta}>
-                      <dt className="text-[10px] uppercase tracking-wide text-muted">{d.etiqueta}</dt>
+                      <dt className="text-[11px] font-medium leading-snug text-muted">{d.etiqueta}</dt>
                       <dd className="mt-0.5 text-ink">{d.valor || '—'}</dd>
                     </div>
                   ))}
@@ -363,7 +363,7 @@ export function AsistentePage() {
 
             {contexto && contexto.archivos.length > 0 && (
               <div className="mt-4 border-t border-line pt-3">
-                <h3 className="text-[10px] uppercase tracking-wide text-muted">Archivos</h3>
+                <h3 className="text-[12px] font-semibold text-ink">Archivos</h3>
                 <ul className="mt-1.5 space-y-1 text-[12px]">
                   {contexto.archivos.map((a) => (
                     <li key={a} className="flex items-center gap-1.5">

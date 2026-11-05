@@ -4,12 +4,18 @@ import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Alert, Button, Card, Chip, Empty, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, PageHeader, Select, Textarea } from '../components/ui';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
 import { TIPOS_DOCUMENTO, type Documento, type TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 type Carpeta = { id: string; label: string; tipo: 'responsable' | 'mes' | 'postulante' };
+
+const TIPO_ETIQUETA: Record<Carpeta['tipo'], string> = {
+  responsable: 'Responsable',
+  mes: 'Mes',
+  postulante: 'Postulante',
+};
 
 const ARCHIVOS: Record<TipoDocumento, { label: string; desc: string; icon: string; accept: string }> = {
   cv: {
@@ -105,6 +111,10 @@ export function ArchivosPage() {
 
   return (
     <div>
+      <PageHeader
+        title="Archivos"
+        subtitle="Carpetas por responsable y mes con los documentos de cada solicitud."
+      />
       {aviso && <p role="status" className="text-[13px] text-muted mb-4">{aviso}</p>}
       {errorVisible && (
         <Alert tone="err">
@@ -125,44 +135,44 @@ export function ArchivosPage() {
         <Empty>Cargando…</Empty>
       ) : (
         <>
-          <div className="flex gap-0.5 items-center text-[13px] mb-4 flex-wrap">
+          <nav aria-label="Ruta de carpetas" className="mb-4 flex flex-wrap items-center gap-0.5 text-[13px]">
             {migas.map((m, i) => (
               <span key={i} className="flex items-center gap-0.5">
-                {i > 0 && <span className="text-muted2">›</span>}
+                {i > 0 && <span className="text-muted2" aria-hidden>›</span>}
                 <button
                   type="button"
-                  className="rounded-full px-2.5 py-1.5 hover:bg-surface font-medium"
+                  className="rounded-lg px-2.5 py-1.5 font-medium transition hover:bg-surface"
                   onClick={() => setCamino(m.hasta)}
                 >
                   {m.label}
                 </button>
               </span>
             ))}
-          </div>
+          </nav>
 
-          <div className="grid gap-7 items-start" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)' }}>
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
             <Card>
-              <h3 className="text-base font-semibold">{titulo}</h3>
-              <div className="mt-2.5">
-                {carpetas.length === 0 && <Empty>Vacía.</Empty>}
+              <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{titulo}</h3>
+              <div className="mt-3">
+                {carpetas.length === 0 && <Empty>Sin Carpetas</Empty>}
                 {carpetas.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => abrir(c)}
-                    className="w-full text-left flex gap-3 items-center bg-paper border border-line rounded-xl px-4 py-3.5 mb-2.5 hover:bg-surface"
+                    className="mb-2.5 flex w-full items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3.5 text-left transition last:mb-0 hover:bg-surface"
                   >
                     <span className="material-symbols-rounded">folder</span>
                     <b>{c.label}</b>
-                    <span className="ml-auto text-muted text-xs">{c.tipo}</span>
+                    <span className="ml-auto text-xs text-muted">{TIPO_ETIQUETA[c.tipo]}</span>
                   </button>
                 ))}
               </div>
             </Card>
 
             <Card>
-              <div className="flex flex-wrap justify-between items-center gap-3">
-                <h3 className="text-base font-semibold">{candidato ? candidato.nombre : 'Archivos'}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{candidato ? candidato.nombre : 'Documentos'}</h3>
                 {candidato && (
                   <div className="flex items-center gap-2">
                     <Chip solid={candidato.estado === 'Finalizada'}>{candidato.estado}</Chip>
@@ -170,7 +180,7 @@ export function ArchivosPage() {
                       to={`/asistente?solicitud=${candidato.id}`}
                       className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
                     >
-                      Abrir en Salmi
+                      Abrir En Salmi
                     </Link>
                   </div>
                 )}
@@ -279,8 +289,8 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
 
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-[12px] text-muted">Archivos de la carpeta</p>
-        <Button sm onClick={() => abrir('cv')}>Subir archivo</Button>
+        <p className="text-[12px] font-medium text-muted">Archivos De La Carpeta</p>
+        <Button sm onClick={() => abrir('cv')}>Subir Archivo</Button>
       </div>
 
       {TIPOS_DOCUMENTO.map((tipo) => {
@@ -313,12 +323,12 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
           onMouseDown={(e) => { if (e.target === e.currentTarget) cerrar(); }}
         >
-          <div role="dialog" aria-modal="true" aria-label="Subir archivo" className="w-full max-w-md rounded-2xl border border-line bg-paper p-5 shadow-xl">
-            <h3 className="text-base font-semibold">Subir archivo</h3>
+          <div role="dialog" aria-modal="true" aria-label="Subir Archivo" className="w-full max-w-md rounded-2xl border border-line bg-paper p-5 shadow-xl">
+            <h3 className="text-base font-semibold">Subir Archivo</h3>
             <p className="mt-1 text-[12px] text-muted">Carpeta de {expediente.nombre}</p>
 
-            <label className="mt-4 flex flex-col gap-1.5 text-xs font-medium uppercase tracking-wide">
-              Tipo de archivo
+            <label className="mt-4 flex flex-col gap-1.5 text-xs font-medium text-ink">
+              Tipo De Archivo
               <Select value={modal} onChange={(e) => abrir(e.target.value as TipoDocumento)}>
                 {TIPOS_DOCUMENTO.map((t) => <option key={t} value={t}>{ARCHIVOS[t].label}</option>)}
               </Select>
@@ -353,7 +363,7 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="ghost" sm onClick={cerrar} disabled={subiendo}>Cancelar</Button>
               <Button sm onClick={() => void subir()} disabled={!archivo || subiendo}>
-                {subiendo ? 'Subiendo…' : 'Subir archivo'}
+                {subiendo ? 'Subiendo…' : 'Subir Archivo'}
               </Button>
             </div>
           </div>
@@ -385,11 +395,11 @@ function EditorNotas({ expediente, onGuardado }: { expediente: Expediente; onGua
     <div className="mt-4">
       {error && <Alert tone="err">{error}</Alert>}
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide">Notas de entrevista</span>
+        <span className="text-xs font-medium text-ink">Notas De Entrevista</span>
         <Textarea rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} />
       </label>
       <Button sm className="mt-2" disabled={guardando} onClick={() => void guardar()}>
-        Guardar notas
+        Guardar Notas
       </Button>
     </div>
   );

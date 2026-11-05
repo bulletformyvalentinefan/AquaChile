@@ -70,7 +70,7 @@ export function SolicitudNuevaPage() {
 
   return (
     <>
-      <PageHeader title="Nueva solicitud de evaluación" subtitle="Los campos marcados con * son obligatorios." />
+      <PageHeader title="Nueva Solicitud De Evaluación" subtitle="Los campos marcados con * son obligatorios." />
       {(candidatos.error || responsables.error) && <Alert tone="err">{candidatos.error ?? responsables.error}</Alert>}
       {intentado && Object.keys(validarSolicitud(form)).length > 0 && <Alert tone="err">Revisa los campos marcados antes de enviar.</Alert>}
       {errorServidor && <Alert tone="err">{errorServidor}</Alert>}
@@ -86,12 +86,17 @@ export function SolicitudNuevaPage() {
 
       <Card>
         <form noValidate onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2">
-          <Field label="Buscar candidato por nombre o correo" htmlFor="busquedaCandidato" className="md:col-span-2">
+          <div className="md:col-span-2">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Candidato</h2>
+            <p className="mt-1 text-[12px] text-muted">Busca la persona registrada y confirma el puesto.</p>
+          </div>
+
+          <Field label="Buscar Candidato Por Nombre O Correo" htmlFor="busquedaCandidato" className="md:col-span-2">
             <div className="flex gap-2">
               <Input id="busquedaCandidato" value={busqueda} maxLength={120} onChange={(e) => setBusqueda(e.target.value)} onKeyDown={(e) => {
                 if (e.key === 'Enter') { e.preventDefault(); setConsulta(busqueda.trim()); }
               }} />
-              <Button onClick={() => setConsulta(busqueda.trim())}>Buscar candidatos</Button>
+              <Button onClick={() => setConsulta(busqueda.trim())}>Buscar Candidatos</Button>
             </div>
             <p className="text-sm text-muted">Hasta 20 coincidencias. Refina la búsqueda por nombre o correo.</p>
             {!candidatos.cargando && consulta && candidatos.datos?.length === 0 && <p>No hay coincidencias.</p>}
@@ -109,11 +114,16 @@ export function SolicitudNuevaPage() {
             </Select>
           </Field>
 
+          <div className="md:col-span-2 border-t border-line pt-5">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Datos De La Solicitud</h2>
+            <p className="mt-1 text-[12px] text-muted">Cargo, responsable y contexto para la evaluación.</p>
+          </div>
+
           <Field label="Cargo" htmlFor="cargo" required error={errores.cargo}>
             <Input {...aria('cargo')} value={form.cargo} onChange={(e) => set('cargo', e.target.value)} />
           </Field>
 
-          <Field label="Familia de cargo" htmlFor="familia" required error={errores.familia}>
+          <Field label="Familia De Cargo" htmlFor="familia" required error={errores.familia}>
             <Select {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaSolicitud['familia'])}>
               <option value="">Selecciona…</option>
               {FAMILIAS_CARGO.map((f) => (
@@ -122,11 +132,11 @@ export function SolicitudNuevaPage() {
             </Select>
           </Field>
 
-          <Field label="Fecha de solicitud" htmlFor="fechaSolicitud" error={errores.fechaSolicitud}>
+          <Field label="Fecha De Solicitud" htmlFor="fechaSolicitud" error={errores.fechaSolicitud}>
             <Input {...aria('fechaSolicitud')} type="date" value={form.fechaSolicitud} onChange={(e) => set('fechaSolicitud', e.target.value)} />
           </Field>
 
-          <Field label="Profesional responsable" htmlFor="responsableId" error={errores.responsableId}>
+          <Field label="Profesional Responsable" htmlFor="responsableId" error={errores.responsableId}>
             <Select {...aria('responsableId')} value={form.responsableId} onChange={(e) => set('responsableId', e.target.value)}>
               <option value="">Sin asignar</option>
               {responsables.datos?.map((u) => (
@@ -141,12 +151,12 @@ export function SolicitudNuevaPage() {
             <Textarea {...aria('observaciones')} rows={3} value={form.observaciones} onChange={(e) => set('observaciones', e.target.value)} />
           </Field>
 
-          <div className="md:col-span-2 flex gap-3 justify-end">
+          <div className="md:col-span-2 flex gap-3 justify-end border-t border-line pt-5">
             <Button variant="ghost" onClick={() => navigate(-1)}>
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando || sinCandidatos}>
-              {enviando ? 'Guardando…' : 'Crear solicitud'}
+              {enviando ? 'Guardando…' : 'Crear Solicitud'}
             </Button>
           </div>
         </form>

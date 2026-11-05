@@ -1,24 +1,15 @@
 // Detalle de una solicitud: datos, responsable, observaciones y cambio de estado (RF06, RF08).
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
-import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Dato, EstadoChip, Empty, Field, PageHeader, Select, Textarea } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD } from '../lib/catalogos';
 import type { EstadoSolicitud, Solicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
-
-function Dato({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted uppercase tracking-wide">{label}</dt>
-      <dd className="mt-0.5">{children || '—'}</dd>
-    </div>
-  );
-}
 
 // El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
@@ -31,7 +22,7 @@ export function SolicitudDetallePage() {
   const { id = '' } = useParams();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
 
-  if (cargando) return <p>Cargando…</p>;
+  if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
     return (
       <Alert tone="err">
@@ -53,13 +44,13 @@ export function SolicitudDetallePage() {
               to={`/archivos/${s.id}`}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
             >
-              Abrir carpeta
+              Abrir Carpeta
             </Link>
             <Link
               to={`/asistente?solicitud=${s.id}`}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
             >
-              Abrir en Salmi
+              Abrir En Salmi
             </Link>
             <EstadoChip estado={s.estado} />
           </div>
@@ -67,13 +58,14 @@ export function SolicitudDetallePage() {
       />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
+          <CardTitle title="Datos De La Solicitud" description="Información registrada al crear el caso." />
           <dl className="grid gap-4 sm:grid-cols-2 text-[13px]">
             <Dato label="Candidato">{s.candidatoNombre}</Dato>
-            <Dato label="Fecha de solicitud">{s.fechaSolicitud}</Dato>
+            <Dato label="Fecha De Solicitud">{s.fechaSolicitud}</Dato>
             <Dato label="Cargo">{s.cargo}</Dato>
-            <Dato label="Familia de cargo">{s.familia}</Dato>
+            <Dato label="Familia De Cargo">{s.familia}</Dato>
             <Dato label="Responsable">{s.responsableNombre ?? 'Sin asignar'}</Dato>
-            <Dato label="Última actualización">{new Date(s.actualizadoEn).toLocaleString('es-CL')}</Dato>
+            <Dato label="Última Actualización">{new Date(s.actualizadoEn).toLocaleString('es-CL')}</Dato>
             <div className="sm:col-span-2">
               <Dato label="Observaciones">{s.observaciones}</Dato>
             </div>
@@ -115,11 +107,20 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
 
   return (
     <Card>
-      <h2 className="font-semibold mb-3">Gestión</h2>
-      <ol className="flex flex-col gap-1.5 text-[13px] mb-5">
+      <CardTitle title="Gestión" description="Avance de la evaluación en tres etapas." />
+      <ol className="mb-5 flex flex-col gap-2 text-[13px]">
         {ESTADOS_SOLICITUD.map((e, i) => (
-          <li key={e} className={i <= paso ? 'text-ink font-medium' : 'text-muted2'}>
-            {i < paso ? '✓' : i === paso ? '●' : '○'} {e}
+          <li key={e} className={`flex items-center gap-2.5 ${i <= paso ? 'text-ink' : 'text-muted2'}`}>
+            <span
+              className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-full border text-[10px] ${
+                i <= paso ? 'border-ink bg-ink text-paper' : 'border-line bg-paper'
+              }`}
+              aria-hidden
+            >
+              {i < paso ? <span className="material-symbols-rounded text-[12px]">check</span> : i + 1}
+            </span>
+            <span className={i === paso ? 'font-semibold' : 'font-medium'}>{e}</span>
+            {i === paso && <span className="ml-auto text-[11px] font-medium text-muted">Actual</span>}
           </li>
         ))}
       </ol>
@@ -166,7 +167,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
             disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)}
             onClick={() => void ejecutar(() => apiSolicitudes.actualizar(s.id, { responsableId: responsableId || null, observaciones: observaciones.trim() }))}
           >
-            Guardar cambios
+            Guardar Cambios
           </Button>
         </div>
       )}
