@@ -2,7 +2,14 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { noEncontrado } from '../../errores.js';
-import { actualizarSolicitudSchema, cambiarEstadoSchema, crearSolicitudSchema, filtrosSchema } from './solicitudes.model.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
+import {
+  actualizarSolicitudSchema,
+  cambiarEstadoSchema,
+  crearSolicitudSchema,
+  filtrosSchema,
+  moverPlannerSchema,
+} from './solicitudes.model.js';
 import type { ServicioSolicitudes } from './solicitudes.service.js';
 
 const idSchema = z.uuid();
@@ -31,5 +38,8 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     const { estado } = cambiarEstadoSchema.parse(req.body);
     res.json(await servicio.cambiarEstado(leerId(req.params.id), estado));
   };
-  return { listar, obtener, crear, actualizar, cambiarEstado };
+  const moverPlanner: RequestHandler = async (req, res) => {
+    res.json(await servicio.moverPlanner(leerId(req.params.id), moverPlannerSchema.parse(req.body), res.locals.usuario as Usuario));
+  };
+  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner };
 }
