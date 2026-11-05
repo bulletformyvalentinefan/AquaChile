@@ -33,15 +33,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="panel-legacy min-h-screen grid place-items-center p-4 bg-ocean">
+    <div className="panel-legacy min-h-screen grid place-items-center p-4 bg-canvas">
       <div className="w-full max-w-md">
-        <Link to="/" className="inline-flex items-baseline gap-1.5 mb-6" aria-label="AquaChile, volver al sitio">
-          <span className="font-display text-3xl font-semibold tracking-tight text-white">AquaChile</span>
-          <span className="h-1.5 w-1.5 rounded-full bg-aqua" aria-hidden />
+        <Link to="/" className="mb-6 inline-flex items-center" aria-label="AquaChile, volver al sitio">
+          <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
         </Link>
         <Card className="w-full">
-          <h1 className="text-2xl font-semibold text-ocean">Acceso interno</h1>
-          <p className="text-muted text-[13px] mt-1 mb-5">Reclutamiento y Selección. Selecciona tu cuenta para continuar.</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">Reclutamiento y Selección</p>
+          <h1 className="mt-2 font-display text-3xl font-normal tracking-tight text-ink">Acceso interno</h1>
+          <p className="mt-1 mb-5 text-[13px] text-muted">Selecciona tu cuenta para continuar.</p>
 
           {error && <Alert tone="err">{error}</Alert>}
 
@@ -60,9 +60,11 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <Link to="/" className="mt-5 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
-            Volver al sitio de AquaChile
-          </Link>
+          <div className="mt-5 border-t border-line pt-4">
+            <Link to="/" className="inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
+              Volver al sitio de AquaChile
+            </Link>
+          </div>
         </Card>
       </div>
     </div>
