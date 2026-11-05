@@ -137,3 +137,142 @@ export function AsistentePage() {
             respuesta.mensajeAsistente,
           ],
         };
+      });
+      void recargar();
+    } catch (e) {
+      if (e instanceof ErrorApi && (e.status === 429 || e.status === 503)) {
+        const aviso = e.status === 429 ? 'Límite de uso alcanzado.' : 'Asistente no disponible.';
+        setDetalle((d) =>
+          d
+            ? {
+                ...d,
+                mensajes: [
+                  ...d.mensajes,
+                  {
+                    id: `local-${nuevoIdLocal()}`,
+                    conversacionId,
+                    rol: 'asistente',
+                    texto: FALLBACK_INTERNO,
+                    aviso,
+                    modelo: null,
+                    creadoEn: new Date().toISOString(),
+                  },
+                ],
+              }
+            : d,
+        );
+      } else {
+        setError(mensajeError(e));
+      }
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function archivar() {
+    if (!detalle) return;
+    const actual = ++pedido.current;
+    try {
+      await apiAsistente.archivarConversacion(detalle.conversacion.id);
+      if (actual === pedido.current) setDetalle(null);
+      await recargar();
+    } catch (e) {
+      if (actual === pedido.current) setError(mensajeError(e));
+    }
+  }
+
+  const activaId = detalle?.conversacion.id;
+  const contexto = detalle?.contexto;
+  const columnas = enfocado
+    ? 'grid gap-4 items-start'
+    : 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)_280px]';
+
+  return (
+    <div>
+      <PageHeader
+        title="Asistente"
+        subtitle="Salmi lee el CV y los archivos de la carpeta que tengas abierta."
+        actions={
+          <div className="flex gap-2">
+            <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
+              {enfocado ? 'Ver historial' : 'Pantalla completa'}
+            </Button>
+            <Button sm onClick={() => void nueva()}>
+              Nueva conversación
+            </Button>
+          </div>
+        }
+      />
+
+      {error && <Alert tone="err">{error}</Alert>}
+
+      <div className={columnas}>
+        {!enfocado && (
+          <Card className="p-3">
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
+              <h2 className="text-[13px] font-semibold">Conversaciones</h2>
+              <Chip>{lista?.length ?? 0}</Chip>
+            </div>
+            {!lista?.length && <Empty>Aún no tienes conversaciones.</Empty>}
+            <div className="max-h-[520px] overflow-y-auto">
+              {lista?.map((c) => (
+                <BotonConversacion
+                  key={c.id}
+                  conversacion={c}
+                  activa={c.id === activaId}
+                  onClick={() => void seleccionar(c.id)}
+                />
+              ))}
+            </div>
+          </Card>
+        )}
+
+        <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
+          {!detalle ? (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <div className="max-w-md text-center">
+                <h2 className="text-base font-semibold">Elige una conversación</h2>
+                <p className="mt-2 text-[13px] text-muted">
+                  Abre una carpeta o una ficha y usa “Abrir en Salmi” para conversar con el CV y los archivos de esa persona.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold text-ink">{detalle.conversacion.titulo}</h2>
+                  <p className="mt-0.5 truncate text-[12px] text-muted">
+                    Contexto: {contexto?.etiqueta ?? 'sin candidato'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
+                    {enfocado ? 'Salir de pantalla completa' : 'Ampliar'}
+                  </Button>
+                  <Button variant="ghost" sm onClick={() => void archivar()}>
+                    Archivar
+                  </Button>
+                </div>
+              </header>
+
+              <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+                {detalle.mensajes.length === 0 && (
+                  <div className="space-y-3">
+                    <p className="text-[13px] text-muted">
+                      Pregunta por la experiencia, las brechas o pide preguntas de entrevista.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SUGERENCIAS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => void enviar(s)}
+                          className="rounded-full border border-line bg-paper px-2.5 py-1.5 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                    <Button sm onClick={() => void enviar('Prepara 8 preguntas de entrevista basadas en el CV y los archivos de esta carpeta.')}>
+                      Preparar preguntas de entrevista
