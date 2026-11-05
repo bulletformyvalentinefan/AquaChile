@@ -26,3 +26,31 @@ describe('mesDe', () => {
   });
 
   it('no rompe con una fecha inválida', () => {
+    expect(mesDe('')).toBe('Sin fecha');
+  });
+});
+
+describe('aExpediente', () => {
+  it('usa la etapa, la fecha y la categoría que vienen de Supabase', () => {
+    const e = aExpediente({
+      ...base,
+      etapaPlanner: 'Entrevista Realizada',
+      fechaEntrevista: '2026-03-17',
+      categoria: 'Recomendado',
+    });
+    expect(e.nombre).toBe('Ana Pérez');
+    expect(e.responsable).toBe('Sin asignar');
+    expect(e.mes).toBe('marzo 2026');
+    expect(e.columna).toBe('Entrevista Realizada');
+    expect(e.fechaEntrevista).toBe('2026-03-17');
+    expect(e.categoria).toBe('Recomendado');
+    expect(e.notas).toBe('Notas de la solicitud');
+  });
+
+  it('deja vacíos los campos que aún no existen en la base', () => {
+    const e = aExpediente(base);
+    expect(e.columna).toBe('Evaluación Recibida');
+    expect(e.fechaEntrevista).toBe('');
+    expect(e.categoria).toBe('');
+  });
+});
