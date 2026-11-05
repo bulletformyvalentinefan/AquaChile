@@ -31,3 +31,36 @@ describe('Planner', () => {
   });
 
   it('no marca el informe como enviado sin evaluación completada', async () => {
+    const repos = reposEnMemoria([solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Realizada',
+      fechaEntrevista: '2026-10-10',
+      responsableId: '00000000-0000-4000-8000-000000000003',
+    })]);
+    const r = await mover(crearApp(repos), repos.datos[0].id, { etapa: 'Informe enviado' });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toContain('Completa la evaluación');
+
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id, estado: 'Completada' }));
+    const ok = await mover(crearApp(repos), repos.datos[0].id, { etapa: 'Informe enviado' });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ etapaPlanner: 'Informe enviado', estado: 'Finalizada' });
+  });
+
+  it('permite corregir hacia atrás solo al admin', async () => {
+    const repos = reposEnMemoria([
+      solicitud({ estado: 'En proceso', etapaPlanner: 'Entrevista Agendada', fechaEntrevista: '2026-10-10', responsableId: '00000000-0000-4000-8000-000000000003' }),
+    ]);
+    const app = crearApp(repos);
+    expect((await mover(app, repos.datos[0].id, { etapa: 'Evaluación Recibida' }, ANALISTA)).status).toBe(409);
+    const r = await mover(app, repos.datos[0].id, { etapa: 'Evaluación Recibida' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ etapaPlanner: 'Evaluación Recibida', estado: 'Pendiente' });
+  });
+
+  it('exige sesión', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${repos.datos[0].id}/planner`).send({ etapa: 'Entrevista Agendada' });
+    expect(r.status).toBe(401);
+  });
+});
