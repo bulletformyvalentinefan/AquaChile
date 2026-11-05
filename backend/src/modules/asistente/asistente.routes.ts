@@ -16,5 +16,11 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
   r.post('/publico/chat', limitadorAsistentePublicoMinuto, limitadorAsistentePublicoDia, c.publico);
   r.post('/chat', exigirSesion, limitadorAsistenteInterno, c.interno);
 
+  r.get('/conversaciones', exigirSesion, c.listarConversaciones);
+  r.post('/conversaciones', exigirSesion, c.crearConversacion);
+  r.get('/conversaciones/:id', exigirSesion, c.obtenerConversacion);
+  r.post('/conversaciones/:id/mensajes', exigirSesion, limitadorAsistenteInterno, c.enviarMensaje);
+  r.delete('/conversaciones/:id', exigirSesion, c.archivarConversacion);
+
   return r;
 }
