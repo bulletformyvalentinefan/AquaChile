@@ -10,6 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "build": "tsc",
+    "seed:cvs": "node scripts/cvs-demo.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
