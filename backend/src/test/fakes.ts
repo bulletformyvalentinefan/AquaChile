@@ -176,6 +176,35 @@ export function reposEnMemoria(
         finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
       }),
     },
+    estadisticas: {
+      obtener: async () => {
+        const completadas = evaluacionesDatos.filter((e) => e.estado === 'Completada');
+        return {
+          resumen: {
+            totalSolicitudes: datos.length,
+            pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
+            enProceso: datos.filter((s) => s.estado === 'En proceso').length,
+            finalizadas: datos.filter((s) => s.estado === 'Finalizada').length,
+            totalCandidatos: candidatosDatos.length,
+            totalDocumentos: 0,
+            evaluacionesCompletadas: completadas.length,
+            evaluacionesRecomendadas: completadas.filter((e) => e.resultado.startsWith('Recomendado')).length,
+            diasPromedioCierre: 0,
+            postulacionesPendientes: postulacionesDatos.filter((p) => p.estado === 'Pendiente').length,
+            postulacionesAceptadas: postulacionesDatos.filter((p) => p.estado === 'Aceptada').length,
+            postulacionesRechazadas: postulacionesDatos.filter((p) => p.estado === 'Rechazada').length,
+          },
+          porMes: [],
+          embudo: [],
+          porFamilia: [],
+          porResponsable: [],
+          resultados: [],
+          postulaciones: [],
+          cargos: [],
+          documentos: [],
+        };
+      },
+    },
     evaluaciones: {
       listar: async (solicitudId) => evaluacionesDatos.filter((e) => !solicitudId || e.solicitudId === solicitudId),
       obtener: async (id) => evaluacionesDatos.find((e) => e.id === id) ?? null,

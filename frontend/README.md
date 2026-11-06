@@ -69,6 +69,7 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 | `/solicitudes/:id` | Sesión | Detalle, gestión y evaluación. |
 | `/postulaciones` | Admin, analista | Triaje de postulaciones. |
 | `/planner` | Sesión | Tablero de cuatro etapas. |
+| `/estadisticas` | Sesión | Indicadores, tendencia, embudo y carga por evaluador. |
 | `/archivos` | Sesión | Carpetas por responsable, mes y postulante. |
 | `/archivos/:solicitudId` | Sesión | Carpeta directa de una solicitud. |
 | `/asistente` | Sesión | Asistente Salmi. |

@@ -54,6 +54,7 @@ backend/
 │   │   ├── postulaciones/
 │   │   ├── documentos/
 │   │   ├── dashboard/
+│   │   ├── estadisticas/
 │   │   └── asistente/
 │   └── test/fakes.ts           Repositorios en memoria para pruebas
 ├── certs/                      CA de Supabase para TLS
@@ -144,6 +145,7 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PATCH | `/api/postulaciones/:id/aceptar` | Admin, analista | Acepta y convierte en candidato/solicitud. |
 | PATCH | `/api/postulaciones/:id/rechazar` | Admin, analista | Rechaza una postulación. |
 | GET | `/api/dashboard` | Sesión | Cuatro indicadores del proceso. |
+| GET | `/api/estadisticas` | Sesión | Agregados para la sección de estadísticas. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |

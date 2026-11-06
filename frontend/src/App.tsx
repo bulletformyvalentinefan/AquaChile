@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
@@ -15,6 +16,11 @@ import { PostulacionesPage } from './pages/PostulacionesPage';
 import { SolicitudDetallePage } from './pages/SolicitudDetallePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { SolicitudNuevaPage } from './pages/SolicitudNuevaPage';
+
+// Los gráficos pesan; se cargan solo al entrar a estadísticas.
+const EstadisticasPage = lazy(() =>
+  import('./pages/EstadisticasPage').then((m) => ({ default: m.EstadisticasPage })),
+);
 
 function Interno() {
   return (
@@ -61,6 +67,14 @@ export function App() {
         <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
         <Route path="/postulaciones" element={<PostulacionesPage />} />
         <Route path="/planner" element={<PlannerPage />} />
+        <Route
+          path="/estadisticas"
+          element={
+            <Suspense fallback={<div className="p-8 text-sm text-muted">Cargando estadísticas…</div>}>
+              <EstadisticasPage />
+            </Suspense>
+          }
+        />
         <Route path="/archivos" element={<ArchivosPage />} />
         <Route path="/archivos/:solicitudId" element={<ArchivosPage />} />
         <Route path="/asistente" element={<AsistentePage />} />

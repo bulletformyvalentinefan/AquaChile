@@ -10,6 +10,7 @@ const NAV = [
   { to: '/candidatos', label: 'Candidatos', icon: 'group' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment' },
   { to: '/planner', label: 'Planner', icon: 'dashboard' },
+  { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart' },
   { to: '/archivos', label: 'Archivos', icon: 'folder' },
   { to: '/asistente', label: 'Asistente', icon: 'smart_toy' },
   { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add' },

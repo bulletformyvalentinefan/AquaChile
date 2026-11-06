@@ -78,7 +78,7 @@ Cuentas de demostración (sin contraseña):
 
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
-**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje, evaluaciones, dashboard, Planner, carpetas de documentos, asistente Salmi y operación en k3s.
+**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje, evaluaciones, dashboard, estadísticas, Planner, carpetas de documentos, asistente Salmi y operación en k3s.
 
 **Pendiente:** autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, Supabase Storage y retención de documentos, auditoría, notificaciones, integración M365, pruebas E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
