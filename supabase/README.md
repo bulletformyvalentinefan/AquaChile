@@ -67,6 +67,16 @@ Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 
 npx supabase db query --remote --yes --file supabase/seed.sql
 ```
 
+### Currículums en PDF
+
+El seed deja los CV con un contenido de relleno. Para generar un PDF real por candidato (una página, ~3 KB, con nombre, cargo, experiencia y competencias):
+
+```bash
+pnpm --filter backend seed:cvs
+```
+
+El script lee `backend/.env`, actualiza solo los documentos de tipo `cv` y se puede volver a ejecutar sin duplicar nada. Las entrevistas y los informes de selección siguen siendo marcadores.
+
 ## Crear una migración nueva
 
 ```bash

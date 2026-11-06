@@ -9,6 +9,9 @@
 --   180 documentos: CV, entrevista e informe por solicitud
 --   60 postulaciones: 20 Pendiente, 20 Aceptada, 20 Rechazada
 --   20 conversaciones del asistente con 60 mensajes
+--
+-- Los CV quedan con un contenido de relleno. Para reemplazarlos por PDFs
+-- reales de una página: pnpm --filter backend seed:cvs
 
 begin;
 

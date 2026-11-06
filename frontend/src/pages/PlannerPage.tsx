@@ -5,6 +5,7 @@ import { mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
+import { normalizarBusqueda } from '../lib/busqueda';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import { aExpedientes, COLUMNAS, type Columna, type Expediente } from '../lib/expedientes';
 import type { Rol } from '../lib/types';
@@ -59,7 +60,7 @@ export function PlannerPage() {
     () =>
       expedientes.filter(
         (e) =>
-          (!q || `${e.nombre} ${e.cargo}`.toLowerCase().includes(q.toLowerCase())) &&
+          (!q || normalizarBusqueda(`${e.nombre} ${e.cargo}`).includes(normalizarBusqueda(q))) &&
           (!familia || e.familia === familia) &&
           (!responsable || e.responsable === responsable),
       ),
