@@ -115,7 +115,13 @@ export function ArchivosPage() {
     }
   } else if (!mes) {
     titulo = `${responsable} — Meses`;
-    for (const m of Object.keys(grupos[responsable] ?? {})) {
+    const fechaDe = (m: string) => grupos[responsable][m][0]?.solicitud.fechaSolicitud ?? '';
+    const meses = Object.keys(grupos[responsable] ?? {}).sort((a, b) => {
+      if (a === 'Sin fecha') return 1;
+      if (b === 'Sin fecha') return -1;
+      return fechaDe(a).localeCompare(fechaDe(b));
+    });
+    for (const m of meses) {
       carpetas.push({ id: m, titulo: m, subtitulo: cuenta(grupos[responsable][m].length), icono: 'calendar_month', tipo: 'mes' });
     }
   } else {
