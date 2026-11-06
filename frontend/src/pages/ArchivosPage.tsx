@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Alert, Avatar, Button, Card, Chip, Empty, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Avatar, Button, Card, Chip, Empty, Input, PageHeader, Select, Textarea } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
 import { TIPOS_DOCUMENTO, type Documento, type TipoDocumento } from '../lib/types';
@@ -52,6 +52,7 @@ export function ArchivosPage() {
     [solicitudId],
   );
   const [camino, setCamino] = useState<string[]>([]);
+  const [busqueda, setBusqueda] = useState('');
   const [aviso, setAviso] = useState('');
   const abierta = useRef<string | null>(null);
 
@@ -94,6 +95,15 @@ export function ArchivosPage() {
   const candidatos = responsable && mes ? (grupos[responsable]?.[mes] ?? []) : [];
   const candidato = candidatoId ? (candidatos.find((e) => e.id === candidatoId) ?? null) : null;
 
+  const candidatosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return q ? candidatos.filter((e) => `${e.nombre} ${e.cargo}`.toLowerCase().includes(q)) : candidatos;
+  }, [candidatos, busqueda]);
+
+  useEffect(() => {
+    setBusqueda('');
+  }, [responsable, mes]);
+
   const cuenta = (n: number) => `${n} ${n === 1 ? 'solicitud' : 'solicitudes'}`;
 
   let titulo = 'Responsables';
@@ -105,12 +115,18 @@ export function ArchivosPage() {
     }
   } else if (!mes) {
     titulo = `${responsable} — Meses`;
-    for (const m of Object.keys(grupos[responsable] ?? {})) {
+    const fechaDe = (m: string) => grupos[responsable][m][0]?.solicitud.fechaSolicitud ?? '';
+    const meses = Object.keys(grupos[responsable] ?? {}).sort((a, b) => {
+      if (a === 'Sin fecha') return 1;
+      if (b === 'Sin fecha') return -1;
+      return fechaDe(a).localeCompare(fechaDe(b));
+    });
+    for (const m of meses) {
       carpetas.push({ id: m, titulo: m, subtitulo: cuenta(grupos[responsable][m].length), icono: 'calendar_month', tipo: 'mes' });
     }
   } else {
     titulo = `${responsable} — ${mes}`;
-    for (const e of candidatos) carpetas.push({ id: e.id, titulo: e.nombre, subtitulo: e.cargo, icono: 'description', tipo: 'postulante' });
+    for (const e of candidatosFiltrados) carpetas.push({ id: e.id, titulo: e.nombre, subtitulo: e.cargo, icono: 'description', tipo: 'postulante' });
   }
 
   const migas = [
@@ -197,8 +213,23 @@ export function ArchivosPage() {
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
             <Card>
               <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{titulo}</h3>
-              <div className="mt-3">
-                {carpetas.length === 0 && <Empty>Sin Carpetas</Empty>}
+              {mes && candidatos.length > 5 && (
+                <div className="mt-3">
+                  <Input
+                    aria-label="Buscar postulante"
+                    placeholder="Buscar por nombre o cargo"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                  />
+                  {busqueda.trim() && (
+                    <p className="mt-1.5 text-[12px] text-muted">
+                      {candidatosFiltrados.length} de {candidatos.length}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className={`mt-3 ${mes ? 'max-h-[60vh] overflow-y-auto pr-1' : ''}`}>
+                {carpetas.length === 0 && <Empty>{mes && busqueda.trim() ? 'Sin resultados' : 'Sin Carpetas'}</Empty>}
                 {carpetas.map((c) => (
                   <button
                     key={c.id}

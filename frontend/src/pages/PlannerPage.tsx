@@ -1,26 +1,52 @@
 // Planner: tablero de 4 etapas persistido en Supabase.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import { aExpedientes, COLUMNAS, type Columna, type Expediente } from '../lib/expedientes';
+import type { Rol } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+
+// Tarjetas visibles por columna antes de ofrecer "ver más".
+const MAX_VISIBLES = 10;
+
+// Mismas reglas que moverPlanner en backend/src/modules/solicitudes/solicitudes.service.ts.
+// Se replican solo para avisar antes de llamar a la API; el servidor sigue validando.
+// shortcut: si cambian las reglas del backend, actualizar esta función.
+function motivoNoPermitido(e: Expediente, destino: Columna, rol: Rol): string | null {
+  const desde = COLUMNAS.indexOf(e.columna);
+  const hasta = COLUMNAS.indexOf(destino);
+  if (hasta === desde) return null;
+  if (rol !== 'admin') {
+    if (hasta < desde) return 'Solo un administrador puede retroceder una etapa.';
+    if (hasta > desde + 1) return 'Avanza una etapa a la vez.';
+  }
+  if (hasta >= 1 && !e.solicitud.responsableId) return 'Asigna un responsable antes de mover la solicitud.';
+  return null;
+}
 
 export function PlannerPage() {
   const navigate = useNavigate();
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const { datos, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar({ limit: 200 }), []);
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
   const [responsable, setResponsable] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Columna | null>(null);
+  const [bloqueada, setBloqueada] = useState<{ columna: Columna; motivo: string } | null>(null);
+  const [expandidas, setExpandidas] = useState<Columna[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [errorAccion, setErrorAccion] = useState('');
   const [pedirFecha, setPedirFecha] = useState<{ id: string; etapa: Columna; nombre: string } | null>(null);
   const [fecha, setFecha] = useState('');
+  const recienArrastrado = useRef(false);
+  const promptRef = useRef<HTMLDivElement>(null);
 
   const expedientes = useMemo(() => aExpedientes(datos ?? []), [datos]);
 
@@ -40,6 +66,11 @@ export function PlannerPage() {
     [expedientes, q, familia, responsable],
   );
 
+  // Si la columna destino queda bajo el pliegue, la fecha no debe pasar inadvertida.
+  useEffect(() => {
+    if (pedirFecha) promptRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [pedirFecha]);
+
   async function mover(id: string, etapa: Columna, fechaEntrevista?: string) {
     setGuardando(true);
     setErrorAccion('');
@@ -54,11 +85,31 @@ export function PlannerPage() {
     }
   }
 
-  function soltar(destino: Columna) {
-    if (!dragId || guardando) return;
-    const expediente = expedientes.find((e) => e.id === dragId);
+  function expandir(c: Columna) {
+    setExpandidas((prev) => (prev.includes(c) ? prev : [...prev, c]));
+  }
+
+  function alternar(c: Columna) {
+    setExpandidas((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
+  }
+
+  function soltar(destino: Columna, idSoltado?: string) {
+    const id = dragId ?? idSoltado ?? null;
     setDragId(null);
+    setSobre(null);
+    setBloqueada(null);
+    if (!id) return;
+    const expediente = expedientes.find((e) => e.id === id);
     if (!expediente || expediente.columna === destino) return;
+
+    const motivo = motivoNoPermitido(expediente, destino, rol);
+    if (motivo) {
+      setErrorAccion(motivo);
+      return;
+    }
+    setErrorAccion('');
+    // La columna destino se abre para que la tarjeta movida no quede oculta.
+    expandir(destino);
 
     // La etapa de entrevista exige fecha; se pide antes de llamar a la API.
     if ((destino === 'Entrevista Agendada' || destino === 'Entrevista Realizada') && !expediente.fechaEntrevista) {
@@ -76,6 +127,25 @@ export function PlannerPage() {
     await mover(id, etapa, fecha);
   }
 
+  function alArrastrar(ev: DragEvent<HTMLDivElement>, id: string) {
+    recienArrastrado.current = true;
+    if (ev.dataTransfer) {
+      ev.dataTransfer.setData('text/plain', id);
+      ev.dataTransfer.effectAllowed = 'move';
+    }
+    setDragId(id);
+  }
+
+  function alTerminarArrastre() {
+    // El clic posterior al arrastre no debe abrir la ficha.
+    window.setTimeout(() => {
+      recienArrastrado.current = false;
+    }, 0);
+    setDragId(null);
+    setSobre(null);
+    setBloqueada(null);
+  }
+
   return (
     <div>
       <PageHeader
@@ -88,17 +158,30 @@ export function PlannerPage() {
         }
       />
 
-      {aviso && <p role="status" className="text-[13px] text-muted mb-4">{aviso}</p>}
+      {aviso && (
+        <p role="status" className="mb-4 text-[13px] text-muted">
+          {aviso}
+        </p>
+      )}
       {(error || errorAccion) && (
         <Alert tone="err">
           {error ?? errorAccion}{' '}
-          {error && <button className="underline" onClick={() => void recargar()}>Reintentar</button>}
+          {error && (
+            <button className="underline" onClick={() => void recargar()}>
+              Reintentar
+            </button>
+          )}
         </Alert>
       )}
 
       {pedirFecha && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px]">
-          <span>Fecha de entrevista para <b>{pedirFecha.nombre}</b>:</span>
+        <div
+          ref={promptRef}
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]"
+        >
+          <span>
+            Fecha de entrevista para <b>{pedirFecha.nombre}</b>:
+          </span>
           <Input
             type="date"
             aria-label="Fecha de entrevista"
@@ -106,12 +189,16 @@ export function PlannerPage() {
             onChange={(e) => setFecha(e.target.value)}
             className="!h-9 !w-auto"
           />
-          <Button sm disabled={!fecha || guardando} onClick={() => void confirmarFecha()}>Guardar</Button>
-          <Button sm variant="ghost" disabled={guardando} onClick={() => setPedirFecha(null)}>Cancelar</Button>
+          <Button sm disabled={!fecha || guardando} onClick={() => void confirmarFecha()}>
+            Guardar
+          </Button>
+          <Button sm variant="ghost" disabled={guardando} onClick={() => setPedirFecha(null)}>
+            Cancelar
+          </Button>
         </div>
       )}
 
-      <div className="flex gap-2 flex-wrap mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         <Input
           aria-label="Buscar"
           value={q}
@@ -136,22 +223,37 @@ export function PlannerPage() {
           {COLUMNAS.map((est) => {
             const items = lista.filter((x) => x.columna === est);
             const activa = sobre === est;
+            const invalida = bloqueada?.columna === est;
+            const expandida = expandidas.includes(est);
+            const visibles = expandida ? items : items.slice(0, MAX_VISIBLES);
+            const restantes = items.length - visibles.length;
             return (
               <div
                 key={est}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (!activa) setSobre(est);
+                onDragOver={(ev) => {
+                  ev.preventDefault();
+                  const arrastrada = dragId ? expedientes.find((x) => x.id === dragId) : null;
+                  const motivo = arrastrada ? motivoNoPermitido(arrastrada, est, rol) : null;
+                  if (motivo) {
+                    if (bloqueada?.columna !== est || bloqueada.motivo !== motivo) setBloqueada({ columna: est, motivo });
+                    if (activa) setSobre(null);
+                  } else {
+                    if (bloqueada) setBloqueada(null);
+                    if (!activa) setSobre(est);
+                  }
                 }}
-                onDragLeave={() => {
+                onDragLeave={(ev) => {
+                  const destino = ev.relatedTarget as Node | null;
+                  if (destino && ev.currentTarget.contains(destino)) return;
                   if (activa) setSobre(null);
+                  if (invalida) setBloqueada(null);
                 }}
-                onDrop={() => {
-                  setSobre(null);
-                  soltar(est);
+                onDrop={(ev) => {
+                  ev.preventDefault();
+                  soltar(est, ev.dataTransfer?.getData('text/plain') || undefined);
                 }}
-                className={`min-w-0 rounded-xl min-h-[140px] px-2 py-2 ring-1 transition ${
-                  activa ? 'bg-surface ring-ink' : 'ring-transparent'
+                className={`min-w-0 rounded-xl min-h-[140px] px-2 py-2 ring-1 transition duration-150 ${
+                  invalida ? 'bg-danger-bg/40 ring-danger' : activa ? 'bg-surface ring-ink' : 'ring-transparent'
                 }`}
               >
                 <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-ink">
@@ -161,6 +263,13 @@ export function PlannerPage() {
                   </span>
                   {activa && <span className="ml-auto text-[11px] font-medium text-muted">Soltar aquí</span>}
                 </div>
+
+                {invalida && (
+                  <p className="mb-2 rounded-lg border border-danger/30 bg-paper px-2.5 py-1.5 text-[11px] leading-snug text-danger">
+                    {bloqueada.motivo}
+                  </p>
+                )}
+
                 <button
                   type="button"
                   className="flex w-full items-center gap-1.5 rounded-lg py-2 text-[13px] font-medium text-ink transition hover:bg-surface"
@@ -168,19 +277,35 @@ export function PlannerPage() {
                 >
                   + Agregar Tarea
                 </button>
+
                 <div className="mt-1 space-y-2">
                   {items.length === 0 && <Empty>Sin Tareas</Empty>}
-                  {items.map((e) => (
+                  {visibles.map((e) => (
                     <TaskCard
                       key={e.id}
                       e={e}
                       done={est === 'Informe enviado'}
                       arrastrando={dragId === e.id}
-                      onDragStart={() => setDragId(e.id)}
-                      onClick={() => navigate(`/solicitudes/${e.id}`)}
+                      onDragStart={(ev) => alArrastrar(ev, e.id)}
+                      onDragEnd={alTerminarArrastre}
+                      onClick={() => {
+                        if (recienArrastrado.current) return;
+                        navigate(`/solicitudes/${e.id}`);
+                      }}
                     />
                   ))}
                 </div>
+
+                {items.length > MAX_VISIBLES && (
+                  <button
+                    type="button"
+                    onClick={() => alternar(est)}
+                    aria-expanded={expandida}
+                    className="mt-2 w-full rounded-lg border border-line bg-paper py-2 text-[12px] font-medium text-ink transition hover:bg-surface"
+                  >
+                    {expandida ? 'Mostrar Menos' : `Ver ${restantes} Más`}
+                  </button>
+                )}
               </div>
             );
           })}
@@ -195,21 +320,32 @@ function TaskCard({
   done,
   arrastrando,
   onDragStart,
+  onDragEnd,
   onClick,
 }: {
   e: Expediente;
   done: boolean;
   arrastrando: boolean;
-  onDragStart: () => void;
+  onDragStart: (ev: DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
   onClick: () => void;
 }) {
   return (
     <div
       draggable
+      role="button"
+      tabIndex={0}
       onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
       onClick={onClick}
-      className={`flex cursor-grab gap-2.5 rounded-lg border border-l-[3px] bg-paper p-2.5 transition active:cursor-grabbing hover:bg-surface ${
-        arrastrando ? 'opacity-50 shadow-none' : 'shadow-sm'
+      onKeyDown={(ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          onClick();
+        }
+      }}
+      className={`flex cursor-grab select-none gap-2.5 rounded-lg border border-l-[3px] bg-paper p-2.5 transition duration-150 active:cursor-grabbing hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+        arrastrando ? 'opacity-40 ring-1 ring-ink/30' : 'shadow-sm'
       } ${done ? 'border-line border-l-muted opacity-80' : 'border-line border-l-ink'}`}
     >
       <span

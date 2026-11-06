@@ -94,6 +94,10 @@ Cuentas de demostración (sin contraseña):
 | `admin@demo.cl` | Administrador |
 | `analista@demo.cl` | Analista |
 | `evaluador@demo.cl` | Evaluador |
+| `evaluador2@demo.cl` | Evaluador |
+| `evaluador3@demo.cl` | Evaluador |
+| `evaluador4@demo.cl` | Evaluador |
+| `evaluador5@demo.cl` | Evaluador |
 | `jefatura@demo.cl` | Jefatura |
 
 ## Pruebas y build

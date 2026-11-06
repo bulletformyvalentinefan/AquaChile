@@ -22,7 +22,7 @@ const base: Solicitud = {
 
 describe('mesDe', () => {
   it('convierte la fecha ISO al mes en español', () => {
-    expect(mesDe('2026-03-10')).toBe('marzo 2026');
+    expect(mesDe('2026-03-10')).toBe('Marzo 2026');
   });
 
   it('no rompe con una fecha inválida', () => {
@@ -40,7 +40,7 @@ describe('aExpediente', () => {
     });
     expect(e.nombre).toBe('Ana Pérez');
     expect(e.responsable).toBe('Sin asignar');
-    expect(e.mes).toBe('marzo 2026');
+    expect(e.mes).toBe('Marzo 2026');
     expect(e.columna).toBe('Entrevista Realizada');
     expect(e.fechaEntrevista).toBe('2026-03-17');
     expect(e.categoria).toBe('Recomendado');

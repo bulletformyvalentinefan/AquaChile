@@ -59,22 +59,12 @@ npx supabase db push --linked
 
 ## Cargar datos ficticios
 
-El seed es idempotente: funciona sobre una base vacía o poblada y no duplica filas, porque cada bloque usa correos propios y claves naturales. Aporta 30 solicitudes (10 por estado del proceso) con sus evaluaciones y tres documentos cada una, 30 postulaciones (10 por estado del triaje) y 10 conversaciones del asistente.
+El seed **reinicia la base de demo desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
+
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 60 solicitudes (20 por cada estado del proceso), 40 evaluaciones (20 borradores y 20 completadas), 180 documentos (CV, entrevista e informe por solicitud), 60 postulaciones (20 por estado del triaje) y 20 conversaciones del asistente.
 
 ```bash
 npx supabase db query --remote --yes --file supabase/seed.sql
-```
-
-Para vaciar solo una base de demo:
-
-```sql
-truncate table
-  public.evaluaciones,
-  public.solicitudes,
-  public.postulaciones,
-  public.candidatos,
-  public.usuarios
-restart identity cascade;
 ```
 
 ## Crear una migración nueva
