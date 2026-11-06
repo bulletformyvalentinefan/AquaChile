@@ -48,7 +48,9 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       const condiciones: string[] = [];
       if (f.q) {
         const q = p(`%${f.q}%`);
-        condiciones.push(`(c.nombre ilike ${q} or s.cargo ilike ${q})`);
+        condiciones.push(
+          `(extensions.unaccent(c.nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(s.cargo) ilike extensions.unaccent(${q}))`,
+        );
       }
       if (f.estado) condiciones.push(`s.estado = ${p(f.estado)}`);
       if (f.familia) condiciones.push(`s.familia = ${p(f.familia)}`);

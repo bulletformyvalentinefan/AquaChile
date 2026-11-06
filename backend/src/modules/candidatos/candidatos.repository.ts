@@ -31,7 +31,9 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
       const condiciones: string[] = [];
       if (filtros.q) {
         const q = `$${params.push(`%${filtros.q}%`)}`;
-        condiciones.push(`(nombre ilike ${q} or correo ilike ${q})`);
+        condiciones.push(
+          `(extensions.unaccent(nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(correo) ilike extensions.unaccent(${q}))`,
+        );
       }
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
       const limit = `$${params.push(filtros.limit ?? 200)}`;

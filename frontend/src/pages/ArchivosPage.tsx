@@ -8,6 +8,7 @@ import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Avatar, Button, Card, Chip, Empty, Input, PageHeader, Select, Textarea } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
+import { normalizarBusqueda } from '../lib/busqueda';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
 import { TIPOS_DOCUMENTO, type Documento, type TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -96,8 +97,8 @@ export function ArchivosPage() {
   const candidato = candidatoId ? (candidatos.find((e) => e.id === candidatoId) ?? null) : null;
 
   const candidatosFiltrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return q ? candidatos.filter((e) => `${e.nombre} ${e.cargo}`.toLowerCase().includes(q)) : candidatos;
+    const q = normalizarBusqueda(busqueda.trim());
+    return q ? candidatos.filter((e) => normalizarBusqueda(`${e.nombre} ${e.cargo}`).includes(q)) : candidatos;
   }, [candidatos, busqueda]);
 
   useEffect(() => {
