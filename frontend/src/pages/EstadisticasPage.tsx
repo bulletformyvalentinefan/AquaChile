@@ -38,7 +38,9 @@ const TOOLTIP = {
     boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
   },
   labelStyle: { color: C.bark, fontSize: 11, marginBottom: 4 },
-  itemStyle: { fontSize: 12 },
+  // Recharts colorea el texto con el color de la serie; en las pastel se pierde.
+  itemStyle: { color: C.ink, fontSize: 12 },
+  separatorStyle: { color: C.line },
   cursor: { fill: 'rgba(0,0,0,0.04)' },
 };
 
