@@ -7,6 +7,7 @@ import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
 import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import type {
+  ContextoConversacion,
   Conversacion,
   ConversacionDetalle,
   MensajeConversacion,
@@ -31,6 +32,8 @@ export function AsistentePage() {
   const [params, setParams] = useSearchParams();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
   const [detalle, setDetalle] = useState<ConversacionDetalle | null>(null);
+  // Contexto sin conversación creada: el hilo nace al enviar el primer mensaje.
+  const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +46,7 @@ export function AsistentePage() {
   async function seleccionar(id: string) {
     const actual = ++pedido.current;
     setError(null);
+    setBorrador(null);
     try {
       const datos = await apiAsistente.obtenerConversacion(id);
       if (actual === pedido.current) setDetalle(datos);
@@ -51,7 +55,8 @@ export function AsistentePage() {
     }
   }
 
-  // Entrar desde una ficha o carpeta abre (o reutiliza) el hilo de ese contexto.
+  // Entrar desde una ficha o carpeta abre el hilo si ya existe. Si no existe,
+  // se muestra el contexto como borrador y la conversación se crea al enviar.
   useEffect(() => {
     const solicitudId = params.get('solicitud') ?? undefined;
     const candidatoId = params.get('candidato') ?? undefined;
@@ -61,11 +66,15 @@ export function AsistentePage() {
     const actual = ++pedido.current;
     (async () => {
       try {
-        const datos = await apiAsistente.abrirConversacion({ solicitudId, candidatoId });
+        const preview = await apiAsistente.previsualizarConversacion({ solicitudId, candidatoId });
         if (!vigente || actual !== pedido.current) return;
-        setDetalle(datos);
+        setDetalle(
+          preview.conversacion
+            ? { conversacion: preview.conversacion, mensajes: preview.mensajes, contexto: preview.contexto }
+            : null,
+        );
+        setBorrador(preview.conversacion ? null : preview.contexto);
         setParams({}, { replace: true });
-        void recargar();
       } catch (e) {
         if (vigente && actual === pedido.current) setError(mensajeError(e));
       }
@@ -79,10 +88,10 @@ export function AsistentePage() {
 
   // Sin contexto explícito, retoma el hilo más reciente.
   useEffect(() => {
-    if (detalle || !lista?.length || params.get('solicitud') || params.get('candidato')) return;
+    if (detalle || borrador || !lista?.length || params.get('solicitud') || params.get('candidato')) return;
     void seleccionar(lista[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, detalle]);
+  }, [lista, detalle, borrador]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
@@ -92,13 +101,16 @@ export function AsistentePage() {
     const actual = ++pedido.current;
     setError(null);
     try {
-      const contexto = detalle?.contexto;
+      const contexto = detalle?.contexto ?? borrador;
       const datos = await apiAsistente.abrirConversacion({
         nueva: true,
         ...(contexto?.tipo === 'solicitud' && contexto.id ? { solicitudId: contexto.id } : {}),
         ...(contexto?.tipo === 'candidato' && contexto.id ? { candidatoId: contexto.id } : {}),
       });
-      if (actual === pedido.current) setDetalle(datos);
+      if (actual === pedido.current) {
+        setDetalle(datos);
+        setBorrador(null);
+      }
       setEntrada('');
       await recargar();
     } catch (e) {
@@ -108,25 +120,37 @@ export function AsistentePage() {
 
   async function enviar(texto: string) {
     const limpio = texto.trim();
-    if (!limpio || enviando || !detalle) return;
+    if (!limpio || enviando || (!detalle && !borrador)) return;
 
-    const conversacionId = detalle.conversacion.id;
-    const temporal: MensajeConversacion = {
-      id: `local-${nuevoIdLocal()}`,
-      conversacionId,
-      rol: 'usuario',
-      texto: limpio,
-      aviso: null,
-      modelo: null,
-      creadoEn: new Date().toISOString(),
-    };
-
-    setDetalle((d) => (d ? { ...d, mensajes: [...d.mensajes, temporal] } : d));
-    setEntrada('');
+    let conversacionId = detalle?.conversacion.id ?? '';
     setError(null);
     setEnviando(true);
 
     try {
+      // La conversación se crea recién ahora, no al abrir el asistente.
+      if (!conversacionId && borrador) {
+        const creada = await apiAsistente.abrirConversacion({
+          ...(borrador.tipo === 'solicitud' && borrador.id ? { solicitudId: borrador.id } : {}),
+          ...(borrador.tipo === 'candidato' && borrador.id ? { candidatoId: borrador.id } : {}),
+        });
+        conversacionId = creada.conversacion.id;
+        setDetalle(creada);
+        setBorrador(null);
+        void recargar();
+      }
+
+      setEntrada('');
+      const temporal: MensajeConversacion = {
+        id: `local-${nuevoIdLocal()}`,
+        conversacionId,
+        rol: 'usuario',
+        texto: limpio,
+        aviso: null,
+        modelo: null,
+        creadoEn: new Date().toISOString(),
+      };
+      setDetalle((d) => (d ? { ...d, mensajes: [...d.mensajes, temporal] } : d));
+
       const respuesta = await apiAsistente.enviarMensaje(conversacionId, limpio);
       setDetalle((d) => {
         if (!d || d.conversacion.id !== conversacionId) return d;
@@ -141,7 +165,7 @@ export function AsistentePage() {
       });
       void recargar();
     } catch (e) {
-      if (e instanceof ErrorApi && (e.status === 429 || e.status === 503)) {
+      if (e instanceof ErrorApi && (e.status === 429 || e.status === 503) && conversacionId) {
         const aviso = e.status === 429 ? 'Límite de uso alcanzado.' : 'Asistente no disponible.';
         setDetalle((d) =>
           d
@@ -183,7 +207,10 @@ export function AsistentePage() {
   }
 
   const activaId = detalle?.conversacion.id;
-  const contexto = detalle?.contexto;
+  const contexto = detalle?.contexto ?? borrador;
+  const enChat = Boolean(detalle || borrador);
+  const mensajes = detalle?.mensajes ?? [];
+  const tituloChat = detalle?.conversacion.titulo ?? borrador?.etiqueta ?? '';
   const columnas = enfocado
     ? 'grid gap-4 items-start'
     : 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)_280px]';
@@ -229,7 +256,7 @@ export function AsistentePage() {
         )}
 
         <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
-          {!detalle ? (
+          {!enChat ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <div className="max-w-md text-center">
                 <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Elige Una Conversación</h2>
@@ -242,7 +269,7 @@ export function AsistentePage() {
             <>
               <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
                 <div className="min-w-0">
-                  <h2 className="truncate font-semibold text-ink">{detalle.conversacion.titulo}</h2>
+                  <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
                   <p className="mt-0.5 truncate text-[12px] text-muted">
                     Contexto: {contexto?.etiqueta ?? 'sin candidato'}
                   </p>
@@ -251,14 +278,16 @@ export function AsistentePage() {
                   <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
                     {enfocado ? 'Salir De Pantalla Completa' : 'Ampliar'}
                   </Button>
-                  <Button variant="ghost" sm onClick={() => void archivar()}>
-                    Archivar
-                  </Button>
+                  {detalle && (
+                    <Button variant="ghost" sm onClick={() => void archivar()}>
+                      Archivar
+                    </Button>
+                  )}
                 </div>
               </header>
 
               <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
-                {detalle.mensajes.length === 0 && (
+                {mensajes.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-[13px] text-muted">
                       Pregunta por la experiencia, las brechas o pide preguntas de entrevista.
@@ -281,7 +310,7 @@ export function AsistentePage() {
                   </div>
                 )}
 
-                {detalle.mensajes.map((m) => (
+                {mensajes.map((m) => (
                   <div key={m.id} className={m.rol === 'usuario' ? 'flex justify-end' : 'flex justify-start'}>
                     <div
                       className={`max-w-[88%] rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${

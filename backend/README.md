@@ -149,6 +149,7 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
+| GET | `/api/asistente/contexto` | Sesión | Contexto de una solicitud o candidato sin crear la conversación. |
 | POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación. |
 | GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación. |
 | POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje. |

@@ -49,6 +49,19 @@ export const crearConversacionSchema = z
 
 export type CrearConversacion = z.infer<typeof crearConversacionSchema>;
 
+export const contextoConversacionSchema = z
+  .object({
+    solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),
+    candidatoId: z.uuid({ error: 'Candidato inválido' }).optional(),
+  })
+  .strict()
+  .refine((d) => !(d.solicitudId && d.candidatoId), {
+    error: 'Indica una solicitud o un candidato, no ambos',
+    path: ['solicitudId'],
+  });
+
+export type ContextoConversacion = z.infer<typeof contextoConversacionSchema>;
+
 export const enviarMensajeSchema = z
   .object({ mensaje })
   .strict();

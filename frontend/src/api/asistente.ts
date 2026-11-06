@@ -2,11 +2,12 @@ import type {
   ContextoAsistente,
   Conversacion,
   ConversacionDetalle,
+  ConversacionPreview,
   MensajeAsistente,
   RespuestaAsistente,
   RespuestaMensaje,
 } from '../lib/tiposAsistente';
-import { pedir } from './cliente';
+import { pedir, query } from './cliente';
 
 function historialApi(mensajes: MensajeAsistente[]) {
   return mensajes.slice(-12).map(({ rol, texto }) => ({ rol, texto }));
@@ -37,6 +38,10 @@ export const apiAsistente = {
       method: 'POST',
       body: JSON.stringify(contexto),
     }),
+
+  // Contexto sin crear la conversación: se crea recién con el primer mensaje.
+  previsualizarConversacion: (contexto: { solicitudId?: string; candidatoId?: string }) =>
+    pedir<ConversacionPreview>(`/api/asistente/contexto${query(contexto)}`),
 
   obtenerConversacion: (id: string) =>
     pedir<ConversacionDetalle>(`/api/asistente/conversaciones/${id}`),
