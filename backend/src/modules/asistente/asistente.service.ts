@@ -249,6 +249,23 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
     return conversaciones.listar(usuarioId);
   }
 
+  // Vista previa del contexto sin crear la conversación: solo la crea el
+  // primer mensaje (o el botón "Nueva Conversación").
+  async function previsualizarConversacion(
+    usuarioId: string,
+    datos: { solicitudId?: string; candidatoId?: string },
+  ) {
+    const contexto = await resolverContexto(datos);
+    const existente = contexto.id
+      ? await conversaciones.ultimaPorContexto(usuarioId, contexto.tipo, contexto.id)
+      : null;
+    return {
+      conversacion: existente,
+      mensajes: existente ? await conversaciones.mensajes(existente.id) : [],
+      contexto: contexto.publico,
+    };
+  }
+
   async function crearConversacion(
     usuarioId: string,
     datos: { solicitudId?: string; candidatoId?: string; nueva?: boolean },
@@ -343,6 +360,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
     publico,
     listarConversaciones,
     crearConversacion,
+    previsualizarConversacion,
     obtenerConversacion,
     enviarEnConversacion,
     archivarConversacion,

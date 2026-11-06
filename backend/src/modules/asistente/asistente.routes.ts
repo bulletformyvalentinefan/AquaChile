@@ -18,6 +18,7 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
 
   r.get('/conversaciones', exigirSesion, c.listarConversaciones);
   r.post('/conversaciones', exigirSesion, c.crearConversacion);
+  r.get('/contexto', exigirSesion, c.previsualizarConversacion);
   r.get('/conversaciones/:id', exigirSesion, c.obtenerConversacion);
   r.post('/conversaciones/:id/mensajes', exigirSesion, limitadorAsistenteInterno, c.enviarMensaje);
   r.delete('/conversaciones/:id', exigirSesion, c.archivarConversacion);

@@ -5,6 +5,7 @@ import type { Usuario } from '../usuarios/usuarios.repository.js';
 import {
   chatInternoSchema,
   chatPublicoSchema,
+  contextoConversacionSchema,
   crearConversacionSchema,
   enviarMensajeSchema,
 } from './asistente.model.js';
@@ -39,6 +40,10 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     res.json(await servicio.crearConversacion(usuario(res).id, crearConversacionSchema.parse(req.body)));
   };
 
+  const previsualizarConversacion: RequestHandler = async (req, res) => {
+    res.json(await servicio.previsualizarConversacion(usuario(res).id, contextoConversacionSchema.parse(req.query)));
+  };
+
   const obtenerConversacion: RequestHandler = async (req, res) => {
     res.json(await servicio.obtenerConversacion(usuario(res).id, leerId(req.params.id)));
   };
@@ -58,6 +63,7 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     publico,
     listarConversaciones,
     crearConversacion,
+    previsualizarConversacion,
     obtenerConversacion,
     enviarMensaje,
     archivarConversacion,

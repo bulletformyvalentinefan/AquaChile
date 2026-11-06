@@ -5,6 +5,7 @@ import { crearRepoConversaciones } from './modules/asistente/conversaciones.repo
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js';
 import { crearRepoDocumentos } from './modules/documentos/documentos.repository.js';
+import { crearRepoEstadisticas } from './modules/estadisticas/estadisticas.repository.js';
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
@@ -17,6 +18,7 @@ const app = crearApp(
     usuarios: crearRepoUsuarios(consultar),
     evaluaciones: crearRepoEvaluaciones(consultar),
     dashboard: crearRepoDashboard(consultar),
+    estadisticas: crearRepoEstadisticas(consultar),
     postulaciones: crearRepoPostulaciones(consultar),
     documentos: crearRepoDocumentos(consultar),
     conversaciones: crearRepoConversaciones(consultar),

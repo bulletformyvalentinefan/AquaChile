@@ -198,12 +198,14 @@ export function Kpi({
   label,
   value,
   icon,
+  hint,
   cargando = false,
   className = '',
 }: {
   label: string;
   value: ReactNode;
   icon?: string;
+  hint?: string;
   cargando?: boolean;
   className?: string;
 }) {
@@ -223,7 +225,10 @@ export function Kpi({
           <span className="sr-only">Cargando</span>
         </>
       ) : (
-        <b className="text-[34px] font-semibold leading-none tracking-[-0.04em] text-ink tabular-nums">{value}</b>
+        <>
+          <b className="text-[34px] font-semibold leading-none tracking-[-0.04em] text-ink tabular-nums">{value}</b>
+          {hint && <span className="text-[11px] leading-snug text-muted">{hint}</span>}
+        </>
       )}
     </div>
   );

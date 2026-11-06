@@ -147,3 +147,56 @@ export interface IndicadoresDashboard {
   enProceso: number;
   finalizadas: number;
 }
+
+export interface Conteo {
+  etiqueta: string;
+  total: number;
+}
+
+export interface PuntoMes {
+  mes: string; // YYYY-MM
+  creadas: number;
+  finalizadas: number;
+}
+
+export interface CargaResponsable {
+  nombre: string;
+  pendientes: number;
+  enProceso: number;
+  finalizadas: number;
+  total: number;
+}
+
+export interface CargoEstadistica {
+  cargo: string;
+  total: number;
+  recomendados: number;
+  diasPromedio: number;
+}
+
+export interface EstadisticasResumen {
+  totalSolicitudes: number;
+  pendientes: number;
+  enProceso: number;
+  finalizadas: number;
+  totalCandidatos: number;
+  totalDocumentos: number;
+  evaluacionesCompletadas: number;
+  evaluacionesRecomendadas: number;
+  diasPromedioCierre: number;
+  postulacionesPendientes: number;
+  postulacionesAceptadas: number;
+  postulacionesRechazadas: number;
+}
+
+export interface Estadisticas {
+  resumen: EstadisticasResumen;
+  porMes: PuntoMes[];
+  embudo: Conteo[];
+  porFamilia: Conteo[];
+  porResponsable: CargaResponsable[];
+  resultados: Conteo[];
+  postulaciones: Conteo[];
+  cargos: CargoEstadistica[];
+  documentos: Conteo[];
+}

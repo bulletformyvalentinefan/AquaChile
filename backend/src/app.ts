@@ -19,6 +19,8 @@ import type { RepoDocumentos } from './modules/documentos/documentos.repository.
 import { rutasDocumentos } from './modules/documentos/documentos.routes.js';
 import { crearServicioDocumentos } from './modules/documentos/documentos.service.js';
 import type { RepoDashboard } from './modules/dashboard/dashboard.repository.js';
+import type { RepoEstadisticas } from './modules/estadisticas/estadisticas.repository.js';
+import { rutasEstadisticas } from './modules/estadisticas/estadisticas.routes.js';
 import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
 import { crearServicioEvaluaciones } from './modules/evaluaciones/evaluaciones.service.js';
@@ -37,6 +39,7 @@ export interface Repositorios {
   usuarios: RepoUsuarios;
   evaluaciones: RepoEvaluaciones;
   dashboard: RepoDashboard;
+  estadisticas: RepoEstadisticas;
   postulaciones: RepoPostulaciones;
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
@@ -124,6 +127,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes(repos)));
   app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones(repos)));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
+  app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
   app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
 
   app.use((_req, res) => {

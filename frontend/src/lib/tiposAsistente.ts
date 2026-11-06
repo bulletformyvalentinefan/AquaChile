@@ -64,6 +64,12 @@ export interface ConversacionDetalle {
   contexto: ContextoConversacion;
 }
 
+export interface ConversacionPreview {
+  conversacion: Conversacion | null;
+  mensajes: MensajeConversacion[];
+  contexto: ContextoConversacion;
+}
+
 export interface RespuestaMensaje extends RespuestaAsistente {
   mensajeUsuario: MensajeConversacion;
   mensajeAsistente: MensajeConversacion;
