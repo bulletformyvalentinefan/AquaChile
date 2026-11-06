@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/bulletformyvalentinefan/aquachile-api:47 # {"$imagepolicy": "flux-system:aquachile-api-policy"}
+          image: ghcr.io/bulletformyvalentinefan/aquachile-api:48 # {"$imagepolicy": "flux-system:aquachile-api-policy"}
           imagePullPolicy: Always
           ports:
             - name: http
