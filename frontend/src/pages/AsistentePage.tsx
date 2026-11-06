@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
+import { Markdown, textoPlano } from '../components/Markdown';
 import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import type {
   Conversacion,
@@ -283,13 +284,13 @@ export function AsistentePage() {
                 {detalle.mensajes.map((m) => (
                   <div key={m.id} className={m.rol === 'usuario' ? 'flex justify-end' : 'flex justify-start'}>
                     <div
-                      className={`max-w-[88%] whitespace-pre-wrap rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                      className={`max-w-[88%] rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${
                         m.rol === 'usuario'
-                          ? 'rounded-br-md border-ink bg-ink text-paper'
+                          ? 'whitespace-pre-wrap rounded-br-md border-ink bg-ink text-paper'
                           : 'rounded-bl-md border-line bg-paper text-ink'
                       }`}
                     >
-                      {m.texto}
+                      {m.rol === 'asistente' ? <Markdown texto={m.texto} /> : m.texto}
                       {m.aviso && <p className="mt-2 border-t border-line pt-2 text-[10px] leading-snug text-muted">{m.aviso}</p>}
                     </div>
                   </div>
@@ -410,7 +411,7 @@ function BotonConversacion({
         <span className="flex-shrink-0 text-[10px] text-muted">{fechaTexto}</span>
       </div>
       {conversacion.ultimoMensaje && (
-        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{conversacion.ultimoMensaje}</p>
+        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{textoPlano(conversacion.ultimoMensaje)}</p>
       )}
     </button>
   );

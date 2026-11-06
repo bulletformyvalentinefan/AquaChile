@@ -85,6 +85,150 @@ const PERFILES = {
   },
 };
 
+// Perfil por cargo: el CV debe hablar del puesto real, no solo de la familia.
+const PERFILES_CARGO = {
+  'Operador de planta': {
+    area: 'operación de planta y turnos rotativos',
+    empresa: 'Planta de proceso Puerto Montt',
+    estudios: 'Enseñanza media completa',
+    curso: 'Curso de manipulación de alimentos y seguridad industrial',
+    habilidades: ['Trabajo en turnos', 'Seguridad industrial', 'Manejo de maquinaria', 'Trabajo en equipo'],
+  },
+  'Técnico de mantención': {
+    area: 'mantención preventiva y correctiva de equipos',
+    empresa: 'Planta de proceso y salmones',
+    estudios: 'Técnico en mecánica industrial',
+    curso: 'Certificación en soldadura y trabajos en altura',
+    habilidades: ['Mantención preventiva', 'Lectura de planos', 'Trabajo en altura', 'Diagnóstico de fallas'],
+  },
+  'Asistente administrativo': {
+    area: 'administración, compras y control documental',
+    empresa: 'Oficina administrativa Puerto Montt',
+    estudios: 'Técnico en administración de empresas',
+    curso: 'Excel avanzado y gestión documental',
+    habilidades: ['Excel avanzado', 'Redacción de documentos', 'Atención de proveedores', 'Orden y método'],
+  },
+  'Ingeniero de procesos': {
+    area: 'procesos productivos y mejora continua',
+    empresa: 'Gerencia de operaciones',
+    estudios: 'Ingeniería civil industrial',
+    curso: 'Diplomado en gestión de procesos',
+    habilidades: ['Mejora continua', 'Indicadores', 'Análisis de datos', 'Gestión de proyectos'],
+  },
+  'Supervisor de turno': {
+    area: 'supervisión de turnos y equipos de trabajo',
+    empresa: 'Turno de proceso',
+    estudios: 'Técnico o Ingeniería en producción',
+    curso: 'Curso de liderazgo y gestión de equipos',
+    habilidades: ['Liderazgo', 'Planificación de turnos', 'Seguridad', 'Resolución de conflictos'],
+  },
+  'Analista de calidad': {
+    area: 'calidad, laboratorio y control de procesos',
+    empresa: 'Laboratorio y aseguramiento de calidad',
+    estudios: 'Título profesional universitario',
+    curso: 'Diplomado en sistemas de gestión de calidad',
+    habilidades: ['Control de calidad', 'Normas ISO', 'Análisis de laboratorio', 'Reportes técnicos'],
+  },
+  'Jefe de producción': {
+    area: 'jefatura de producción y planificación',
+    empresa: 'Gerencia de producción',
+    estudios: 'Ingeniería civil industrial o carrera afín',
+    curso: 'Diplomado en gestión de operaciones',
+    habilidades: ['Gestión de equipos', 'Planificación', 'Presupuesto', 'Mejora continua'],
+  },
+  'Prevención de riesgos': {
+    area: 'prevención de riesgos y cumplimiento normativo',
+    empresa: 'Operaciones acuícolas',
+    estudios: 'Ingeniería en prevención de riesgos',
+    curso: 'Diplomado en seguridad y salud ocupacional',
+    habilidades: ['Auditorías', 'Normativa laboral', 'Capacitación', 'Gestión de incidentes'],
+  },
+  'Maestro electricista': {
+    area: 'electricidad industrial y mantención eléctrica',
+    empresa: 'Planta de proceso y cámaras de frío',
+    estudios: 'Técnico en electricidad industrial',
+    curso: 'Certificación SEC clase D',
+    habilidades: ['Electricidad industrial', 'Tableros eléctricos', 'Automatización', 'Normativa SEC'],
+  },
+  'Contador general': {
+    area: 'contabilidad general, tributación y finanzas',
+    empresa: 'Gerencia de administración y finanzas',
+    estudios: 'Contador auditor',
+    curso: 'Diplomado en tributación y normativa contable',
+    habilidades: ['Contabilidad general', 'Declaraciones de impuestos', 'Conciliaciones bancarias', 'ERP y Excel avanzado'],
+  },
+  'Operador de grúa': {
+    area: 'operación de grúas y movimiento de carga',
+    empresa: 'Centro de cultivo y logística',
+    estudios: 'Técnico en operaciones portuarias',
+    curso: 'Licencia de operador de grúa horquilla',
+    habilidades: ['Operación de grúa', 'Carga y descarga', 'Prevención de riesgos', 'Puntualidad'],
+  },
+  'Técnico en acuicultura': {
+    area: 'cultivo y manejo de salmones',
+    empresa: 'Centros de cultivo',
+    estudios: 'Técnico en acuicultura',
+    curso: 'Curso de bienestar animal y buceo básico',
+    habilidades: ['Manejo de peces', 'Bioseguridad', 'Registro de datos', 'Trabajo en turnos'],
+  },
+  'Biólogo marino': {
+    area: 'biología marina y cultivo de salmónidos',
+    empresa: 'Área de cultivo y medioambiente',
+    estudios: 'Biología marina',
+    curso: 'Diplomado en acuicultura sostenible',
+    habilidades: ['Monitoreo ambiental', 'Análisis de datos', 'Muestreo', 'Informes técnicos'],
+  },
+  'Encargado de bodega': {
+    area: 'bodega, inventario y logística',
+    empresa: 'Centro de distribución',
+    estudios: 'Técnico en logística',
+    curso: 'Curso de manejo de inventarios y WMS',
+    habilidades: ['Control de inventario', 'Recepción de mercadería', 'Orden y limpieza', 'Uso de montacargas'],
+  },
+  'Analista de RRHH': {
+    area: 'administración de personas y remuneraciones',
+    empresa: 'Gerencia de personas',
+    estudios: 'Psicología o Ingeniería en administración',
+    curso: 'Diplomado en gestión de personas',
+    habilidades: ['Reclutamiento', 'Remuneraciones', 'Legislación laboral', 'Excel avanzado'],
+  },
+  'Mecánico industrial': {
+    area: 'mantención mecánica de equipos industriales',
+    empresa: 'Planta de proceso',
+    estudios: 'Técnico en mecánica industrial',
+    curso: 'Certificación en soldadura',
+    habilidades: ['Mantención mecánica', 'Lectura de planos', 'Herramientas industriales', 'Diagnóstico de fallas'],
+  },
+  'Electricista de turno': {
+    area: 'mantención eléctrica en turnos',
+    empresa: 'Planta de proceso y cámaras de frío',
+    estudios: 'Técnico en electricidad',
+    curso: 'Certificación SEC clase D',
+    habilidades: ['Electricidad industrial', 'Turnos rotativos', 'Tableros eléctricos', 'Seguridad eléctrica'],
+  },
+  'Nutricionista': {
+    area: 'nutrición y alimentación institucional',
+    empresa: 'Servicios de alimentación',
+    estudios: 'Nutrición y dietética',
+    curso: 'Diplomado en alimentación saludable',
+    habilidades: ['Evaluación nutricional', 'Educación alimentaria', 'Normativa sanitaria', 'Atención de personas'],
+  },
+  'Médico veterinario': {
+    area: 'salud y bienestar animal',
+    empresa: 'Área de salud animal',
+    estudios: 'Medicina veterinaria',
+    curso: 'Diplomado en sanidad acuícola',
+    habilidades: ['Diagnóstico clínico', 'Bioseguridad', 'Bienestar animal', 'Registro sanitario'],
+  },
+  'Jefe de logística': {
+    area: 'logística y cadena de suministro',
+    empresa: 'Gerencia de operaciones',
+    estudios: 'Ingeniería en logística o carrera afín',
+    curso: 'Diplomado en gestión de cadena de suministro',
+    habilidades: ['Gestión de inventario', 'Transporte', 'Negociación con proveedores', 'Planificación'],
+  },
+};
+
 const EMPRESAS = [
   'AquaChile S.A.',
   'Salmones del Sur',
@@ -142,7 +286,7 @@ function construirPdf(lineas) {
 }
 
 function curriculo({ nombre, cargo, correo, telefono, familia, n, fecha }) {
-  const perfil = PERFILES[familia] ?? PERFILES.Operativo;
+  const perfil = PERFILES_CARGO[cargo] ?? PERFILES[familia] ?? PERFILES.Operativo;
   const anios = 3 + (n % 8);
   const ingreso = 2026 - anios;
   const empresa1 = EMPRESAS[n % EMPRESAS.length];
@@ -168,16 +312,16 @@ function curriculo({ nombre, cargo, correo, telefono, familia, n, fecha }) {
   agregar(`Disponibilidad inmediata  |  Puerto Montt, Chile`, 9, false, 22);
 
   seccion('Resumen Profesional');
-  parrafo(`Profesional con ${anios} años de experiencia en ${perfil.area}. Orientado a resultados, al trabajo en equipo y al cumplimiento de los estándares de seguridad y calidad de la empresa.`);
+  parrafo(`Profesional con ${anios} años de experiencia en ${perfil.area}. Orientado a resultados, al trabajo en equipo y al cumplimiento de los estándares de la empresa.`);
 
   seccion('Experiencia Laboral');
   agregar(`${empresa1} - ${cargo}`, 9.5, true, 12);
   agregar(`${ingreso} - 2026  |  ${perfil.empresa}`, 8.5, false, 12);
-  parrafo('Responsable de las tareas propias del cargo, cumplimiento de turnos, registro de actividades y coordinación con el equipo de la línea de proceso.');
-  parrafo(`Logros: reducción de incidentes del área, mejora en el cumplimiento de los tiempos de ${perfil.area} y capacitación a nuevos integrantes.`);
+  parrafo('Responsable de las tareas propias del cargo, planificación diaria, registro de actividades y coordinación con el equipo de trabajo.');
+  parrafo(`Logros: mejoras en los procesos de ${perfil.area} y apoyo en la capacitación de nuevos integrantes.`);
   y -= 2;
   agregar(`${empresa2} - ${cargo}`, 9.5, true, 12);
-  agregar(`${ingreso - 3} - ${ingreso}  |  Operaciones`, 8.5, false, 12);
+  agregar(`${ingreso - 3} - ${ingreso}`, 8.5, false, 12);
   parrafo('Ejecución de labores operativas, control de equipos y apoyo en la planificación diaria del área.');
 
   seccion('Formación');
