@@ -7,9 +7,13 @@ import { useSesion } from '../context/SesionContext';
 
 const USUARIOS = [
   { nombre: 'Administrador', correo: 'admin@demo.cl', rol: 'admin' },
-  { nombre: 'Ana Analista', correo: 'analista@demo.cl', rol: 'analista' },
-  { nombre: 'Elena Evaluadora', correo: 'evaluador@demo.cl', rol: 'evaluador' },
-  { nombre: 'Julia Jefatura', correo: 'jefatura@demo.cl', rol: 'jefatura' },
+  { nombre: 'Ana Morales', correo: 'analista@demo.cl', rol: 'analista' },
+  { nombre: 'Elena Rojas', correo: 'evaluador@demo.cl', rol: 'evaluador' },
+  { nombre: 'Ernesto Salinas', correo: 'evaluador2@demo.cl', rol: 'evaluador' },
+  { nombre: 'Camila Fuentes', correo: 'evaluador3@demo.cl', rol: 'evaluador' },
+  { nombre: 'Rodrigo Paredes', correo: 'evaluador4@demo.cl', rol: 'evaluador' },
+  { nombre: 'Valentina Soto', correo: 'evaluador5@demo.cl', rol: 'evaluador' },
+  { nombre: 'Julia Herrera', correo: 'jefatura@demo.cl', rol: 'jefatura' },
 ] as const;
 
 export function LoginPage() {
