@@ -13,6 +13,7 @@ const INDICADORES = [
   { clave: 'finalizadas', label: 'Evaluaciones Completadas', icon: 'task_alt' },
 ] as const;
 
+// Página de inicio: muestra los indicadores del proceso y las últimas solicitudes.
 export function InicioPage() {
   const { datos: indicadores, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
   const {
@@ -23,6 +24,7 @@ export function InicioPage() {
   } = useCarga(() => apiSolicitudes.listar({ limit: 5 }), []);
   const ultimas = solicitudes?.slice(0, 5) ?? [];
   const sinDatos = Boolean(error) || !indicadores;
+  // Devuelve el valor del indicador, o un guion si la carga falló.
   const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
 
   return (

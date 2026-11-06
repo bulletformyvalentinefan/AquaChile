@@ -19,15 +19,18 @@ const FALLBACK_INTERNO =
 
 const SUGERENCIAS = ['Resume la experiencia', 'Brechas frente al cargo', 'Sugiere 5 preguntas de entrevista'];
 
+// Formatea una fecha ISO como día y mes abreviado en español.
 function fecha(valor: string): string {
   return new Date(valor).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
 }
 
+// Genera un id local para mensajes optimistas antes de que responda la API.
 function nuevoIdLocal(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+// Espacio de trabajo de Salmi: historial, hilo activo y contexto del candidato.
 export function AsistentePage() {
   const [params, setParams] = useSearchParams();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
@@ -43,6 +46,7 @@ export function AsistentePage() {
 
   const consulta = params.toString();
 
+  // Carga el detalle de una conversación, ignorando respuestas viejas.
   async function seleccionar(id: string) {
     const actual = ++pedido.current;
     setError(null);
@@ -97,6 +101,7 @@ export function AsistentePage() {
     finRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [detalle?.mensajes.length, enviando]);
 
+  // Crea una conversación nueva reutilizando el contexto actual.
   async function nueva() {
     const actual = ++pedido.current;
     setError(null);
@@ -118,6 +123,7 @@ export function AsistentePage() {
     }
   }
 
+  // Envía el mensaje a Salmi y pinta la respuesta en el hilo activo.
   async function enviar(texto: string) {
     const limpio = texto.trim();
     if (!limpio || enviando || (!detalle && !borrador)) return;
@@ -194,6 +200,7 @@ export function AsistentePage() {
     }
   }
 
+  // Archiva la conversación abierta y recarga el historial.
   async function archivar() {
     if (!detalle) return;
     const actual = ++pedido.current;
@@ -417,6 +424,7 @@ export function AsistentePage() {
   );
 }
 
+// Botón del historial con título, fecha y último mensaje de la conversación.
 function BotonConversacion({
   conversacion,
   activa,

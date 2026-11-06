@@ -17,6 +17,7 @@ const MAX_VISIBLES = 10;
 // Mismas reglas que moverPlanner en backend/src/modules/solicitudes/solicitudes.service.ts.
 // Se replican solo para avisar antes de llamar a la API; el servidor sigue validando.
 // shortcut: si cambian las reglas del backend, actualizar esta función.
+// Calcula si el movimiento entre columnas está permitido según el rol.
 function motivoNoPermitido(e: Expediente, destino: Columna, rol: Rol): string | null {
   const desde = COLUMNAS.indexOf(e.columna);
   const hasta = COLUMNAS.indexOf(destino);
@@ -29,6 +30,7 @@ function motivoNoPermitido(e: Expediente, destino: Columna, rol: Rol): string | 
   return null;
 }
 
+// Tablero de cuatro etapas: arrastrar tarjetas mueve la solicitud de columna.
 export function PlannerPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
@@ -72,6 +74,7 @@ export function PlannerPage() {
     if (pedirFecha) promptRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [pedirFecha]);
 
+  // Llama a la API para mover la solicitud y refresca el tablero.
   async function mover(id: string, etapa: Columna, fechaEntrevista?: string) {
     setGuardando(true);
     setErrorAccion('');
@@ -86,14 +89,17 @@ export function PlannerPage() {
     }
   }
 
+  // Expande una columna para que la tarjeta movida no quede oculta.
   function expandir(c: Columna) {
     setExpandidas((prev) => (prev.includes(c) ? prev : [...prev, c]));
   }
 
+  // Muestra u oculta las tarjetas restantes de una columna.
   function alternar(c: Columna) {
     setExpandidas((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
   }
 
+  // Suelta la tarjeta: valida el movimiento y pide fecha si la etapa la exige.
   function soltar(destino: Columna, idSoltado?: string) {
     const id = dragId ?? idSoltado ?? null;
     setDragId(null);
@@ -121,6 +127,7 @@ export function PlannerPage() {
     void mover(expediente.id, destino);
   }
 
+  // Guarda la fecha de entrevista que se pidió antes de mover la tarjeta.
   async function confirmarFecha() {
     if (!pedirFecha || !fecha) return;
     const { id, etapa } = pedirFecha;
@@ -128,6 +135,7 @@ export function PlannerPage() {
     await mover(id, etapa, fecha);
   }
 
+  // Guarda el id que se está arrastrando para poder soltarlo en otra columna.
   function alArrastrar(ev: DragEvent<HTMLDivElement>, id: string) {
     recienArrastrado.current = true;
     if (ev.dataTransfer) {
@@ -137,6 +145,7 @@ export function PlannerPage() {
     setDragId(id);
   }
 
+  // Limpia el estado de arrastre y evita que el clic posterior abra la ficha.
   function alTerminarArrastre() {
     // El clic posterior al arrastre no debe abrir la ficha.
     window.setTimeout(() => {
@@ -316,6 +325,7 @@ export function PlannerPage() {
   );
 }
 
+// Tarjeta arrastrable del planner con nombre, cargo, fecha y categoría.
 function TaskCard({
   e,
   done,

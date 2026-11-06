@@ -7,6 +7,7 @@ import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
+// Valida que la URL del CV sea http(s) para evitar enlaces peligrosos.
 function enlaceCv(url: string | null): string | undefined {
   try {
     const enlace = new URL(url ?? '');
@@ -16,6 +17,7 @@ function enlaceCv(url: string | null): string | undefined {
   }
 }
 
+// Muestra el listado solo si el rol puede revisar postulaciones.
 export function PostulacionesPage() {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
@@ -25,6 +27,7 @@ export function PostulacionesPage() {
   return <Contenido />;
 }
 
+// Contenido del listado, separado para validar permisos antes de cargar datos.
 function Contenido() {
   const [params, setParams] = useSearchParams();
   const offset = offsetValido(params.get('offset'));
@@ -35,12 +38,14 @@ function Contenido() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
+  // Cambia la página del listado guardando el offset en la URL.
   function cambiarPagina(nuevo: number) {
     const p = new URLSearchParams(params);
     p.set('offset', String(nuevo));
     setParams(p);
   }
 
+  // Acepta o rechaza una postulación y recarga el listado (o retrocede de página).
   async function ejecutar(id: string, aceptar: boolean) {
     setAccion(id);
     setAviso(null);

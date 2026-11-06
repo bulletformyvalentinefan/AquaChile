@@ -58,12 +58,14 @@ const COLOR_RESULTADO: Record<string, string> = {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+// Convierte una fecha "YYYY-MM" en la abreviatura del mes.
 function mesCorto(mes: string): string {
   const [, m] = mes.split('-');
   const i = Number(m) - 1;
   return MESES[i] ?? mes;
 }
 
+// Envoltorio de altura fija para que los gráficos de Recharts se adapten al ancho.
 function Grafico({ alto, children }: { alto: number; children: ReactNode }) {
   return (
     <div className="w-full" style={{ height: alto }} aria-hidden>
@@ -74,6 +76,7 @@ function Grafico({ alto, children }: { alto: number; children: ReactNode }) {
   );
 }
 
+// Lista de colores con su etiqueta y valor bajo un gráfico.
 function Leyenda({ items }: { items: { color: string; label: string; valor?: number }[] }) {
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted">
@@ -88,10 +91,12 @@ function Leyenda({ items }: { items: { color: string; label: string; valor?: num
   );
 }
 
+// Suma los totales de una lista de conteos.
 function totalDe(lista: Conteo[]): number {
   return lista.reduce((t, x) => t + x.total, 0);
 }
 
+// Página de estadísticas: indicadores, gráficos y tablas del proceso de selección.
 export function EstadisticasPage() {
   const { datos, cargando, error, recargar } = useCarga(() => apiEstadisticas.obtener(), []);
 

@@ -12,6 +12,7 @@ import { validarCandidato, type Errores } from '../lib/validaciones';
 
 const VACIO: NuevoCandidato = { nombre: '', correo: '', telefono: '', cargo: '', familia: '' };
 
+// Formulario para registrar o editar un candidato según el id de la ruta.
 export function CandidatoFormPage() {
   const { id } = useParams();
   const editando = Boolean(id);
@@ -26,6 +27,7 @@ export function CandidatoFormPage() {
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [erroresServidor, setErroresServidor] = useState<Errores<NuevoCandidato>>({});
 
+  // Copia al formulario los datos del candidato que llegan desde la API.
   useEffect(() => {
     if (!datos) return;
     setForm({
@@ -62,16 +64,19 @@ export function CandidatoFormPage() {
 
   const errores = { ...erroresServidor, ...(intentado ? validarCandidato(form) : {}) };
 
+  // Actualiza un campo del formulario y limpia el error que trajo el servidor.
   const set = <K extends keyof NuevoCandidato>(k: K, v: NuevoCandidato[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));
   };
+  // Props de accesibilidad para marcar un campo con error.
   const aria = (k: keyof NuevoCandidato) => ({
     id: k,
     'aria-invalid': Boolean(errores[k]),
     'aria-describedby': errores[k] ? `${k}-error` : undefined,
   });
 
+  // Crea o actualiza el candidato y vuelve al listado si todo sale bien.
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setIntentado(true);
