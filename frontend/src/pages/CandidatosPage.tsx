@@ -7,6 +7,7 @@ import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
+// Listado paginado de candidatos; la búsqueda y la página se guardan en la URL.
 export function CandidatosPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
@@ -17,6 +18,7 @@ export function CandidatosPage() {
   const offset = offsetValido(params.get('offset'));
   const { datos: candidatos, cargando, error, recargar } = useCarga(() => apiCandidatos.listar(q, { limit: TAMANO_PAGINA, offset }), [q, offset]);
 
+  // Guarda el texto buscado en la URL y vuelve a la primera página.
   const buscar = (valor: string) => {
     const p = new URLSearchParams(params);
     p.delete('offset');
@@ -102,6 +104,7 @@ export function CandidatosPage() {
           )}
         </Card>
       )}
+      {/* Al cambiar de página, guarda el offset en la URL. */}
       <Paginacion offset={offset} cantidad={candidatos?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
         const p = new URLSearchParams(params);
         p.set('offset', String(nuevo));

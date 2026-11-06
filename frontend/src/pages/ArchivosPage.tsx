@@ -44,6 +44,7 @@ const ARCHIVOS: Record<TipoDocumento, { label: string; desc: string; icon: strin
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
+// Biblioteca de documentos navegable por responsable, mes y postulante.
 export function ArchivosPage() {
   const { solicitudId } = useParams();
   const { usuario } = useSesion();
@@ -137,6 +138,7 @@ export function ArchivosPage() {
     ...(candidato ? [{ label: candidato.nombre, hasta: [responsable ?? '', mes ?? '', candidato.id] }] : []),
   ];
 
+  // Cambia la carpeta actual según el nivel que se abrió.
   function abrir(c: Carpeta) {
     if (c.tipo === 'responsable') setCamino([c.id]);
     else if (c.tipo === 'mes') setCamino([responsable ?? '', c.id]);
@@ -315,6 +317,7 @@ export function ArchivosPage() {
   );
 }
 
+// Documentos y notas de una carpeta: subir, reemplazar y descargar archivos.
 function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; onAviso: (texto: string) => void }) {
   const { datos, cargando, error, recargar } = useCarga(() => apiDocumentos.listar(expediente.id), [expediente.id]);
   const [modal, setModal] = useState<TipoDocumento | null>(null);
@@ -325,12 +328,14 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
 
   const documentos = datos ?? [];
 
+  // Abre el modal para subir o reemplazar un documento de un tipo.
   function abrir(tipo: TipoDocumento) {
     setModal(tipo);
     setArchivo(null);
     setErrorModal('');
   }
 
+  // No cierra el modal mientras hay una subida en curso.
   function cerrar() {
     if (subiendo) return;
     setModal(null);
@@ -338,6 +343,7 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
     setErrorModal('');
   }
 
+  // Valida tamaño y formato y luego sube el archivo a la carpeta.
   async function subir() {
     if (!modal || !archivo) return;
     const meta = ARCHIVOS[modal];
@@ -367,6 +373,7 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
     }
   }
 
+  // Descarga el documento autenticado o abre su enlace externo.
   async function descargar(documento: Documento) {
     setErrorAccion('');
     try {
@@ -510,12 +517,14 @@ function DocumentosCandidato({ expediente, onAviso }: { expediente: Expediente; 
   );
 }
 
+// Editor de notas de entrevista guardadas en la solicitud.
 function EditorNotas({ expediente, onGuardado }: { expediente: Expediente; onGuardado: (texto: string) => void }) {
   const [texto, setTexto] = useState(expediente.notas);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sinCambios = texto === expediente.notas;
 
+  // Guarda las notas en la solicitud y avisa al componente padre.
   async function guardar() {
     setGuardando(true);
     setError(null);

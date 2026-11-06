@@ -16,6 +16,7 @@ const USUARIOS = [
   { nombre: 'Julia Herrera', correo: 'jefatura@demo.cl', rol: 'jefatura' },
 ] as const;
 
+// Pantalla de acceso: el usuario elige una cuenta y el contexto guarda la sesión.
 export function LoginPage() {
   const { usuario, iniciarSesion } = useSesion();
   const [correo, setCorreo] = useState<string>(USUARIOS[0].correo);
@@ -24,6 +25,7 @@ export function LoginPage() {
 
   if (usuario) return <Navigate to="/panel" replace />;
 
+  // Inicia sesión con la cuenta elegida y muestra el error si falla.
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);

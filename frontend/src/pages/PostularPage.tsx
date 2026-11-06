@@ -20,6 +20,7 @@ const VACIO: NuevaPostulacion = {
   consentimiento: false,
 };
 
+// Página de postulación pública: formulario, validación y pantalla de confirmación.
 export function PostularPage() {
   const [params] = useSearchParams();
   const cargoInicial = params.get('cargo') ?? '';
@@ -38,22 +39,26 @@ export function PostularPage() {
 
   const vacante = vacantePorCargo(form.cargo);
   const errores = { ...erroresServidor, ...(intentado ? validarPostulacion(form) : {}) };
+  // Actualiza un campo del formulario y limpia el error que trajo el servidor.
   const set = <K extends keyof NuevaPostulacion>(k: K, v: NuevaPostulacion[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));
   };
+  // Props de accesibilidad para marcar un campo con error.
   const aria = (k: keyof NuevaPostulacion) => ({
     id: k,
     'aria-invalid': Boolean(errores[k]),
     'aria-describedby': errores[k] ? `${k}-error` : undefined,
   });
 
+  // Al elegir un cargo propone su familia; el usuario puede cambiarla.
   const elegirCargo = (cargo: string) => {
     const v = vacantePorCargo(cargo);
     setForm((f) => ({ ...f, cargo, familia: v?.familia ?? f.familia }));
     setErroresServidor((e) => ({ ...e, cargo: undefined }));
   };
 
+  // Valida y envía la postulación; si sale bien muestra el código de referencia.
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setIntentado(true);

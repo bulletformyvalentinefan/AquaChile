@@ -11,6 +11,7 @@ import { ESTADOS_SOLICITUD } from '../lib/catalogos';
 import type { EstadoSolicitud, Solicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
+// Devuelve los estados a los que se puede pasar desde el estado actual.
 // El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   if (estado === 'Pendiente') return ['En proceso'];
@@ -18,6 +19,7 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   return [];
 }
 
+// Detalle de una solicitud: datos, gestión del responsable y sección de evaluación.
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
@@ -80,6 +82,7 @@ export function SolicitudDetallePage() {
   );
 }
 
+// Panel lateral para cambiar de etapa, asignar responsable y editar observaciones.
 function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
@@ -93,6 +96,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
   const huboCambios = responsableId !== (s.responsableId ?? '') || observaciones !== s.observaciones;
   const paso = ESTADOS_SOLICITUD.indexOf(s.estado);
 
+  // Ejecuta la acción contra la API y guarda la solicitud actualizada.
   async function ejecutar(accion: () => Promise<Solicitud>) {
     setGuardando(true);
     setError(null);

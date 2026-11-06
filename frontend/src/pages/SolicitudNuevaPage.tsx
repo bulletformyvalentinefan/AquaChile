@@ -11,6 +11,7 @@ import type { Candidato, NuevaSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { hoyIso, validarSolicitud, type Errores } from '../lib/validaciones';
 
+// Crea una solicitud: busca al candidato, completa cargo y familia y asigna responsable.
 export function SolicitudNuevaPage() {
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState('');
@@ -33,10 +34,12 @@ export function SolicitudNuevaPage() {
   const [erroresServidor, setErroresServidor] = useState<Errores<NuevaSolicitud>>({});
 
   const errores = { ...erroresServidor, ...(intentado ? validarSolicitud(form) : {}) };
+  // Actualiza un campo del formulario y limpia el error que trajo el servidor.
   const set = <K extends keyof NuevaSolicitud>(k: K, v: NuevaSolicitud[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErroresServidor((e) => ({ ...e, [k]: undefined }));
   };
+  // Props de accesibilidad para marcar un campo con error.
   const aria = (k: keyof NuevaSolicitud) => ({
     id: k,
     'aria-invalid': Boolean(errores[k]),
@@ -50,6 +53,7 @@ export function SolicitudNuevaPage() {
     setForm((f) => ({ ...f, candidatoId: id, cargo: c?.cargo ?? f.cargo, familia: c?.familia ?? f.familia }));
   };
 
+  // Valida el formulario y crea la solicitud; luego abre su detalle.
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setIntentado(true);

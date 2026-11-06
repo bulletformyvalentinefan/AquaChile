@@ -23,6 +23,7 @@ function Campo({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// Listado de solicitudes con búsqueda, filtros y paginación en la URL.
 export function SolicitudesPage() {
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
@@ -32,6 +33,7 @@ export function SolicitudesPage() {
   const { datos: solicitudes, cargando, error, recargar } = useCarga(() => apiSolicitudes.listar({ ...filtros, limit: TAMANO_PAGINA, offset }), [clave]);
   const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
+  // Aplica un filtro en la URL y vuelve a la primera página.
   const setFiltro = (k: string, v: string) => {
     const p = new URLSearchParams(params);
     p.delete('offset');
@@ -153,6 +155,7 @@ export function SolicitudesPage() {
           </table>
         )}
       </Card>}
+      {/* Al cambiar de página, guarda el offset en la URL. */}
       <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
         const p = new URLSearchParams(params);
         p.set('offset', String(nuevo));

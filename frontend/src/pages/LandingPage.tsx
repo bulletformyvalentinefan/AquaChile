@@ -11,6 +11,7 @@ const PASOS = [
 
 const PASTEL = { mint: 'bg-mint', blush: 'bg-blush', peach: 'bg-peach' };
 
+// Página pública de inicio con la información de la empresa, áreas y vacantes.
 export function LandingPage() {
   return (
     <PublicLayout>
