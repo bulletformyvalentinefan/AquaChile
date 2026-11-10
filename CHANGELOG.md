@@ -6,6 +6,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Documentación] — 2026-11-10
+
+### Added
+- Panel de documentación [`docs/ESTADO.md`](docs/ESTADO.md) con fase actual, conteos y prioridades.
+- Registro [`docs/IMPLEMENTADO.md`](docs/IMPLEMENTADO.md) con lo ya construido y su evidencia.
+- Guía [`docs/_meta/GUIA_DOCUMENTACION.md`](docs/_meta/GUIA_DOCUMENTACION.md) y plantilla [`docs/_meta/PLANTILLA.md`](docs/_meta/PLANTILLA.md).
+- Archivo histórico [`docs/archivo/`](docs/archivo/README.md).
+- Chequeo `pnpm docs:check` para enlaces e índice.
+
+### Changed
+- [`docs/README.md`](docs/README.md) reescrito como índice con tipo, estado, dueño y fecha de revisión.
+- README principal con fase de documentación y estado del producto.
+- Enlaces actualizados a los documentos archivados.
+
+### Moved
+- `docs/arquitectura/CONTEXTO.md` → `docs/archivo/CONTEXTO.md`.
+- `docs/backend/REQUERIMIENTOS_MVP.md` → `docs/archivo/REQUERIMIENTOS_MVP.md`.
+
+---
+
 ## [Sprint 3] — 2026-11-01 → 2026-11-05
 
 **Objetivo:** consolidar el MVP, la documentación y la evidencia de pruebas.

@@ -2,7 +2,7 @@
 
 > **Nota 2026-11-05:** este es el flujo objetivo histórico (incluye Vía 2 M365). La implementación vigente es Express + React + PostgreSQL/Supabase + k3s e incluye el Planner interno, pero no Planner de Microsoft 365, SharePoint, Teams ni correo. Ver [`ARQUITECTURA.md`](ARQUITECTURA.md) y [`SPRINTS.md`](../entregas/SPRINTS.md).
 >
-> Flujo definitivo AquaChile. Orquesta M365 desde web propia (React + Go + Supabase). Elimina trabajo manual de M.V. Bustamante sin sacar a la empresa de Teams/Excel/SharePoint. Ver `CONTEXTO.md` y `ARQUITECTURA.md §2-4` (contrato Drive/estados).
+> Flujo definitivo AquaChile. Orquesta M365 desde web propia (React + Go + Supabase). Elimina trabajo manual de M.V. Bustamante sin sacar a la empresa de Teams/Excel/SharePoint. Ver `../archivo/CONTEXTO.md` y `ARQUITECTURA.md §2-4` (contrato Drive/estados).
 
 ## 1. Captura de la Solicitud (inicio)
 
@@ -59,4 +59,4 @@ Apartado web `Próximas reuniones` que espeja Planner `Status Evaluaciones` vía
 
 Forms → Go → Supabase(SOLICITADO) → SP(carpeta/CV/clon) → Supabase(LISTO) → Teams(VTT+Word) → Go+LLM(JSON) → SP(PATCH Excel) → Supabase(PENDIENTE) → React(aprobar) → Exchange(mail) + Planner(close) → Supabase(COMPLETADO).
 
-Gana porque respeta M365 + ética HITL + maneja errores sin colapsar. Bloqueantes en `CONTEXTO.md §5`.
+Gana porque respeta M365 + ética HITL + maneja errores sin colapsar. Bloqueantes en `../archivo/CONTEXTO.md §5`.

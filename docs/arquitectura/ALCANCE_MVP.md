@@ -9,7 +9,7 @@ Responsable: @bulletformyvalentinefan (arquitecto). Revisan: @jereib (datos) y @
 
 Esto ya no se trata como demo con datos simulados. Todos los apartados deben funcionar de extremo a extremo contra Supabase según los contratos que definan ARQ-02/ARQ-03: lo que la UI anuncia como guardado, aceptado, movido o enviado debe estar persistido y ser verificable tras recargar. Queda prohibido mostrar éxitos ficticios (toast sin operación real, memoria local presentada como persistencia, fixtures presentados como datos conectados).
 
- Referencias: `docs/frontend/ERS.md §1`, `docs/arquitectura/ARQUITECTURA.md §2`, `docs/arquitectura/FLUJO.md`, `docs/arquitectura/CONTEXTO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
+ Referencias: `docs/frontend/ERS.md §1`, `docs/arquitectura/ARQUITECTURA.md §2`, `docs/arquitectura/FLUJO.md`, `docs/archivo/CONTEXTO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
 ## 2. Contradicciones resueltas
 

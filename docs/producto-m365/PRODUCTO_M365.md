@@ -759,7 +759,7 @@ Documentos internos:
 
 - [`docs/arquitectura/ALCANCE_MVP.md`](../arquitectura/ALCANCE_MVP.md)
 - [`docs/arquitectura/ARQUITECTURA.md`](../arquitectura/ARQUITECTURA.md)
-- [`docs/backend/REQUERIMIENTOS_MVP.md`](../backend/REQUERIMIENTOS_MVP.md)
+- [`docs/archivo/REQUERIMIENTOS_MVP.md`](../archivo/REQUERIMIENTOS_MVP.md)
 - [`CHECKLIST_ETAPA2.md`](./CHECKLIST_ETAPA2.md)
 - [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md)
 - [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md)

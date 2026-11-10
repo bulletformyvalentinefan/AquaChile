@@ -10,6 +10,7 @@
     "dev:asistente": "pnpm --filter asistente dev",
     "test": "pnpm -r --workspace-concurrency=1 test",
     "build": "pnpm -r build",
+    "docs:check": "node scripts/check-docs.mjs",
     "db:link": "npx supabase@2.122.0 link",
     "db:list": "npx supabase@2.122.0 migration list --linked",
     "db:push": "npx supabase@2.122.0 db push --linked",

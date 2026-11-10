@@ -1,6 +1,6 @@
 # CHECKLIST — Bloqueantes Etapa2 (F3 inyección real)
 
-> Fuente: `docs/arquitectura/CONTEXTO.md §5` + `docs/arquitectura/ARQUITECTURA.md §3-4` + `docs/arquitectura/FLUJO.md §4`. Sin esto, Vía 1 funciona, F3 no.
+> Fuente: `docs/archivo/CONTEXTO.md §5` + `docs/arquitectura/ARQUITECTURA.md §3-4` + `docs/arquitectura/FLUJO.md §4`. Sin esto, Vía 1 funciona, F3 no.
 
 ## A. Imprescindibles (bloquean código Go + Graph)
 
@@ -15,7 +15,7 @@
   - Sin esto NO codificar `PATCH /workbook/worksheets/range`.
 
 - [ ] **Catálogo oficial 14 familias validado**
-  - Cotejar lista `docs/arquitectura/CONTEXTO.md` (operativo → gerente de unidad) contra RRHH. Fijar normalización trim/case/sin acentos.
+  - Cotejar lista `docs/archivo/CONTEXTO.md` (operativo → gerente de unidad) contra RRHH. Fijar normalización trim/case/sin acentos.
   - Definir `FAMILIA_NO_CATALOGADA` → plantilla genérica.
 
 - [ ] **Tenant sandbox E5 dev aislado**

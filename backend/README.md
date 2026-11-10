@@ -169,7 +169,7 @@ Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evalua
 
 ## Documentación relacionada
 
-- [Contrato y decisiones del MVP](../docs/backend/REQUERIMIENTOS_MVP.md)
+- [Contrato y decisiones del MVP (archivado)](../docs/archivo/REQUERIMIENTOS_MVP.md)
 - [Arquitectura vigente](../docs/arquitectura/ARQUITECTURA.md)
 - [Base de datos y migraciones](../supabase/README.md)
 - [Despliegue en k3s](../docs/despliegue/K3S.md)

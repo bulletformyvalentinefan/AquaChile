@@ -1,0 +1,122 @@
+# Estado de la documentación
+
+> **Estado:** Vigente
+> **Tipo:** Panel
+> **Dueño:** Equipo
+> **Última revisión:** 2026-11-10
+> **Implementado en:** —
+> **Reemplaza / Reemplazado por:** —
+
+---
+
+## 1. Fase actual
+
+> **Fase 2 · Especificación de evolución** (2026-11-10)
+
+La documentación de la siguiente versión está especificada, pero **no implementada**. El siguiente paso es **S0 · Fundación**.
+
+| Fase | Estado | Qué incluye |
+|---|---|---|
+| **0 · Fundación documental** | Completada | README, arquitectura, API, testing, despliegue y entregables |
+| **1 · Producto y mercado** | Completada | Estudio de mercado, plan profesional y tesis de producto |
+| **2 · Especificación de evolución** | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
+| **3 · Implementación S0** | Siguiente | Auth real, auditoría base, expediente shell, seed y E2E |
+| **4 · Implementación S1–S3** | Planificada | Requisiciones, expediente, evaluación e informe |
+| **5 · Piloto y operación** | Futura | M365, datos reales, soporte y métricas |
+
+**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación. El código actual **no** implementa esas features. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
+
+---
+
+## 2. Resumen
+
+| Estado | Entradas | Qué son |
+|---|---:|---|
+| **Vigente** | 20 | Documentos que describen el código u operación actual |
+| **Implementado** | 14 áreas | Features construidas, registradas en [`IMPLEMENTADO.md`](IMPLEMENTADO.md) |
+| **En progreso** | 0 | No hay documentos en construcción |
+| **Hoja de ruta** | 22 | Diseño de la siguiente versión y M365 |
+| **Académico** | 13 | Entregables de evaluación |
+| **Histórico** | 2 | Referencia o contexto superado |
+| **Archivado** | 2 | Movidos a `docs/archivo/` |
+
+**Total de entradas de documentación:** 59 (incluye READMEs de código y paneles).
+
+> Los conteos se actualizan a mano al cambiar el índice. Si agregas o archivas un documento, actualiza esta tabla y `docs/README.md`.
+
+---
+
+## 3. Lo que ya está implementado
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Postulación pública | Implementado | `PostularPage`, módulo `postulaciones` |
+| Triaje | Implementado | `PostulacionesPage`, módulo `postulaciones` |
+| Candidatos | Implementado | `CandidatosPage`, `CandidatoFormPage` |
+| Solicitudes | Implementado | `SolicitudesPage`, `SolicitudNuevaPage`, `SolicitudDetallePage` |
+| Evaluaciones | Implementado | `EvaluacionSeccion`, módulo `evaluaciones`, trigger |
+| Planner | Implementado | `PlannerPage`, migración de Planner |
+| Documentos | Implementado | `ArchivosPage`, módulo `documentos` |
+| Dashboard | Implementado | `InicioPage`, módulo `dashboard` |
+| Estadísticas | Implementado | `EstadisticasPage`, módulo `estadisticas` |
+| Salmi | Implementado | `asistente/`, widget y backend |
+| Roles y sesión demo | Implementado (parcial) | `SesionContext`, middleware de sesión |
+| Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
+| Testing | Implementado | 43 archivos, 176 pruebas |
+| Documentación | Implementado | Este índice y guías |
+
+**Parcial:** auth real, RLS, storage, auditoría, notificaciones, M365, E2E.
+**No implementado:** requisiciones, perfiles, portal del candidato, batería de tests psicométricos, entrevistas, informes, retención, IA avanzada.
+
+Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
+
+---
+
+## 4. Qué sigue
+
+| Prioridad | Documento | Acción |
+|---|---|---|
+| 1 | [`evolucion/13-DECISIONES.md`](evolucion/13-DECISIONES.md) | Cerrar D01, D03, D12, D19 y D20 |
+| 2 | [`evolucion/11-ROADMAP.md`](evolucion/11-ROADMAP.md) | Convertir S0 en issues |
+| 3 | [`IMPLEMENTADO.md`](IMPLEMENTADO.md) | Mantener al día al cerrar S0 |
+| 4 | [`README.md`](../README.md) | Actualizar la fase cuando cambie |
+
+---
+
+## 5. Documentos que necesitan revisión
+
+| Documento | Estado | Revisado | Cuándo revisar |
+|---|---|---|---|
+| [`arquitectura/ALCANCE_MVP.md`](arquitectura/ALCANCE_MVP.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
+| [`frontend/ERS.md`](frontend/ERS.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
+| [`estudio-mercado.md`](estudio-mercado.md) | Histórico | 2026-11-01 | Solo si se actualiza el mercado |
+| [`arquitectura/FLUJO.md`](arquitectura/FLUJO.md) | Hoja de ruta | 2026-10-26 | Antes de implementar M365 |
+| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Hoja de ruta | 2026-10-26 | Antes de implementar M365 |
+| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Hoja de ruta | 2026-10-26 | Antes del piloto M365 |
+| [`asistente/*`](asistente/ARQUITECTURA.md) | Vigente | 2026-11-05 | Si cambian modelos o guardrails |
+
+**Regla:** un documento vigente se revisa cada 90 días; uno de hoja de ruta, cada 30 días mientras esté activo.
+
+---
+
+## 6. Historial de fases
+
+| Fecha | Fase | Cambio |
+|---|---|---|
+| 2026-11-05 | 0 · Fundación documental | README, arquitectura, API, testing y despliegue alineados |
+| 2026-11-10 | 1 · Producto y mercado | Estudio de mercado y plan profesional |
+| 2026-11-10 | 2 · Especificación de evolución | Features, pantallas, roles, datos, M365, IA y roadmap |
+| — | 3 · Implementación S0 | Pendiente |
+
+---
+
+## 7. Cómo actualizar este panel
+
+1. Cambia el estado de un documento en `docs/README.md`.
+2. Actualiza los conteos de la sección 2.
+3. Si una feature se implementa, agrégala a `docs/IMPLEMENTADO.md`.
+4. Si un documento se archiva, muévelo a `docs/archivo/` y actualiza el índice.
+5. Actualiza la fase en este panel y en el `README.md` principal.
+6. Ejecuta `pnpm docs:check`.
+
+Ver la guía completa en [`_meta/GUIA_DOCUMENTACION.md`](_meta/GUIA_DOCUMENTACION.md).

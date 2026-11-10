@@ -6,7 +6,7 @@ Versión: 2.0 (última versión, entrega Parcial 2).
 Fecha: 29-09-2026.
 Equipo: Vicente Herrera (Líder Técnico de Proyecto), Nicolás (Analista Programador), Jeremy (Administrador de Base de Datos).
 Alcance de esta versión: frontend MVP con datos simulados. Sin integración real a M365/Graph en esta etapa.
-Documentos relacionados: `docs/arquitectura/CONTEXTO.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/frontend/COBERTURA_TESTING.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
+Documentos relacionados: `docs/archivo/CONTEXTO.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/frontend/COBERTURA_TESTING.md`, `docs/entregas/REGLAS_DESARROLLO_ASISTIDO_IA.md`.
 
 > **Nota 2026-11-05:** este es el documento académico original del Parcial 2 (datos simulados). La implementación vigente es **Express + React + PostgreSQL/Supabase + k3s**. Rutas reales: `/`, `/postular`, `/login`, `/panel`, `/candidatos`, `/candidatos/nuevo`, `/candidatos/:id`, `/solicitudes`, `/solicitudes/nueva`, `/solicitudes/:id`, `/postulaciones`, `/planner`, `/archivos`, `/archivos/:solicitudId` y `/asistente`. Las rutas `/bandeja`, `/triaje`, `/metricas` y `/admin` son **hoja de ruta**, no implementadas. El estado real está en [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md) y [`docs/frontend/COBERTURA_TESTING.md`](COBERTURA_TESTING.md).
 

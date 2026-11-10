@@ -14,6 +14,8 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
+> **Fase de documentación:** 2 · Especificación de evolución (2026-11-10) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+
 ---
 
 ## Visión general
@@ -74,13 +76,35 @@ Cuentas de demostración (sin contraseña):
 | `evaluador@demo.cl` | Evaluador |
 | `jefatura@demo.cl` | Jefatura |
 
-## Estado del MVP (2026-11-05)
+## Estado del producto y de la documentación
+
+**Fase de documentación:** 2 · Especificación de evolución (2026-11-10) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+
+| Fase | Estado | Qué incluye |
+|---|---|---|
+| 0 · Fundación documental | Completada | README, arquitectura, API, testing, despliegue y entregables |
+| 1 · Producto y mercado | Completada | Estudio de mercado, plan profesional y tesis de producto |
+| 2 · Especificación de evolución | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
+| 3 · Implementación S0 | Siguiente | Auth real, auditoría base, expediente, seed y E2E |
+| 4 · Implementación S1–S3 | Planificada | Requisiciones, expediente, evaluación e informe |
+| 5 · Piloto y operación | Futura | M365, datos reales, soporte y métricas |
+
+### Implementado
 
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
-**Funciona:** formulario público con persistencia de datos ficticios, acceso por rol, candidatos, solicitudes, triaje, evaluaciones, dashboard, estadísticas, Planner, carpetas de documentos, asistente Salmi y operación en k3s.
+- Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
+- 43 archivos y 176 pruebas; CI por paquete.
+- Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
-**Pendiente:** autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, Supabase Storage y retención de documentos, auditoría, notificaciones, integración M365, pruebas E2E del flujo persistido y checklist de aceptación. El detalle está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+### Parcial
+
+- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, storage de objetos, auditoría, notificaciones, pruebas E2E y M365.
+
+### Hoja de ruta
+
+- Requisiciones, perfil de cargo, portal de empleo, portal del candidato, batería de tests, entrevistas con scorecard, informes PDF, retención y IA con evidencia.
+- Detalle: [docs/evolucion/](docs/evolucion/README.md). El estado de sprints está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
 ## Arquitectura
 
@@ -172,6 +196,11 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 ## Documentación
 
 - [Índice de documentación](docs/README.md)
+- [Panel de documentación](docs/ESTADO.md)
+- [Qué está implementado](docs/IMPLEMENTADO.md)
+- [Guía de documentación](docs/_meta/GUIA_DOCUMENTACION.md)
+- [Plan de producto profesional](docs/producto/PLAN_PRODUCTO_PROFESIONAL.md)
+- [Evolución del producto](docs/evolucion/README.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
 - [Frontend](frontend/README.md)
 - [Backend](backend/README.md)
@@ -186,3 +215,16 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 ## Evolución
 
 La arquitectura está preparada para incorporar integraciones con Microsoft 365, automatización documental, generación asistida de informes y analítica avanzada del proceso de selección. El diseño de esa etapa está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md) y **no forma parte del MVP desplegado**.
+
+La siguiente versión está especificada en [docs/evolucion/](docs/evolucion/README.md). No se considera implementada hasta que aparezca en [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
+
+## Mantenimiento de la documentación
+
+1. **Si cambias código, actualiza el documento correspondiente en el mismo PR.**
+2. **Si implementas una feature, agrégala a [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).**
+3. **Si un documento queda obsoleto, muévelo a [docs/archivo/](docs/archivo/README.md)** y actualiza el índice.
+4. **Si agregas un documento, usa [docs/_meta/PLANTILLA.md](docs/_meta/PLANTILLA.md)** y agrégalo a [docs/README.md](docs/README.md).
+5. **Actualiza [docs/ESTADO.md](docs/ESTADO.md) y la fase de este README** cuando cambie el estado.
+6. **Ejecuta `pnpm docs:check`** antes de cerrar el PR.
+
+Reglas completas: [docs/_meta/GUIA_DOCUMENTACION.md](docs/_meta/GUIA_DOCUMENTACION.md).
