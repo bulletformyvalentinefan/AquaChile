@@ -61,14 +61,36 @@ cd ~/apps/aquachile
 sudo kubectl apply -f k8s/namespace.yaml
 ```
 
-Crea el secreto con la URL del **Session pooler** de Supabase:
+Crea el secreto con la URL del **Session pooler** de Supabase y las credenciales
+de Microsoft Graph. Si el Secret `aquachile-secrets` ya existe, salta este
+bloque y usa el `patch` de más abajo.
 
 ```bash
 read -rsp "DATABASE_URL: " DATABASE_URL; echo
+read -rsp "AZURE_TENANT_ID: " AZURE_TENANT_ID; echo
+read -rsp "AZURE_CLIENT_ID: " AZURE_CLIENT_ID; echo
+read -rsp "AZURE_CLIENT_SECRET: " AZURE_CLIENT_SECRET; echo
 sudo kubectl -n aquachile create secret generic aquachile-secrets \
-  --from-literal=DATABASE_URL="$DATABASE_URL"
-unset DATABASE_URL
+  --from-literal=DATABASE_URL="$DATABASE_URL" \
+  --from-literal=AZURE_TENANT_ID="$AZURE_TENANT_ID" \
+  --from-literal=AZURE_CLIENT_ID="$AZURE_CLIENT_ID" \
+  --from-literal=AZURE_CLIENT_SECRET="$AZURE_CLIENT_SECRET"
+unset DATABASE_URL AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET
 ```
+
+Si el Secret ya existe, agrega solo las claves de Azure:
+
+```bash
+read -rsp "AZURE_TENANT_ID: " AZURE_TENANT_ID; echo
+read -rsp "AZURE_CLIENT_ID: " AZURE_CLIENT_ID; echo
+read -rsp "AZURE_CLIENT_SECRET: " AZURE_CLIENT_SECRET; echo
+sudo kubectl -n aquachile patch secret aquachile-secrets --type merge \
+  -p "{\"stringData\":{\"AZURE_TENANT_ID\":\"$AZURE_TENANT_ID\",\"AZURE_CLIENT_ID\":\"$AZURE_CLIENT_ID\",\"AZURE_CLIENT_SECRET\":\"$AZURE_CLIENT_SECRET\"}}"
+unset AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET
+```
+
+> El backend falla al arrancar en producción si faltan `AZURE_TENANT_ID`,
+> `AZURE_CLIENT_ID` o `AZURE_CLIENT_SECRET`.
 
 Crea los secretos del asistente (las claves reales no se suben al repo):
 
