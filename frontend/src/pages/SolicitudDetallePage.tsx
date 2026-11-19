@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
+import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
@@ -22,7 +23,25 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
 // Detalle de una solicitud: datos, gestión del responsable y sección de evaluación.
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
+  const { usuario } = useSesion();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [avisoSync, setAvisoSync] = useState('');
+  const [errorSync, setErrorSync] = useState('');
+
+  async function sincronizar() {
+    setSincronizando(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      await apiM365.sincronizarSolicitud(id);
+      setAvisoSync('Sincronización en cola. La carpeta de SharePoint se crea en unos segundos.');
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setSincronizando(false);
+    }
+  }
 
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
@@ -35,6 +54,8 @@ export function SolicitudDetallePage() {
       </Alert>
     );
 
+  const puedeVerM365 = usuario ? puede(usuario.rol, 'verM365') : false;
+
   return (
     <>
       <PageHeader
@@ -42,6 +63,11 @@ export function SolicitudDetallePage() {
         subtitle={`${s.cargo} · ${s.familia}`}
         actions={
           <div className="flex items-center gap-2">
+            {puedeVerM365 && (
+              <Button variant="ghost" onClick={sincronizar} disabled={sincronizando}>
+                {sincronizando ? 'Sincronizando…' : 'Sincronizar SharePoint'}
+              </Button>
+            )}
             <Link
               to={`/archivos/${s.id}`}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
@@ -58,6 +84,17 @@ export function SolicitudDetallePage() {
           </div>
         }
       />
+      {avisoSync && <p role="status" className="mb-4 text-[13px] text-muted">{avisoSync}</p>}
+      {errorSync && <Alert tone="err">{errorSync}</Alert>}
+      {s.sharepointFolderUrl && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
+          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>folder</span>
+          <a href={s.sharepointFolderUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
+            Abrir carpeta en SharePoint
+          </a>
+          <span className="text-[12px] text-muted">Estado de sync: {s.syncEstado}</span>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardTitle title="Datos De La Solicitud" description="Información registrada al crear el caso." />

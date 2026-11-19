@@ -17,6 +17,10 @@ const SELECT = `
          to_char(s.fecha_entrevista, 'YYYY-MM-DD') as "fechaEntrevista",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
          s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn",
+         s.sharepoint_folder_id as "sharepointFolderId",
+         s.sharepoint_folder_url as "sharepointFolderUrl",
+         s.sync_estado as "syncEstado",
+         s.last_sync_at as "lastSyncAt",
          ev.resultado as "categoria"
     from solicitudes s
     join candidatos c on c.id = s.candidato_id

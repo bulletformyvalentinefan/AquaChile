@@ -16,6 +16,10 @@ const base: Solicitud = {
   responsableId: null,
   responsableNombre: null,
   observaciones: 'Notas de la solicitud',
+  sharepointFolderId: null,
+  sharepointFolderUrl: null,
+  syncEstado: 'PENDIENTE_SYNC',
+  lastSyncAt: null,
   creadoEn: '2026-03-10T12:00:00.000Z',
   actualizadoEn: '2026-03-10T12:00:00.000Z',
 };

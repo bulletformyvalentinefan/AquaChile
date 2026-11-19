@@ -54,6 +54,10 @@ export interface Solicitud {
   responsableId: string | null;
   responsableNombre: string | null;
   observaciones: string;
+  sharepointFolderId: string | null;
+  sharepointFolderUrl: string | null;
+  syncEstado: string;
+  lastSyncAt: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
