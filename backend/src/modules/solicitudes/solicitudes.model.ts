@@ -68,6 +68,7 @@ export type CambiosPersistidos = CambiosSolicitud & {
 
 export const filtrosSchema = z.object({
   ...paginacion,
+  orden: z.enum(['fecha', 'creado']).optional(),
   q: z.string().trim().max(120).optional(),
   estado: z.enum(ESTADOS_SOLICITUD).optional(),
   familia: z.enum(FAMILIAS_CARGO).optional(),

@@ -70,6 +70,7 @@ export interface NuevaSolicitud {
 export interface FiltrosSolicitud {
   limit?: number;
   offset?: number;
+  orden?: 'fecha' | 'creado';
   q?: string;
   estado?: EstadoSolicitud | '';
   familia?: FamiliaCargo | '';

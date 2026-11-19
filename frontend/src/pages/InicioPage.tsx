@@ -21,7 +21,7 @@ export function InicioPage() {
     cargando: cargandoSolicitudes,
     error: errorSolicitudes,
     recargar: recargarSolicitudes,
-  } = useCarga(() => apiSolicitudes.listar({ limit: 5 }), []);
+  } = useCarga(() => apiSolicitudes.listar({ limit: 5, orden: 'creado' }), []);
   const ultimas = solicitudes?.slice(0, 5) ?? [];
   const sinDatos = Boolean(error) || !indicadores;
   // Devuelve el valor del indicador, o un guion si la carga falló.

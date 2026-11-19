@@ -60,7 +60,11 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
       const limit = p(f.limit ?? 200);
       const offset = p(f.offset ?? 0);
-      return consultar<Solicitud>(`${SELECT}${where} order by s.fecha_solicitud desc, s.creado_en desc, s.id desc limit ${limit} offset ${offset}`, params);
+      // El panel muestra las últimas registradas; el listado sigue por fecha de solicitud.
+      const orden = f.orden === 'creado'
+        ? 's.creado_en desc, s.id desc'
+        : 's.fecha_solicitud desc, s.creado_en desc, s.id desc';
+      return consultar<Solicitud>(`${SELECT}${where} order by ${orden} limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {

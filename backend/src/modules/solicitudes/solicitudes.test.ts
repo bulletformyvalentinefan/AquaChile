@@ -56,3 +56,27 @@ describe('responsable de solicitudes activas', () => {
     expect(repos.datos[0]).toMatchObject({ estado: 'En proceso', responsableId: EVALUADORA.id });
   });
 });
+
+describe('orden del listado', () => {
+  it('ordena por creación con orden=creado y por fecha de solicitud por defecto', async () => {
+    const antigua = solicitud({
+      id: '20000000-0000-4000-8000-000000000101',
+      cargo: 'Antigua',
+      fechaSolicitud: '2026-09-01',
+      creadoEn: '2026-10-20T00:00:00Z',
+    });
+    const nueva = solicitud({
+      id: '20000000-0000-4000-8000-000000000102',
+      cargo: 'Nueva',
+      fechaSolicitud: '2026-10-10',
+      creadoEn: '2026-10-01T00:00:00Z',
+    });
+    const app = crearApp(reposEnMemoria([antigua, nueva]));
+
+    const porFecha = await request(app).get('/api/solicitudes').set(como());
+    expect(porFecha.body.map((s: { cargo: string }) => s.cargo)).toEqual(['Nueva', 'Antigua']);
+
+    const porCreacion = await request(app).get('/api/solicitudes?orden=creado').set(como());
+    expect(porCreacion.body.map((s: { cargo: string }) => s.cargo)).toEqual(['Antigua', 'Nueva']);
+  });
+});
