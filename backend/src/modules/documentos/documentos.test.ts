@@ -20,6 +20,7 @@ function clienteM365Falso(): ClienteM365 {
     async listarBuckets() { return []; },
     async crearBucket() { return { id: 'b1', name: 'x' }; },
     async crearTareaPlanner() { return { id: 't1' }; },
+    async enviarCorreo() {},
   };
 }
 
