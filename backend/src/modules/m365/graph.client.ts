@@ -446,5 +446,24 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
-  return { probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo };
+  async function listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    return graphGetAll<GraphPlannerBucket>(`/planner/plans/${codificar(workspace.plannerPlanId)}/buckets?$select=id,name`);
+  }
+
+  async function crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    const bucket = await graphEscribir<{ id: string }>('/planner/buckets', { planId: workspace.plannerPlanId, name: nombre, orderHint: ' !' });
+    return { id: bucket.id, name: nombre };
+  }
+
+  async function crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    return graphEscribir('/planner/tasks', { planId: workspace.plannerPlanId, bucketId, title: titulo });
+  }
+
+  return {
+    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
+    listarBuckets, crearBucket, crearTareaPlanner,
+  };
 }

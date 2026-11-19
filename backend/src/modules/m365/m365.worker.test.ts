@@ -15,6 +15,9 @@ function clienteFalso(): ClienteM365 {
     async subirArchivo() {
       return { id: 'i-1', nombre: 'CV.pdf', esCarpeta: false, tamano: 10, url: 'https://demo.sharepoint.com/f-1/CV.pdf', modificado: '2026-11-19T00:00:00Z' };
     },
+    async listarBuckets() { return []; },
+    async crearBucket() { return { id: 'b1', name: 'x' }; },
+    async crearTareaPlanner() { return { id: 't1' }; },
   };
 }
 

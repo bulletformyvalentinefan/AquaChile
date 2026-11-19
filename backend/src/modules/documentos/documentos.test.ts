@@ -17,6 +17,9 @@ function clienteM365Falso(): ClienteM365 {
     async subirArchivo(_ws: WorkspaceM365, _folder: string, nombre: string) {
       return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/f-1/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
     },
+    async listarBuckets() { return []; },
+    async crearBucket() { return { id: 'b1', name: 'x' }; },
+    async crearTareaPlanner() { return { id: 't1' }; },
   };
 }
 

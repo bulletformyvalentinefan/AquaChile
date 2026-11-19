@@ -72,14 +72,15 @@ export function crearServicioM365({ repo, outbox, solicitudes, cliente, credenci
       return cliente.listarReuniones(workspace, rango.desde, rango.hasta);
     },
 
-    // Encuela la creación de la carpeta de SharePoint para una solicitud. El
-    // worker la crea después, sin bloquear el request.
+    // Encuela la carpeta de SharePoint y la tarea de Planner para una solicitud.
+    // El worker las crea después, sin bloquear el request.
     async sincronizarSolicitud(id: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
-      return outbox.encolar(id, 'crear_carpeta_sharepoint', {
-        nombre: `${solicitud.candidatoNombre} - ${solicitud.cargo}`,
-      });
+      const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
+      const carpeta = await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
+      const tarea = await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
+      return { carpeta, tarea };
     },
   };
 }

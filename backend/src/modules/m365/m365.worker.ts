@@ -47,5 +47,23 @@ async function procesarEntrada(
     return;
   }
 
+  if (entrada.operation === 'crear_tarea_planner') {
+    const titulo = String(entrada.payload.titulo ?? '').trim();
+    const etapa = String(entrada.payload.etapa ?? '').trim();
+    if (!titulo) throw new Error('Falta el título de la tarea en la operación');
+
+    const buckets = await cliente.listarBuckets(workspace);
+    let bucket = buckets.find((b) => b.name === etapa);
+    if (!bucket) bucket = await cliente.crearBucket(workspace, etapa);
+
+    const tarea = await cliente.crearTareaPlanner(workspace, titulo, bucket.id);
+    await guardar(entrada.aggregateId, {
+      planner_task_id: tarea.id,
+      sync_estado: 'PLANNER_OK',
+      last_sync_at: new Date().toISOString(),
+    });
+    return;
+  }
+
   throw new Error(`Operación no soportada: ${entrada.operation}`);
 }

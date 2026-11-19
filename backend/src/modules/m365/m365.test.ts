@@ -67,6 +67,9 @@ function clienteFalso(): ClienteM365 {
         modificado: '2026-11-19T00:00:00Z',
       };
     },
+    async listarBuckets() { return []; },
+    async crearBucket() { return { id: 'b1', name: 'x' }; },
+    async crearTareaPlanner() { return { id: 't1' }; },
   };
 }
 
@@ -199,11 +202,15 @@ describe('/api/m365', () => {
       .set(como(ANALISTA));
 
     expect(r.status).toBe(202);
-    expect(repos.outboxDatos).toHaveLength(1);
+    expect(repos.outboxDatos).toHaveLength(2);
     expect(repos.outboxDatos[0]).toMatchObject({
       operation: 'crear_carpeta_sharepoint',
       aggregateId: repos.datos[0].id,
       payload: { nombre: 'Pedro Ficticio - Operador de planta' },
+    });
+    expect(repos.outboxDatos[1]).toMatchObject({
+      operation: 'crear_tarea_planner',
+      payload: { titulo: 'Pedro Ficticio - Operador de planta', etapa: 'Evaluación Recibida' },
     });
   });
 
