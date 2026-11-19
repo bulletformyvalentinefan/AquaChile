@@ -83,11 +83,33 @@ export interface ResultadoConexion {
   comprobaciones: Comprobacion[];
 }
 
+export interface CarpetaSharePoint {
+  id: string;
+  webUrl: string;
+}
+
+export type OperacionOutbox = 'crear_carpeta_sharepoint' | 'crear_tarea_planner';
+
+export interface EntradaOutbox {
+  id: string;
+  aggregateType: string;
+  aggregateId: string;
+  operation: OperacionOutbox;
+  payload: Record<string, unknown>;
+  status: 'pendiente' | 'procesando' | 'ok' | 'error';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ClienteM365 {
   probar(workspace: WorkspaceM365): Promise<ResultadoConexion>;
   listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]>;
   listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]>;
   listarReuniones(workspace: WorkspaceM365, desde: string, hasta: string): Promise<ReunionTeams[]>;
+  crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.

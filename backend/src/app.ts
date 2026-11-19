@@ -25,6 +25,7 @@ import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repos
 import { crearClienteGraph } from './modules/m365/graph.client.js';
 import type { ClienteM365 } from './modules/m365/m365.model.js';
 import type { RepoM365 } from './modules/m365/m365.repository.js';
+import type { RepoOutbox } from './modules/m365/outbox.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
@@ -49,6 +50,7 @@ export interface Repositorios {
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
   m365: RepoM365;
+  outbox: RepoOutbox;
 }
 
 export interface OpcionesApp {
@@ -130,6 +132,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
 
   const servicioM365 = crearServicioM365({
     repo: repos.m365,
+    outbox: repos.outbox,
+    solicitudes: repos.solicitudes,
     cliente: clienteM365,
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,

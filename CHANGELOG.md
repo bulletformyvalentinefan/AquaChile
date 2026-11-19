@@ -6,6 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [M365 Fase 2 — escritura] — 2026-11-19
+
+### Added
+- Migración `20261119130000_m365_escritura.sql`: tabla `sync_outbox` y campos de espejo en `solicitudes` (`sharepoint_folder_id/url`, `planner_task_id/etag`, `sync_estado`, `last_sync_at`).
+- Cola `sync_outbox` con reclamo atómico (`FOR UPDATE SKIP LOCKED`) y reintentos con backoff.
+- Worker M365 (`m365.worker.ts`, intervalo de 15 s en el proceso) que crea la carpeta de SharePoint de una solicitud fuera del request HTTP.
+- Escritura de Graph: `crearCarpeta` en `graph.client.ts`.
+- Endpoint `POST /api/m365/solicitudes/:id/sincronizar` para encolar la sincronización.
+
+---
+
 ## [M365 integración en pantallas] — 2026-11-19
 
 ### Changed

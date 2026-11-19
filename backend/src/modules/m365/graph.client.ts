@@ -2,6 +2,7 @@
 // No usa SDK: token cacheado, reintentos y errores tipificados.
 import { HttpError } from '../../errores.js';
 import type {
+  CarpetaSharePoint,
   ClienteM365,
   Comprobacion,
   ItemDrive,
@@ -234,6 +235,19 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
+  async function graphEscribir<T>(ruta: string, payload: unknown): Promise<T> {
+    const respuesta = await graphFetch(ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    try {
+      return (await respuesta.json()) as T;
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
   async function graphGetAll<T>(
     ruta: string,
     headers?: Record<string, string>,
@@ -399,5 +413,12 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
       }));
   }
 
-  return { probar, listarTareas, listarItems, listarReuniones };
+  async function crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint> {
+    return graphEscribir<CarpetaSharePoint>(
+      `/drives/${codificar(workspace.driveId)}/root/children`,
+      { name: nombre, folder: {}, '@microsoft.graph.conflictBehavior': 'rename' },
+    );
+  }
+
+  return { probar, listarTareas, listarItems, listarReuniones, crearCarpeta };
 }

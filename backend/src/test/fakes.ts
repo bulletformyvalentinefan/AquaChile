@@ -4,7 +4,7 @@ import type { Conversacion, MensajeConversacion } from '../modules/asistente/con
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
 import type { DocumentoConContenido } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
-import type { DatosWorkspaceM365, WorkspaceM365 } from '../modules/m365/m365.model.js';
+import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
@@ -115,9 +115,11 @@ export function reposEnMemoria(
   conversacionesDatos: Conversacion[];
   mensajesDatos: MensajeConversacion[];
   m365Datos: WorkspaceM365 | null;
+  outboxDatos: EntradaOutbox[];
 } {
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
+  const outboxDatos: EntradaOutbox[] = [];
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
@@ -143,6 +145,7 @@ export function reposEnMemoria(
     get m365Datos() {
       return workspaceM365;
     },
+    outboxDatos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -360,6 +363,44 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
         return workspaceM365;
+      },
+    },
+    outbox: {
+      async encolar(aggregateId: string, operation: OperacionOutbox, payload: Record<string, unknown>) {
+        const entrada: EntradaOutbox = {
+          id: `80000000-0000-4000-8000-${String(outboxDatos.length + 1).padStart(12, '0')}`,
+          aggregateType: 'solicitud',
+          aggregateId,
+          operation,
+          payload,
+          status: 'pendiente',
+          attempts: 0,
+          nextAttemptAt: '2026-11-19T00:00:00Z',
+          lastError: null,
+          createdAt: '2026-11-19T00:00:00Z',
+          updatedAt: '2026-11-19T00:00:00Z',
+        };
+        outboxDatos.push(entrada);
+        return entrada;
+      },
+      async reclamar(limite: number) {
+        const tomados = outboxDatos.filter((o) => o.status === 'pendiente').slice(0, limite);
+        for (const entrada of tomados) {
+          entrada.status = 'procesando';
+          entrada.attempts += 1;
+        }
+        return tomados;
+      },
+      async marcarOk(id: string) {
+        const entrada = outboxDatos.find((o) => o.id === id);
+        if (entrada) entrada.status = 'ok';
+      },
+      async marcarError(id: string, error: string) {
+        const entrada = outboxDatos.find((o) => o.id === id);
+        if (entrada) {
+          entrada.status = 'error';
+          entrada.lastError = error;
+        }
       },
     },
     solicitudes: {
