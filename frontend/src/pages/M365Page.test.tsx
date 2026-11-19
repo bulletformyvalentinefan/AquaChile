@@ -23,6 +23,7 @@ const estado: EstadoM365 = {
     plannerGroupId: 'grupo-1',
     plannerPlanId: 'plan-1',
     organizerId: 'reclutamiento@demo.cl',
+    senderEmail: 'seleccion@demo.cl',
     creadoEn: '2026-11-19T00:00:00Z',
     actualizadoEn: '2026-11-19T00:00:00Z',
   },

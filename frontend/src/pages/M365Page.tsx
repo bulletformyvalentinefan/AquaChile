@@ -22,6 +22,7 @@ function desdeWorkspace(workspace: WorkspaceM365 | null): DatosWorkspaceM365 {
     plannerGroupId: workspace?.plannerGroupId ?? '',
     plannerPlanId: workspace?.plannerPlanId ?? '',
     organizerId: workspace?.organizerId ?? '',
+    senderEmail: workspace?.senderEmail ?? '',
   };
 }
 
@@ -118,6 +119,14 @@ function FormularioWorkspace({
             value={datos.organizerId}
             onChange={(e) => cambiar('organizerId', e.target.value)}
             placeholder="reclutamiento@aquachile.cl"
+          />
+        </Field>
+        <Field label="Correo remitente" htmlFor="m365-remitente">
+          <Input
+            id="m365-remitente"
+            value={datos.senderEmail}
+            onChange={(e) => cambiar('senderEmail', e.target.value)}
+            placeholder="seleccion@aquachile.cl"
           />
         </Field>
       </div>

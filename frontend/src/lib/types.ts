@@ -216,6 +216,7 @@ export interface WorkspaceM365 {
   plannerGroupId: string | null;
   plannerPlanId: string | null;
   organizerId: string | null;
+  senderEmail: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -233,6 +234,7 @@ export interface DatosWorkspaceM365 {
   plannerGroupId: string;
   plannerPlanId: string;
   organizerId: string;
+  senderEmail: string;
 }
 
 export interface TareaM365 {

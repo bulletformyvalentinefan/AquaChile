@@ -248,6 +248,14 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
+  async function graphEscribirSinRespuesta(ruta: string, payload: unknown): Promise<void> {
+    await graphFetch(ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
   async function graphGetAll<T>(
     ruta: string,
     headers?: Record<string, string>,
@@ -462,8 +470,20 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return graphEscribir('/planner/tasks', { planId: workspace.plannerPlanId, bucketId, title: titulo });
   }
 
+  async function enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void> {
+    if (!workspace.senderEmail) throw new HttpError(409, 'Configura el correo remitente en el workspace');
+    await graphEscribirSinRespuesta(`/users/${codificar(workspace.senderEmail)}/sendMail`, {
+      message: {
+        subject: asunto,
+        body: { contentType: 'Text', content: cuerpo },
+        toRecipients: [{ emailAddress: { address: para } }],
+      },
+      saveToSentItems: true,
+    });
+  }
+
   return {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
-    listarBuckets, crearBucket, crearTareaPlanner,
+    listarBuckets, crearBucket, crearTareaPlanner, enviarCorreo,
   };
 }

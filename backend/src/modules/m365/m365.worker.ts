@@ -65,5 +65,14 @@ async function procesarEntrada(
     return;
   }
 
+  if (entrada.operation === 'enviar_correo') {
+    const para = String(entrada.payload.para ?? '');
+    const asunto = String(entrada.payload.asunto ?? '');
+    const cuerpo = String(entrada.payload.cuerpo ?? '');
+    if (!para) throw new Error('Falta el destinatario en la operación');
+    await cliente.enviarCorreo(workspace, para, asunto, cuerpo);
+    return;
+  }
+
   throw new Error(`Operación no soportada: ${entrada.operation}`);
 }

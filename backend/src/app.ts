@@ -134,6 +134,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     repo: repos.m365,
     outbox: repos.outbox,
     solicitudes: repos.solicitudes,
+    candidatos: repos.candidatos,
     cliente: clienteM365,
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,

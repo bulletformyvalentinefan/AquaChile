@@ -372,6 +372,7 @@ export function reposEnMemoria(
           plannerGroupId: datos.plannerGroupId ?? null,
           plannerPlanId: datos.plannerPlanId ?? null,
           organizerId: datos.organizerId ?? null,
+          senderEmail: datos.senderEmail ?? null,
           creadoEn: workspaceM365?.creadoEn ?? '2026-11-19T00:00:00Z',
           actualizadoEn: '2026-11-19T00:00:00Z',
         };

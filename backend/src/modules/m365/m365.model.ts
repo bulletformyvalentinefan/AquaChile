@@ -11,6 +11,7 @@ export interface WorkspaceM365 {
   plannerGroupId: string | null;
   plannerPlanId: string | null;
   organizerId: string | null;
+  senderEmail: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -39,6 +40,7 @@ export const guardarWorkspaceSchema = z.object({
   plannerGroupId: opcional(200),
   plannerPlanId: opcional(200),
   organizerId: opcional(320),
+  senderEmail: opcional(320),
 });
 export type DatosWorkspaceM365 = z.infer<typeof guardarWorkspaceSchema>;
 
@@ -88,7 +90,7 @@ export interface CarpetaSharePoint {
   webUrl: string;
 }
 
-export type OperacionOutbox = 'crear_carpeta_sharepoint' | 'crear_tarea_planner';
+export type OperacionOutbox = 'crear_carpeta_sharepoint' | 'crear_tarea_planner' | 'enviar_correo';
 
 export interface EntradaOutbox {
   id: string;
@@ -114,6 +116,7 @@ export interface ClienteM365 {
   listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]>;
   crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;
   crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }>;
+  enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.

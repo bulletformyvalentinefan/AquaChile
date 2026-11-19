@@ -10,11 +10,13 @@ import {
 import type { RepoM365 } from './m365.repository.js';
 import type { RepoOutbox } from './outbox.repository.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 
 interface Deps {
   repo: RepoM365;
   outbox: RepoOutbox;
   solicitudes: RepoSolicitudes;
+  candidatos: RepoCandidatos;
   cliente: ClienteM365;
   credencialesConfiguradas: boolean;
 }
@@ -26,7 +28,7 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, cliente, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, cliente, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -81,6 +83,19 @@ export function crearServicioM365({ repo, outbox, solicitudes, cliente, credenci
       const carpeta = await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
       const tarea = await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
       return { carpeta, tarea };
+    },
+
+    // Encuela el envío del informe al correo del candidato.
+    async enviarCorreoSolicitud(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      const candidato = await candidatos.obtener(solicitud.candidatoId);
+      if (!candidato) throw noEncontrado('Candidato');
+      return outbox.encolar(id, 'enviar_correo', {
+        para: candidato.correo,
+        asunto: `Informe de selección — ${solicitud.cargo}`,
+        cuerpo: `Hola ${candidato.nombre}, tu informe de selección para ${solicitud.cargo} está listo.`,
+      });
     },
   };
 }

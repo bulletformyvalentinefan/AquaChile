@@ -33,4 +33,10 @@ export const apiM365 = {
       `/api/m365/solicitudes/${id}/sincronizar`,
       { method: 'POST' },
     ),
+
+  enviarCorreoSolicitud: (id: string) =>
+    pedir<{ id: string; operation: string; status: string }>(
+      `/api/m365/solicitudes/${id}/enviar-correo`,
+      { method: 'POST' },
+    ),
 };

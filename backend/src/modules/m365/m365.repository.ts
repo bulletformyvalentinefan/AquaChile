@@ -11,6 +11,7 @@ const COLUMNAS = `
   planner_group_id as "plannerGroupId",
   planner_plan_id  as "plannerPlanId",
   organizer_id     as "organizerId",
+  sender_email     as "senderEmail",
   creado_en        as "creadoEn",
   actualizado_en   as "actualizadoEn"
 `;
@@ -32,8 +33,8 @@ export function crearRepoM365(consultar: Consultar): RepoM365 {
     async guardar(datos) {
       const [fila] = await consultar<WorkspaceM365>(
         `insert into public.workspace_m365
-           (id, nombre, tenant_dominio, site_id, drive_id, planner_group_id, planner_plan_id, organizer_id)
-         values (1, $1, $2, $3, $4, $5, $6, $7)
+           (id, nombre, tenant_dominio, site_id, drive_id, planner_group_id, planner_plan_id, organizer_id, sender_email)
+         values (1, $1, $2, $3, $4, $5, $6, $7, $8)
          on conflict (id) do update set
            nombre = excluded.nombre,
            tenant_dominio = excluded.tenant_dominio,
@@ -42,6 +43,7 @@ export function crearRepoM365(consultar: Consultar): RepoM365 {
            planner_group_id = excluded.planner_group_id,
            planner_plan_id = excluded.planner_plan_id,
            organizer_id = excluded.organizer_id,
+           sender_email = excluded.sender_email,
            actualizado_en = now()
          returning ${COLUMNAS}`,
         [
@@ -52,6 +54,7 @@ export function crearRepoM365(consultar: Consultar): RepoM365 {
           datos.plannerGroupId ?? null,
           datos.plannerPlanId ?? null,
           datos.organizerId ?? null,
+          datos.senderEmail ?? null,
         ],
       );
       return fila;

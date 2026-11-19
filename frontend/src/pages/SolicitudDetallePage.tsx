@@ -26,6 +26,7 @@ export function SolicitudDetallePage() {
   const { usuario } = useSesion();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const [sincronizando, setSincronizando] = useState(false);
+  const [enviandoCorreo, setEnviandoCorreo] = useState(false);
   const [avisoSync, setAvisoSync] = useState('');
   const [errorSync, setErrorSync] = useState('');
 
@@ -40,6 +41,20 @@ export function SolicitudDetallePage() {
       setErrorSync(mensajeError(e));
     } finally {
       setSincronizando(false);
+    }
+  }
+
+  async function enviarCorreo() {
+    setEnviandoCorreo(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      await apiM365.enviarCorreoSolicitud(id);
+      setAvisoSync('Correo en cola. Se enviará en unos segundos.');
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setEnviandoCorreo(false);
     }
   }
 
@@ -66,6 +81,11 @@ export function SolicitudDetallePage() {
             {puedeVerM365 && (
               <Button variant="ghost" onClick={sincronizar} disabled={sincronizando}>
                 {sincronizando ? 'Sincronizando…' : 'Sincronizar SharePoint'}
+              </Button>
+            )}
+            {puedeVerM365 && (
+              <Button variant="ghost" onClick={enviarCorreo} disabled={enviandoCorreo}>
+                {enviandoCorreo ? 'Enviando…' : 'Enviar correo'}
               </Button>
             )}
             <Link
