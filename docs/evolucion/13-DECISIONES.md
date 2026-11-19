@@ -97,7 +97,7 @@
 
 **Decisión:** Fase 1 de lectura en Express + worker Node cuando toque escribir. No se reescribe en Go.
 
-**Consecuencia:** el producto gana lectura de Planner, SharePoint y Teams sin depender de escrituras ni de SSO. La integración real se valida cuando exista tenant y app registration; hasta entonces corre en modo simulación.
+**Consecuencia:** el producto gana lectura real de Planner, SharePoint y Teams, sin depender de escrituras ni de SSO. Sin datos simulados: sin tenant y app registration, la API devuelve un error claro.
 
 ### D10 · LLM
 
