@@ -54,6 +54,10 @@ export interface Solicitud {
   responsableId: string | null;
   responsableNombre: string | null;
   observaciones: string;
+  sharepointFolderId: string | null;
+  sharepointFolderUrl: string | null;
+  syncEstado: string;
+  lastSyncAt: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -138,6 +142,8 @@ export interface Documento {
   mime: string;
   bytes: number;
   url: string | null;
+  proveedor: 'base' | 'sharepoint';
+  itemId: string | null;
   creadoEn: string;
 }
 
@@ -210,6 +216,7 @@ export interface WorkspaceM365 {
   plannerGroupId: string | null;
   plannerPlanId: string | null;
   organizerId: string | null;
+  senderEmail: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -227,6 +234,7 @@ export interface DatosWorkspaceM365 {
   plannerGroupId: string;
   plannerPlanId: string;
   organizerId: string;
+  senderEmail: string;
 }
 
 export interface TareaM365 {

@@ -2,9 +2,9 @@
 import type { Repositorios } from '../app.js';
 import type { Conversacion, MensajeConversacion } from '../modules/asistente/conversaciones.model.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
-import type { DocumentoConContenido } from '../modules/documentos/documentos.model.js';
+import type { Documento } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
-import type { DatosWorkspaceM365, WorkspaceM365 } from '../modules/m365/m365.model.js';
+import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
@@ -45,13 +45,20 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     responsableId: null,
     responsableNombre: null,
     observaciones: '',
+    sharepointFolderId: null,
+    sharepointFolderUrl: null,
+    syncEstado: 'PENDIENTE_SYNC',
+    lastSyncAt: null,
     creadoEn: '2026-10-01T00:00:00Z',
     actualizadoEn: '2026-10-01T00:00:00Z',
     ...extra,
   };
 }
 
-export function documento(extra: Partial<DocumentoConContenido> = {}): DocumentoConContenido {
+// Documento con el texto extraído, que en producción vive en la columna texto_extraido.
+type DocumentoFalso = Documento & { textoExtraido: string | null };
+
+export function documento(extra: Partial<DocumentoFalso> = {}): DocumentoFalso {
   return {
     id: '50000000-0000-4000-8000-000000000001',
     solicitudId: '20000000-0000-4000-8000-000000000001',
@@ -59,8 +66,9 @@ export function documento(extra: Partial<DocumentoConContenido> = {}): Documento
     nombreOriginal: 'cv.pdf',
     mime: 'application/pdf',
     bytes: 4,
-    contenido: Buffer.from('test'),
     url: null,
+    proveedor: 'base',
+    itemId: null,
     textoExtraido: null,
     creadoEn: '2026-10-02T00:00:00Z',
     ...extra,
@@ -111,17 +119,19 @@ export function reposEnMemoria(
   candidatosDatos: Candidato[];
   evaluacionesDatos: Evaluacion[];
   postulacionesDatos: Postulacion[];
-  documentosDatos: DocumentoConContenido[];
+  documentosDatos: DocumentoFalso[];
   conversacionesDatos: Conversacion[];
   mensajesDatos: MensajeConversacion[];
   m365Datos: WorkspaceM365 | null;
+  outboxDatos: EntradaOutbox[];
 } {
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
+  const outboxDatos: EntradaOutbox[] = [];
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
-  const documentosDatos: DocumentoConContenido[] = [];
+  const documentosDatos: DocumentoFalso[] = [];
   const conversacionesDatos: Conversacion[] = [];
   const mensajesDatos: MensajeConversacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
@@ -143,6 +153,7 @@ export function reposEnMemoria(
     get m365Datos() {
       return workspaceM365;
     },
+    outboxDatos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -262,17 +273,22 @@ export function reposEnMemoria(
       listar: async (solicitudId) =>
         documentosDatos
           .filter((d) => d.solicitudId === solicitudId)
-          .map(({ contenido: _contenido, ...d }) => d),
+          .map(({ textoExtraido: _texto, ...d }) => d),
       listarTextos: async (solicitudId) =>
         documentosDatos
           .filter((d) => d.solicitudId === solicitudId)
           .map((d) => ({ tipo: d.tipo, textoExtraido: d.textoExtraido })),
-      obtener: async (id) => documentosDatos.find((d) => d.id === id) ?? null,
+      obtener: async (id) => {
+        const d = documentosDatos.find((x) => x.id === id) ?? null;
+        if (!d) return null;
+        const { textoExtraido: _texto, ...resto } = d;
+        return resto;
+      },
       async guardar(d) {
         const i = documentosDatos.findIndex((x) => x.solicitudId === d.solicitudId && x.tipo === d.tipo);
         if (i >= 0) {
           documentosDatos[i] = { ...documentosDatos[i], ...d };
-          const { contenido: _contenido, ...doc } = documentosDatos[i];
+          const { textoExtraido: _texto, ...doc } = documentosDatos[i];
           return doc;
         }
         nDocumento += 1;
@@ -281,8 +297,8 @@ export function reposEnMemoria(
           ...d,
         });
         documentosDatos.push(doc);
-        const { contenido: _contenido, ...sinContenido } = doc;
-        return sinContenido;
+        const { textoExtraido: _texto, ...sinTexto } = doc;
+        return sinTexto;
       },
     },
     conversaciones: {
@@ -356,10 +372,49 @@ export function reposEnMemoria(
           plannerGroupId: datos.plannerGroupId ?? null,
           plannerPlanId: datos.plannerPlanId ?? null,
           organizerId: datos.organizerId ?? null,
+          senderEmail: datos.senderEmail ?? null,
           creadoEn: workspaceM365?.creadoEn ?? '2026-11-19T00:00:00Z',
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
         return workspaceM365;
+      },
+    },
+    outbox: {
+      async encolar(aggregateId: string, operation: OperacionOutbox, payload: Record<string, unknown>) {
+        const entrada: EntradaOutbox = {
+          id: `80000000-0000-4000-8000-${String(outboxDatos.length + 1).padStart(12, '0')}`,
+          aggregateType: 'solicitud',
+          aggregateId,
+          operation,
+          payload,
+          status: 'pendiente',
+          attempts: 0,
+          nextAttemptAt: '2026-11-19T00:00:00Z',
+          lastError: null,
+          createdAt: '2026-11-19T00:00:00Z',
+          updatedAt: '2026-11-19T00:00:00Z',
+        };
+        outboxDatos.push(entrada);
+        return entrada;
+      },
+      async reclamar(limite: number) {
+        const tomados = outboxDatos.filter((o) => o.status === 'pendiente').slice(0, limite);
+        for (const entrada of tomados) {
+          entrada.status = 'procesando';
+          entrada.attempts += 1;
+        }
+        return tomados;
+      },
+      async marcarOk(id: string) {
+        const entrada = outboxDatos.find((o) => o.id === id);
+        if (entrada) entrada.status = 'ok';
+      },
+      async marcarError(id: string, error: string) {
+        const entrada = outboxDatos.find((o) => o.id === id);
+        if (entrada) {
+          entrada.status = 'error';
+          entrada.lastError = error;
+        }
       },
     },
     solicitudes: {
@@ -389,6 +444,16 @@ export function reposEnMemoria(
         if (datos[i].estado !== actual.estado || datos[i].responsableId !== actual.responsableId) return null;
         datos[i] = { ...datos[i], ...(cambios as Partial<Solicitud>) };
         return datos[i];
+      },
+      async marcarSync(id, cambios) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          ...(cambios.sharepointFolderId !== undefined ? { sharepointFolderId: cambios.sharepointFolderId } : {}),
+          ...(cambios.sharepointFolderUrl !== undefined ? { sharepointFolderUrl: cambios.sharepointFolderUrl } : {}),
+          lastSyncAt: '2026-11-19T00:00:00Z',
+        };
       },
     },
   };

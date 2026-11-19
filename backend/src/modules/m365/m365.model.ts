@@ -11,6 +11,7 @@ export interface WorkspaceM365 {
   plannerGroupId: string | null;
   plannerPlanId: string | null;
   organizerId: string | null;
+  senderEmail: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -39,6 +40,7 @@ export const guardarWorkspaceSchema = z.object({
   plannerGroupId: opcional(200),
   plannerPlanId: opcional(200),
   organizerId: opcional(320),
+  senderEmail: opcional(320),
 });
 export type DatosWorkspaceM365 = z.infer<typeof guardarWorkspaceSchema>;
 
@@ -83,11 +85,38 @@ export interface ResultadoConexion {
   comprobaciones: Comprobacion[];
 }
 
+export interface CarpetaSharePoint {
+  id: string;
+  webUrl: string;
+}
+
+export type OperacionOutbox = 'crear_carpeta_sharepoint' | 'crear_tarea_planner' | 'enviar_correo';
+
+export interface EntradaOutbox {
+  id: string;
+  aggregateType: string;
+  aggregateId: string;
+  operation: OperacionOutbox;
+  payload: Record<string, unknown>;
+  status: 'pendiente' | 'procesando' | 'ok' | 'error';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ClienteM365 {
   probar(workspace: WorkspaceM365): Promise<ResultadoConexion>;
   listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]>;
   listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]>;
   listarReuniones(workspace: WorkspaceM365, desde: string, hasta: string): Promise<ReunionTeams[]>;
+  crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint>;
+  subirArchivo(workspace: WorkspaceM365, folderId: string, nombre: string, contenido: Uint8Array, mime: string): Promise<ItemDrive>;
+  listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]>;
+  crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;
+  crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }>;
+  enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.

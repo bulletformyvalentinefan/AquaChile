@@ -42,14 +42,8 @@ export function crearControladorDocumentos(servicio: ServicioDocumentos) {
 
   const descargar: RequestHandler = async (req, res) => {
     const documento = await servicio.obtener(leerId(req.params.id, 'Documento'));
-    if (documento.url) {
-      res.redirect(documento.url);
-      return;
-    }
-    const ascii = documento.nombreOriginal.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '');
-    res.setHeader('Content-Type', documento.mime);
-    res.setHeader('Content-Disposition', `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(documento.nombreOriginal)}`);
-    res.send(documento.contenido);
+    if (!documento.url) throw noEncontrado('Documento');
+    res.redirect(documento.url);
   };
 
   return { listar, subir, descargar };

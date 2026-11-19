@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { PanelPlannerM365, PanelTeamsM365 } from '../components/m365/PanelesM365';
 import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
@@ -321,6 +322,11 @@ export function PlannerPage() {
           })}
         </div>
       )}
+
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+        <PanelPlannerM365 />
+        <PanelTeamsM365 />
+      </div>
     </div>
   );
 }

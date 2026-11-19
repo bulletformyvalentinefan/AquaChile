@@ -27,4 +27,16 @@ export const apiM365 = {
 
   reuniones: (desde?: string, hasta?: string) =>
     pedir<ReunionM365[]>(`/api/m365/reuniones${query({ desde, hasta })}`),
+
+  sincronizarSolicitud: (id: string) =>
+    pedir<{ id: string; operation: string; status: string }>(
+      `/api/m365/solicitudes/${id}/sincronizar`,
+      { method: 'POST' },
+    ),
+
+  enviarCorreoSolicitud: (id: string) =>
+    pedir<{ id: string; operation: string; status: string }>(
+      `/api/m365/solicitudes/${id}/enviar-correo`,
+      { method: 'POST' },
+    ),
 };

@@ -1,6 +1,9 @@
-// Documentos de una solicitud (CV, entrevista e informe).
+// Documentos de una solicitud (CV, entrevista e informe). El binario vive en
+// SharePoint; Postgres guarda solo metadatos y el enlace.
 export const TIPOS_DOCUMENTO = ['cv', 'entrevista', 'informe'] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
+
+export type ProveedorDocumento = 'base' | 'sharepoint';
 
 export interface Documento {
   id: string;
@@ -10,12 +13,9 @@ export interface Documento {
   mime: string;
   bytes: number;
   url: string | null;
+  proveedor: ProveedorDocumento;
+  itemId: string | null;
   creadoEn: string;
-}
-
-export interface DocumentoConContenido extends Documento {
-  contenido: Buffer | null;
-  textoExtraido: string | null;
 }
 
 export interface TextoDocumento {

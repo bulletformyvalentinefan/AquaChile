@@ -7,6 +7,7 @@ import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Avatar, Button, Card, Chip, Empty, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { PanelSharePointM365 } from '../components/m365/PanelesM365';
 import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
@@ -313,6 +314,10 @@ export function ArchivosPage() {
           </div>
         </>
       )}
+
+      <div className="mt-6">
+        <PanelSharePointM365 />
+      </div>
     </div>
   );
 }

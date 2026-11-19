@@ -2,6 +2,7 @@
 // No usa SDK: token cacheado, reintentos y errores tipificados.
 import { HttpError } from '../../errores.js';
 import type {
+  CarpetaSharePoint,
   ClienteM365,
   Comprobacion,
   ItemDrive,
@@ -28,7 +29,7 @@ interface OpcionesClienteGraph {
 interface OpcionesFetchGraph {
   method?: string;
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Uint8Array;
 }
 
 interface RespuestaLista<T> {
@@ -176,7 +177,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
             Accept: 'application/json',
             ...init.headers,
           },
-          body: init.body,
+          body: init.body as BodyInit,
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch {
@@ -232,6 +233,27 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     } catch {
       throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
     }
+  }
+
+  async function graphEscribir<T>(ruta: string, payload: unknown): Promise<T> {
+    const respuesta = await graphFetch(ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    try {
+      return (await respuesta.json()) as T;
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
+  async function graphEscribirSinRespuesta(ruta: string, payload: unknown): Promise<void> {
+    await graphFetch(ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
   }
 
   async function graphGetAll<T>(
@@ -399,5 +421,69 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
       }));
   }
 
-  return { probar, listarTareas, listarItems, listarReuniones };
+  async function crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint> {
+    return graphEscribir<CarpetaSharePoint>(
+      `/drives/${codificar(workspace.driveId)}/root/children`,
+      { name: nombre, folder: {}, '@microsoft.graph.conflictBehavior': 'rename' },
+    );
+  }
+
+  async function subirArchivo(
+    workspace: WorkspaceM365,
+    folderId: string,
+    nombre: string,
+    contenido: Uint8Array,
+    mime: string,
+  ): Promise<ItemDrive> {
+    const respuesta = await graphFetch(
+      `/drives/${codificar(workspace.driveId)}/items/${codificar(folderId)}:/${codificar(nombre)}:/content`,
+      { method: 'PUT', headers: { 'Content-Type': mime }, body: contenido },
+    );
+    try {
+      const item = (await respuesta.json()) as GraphDriveItem;
+      return {
+        id: item.id,
+        nombre: item.name,
+        esCarpeta: false,
+        tamano: item.size ?? null,
+        url: item.webUrl ?? null,
+        modificado: item.lastModifiedDateTime ?? null,
+      };
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
+  async function listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    return graphGetAll<GraphPlannerBucket>(`/planner/plans/${codificar(workspace.plannerPlanId)}/buckets?$select=id,name`);
+  }
+
+  async function crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    const bucket = await graphEscribir<{ id: string }>('/planner/buckets', { planId: workspace.plannerPlanId, name: nombre, orderHint: ' !' });
+    return { id: bucket.id, name: nombre };
+  }
+
+  async function crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    return graphEscribir('/planner/tasks', { planId: workspace.plannerPlanId, bucketId, title: titulo });
+  }
+
+  async function enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void> {
+    if (!workspace.senderEmail) throw new HttpError(409, 'Configura el correo remitente en el workspace');
+    await graphEscribirSinRespuesta(`/users/${codificar(workspace.senderEmail)}/sendMail`, {
+      message: {
+        subject: asunto,
+        body: { contentType: 'Text', content: cuerpo },
+        toRecipients: [{ emailAddress: { address: para } }],
+      },
+      saveToSentItems: true,
+    });
+  }
+
+  return {
+    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
+    listarBuckets, crearBucket, crearTareaPlanner, enviarCorreo,
+  };
 }

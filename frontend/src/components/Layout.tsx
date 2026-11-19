@@ -31,7 +31,7 @@ export function Layout({ children }: { children: ReactNode }) {
     (item) =>
       (item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud')) &&
       (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')) &&
-      (item.to !== '/m365' || puede(usuario.rol, 'verM365')),
+      (item.to !== '/m365' || puede(usuario.rol, 'configurarM365')),
   );
 
   return (

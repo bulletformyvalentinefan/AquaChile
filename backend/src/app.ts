@@ -25,6 +25,7 @@ import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repos
 import { crearClienteGraph } from './modules/m365/graph.client.js';
 import type { ClienteM365 } from './modules/m365/m365.model.js';
 import type { RepoM365 } from './modules/m365/m365.repository.js';
+import type { RepoOutbox } from './modules/m365/outbox.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
@@ -49,6 +50,7 @@ export interface Repositorios {
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
   m365: RepoM365;
+  outbox: RepoOutbox;
 }
 
 export interface OpcionesApp {
@@ -130,6 +132,9 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
 
   const servicioM365 = crearServicioM365({
     repo: repos.m365,
+    outbox: repos.outbox,
+    solicitudes: repos.solicitudes,
+    candidatos: repos.candidatos,
     cliente: clienteM365,
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,
@@ -141,7 +146,12 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, documentos: repos.documentos, conversaciones: repos.conversaciones, cliente: clienteAsistente })),
   );
 
-  const servicioDocumentos = crearServicioDocumentos(repos);
+  const servicioDocumentos = crearServicioDocumentos({
+    documentos: repos.documentos,
+    solicitudes: repos.solicitudes,
+    cliente: clienteM365,
+    workspace: repos.m365,
+  });
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
   app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
   app.use('/api', rutasDocumentos(servicioDocumentos));

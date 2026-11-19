@@ -7,10 +7,21 @@ import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js'
 import { crearRepoDocumentos } from './modules/documentos/documentos.repository.js';
 import { crearRepoEstadisticas } from './modules/estadisticas/estadisticas.repository.js';
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
+import { crearClienteGraph } from './modules/m365/graph.client.js';
 import { crearRepoM365 } from './modules/m365/m365.repository.js';
+import { crearRepoOutbox } from './modules/m365/outbox.repository.js';
+import { procesarLote } from './modules/m365/m365.worker.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
+
+const repoM365 = crearRepoM365(consultar);
+const outbox = crearRepoOutbox(consultar);
+const clienteM365 = crearClienteGraph({
+  tenantId: config.azureTenantId,
+  clientId: config.azureClientId,
+  clientSecret: config.azureClientSecret,
+});
 
 const app = crearApp(
   {
@@ -23,10 +34,26 @@ const app = crearApp(
     postulaciones: crearRepoPostulaciones(consultar),
     documentos: crearRepoDocumentos(consultar),
     conversaciones: crearRepoConversaciones(consultar),
-    m365: crearRepoM365(consultar),
+    m365: repoM365,
+    outbox,
   },
-  { verificarBase },
+  { verificarBase, clienteM365 },
 );
+
+// Actualiza solo los campos de espejo de una solicitud, con columnas fijas.
+async function guardarResultado(aggregateId: string, cambios: Record<string, string>) {
+  const columnas = ['sharepoint_folder_id', 'sharepoint_folder_url', 'sync_estado', 'last_sync_at'];
+  const sets: string[] = [];
+  const valores: unknown[] = [aggregateId];
+  for (const columna of columnas) {
+    if (cambios[columna] !== undefined) {
+      sets.push(`${columna} = $${valores.length + 1}`);
+      valores.push(cambios[columna]);
+    }
+  }
+  if (sets.length === 0) return;
+  await consultar(`update public.solicitudes set ${sets.join(', ')} where id = $1`, valores);
+}
 
 const server = app.listen(config.port, '0.0.0.0', () => {
   console.log(`API escuchando en 0.0.0.0:${config.port} (${config.nodeEnv})`);
@@ -34,6 +61,18 @@ const server = app.listen(config.port, '0.0.0.0', () => {
     console.warn('⚠ Falta DATABASE_URL: las consultas a la base fallarán.');
   }
 });
+
+// Worker M365: procesa el outbox cada 15 s, fuera del request HTTP.
+// shortcut: worker in-process; extraer a un proceso/pod separado si el volumen crece.
+const intervaloWorker = setInterval(() => {
+  void procesarLote({
+    cliente: clienteM365,
+    outbox,
+    workspace: repoM365,
+    guardarResultado,
+  }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
+}, 15_000);
+intervaloWorker.unref();
 
 let cerrando = false;
 

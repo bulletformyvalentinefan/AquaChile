@@ -1,5 +1,5 @@
-// Reglas de la integración M365: configuración y lecturas de solo consulta.
-import { HttpError } from '../../errores.js';
+// Reglas de la integración M365: configuración, lecturas y sincronización.
+import { HttpError, noEncontrado } from '../../errores.js';
 import {
   normalizarRuta,
   rangoReuniones,
@@ -8,9 +8,15 @@ import {
   type WorkspaceM365,
 } from './m365.model.js';
 import type { RepoM365 } from './m365.repository.js';
+import type { RepoOutbox } from './outbox.repository.js';
+import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 
 interface Deps {
   repo: RepoM365;
+  outbox: RepoOutbox;
+  solicitudes: RepoSolicitudes;
+  candidatos: RepoCandidatos;
   cliente: ClienteM365;
   credencialesConfiguradas: boolean;
 }
@@ -22,7 +28,7 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, cliente, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, cliente, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -66,6 +72,30 @@ export function crearServicioM365({ repo, cliente, credencialesConfiguradas }: D
       }
       const rango = rangoReuniones(desde, hasta);
       return cliente.listarReuniones(workspace, rango.desde, rango.hasta);
+    },
+
+    // Encuela la carpeta de SharePoint y la tarea de Planner para una solicitud.
+    // El worker las crea después, sin bloquear el request.
+    async sincronizarSolicitud(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
+      const carpeta = await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
+      const tarea = await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
+      return { carpeta, tarea };
+    },
+
+    // Encuela el envío del informe al correo del candidato.
+    async enviarCorreoSolicitud(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      const candidato = await candidatos.obtener(solicitud.candidatoId);
+      if (!candidato) throw noEncontrado('Candidato');
+      return outbox.encolar(id, 'enviar_correo', {
+        para: candidato.correo,
+        asunto: `Informe de selección — ${solicitud.cargo}`,
+        cuerpo: `Hola ${candidato.nombre}, tu informe de selección para ${solicitud.cargo} está listo.`,
+      });
     },
   };
 }

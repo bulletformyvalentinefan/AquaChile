@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, JEFATURA, como, reposEnMemoria } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ClienteM365, WorkspaceM365 } from './m365.model.js';
 
 const WORKSPACE = {
@@ -54,6 +54,23 @@ function clienteFalso(): ClienteM365 {
         urlWeb: null,
       }];
     },
+    async crearCarpeta(_workspace: WorkspaceM365, _nombre: string) {
+      return { id: 'folder-1', webUrl: 'https://demo.sharepoint.com/folder-1' };
+    },
+    async subirArchivo() {
+      return {
+        id: 'item-1',
+        nombre: 'CV.pdf',
+        esCarpeta: false,
+        tamano: 10,
+        url: 'https://demo.sharepoint.com/folder-1/CV.pdf',
+        modificado: '2026-11-19T00:00:00Z',
+      };
+    },
+    async listarBuckets() { return []; },
+    async crearBucket() { return { id: 'b1', name: 'x' }; },
+    async crearTareaPlanner() { return { id: 't1' }; },
+    async enviarCorreo() {},
   };
 }
 
@@ -175,5 +192,41 @@ describe('/api/m365', () => {
     const r = await request(servidor).get('/api/m365/reuniones').set(como(ANALISTA));
     expect(r.status).toBe(200);
     expect(r.body[0].urlReunion).toContain('teams.microsoft.com');
+  });
+
+  it('encuela la creación de la carpeta de SharePoint de una solicitud', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/sincronizar`)
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(202);
+    expect(repos.outboxDatos).toHaveLength(2);
+    expect(repos.outboxDatos[0]).toMatchObject({
+      operation: 'crear_carpeta_sharepoint',
+      aggregateId: repos.datos[0].id,
+      payload: { nombre: 'Pedro Ficticio - Operador de planta' },
+    });
+    expect(repos.outboxDatos[1]).toMatchObject({
+      operation: 'crear_tarea_planner',
+      payload: { titulo: 'Pedro Ficticio - Operador de planta', etapa: 'Evaluación Recibida' },
+    });
+  });
+
+  it('no sincroniza una solicitud inexistente', async () => {
+    const r = await request(app())
+      .post('/api/m365/solicitudes/20000000-0000-4000-8000-000000000099/sincronizar')
+      .set(como(ANALISTA));
+    expect(r.status).toBe(404);
+  });
+
+  it('jefatura no puede sincronizar', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    const r = await request(crearApp(repos, { clienteM365: clienteFalso() }))
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/sincronizar`)
+      .set(como(JEFATURA));
+    expect(r.status).toBe(403);
   });
 });

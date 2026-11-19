@@ -1,8 +1,11 @@
 // Controladores HTTP de /api/m365.
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
+import { noEncontrado } from '../../errores.js';
 import { guardarWorkspaceSchema } from './m365.model.js';
 import type { ServicioM365 } from './m365.service.js';
+
+const idSchema = z.uuid();
 
 const filtrosItemsSchema = z.object({
   ruta: z.string().trim().max(400, { error: 'Máximo 400 caracteres' }).default(''),
@@ -40,5 +43,17 @@ export function crearControladorM365(servicio: ServicioM365) {
     res.json(await servicio.reuniones(filtros.desde, filtros.hasta));
   };
 
-  return { estado, guardar, probar, tareas, items, reuniones };
+  const sincronizar: RequestHandler = async (req, res) => {
+    const id = idSchema.safeParse(req.params.id);
+    if (!id.success) throw noEncontrado('Solicitud');
+    res.status(202).json(await servicio.sincronizarSolicitud(id.data));
+  };
+
+  const enviarCorreo: RequestHandler = async (req, res) => {
+    const id = idSchema.safeParse(req.params.id);
+    if (!id.success) throw noEncontrado('Solicitud');
+    res.status(202).json(await servicio.enviarCorreoSolicitud(id.data));
+  };
+
+  return { estado, guardar, probar, tareas, items, reuniones, sincronizar, enviarCorreo };
 }
