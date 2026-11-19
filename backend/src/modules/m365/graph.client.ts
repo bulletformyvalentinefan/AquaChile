@@ -246,7 +246,6 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     } catch (error) {
       return {
         ok: false,
-        modo: 'graph',
         comprobaciones: [{
           nombre: 'Autenticación',
           ok: false,
@@ -314,7 +313,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
       });
     }
 
-    return { ok: comprobaciones.every((c) => c.ok), modo: 'graph', comprobaciones };
+    return { ok: comprobaciones.every((c) => c.ok), comprobaciones };
   }
 
   async function listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]> {

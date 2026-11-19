@@ -10,15 +10,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ### Added
 - Migración `20261119120000_m365_lectura.sql` con el workspace de Microsoft 365.
-- Módulo `backend/src/modules/m365/`: cliente Graph app-only con token cacheado, reintentos, paginación y errores tipificados; cliente simulado; configuración y lecturas de Planner, SharePoint y Teams.
+- Módulo `backend/src/modules/m365/`: cliente Graph app-only con token cacheado, reintentos, paginación y errores tipificados; configuración y lecturas de Planner, SharePoint y Teams.
 - Endpoints `/api/m365/estado`, `/api/m365/workspace`, `/api/m365/probar`, `/api/m365/planner/tareas`, `/api/m365/sharepoint/items` y `/api/m365/reuniones`.
 - Página `/m365` con configuración de workspace para admin, prueba de conexión y paneles de solo lectura.
 - Tests del cliente Graph, de la API y de la página.
 
 ### Changed
-- Variables `M365_MODE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` y `AZURE_CLIENT_SECRET` en la configuración del backend.
+- Variables `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` y `AZURE_CLIENT_SECRET` en la configuración del backend; sin datos simulados.
 - Documentación de decisión D09: Fase 1 de lectura implementada; escritura y SSO quedan después.
-- `README`, `ESTADO` e `IMPLEMENTADO` reflejan M365 como parcial, con modo simulación y validación real pendiente.
+- `README`, `ESTADO` e `IMPLEMENTADO` reflejan M365 como parcial, con lectura real y validación pendiente.
 
 ---
 

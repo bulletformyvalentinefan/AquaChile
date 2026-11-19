@@ -2,8 +2,6 @@
 import { z } from 'zod';
 import { HttpError } from '../../errores.js';
 
-export type ModoM365 = 'mock' | 'graph';
-
 export interface WorkspaceM365 {
   id: number;
   nombre: string;
@@ -82,7 +80,6 @@ export interface Comprobacion {
 
 export interface ResultadoConexion {
   ok: boolean;
-  modo: ModoM365;
   comprobaciones: Comprobacion[];
 }
 

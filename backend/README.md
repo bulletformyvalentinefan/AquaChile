@@ -97,10 +97,9 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `ASISTENTE_URL` | No | URL interna del pod de Salmi. Si queda vacía, se usa el fallback local. |
 | `ASISTENTE_INTERNAL_TOKEN` | Si hay `ASISTENTE_URL` en producción | Token compartido entre API y asistente. |
 | `ASISTENTE_TIMEOUT_MS` | No | Timeout de la llamada al asistente. Por defecto `30000`. |
-| `M365_MODE` | No | `mock` (datos de ejemplo, por defecto) o `graph` (tenant real). |
-| `AZURE_TENANT_ID` | Si `M365_MODE=graph` | Directory (tenant) ID de la app registration. |
-| `AZURE_CLIENT_ID` | Si `M365_MODE=graph` | Application (client) ID de la app registration. |
-| `AZURE_CLIENT_SECRET` | Si `M365_MODE=graph` | Client secret; no se guarda en la base ni se expone al frontend. |
+| `AZURE_TENANT_ID` | En producción | Directory (tenant) ID de la app registration de Microsoft Graph. |
+| `AZURE_CLIENT_ID` | En producción | Application (client) ID de la app registration. |
+| `AZURE_CLIENT_SECRET` | En producción | Client secret; no se guarda en la base ni se expone al frontend. |
 
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 
@@ -175,7 +174,7 @@ Los documentos se guardan como `bytea` en PostgreSQL con descarga autenticada. *
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-19: **18 archivos y 92 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-19: **18 archivos y 91 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente y cliente Graph.
 

@@ -751,7 +751,7 @@ La Fase 1 de lectura quedó implementada en el backend Express y el frontend Rea
 - Cliente Microsoft Graph app-only con token cacheado, reintentos para `429/5xx`, paginación y errores tipificados con `request-id`.
 - Lectura de tareas de Planner, ítems de SharePoint y reuniones de Teams.
 - Panel `/m365` con configuración de workspace (solo admin), prueba de conexión y tres paneles de solo lectura.
-- Modo simulación (`M365_MODE=mock`) con datos de ejemplo, visible en la pantalla. Es el modo por defecto.
+- Sin datos simulados: la integración usa Microsoft Graph real. Sin credenciales, los endpoints M365 devuelven un error claro.
 - Permisos: el panel M365 está disponible para admin, analista y evaluador; la configuración solo para admin.
 
 ### Cómo activar el tenant real
@@ -768,7 +768,6 @@ La Fase 1 de lectura quedó implementada en el backend Express y el frontend Rea
    - `GET /groups/{group-id}/planner/plans` → `plan_id`.
 5. Configurar en el entorno del backend:
    ```
-   M365_MODE=graph
    AZURE_TENANT_ID=...
    AZURE_CLIENT_ID=...
    AZURE_CLIENT_SECRET=...
@@ -781,7 +780,7 @@ La Fase 1 de lectura quedó implementada en el backend Express y el frontend Rea
 - No hay escritura en SharePoint, Planner ni Exchange.
 - No hay outbox, worker, polling, delta ni transcripciones de Teams.
 - La escritura de Excel no se implementa con app-only porque Graph no lo permite; queda para la Fase 2 con edición server-side del `.xlsx` u OBO delegado.
-- Sin tenant y app registration, la integración real no se puede validar. La aplicación lo muestra como modo simulación.
+- Sin tenant y app registration, la integración no autentica: Microsoft Graph devuelve un error y la pantalla lo muestra.
 
 ## 23. Referencias
 

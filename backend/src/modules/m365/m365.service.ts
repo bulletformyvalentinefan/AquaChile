@@ -5,7 +5,6 @@ import {
   rangoReuniones,
   type ClienteM365,
   type DatosWorkspaceM365,
-  type ModoM365,
   type WorkspaceM365,
 } from './m365.model.js';
 import type { RepoM365 } from './m365.repository.js';
@@ -13,7 +12,6 @@ import type { RepoM365 } from './m365.repository.js';
 interface Deps {
   repo: RepoM365;
   cliente: ClienteM365;
-  modo: ModoM365;
   credencialesConfiguradas: boolean;
 }
 
@@ -24,7 +22,7 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, cliente, modo, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, cliente, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -36,7 +34,6 @@ export function crearServicioM365({ repo, cliente, modo, credencialesConfigurada
   return {
     async estado() {
       return {
-        modo,
         credencialesConfiguradas,
         workspace: await repo.obtener(),
       };

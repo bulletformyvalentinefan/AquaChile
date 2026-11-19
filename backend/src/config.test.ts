@@ -9,7 +9,6 @@ describe('config del backend', () => {
     vi.stubEnv('DATABASE_URL', DATABASE_URL);
     vi.stubEnv('ASISTENTE_URL', ASISTENTE_URL);
     vi.stubEnv('TRUST_PROXY', '');
-    vi.stubEnv('M365_MODE', 'mock');
     vi.stubEnv('AZURE_TENANT_ID', '');
     vi.stubEnv('AZURE_CLIENT_ID', '');
     vi.stubEnv('AZURE_CLIENT_SECRET', '');
@@ -30,6 +29,9 @@ describe('config del backend', () => {
   it('arranca en producción con token del asistente', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('ASISTENTE_INTERNAL_TOKEN', 'secreto');
+    vi.stubEnv('AZURE_TENANT_ID', 'tenant');
+    vi.stubEnv('AZURE_CLIENT_ID', 'client');
+    vi.stubEnv('AZURE_CLIENT_SECRET', 'secret');
 
     const { config } = await import('./config.js');
     expect(config.asistenteToken).toBe('secreto');
@@ -47,24 +49,20 @@ describe('config del backend', () => {
     expect((await import('./config.js')).config.trustProxy).toEqual(['127.0.0.1/32', '::1/128', '10.42.1.5']);
   });
 
-  it('usa modo simulación de M365 por defecto', async () => {
-    const { config } = await import('./config.js');
-    expect(config.m365Modo).toBe('mock');
+  it('no arranca en producción sin credenciales de Azure', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ASISTENTE_INTERNAL_TOKEN', 'secreto');
+
+    await expect(import('./config.js')).rejects.toThrow(/Microsoft Graph/);
   });
 
-  it('no arranca en modo graph sin credenciales de Azure', async () => {
-    vi.stubEnv('M365_MODE', 'graph');
-    await expect(import('./config.js')).rejects.toThrow(/AZURE_TENANT_ID/);
-  });
-
-  it('acepta modo graph con las tres credenciales', async () => {
-    vi.stubEnv('M365_MODE', 'graph');
+  it('acepta credenciales de Azure', async () => {
     vi.stubEnv('AZURE_TENANT_ID', 'tenant');
     vi.stubEnv('AZURE_CLIENT_ID', 'client');
     vi.stubEnv('AZURE_CLIENT_SECRET', 'secret');
 
     const { config } = await import('./config.js');
-    expect(config.m365Modo).toBe('graph');
     expect(config.azureTenantId).toBe('tenant');
+    expect(config.azureClientId).toBe('client');
   });
 });

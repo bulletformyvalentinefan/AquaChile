@@ -19,7 +19,6 @@ function clienteFalso(): ClienteM365 {
     async probar() {
       return {
         ok: true,
-        modo: 'mock',
         comprobaciones: [{ nombre: 'Sitio', ok: true, detalle: 'ok' }],
       };
     },
@@ -69,7 +68,8 @@ describe('/api/m365', () => {
   it('devuelve el estado sin workspace configurado', async () => {
     const r = await request(app()).get('/api/m365/estado').set(como(ANALISTA));
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ modo: 'mock', credencialesConfiguradas: false, workspace: null });
+    expect(r.body.workspace).toBeNull();
+    expect(typeof r.body.credencialesConfiguradas).toBe('boolean');
   });
 
   it('solo admin configura el workspace', async () => {

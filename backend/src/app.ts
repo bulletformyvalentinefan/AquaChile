@@ -23,7 +23,6 @@ import type { RepoEstadisticas } from './modules/estadisticas/estadisticas.repos
 import { rutasEstadisticas } from './modules/estadisticas/estadisticas.routes.js';
 import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { crearClienteGraph } from './modules/m365/graph.client.js';
-import { crearClienteM365Mock } from './modules/m365/graph.mock.js';
 import type { ClienteM365 } from './modules/m365/m365.model.js';
 import type { RepoM365 } from './modules/m365/m365.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
@@ -123,18 +122,15 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
 
   const clienteM365 =
     opciones.clienteM365 ??
-    (config.m365Modo === 'mock'
-      ? crearClienteM365Mock()
-      : crearClienteGraph({
-          tenantId: config.azureTenantId,
-          clientId: config.azureClientId,
-          clientSecret: config.azureClientSecret,
-        }));
+    crearClienteGraph({
+      tenantId: config.azureTenantId,
+      clientId: config.azureClientId,
+      clientSecret: config.azureClientSecret,
+    });
 
   const servicioM365 = crearServicioM365({
     repo: repos.m365,
     cliente: clienteM365,
-    modo: config.m365Modo,
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,
     ),

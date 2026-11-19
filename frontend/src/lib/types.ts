@@ -201,8 +201,6 @@ export interface Estadisticas {
   documentos: Conteo[];
 }
 
-export type ModoM365 = 'mock' | 'graph';
-
 export interface WorkspaceM365 {
   id: number;
   nombre: string;
@@ -217,7 +215,6 @@ export interface WorkspaceM365 {
 }
 
 export interface EstadoM365 {
-  modo: ModoM365;
   credencialesConfiguradas: boolean;
   workspace: WorkspaceM365 | null;
 }
@@ -271,6 +268,5 @@ export interface ComprobacionM365 {
 
 export interface ResultadoConexionM365 {
   ok: boolean;
-  modo: ModoM365;
   comprobaciones: ComprobacionM365[];
 }

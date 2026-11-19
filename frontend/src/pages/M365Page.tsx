@@ -166,9 +166,7 @@ function ListaComprobaciones({ resultado }: { resultado: ResultadoConexionM365 }
         <Chip tone={resultado.ok ? 'mint' : 'peach'}>
           {resultado.ok ? 'Conexión OK' : 'Revisar conexión'}
         </Chip>
-        <span className="text-[11px] text-muted">
-          {resultado.modo === 'mock' ? 'Simulación' : 'Microsoft Graph real'}
-        </span>
+        <span className="text-[11px] text-muted">Microsoft Graph</span>
       </div>
       <ul className="flex flex-col gap-1.5">
         {resultado.comprobaciones.map((c: ComprobacionM365) => (
@@ -406,7 +404,7 @@ export function M365Page() {
     return <Alert tone="err">No tienes permisos para ver Microsoft 365.</Alert>;
   }
 
-  const modo = estado.datos?.modo;
+  const credenciales = estado.datos?.credencialesConfiguradas;
 
   return (
     <div>
@@ -421,15 +419,16 @@ export function M365Page() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Chip tone={modo === 'graph' ? 'mint' : modo === 'mock' ? 'peach' : 'neutral'}>
-          {modo === 'graph' ? 'Graph conectado' : modo === 'mock' ? 'Simulación' : 'Cargando…'}
+        <Chip tone={credenciales ? 'mint' : credenciales === false ? 'peach' : 'neutral'}>
+          {credenciales ? 'Graph conectado' : credenciales === false ? 'Sin credenciales' : 'Cargando…'}
         </Chip>
       </div>
 
-      {modo === 'mock' && (
+      {credenciales === false && (
         <Alert>
-          Modo simulación: los datos son de ejemplo y no se consulta Microsoft 365.
-          Configura <code>M365_MODE=graph</code> y las credenciales de Azure para conectar el tenant real.
+          Faltan las credenciales de Microsoft Graph en el servidor
+          (<code>AZURE_TENANT_ID</code>, <code>AZURE_CLIENT_ID</code> y <code>AZURE_CLIENT_SECRET</code>).
+          Configúralas y reinicia el backend.
         </Alert>
       )}
 

@@ -16,8 +16,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../api/m365', () => ({ apiM365: api }));
 
 const estado: EstadoM365 = {
-  modo: 'mock',
-  credencialesConfiguradas: false,
+  credencialesConfiguradas: true,
   workspace: {
     id: 1,
     nombre: 'AquaChile demo',
@@ -68,7 +67,6 @@ beforeEach(() => {
   api.guardar.mockResolvedValue(estado.workspace);
   api.probar.mockResolvedValue({
     ok: true,
-    modo: 'mock',
     comprobaciones: [{ nombre: 'Sitio', ok: true, detalle: 'Sitio de demostración.' }],
   });
   api.tareas.mockResolvedValue([tarea]);
@@ -77,11 +75,11 @@ beforeEach(() => {
 });
 
 describe('M365Page', () => {
-  it('muestra el modo simulación y los datos leídos', async () => {
+  it('muestra el estado conectado y los datos leídos', async () => {
     renderEn(<M365Page />, { ruta: '/m365' });
 
     expect(await screen.findByText('Entrevista psicolaboral')).toBeInTheDocument();
-    expect(screen.getByText('Simulación')).toBeInTheDocument();
+    expect(screen.getByText('Graph conectado')).toBeInTheDocument();
     expect(screen.getByText('CV.pdf')).toBeInTheDocument();
     expect(screen.getByText('Entrevista Teams')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir en Planner' })).toHaveAttribute('href', tarea.url);
