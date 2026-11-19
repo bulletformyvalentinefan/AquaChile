@@ -99,7 +99,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 
 ### Parcial
 
-- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, storage de objetos, auditoría, notificaciones, pruebas E2E y M365.
+- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, storage de objetos, auditoría, notificaciones, pruebas E2E y M365 (Fase 1 de lectura en modo simulación; falta validar tenant real y escritura).
 
 ### Hoja de ruta
 
@@ -214,7 +214,7 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 
 ## Evolución
 
-La arquitectura está preparada para incorporar integraciones con Microsoft 365, automatización documental, generación asistida de informes y analítica avanzada del proceso de selección. El diseño de esa etapa está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md) y **no forma parte del MVP desplegado**.
+La **Fase 1 de Microsoft 365** ya está implementada: configuración de workspace, cliente Graph app-only y lectura de Planner, SharePoint y Teams, con modo simulación mientras no exista tenant. La escritura, el SSO y el sync **no forman parte del MVP desplegado**. El diseño completo está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md).
 
 La siguiente versión está especificada en [docs/evolucion/](docs/evolucion/README.md). No se considera implementada hasta que aparezca en [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 

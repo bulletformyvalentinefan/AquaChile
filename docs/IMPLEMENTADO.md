@@ -50,7 +50,7 @@ Si una feature no está aquí, puede estar en:
 | Storage | `bytea` en Postgres, 5 MB, descarga autenticada | Storage de objetos, versiones, retención, URLs firmadas | Crecimiento y borrado |
 | Auditoría | Logs de aplicación | Tabla de eventos, accesos, cambios | No se puede demostrar quién hizo qué |
 | Notificaciones | — | Correo/WhatsApp, plantillas, recordatorios | Dependencia de correo manual |
-| M365 | Documentación de hoja de ruta | Graph, SharePoint, Planner, Teams, Exchange | No aplica aún |
+| M365 | Fase 1: workspace, cliente Graph app-only, lectura de Planner/SharePoint/Teams y modo simulación (`backend/src/modules/m365/`, migración `20261119120000`) | Validar tenant real; escritura, outbox/worker, SSO y transcripciones | Sin tenant no se valida Graph real |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |
 
 ---
@@ -67,7 +67,7 @@ Si una feature no está aquí, puede estar en:
 - Auditoría y retención.
 - Dashboard con time-to-hire y SLA.
 - IA de resumen, preguntas y borrador.
-- M365/Graph.
+- M365 de escritura (SharePoint, Planner, Exchange), SSO y sync.
 
 Ver [`docs/evolucion/02-FEATURES.md`](evolucion/02-FEATURES.md) y [`docs/evolucion/11-ROADMAP.md`](evolucion/11-ROADMAP.md).
 

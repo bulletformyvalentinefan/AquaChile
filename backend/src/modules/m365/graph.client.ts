@@ -1,0 +1,394 @@
+// Cliente Microsoft Graph app-only para la Fase 1 de lectura.
+// No usa SDK: token cacheado, reintentos y errores tipificados.
+import { HttpError } from '../../errores.js';
+import type {
+  ClienteM365,
+  Comprobacion,
+  ItemDrive,
+  ResultadoConexion,
+  ReunionTeams,
+  TareaPlanner,
+  WorkspaceM365,
+} from './m365.model.js';
+
+const GRAPH_URL = 'https://graph.microsoft.com/v1.0';
+const LOGIN_URL = 'https://login.microsoftonline.com';
+
+interface OpcionesClienteGraph {
+  tenantId: string;
+  clientId: string;
+  clientSecret: string;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  maxIntentos?: number;
+  esperar?: (ms: number) => Promise<void>;
+}
+
+interface OpcionesFetchGraph {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+interface RespuestaLista<T> {
+  value?: T[];
+  '@odata.nextLink'?: string;
+}
+
+interface GraphPlannerTask {
+  id: string;
+  title: string;
+  bucketId: string;
+  percentComplete: number;
+  startDateTime?: string | null;
+  dueDateTime?: string | null;
+  createdDateTime: string;
+}
+
+interface GraphPlannerBucket {
+  id: string;
+  name: string;
+}
+
+interface GraphDriveItem {
+  id: string;
+  name: string;
+  folder?: unknown;
+  size?: number;
+  webUrl?: string;
+  lastModifiedDateTime?: string;
+}
+
+interface GraphEvento {
+  id: string;
+  subject?: string;
+  start: { dateTime: string; timeZone: string };
+  end: { dateTime: string; timeZone: string };
+  isOnlineMeeting?: boolean;
+  onlineMeeting?: { joinUrl?: string } | null;
+  webLink?: string;
+}
+
+export class GraphError extends HttpError {
+  constructor(
+    public codigo: string,
+    status: number,
+    mensaje: string,
+    public requestId?: string,
+  ) {
+    super(status, mensaje, { codigo, ...(requestId ? { requestId } : {}) });
+  }
+}
+
+function statusHttp(status: number): number {
+  if (status === 404) return 404;
+  if (status === 429) return 429;
+  return 502;
+}
+
+function mensajeHttp(status: number): string {
+  if (status === 400) return 'Microsoft 365 rechazó la solicitud.';
+  if (status === 401) return 'Microsoft 365 rechazó la autenticación de la aplicación.';
+  if (status === 403) return 'Microsoft 365 rechazó el permiso. Revisa el consentimiento y los permisos de la aplicación.';
+  if (status === 404) return 'No se encontró el recurso configurado en Microsoft 365.';
+  if (status === 429) return 'Microsoft 365 limitó las solicitudes. Reintenta en unos segundos.';
+  return 'Microsoft 365 no está disponible. Reintenta más tarde.';
+}
+
+function aIso(valor: string): string {
+  const fecha = new Date(valor.endsWith('Z') ? valor : `${valor}Z`);
+  return Number.isNaN(fecha.getTime()) ? valor : fecha.toISOString();
+}
+
+const codificar = (valor: string) => encodeURIComponent(valor);
+
+export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
+  const {
+    tenantId,
+    clientId,
+    clientSecret,
+    baseUrl = GRAPH_URL,
+    fetchImpl = fetch,
+    timeoutMs = 15_000,
+    maxIntentos = 3,
+    esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  } = opciones;
+
+  let token: { valor: string; expiraEn: number } | null = null;
+  let pidiendoToken: Promise<string> | null = null;
+
+  async function solicitarToken(): Promise<string> {
+    let respuesta: Response;
+    try {
+      respuesta = await fetchImpl(`${LOGIN_URL}/${codificar(tenantId)}/oauth2/v2.0/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          scope: 'https://graph.microsoft.com/.default',
+          grant_type: 'client_credentials',
+        }).toString(),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch {
+      throw new GraphError('GRAPH_AUTH', 502, 'No se pudo conectar con Microsoft 365 para autenticar.');
+    }
+
+    if (!respuesta.ok) {
+      throw new GraphError(
+        'GRAPH_AUTH',
+        502,
+        'Microsoft 365 rechazó las credenciales. Revisa AZURE_TENANT_ID, AZURE_CLIENT_ID y AZURE_CLIENT_SECRET.',
+      );
+    }
+
+    const datos = (await respuesta.json()) as { access_token?: string; expires_in?: number };
+    if (!datos.access_token || !datos.expires_in) {
+      throw new GraphError('GRAPH_AUTH', 502, 'Microsoft 365 devolvió una autenticación sin token válido.');
+    }
+    token = { valor: datos.access_token, expiraEn: Date.now() + datos.expires_in * 1000 };
+    return token.valor;
+  }
+
+  // Las llamadas en paralelo comparten la misma petición de token.
+  function obtenerToken(): Promise<string> {
+    if (token && token.expiraEn > Date.now() + 60_000) return Promise.resolve(token.valor);
+    pidiendoToken ??= solicitarToken().finally(() => {
+      pidiendoToken = null;
+    });
+    return pidiendoToken;
+  }
+
+  async function graphFetch(ruta: string, init: OpcionesFetchGraph = {}): Promise<Response> {
+    const url = ruta.startsWith('https://') ? ruta : `${baseUrl}${ruta}`;
+
+    for (let intento = 1; intento <= maxIntentos; intento += 1) {
+      // Fuera del try: un fallo de autenticación no es un error de red.
+      const authorization = `Bearer ${await obtenerToken()}`;
+      let respuesta: Response;
+      try {
+        respuesta = await fetchImpl(url, {
+          method: init.method ?? 'GET',
+          headers: {
+            Authorization: authorization,
+            Accept: 'application/json',
+            ...init.headers,
+          },
+          body: init.body,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch {
+        if (intento === maxIntentos) {
+          throw new GraphError('GRAPH_RED', 502, 'No se pudo conectar con Microsoft 365.');
+        }
+        await esperar(500 * 2 ** (intento - 1));
+        continue;
+      }
+
+      if (respuesta.ok) return respuesta;
+
+      const requestId = respuesta.headers.get('request-id') ?? undefined;
+      const transitorio = respuesta.status === 429 || respuesta.status >= 500;
+      if (transitorio && intento < maxIntentos) {
+        const retryAfter = Number(respuesta.headers.get('retry-after'));
+        const esperaMs = Number.isFinite(retryAfter) && retryAfter > 0
+          ? retryAfter * 1000
+          : 500 * 2 ** (intento - 1);
+        // shortcut: no esperamos más de 10 s en una petición HTTP; si Graph
+        // pide más, devolvemos GRAPH_429 y el usuario reintenta.
+        if (esperaMs <= 10_000) {
+          await esperar(esperaMs);
+          continue;
+        }
+      }
+
+      throw new GraphError(
+        `GRAPH_${respuesta.status}`,
+        statusHttp(respuesta.status),
+        mensajeHttp(respuesta.status),
+        requestId,
+      );
+    }
+
+    throw new GraphError('GRAPH_RED', 502, 'No se pudo completar la solicitud a Microsoft 365.');
+  }
+
+  async function graphJson<T>(ruta: string, headers?: Record<string, string>): Promise<T> {
+    const respuesta = await graphFetch(ruta, { headers });
+    try {
+      return (await respuesta.json()) as T;
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
+  async function graphGetAll<T>(
+    ruta: string,
+    headers?: Record<string, string>,
+    maxPaginas = 5,
+  ): Promise<T[]> {
+    const items: T[] = [];
+    let siguiente: string | undefined = ruta;
+    // shortcut: primeras 5 páginas; suficiente para el piloto.
+    for (let pagina = 0; siguiente && pagina < maxPaginas; pagina += 1) {
+      const datos: RespuestaLista<T> = await graphJson<RespuestaLista<T>>(siguiente, headers);
+      items.push(...(datos.value ?? []));
+      siguiente = datos['@odata.nextLink'];
+    }
+    return items;
+  }
+
+  async function probar(workspace: WorkspaceM365): Promise<ResultadoConexion> {
+    try {
+      await obtenerToken();
+    } catch (error) {
+      return {
+        ok: false,
+        modo: 'graph',
+        comprobaciones: [{
+          nombre: 'Autenticación',
+          ok: false,
+          detalle: error instanceof Error ? error.message : 'No se pudo autenticar.',
+        }],
+      };
+    }
+
+    const comprobaciones: Comprobacion[] = [];
+
+    async function comprobar(nombre: string, fn: () => Promise<string>) {
+      try {
+        comprobaciones.push({ nombre, ok: true, detalle: await fn() });
+      } catch (error) {
+        comprobaciones.push({
+          nombre,
+          ok: false,
+          detalle: error instanceof Error ? error.message : 'Error desconocido',
+          requestId: error instanceof GraphError ? error.requestId : undefined,
+        });
+      }
+    }
+
+    await comprobar('Sitio', async () => {
+      const sitio = await graphJson<{ displayName?: string; webUrl?: string }>(
+        `/sites/${codificar(workspace.siteId)}?$select=id,displayName,webUrl`,
+      );
+      return sitio.displayName ? `${sitio.displayName} (${sitio.webUrl ?? 'sin URL'})` : 'Sitio accesible';
+    });
+
+    await comprobar('Biblioteca', async () => {
+      const drives = await graphJson<RespuestaLista<{ id: string; name: string }>>(
+        `/sites/${codificar(workspace.siteId)}/drives?$select=id,name`,
+      );
+      const drive = drives.value?.find((d) => d.id === workspace.driveId);
+      if (!drive) {
+        throw new GraphError('GRAPH_DRIVE', 502, 'El drive_id no pertenece al sitio indicado.');
+      }
+      return drive.name;
+    });
+
+    const planId = workspace.plannerPlanId;
+    if (planId) {
+      await comprobar('Planner', async () => {
+        const plan = await graphJson<{ title?: string }>(
+          `/planner/plans/${codificar(planId)}?$select=id,title`,
+        );
+        return plan.title ?? 'Plan accesible';
+      });
+    }
+
+    const organizerId = workspace.organizerId;
+    if (organizerId) {
+      await comprobar('Teams', async () => {
+        const ahora = new Date();
+        const fin = new Date(ahora.getTime() + 7 * 86_400_000);
+        await graphJson<unknown>(
+          `/users/${codificar(organizerId)}/calendarView`
+            + `?startDateTime=${codificar(ahora.toISOString())}`
+            + `&endDateTime=${codificar(fin.toISOString())}`
+            + '&$top=1&$select=id,subject',
+          { Prefer: 'outlook.timezone="UTC"' },
+        );
+        return 'Calendario accesible';
+      });
+    }
+
+    return { ok: comprobaciones.every((c) => c.ok), modo: 'graph', comprobaciones };
+  }
+
+  async function listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]> {
+    if (!workspace.plannerPlanId) {
+      throw new HttpError(409, 'Configura el plan de Planner en el workspace');
+    }
+
+    const plan = codificar(workspace.plannerPlanId);
+    const [tareas, buckets] = await Promise.all([
+      graphGetAll<GraphPlannerTask>(
+        `/planner/plans/${plan}/tasks?$select=id,title,bucketId,percentComplete,startDateTime,dueDateTime,createdDateTime`,
+      ),
+      graphGetAll<GraphPlannerBucket>(`/planner/plans/${plan}/buckets?$select=id,name`),
+    ]);
+
+    const nombres = new Map(buckets.map((bucket) => [bucket.id, bucket.name]));
+    return tareas.map((tarea) => ({
+      id: tarea.id,
+      titulo: tarea.title,
+      bucketId: tarea.bucketId,
+      bucketNombre: nombres.get(tarea.bucketId) ?? tarea.bucketId,
+      porcentaje: tarea.percentComplete,
+      inicio: tarea.startDateTime ?? null,
+      vencimiento: tarea.dueDateTime ?? null,
+      creado: tarea.createdDateTime,
+    }));
+  }
+
+  async function listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]> {
+    const segmentos = ruta.split('/').filter(Boolean).map(codificar).join('/');
+    const sufijo = segmentos ? `/root:/${segmentos}:/children` : '/root/children';
+    const items = await graphGetAll<GraphDriveItem>(
+      `/drives/${codificar(workspace.driveId)}${sufijo}`
+        + '?$select=id,name,folder,file,size,webUrl,lastModifiedDateTime&$top=200',
+    );
+
+    return items.map((item) => ({
+      id: item.id,
+      nombre: item.name,
+      esCarpeta: Boolean(item.folder),
+      tamano: item.size ?? null,
+      url: item.webUrl ?? null,
+      modificado: item.lastModifiedDateTime ?? null,
+    }));
+  }
+
+  async function listarReuniones(
+    workspace: WorkspaceM365,
+    desde: string,
+    hasta: string,
+  ): Promise<ReunionTeams[]> {
+    if (!workspace.organizerId) {
+      throw new HttpError(409, 'Configura el organizador de Teams en el workspace');
+    }
+
+    const eventos = await graphGetAll<GraphEvento>(
+      `/users/${codificar(workspace.organizerId)}/calendarView`
+        + `?startDateTime=${codificar(desde)}`
+        + `&endDateTime=${codificar(hasta)}`
+        + '&$select=id,subject,start,end,isOnlineMeeting,onlineMeeting,webLink&$top=50',
+      { Prefer: 'outlook.timezone="UTC"' },
+    );
+
+    return eventos
+      .filter((evento) => evento.isOnlineMeeting && evento.onlineMeeting)
+      .map((evento) => ({
+        id: evento.id,
+        asunto: evento.subject || '(sin asunto)',
+        inicio: aIso(evento.start.dateTime),
+        fin: aIso(evento.end.dateTime),
+        urlReunion: evento.onlineMeeting?.joinUrl ?? null,
+        urlWeb: evento.webLink ?? null,
+      }));
+  }
+
+  return { probar, listarTareas, listarItems, listarReuniones };
+}

@@ -19,6 +19,7 @@ El backend es la única capa que habla con PostgreSQL/Supabase. El frontend cons
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
 - Extrae texto de CV, entrevistas e informes para el asistente.
 - Expone indicadores calculados en SQL para el dashboard.
+- Lee Planner, SharePoint y Teams desde Microsoft Graph (Fase 1, solo lectura).
 - Actúa como proxy autorizado del pod interno de Salmi.
 
 ## Stack
@@ -55,6 +56,7 @@ backend/
 │   │   ├── documentos/
 │   │   ├── dashboard/
 │   │   ├── estadisticas/
+│   │   ├── m365/
 │   │   └── asistente/
 │   └── test/fakes.ts           Repositorios en memoria para pruebas
 ├── certs/                      CA de Supabase para TLS
@@ -95,6 +97,10 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `ASISTENTE_URL` | No | URL interna del pod de Salmi. Si queda vacía, se usa el fallback local. |
 | `ASISTENTE_INTERNAL_TOKEN` | Si hay `ASISTENTE_URL` en producción | Token compartido entre API y asistente. |
 | `ASISTENTE_TIMEOUT_MS` | No | Timeout de la llamada al asistente. Por defecto `30000`. |
+| `M365_MODE` | No | `mock` (datos de ejemplo, por defecto) o `graph` (tenant real). |
+| `AZURE_TENANT_ID` | Si `M365_MODE=graph` | Directory (tenant) ID de la app registration. |
+| `AZURE_CLIENT_ID` | Si `M365_MODE=graph` | Application (client) ID de la app registration. |
+| `AZURE_CLIENT_SECRET` | Si `M365_MODE=graph` | Client secret; no se guarda en la base ni se expone al frontend. |
 
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 
@@ -146,6 +152,12 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PATCH | `/api/postulaciones/:id/rechazar` | Admin, analista | Rechaza una postulación. |
 | GET | `/api/dashboard` | Sesión | Cuatro indicadores del proceso. |
 | GET | `/api/estadisticas` | Sesión | Agregados para la sección de estadísticas. |
+| GET | `/api/m365/estado` | Admin, analista, evaluador | Modo M365, credenciales y workspace configurado. |
+| PUT | `/api/m365/workspace` | Admin | Guarda los IDs de SharePoint y Planner. |
+| POST | `/api/m365/probar` | Admin | Prueba token, sitio, biblioteca, Planner y calendario. |
+| GET | `/api/m365/planner/tareas` | Admin, analista, evaluador | Tareas del plan de Planner. |
+| GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista, evaluador | Ítems de la biblioteca de SharePoint. |
+| GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista, evaluador | Reuniones de Teams del organizador. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
@@ -163,9 +175,9 @@ Los documentos se guardan como `bytea` en PostgreSQL con descarga autenticada. *
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-05: **16 archivos y 72 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-19: **18 archivos y 92 pruebas en verde**.
 
-Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting y contrato del asistente.
+Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente y cliente Graph.
 
 ## Documentación relacionada
 

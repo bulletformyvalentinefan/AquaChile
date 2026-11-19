@@ -4,6 +4,7 @@ import type { Conversacion, MensajeConversacion } from '../modules/asistente/con
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
 import type { DocumentoConContenido } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
+import type { DatosWorkspaceM365, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
@@ -113,8 +114,10 @@ export function reposEnMemoria(
   documentosDatos: DocumentoConContenido[];
   conversacionesDatos: Conversacion[];
   mensajesDatos: MensajeConversacion[];
+  m365Datos: WorkspaceM365 | null;
 } {
   const datos = [...inicial];
+  let workspaceM365: WorkspaceM365 | null = null;
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
@@ -137,6 +140,9 @@ export function reposEnMemoria(
     documentosDatos,
     conversacionesDatos,
     mensajesDatos,
+    get m365Datos() {
+      return workspaceM365;
+    },
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -337,6 +343,24 @@ export function reposEnMemoria(
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,
       obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,
+    },
+    m365: {
+      obtener: async () => workspaceM365,
+      async guardar(datos: DatosWorkspaceM365) {
+        workspaceM365 = {
+          id: 1,
+          nombre: datos.nombre,
+          tenantDominio: datos.tenantDominio,
+          siteId: datos.siteId,
+          driveId: datos.driveId,
+          plannerGroupId: datos.plannerGroupId ?? null,
+          plannerPlanId: datos.plannerPlanId ?? null,
+          organizerId: datos.organizerId ?? null,
+          creadoEn: workspaceM365?.creadoEn ?? '2026-11-19T00:00:00Z',
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+        return workspaceM365;
+      },
     },
     solicitudes: {
       listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado)

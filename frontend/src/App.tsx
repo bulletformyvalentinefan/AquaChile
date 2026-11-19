@@ -10,6 +10,7 @@ import { CandidatosPage } from './pages/CandidatosPage';
 import { InicioPage } from './pages/InicioPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { M365Page } from './pages/M365Page';
 import { PlannerPage } from './pages/PlannerPage';
 import { PostularPage } from './pages/PostularPage';
 import { PostulacionesPage } from './pages/PostulacionesPage';
@@ -77,6 +78,7 @@ export function App() {
         />
         <Route path="/archivos" element={<ArchivosPage />} />
         <Route path="/archivos/:solicitudId" element={<ArchivosPage />} />
+        <Route path="/m365" element={<M365Page />} />
         <Route path="/asistente" element={<AsistentePage />} />
       </Route>
       <Route path="*" element={<PaginaNoEncontrada />} />

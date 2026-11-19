@@ -1,0 +1,121 @@
+// Modelo de la integración Microsoft 365 (Fase 1: lectura).
+import { z } from 'zod';
+import { HttpError } from '../../errores.js';
+
+export type ModoM365 = 'mock' | 'graph';
+
+export interface WorkspaceM365 {
+  id: number;
+  nombre: string;
+  tenantDominio: string;
+  siteId: string;
+  driveId: string;
+  plannerGroupId: string | null;
+  plannerPlanId: string | null;
+  organizerId: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+const obligatorio = (campo: string, max: number) =>
+  z
+    .string({ error: `Falta ${campo}` })
+    .trim()
+    .min(1, { error: `Falta ${campo}` })
+    .max(max, { error: `Máximo ${max} caracteres` });
+
+const opcional = (max: number) =>
+  z.preprocess(
+    (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
+    z.string().trim().max(max, { error: `Máximo ${max} caracteres` }).optional(),
+  );
+
+export const guardarWorkspaceSchema = z.object({
+  nombre: obligatorio('el nombre', 120),
+  tenantDominio: obligatorio('el dominio del tenant', 200).regex(
+    /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i,
+    { error: 'Usa un dominio como aquachile.onmicrosoft.com' },
+  ),
+  siteId: obligatorio('el site_id', 500),
+  driveId: obligatorio('el drive_id', 500),
+  plannerGroupId: opcional(200),
+  plannerPlanId: opcional(200),
+  organizerId: opcional(320),
+});
+export type DatosWorkspaceM365 = z.infer<typeof guardarWorkspaceSchema>;
+
+export interface TareaPlanner {
+  id: string;
+  titulo: string;
+  bucketId: string;
+  bucketNombre: string;
+  porcentaje: number;
+  inicio: string | null;
+  vencimiento: string | null;
+  creado: string;
+}
+
+export interface ItemDrive {
+  id: string;
+  nombre: string;
+  esCarpeta: boolean;
+  tamano: number | null;
+  url: string | null;
+  modificado: string | null;
+}
+
+export interface ReunionTeams {
+  id: string;
+  asunto: string;
+  inicio: string;
+  fin: string;
+  urlReunion: string | null;
+  urlWeb: string | null;
+}
+
+export interface Comprobacion {
+  nombre: string;
+  ok: boolean;
+  detalle: string;
+  requestId?: string;
+}
+
+export interface ResultadoConexion {
+  ok: boolean;
+  modo: ModoM365;
+  comprobaciones: Comprobacion[];
+}
+
+export interface ClienteM365 {
+  probar(workspace: WorkspaceM365): Promise<ResultadoConexion>;
+  listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]>;
+  listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]>;
+  listarReuniones(workspace: WorkspaceM365, desde: string, hasta: string): Promise<ReunionTeams[]>;
+}
+
+// Evita que una ruta del usuario salga del drive configurado.
+export function normalizarRuta(ruta: string): string {
+  const limpia = ruta.trim().replace(/^\/+|\/+$/g, '');
+  const segmentos = limpia.split('/').filter(Boolean);
+  if (segmentos.some((segmento) => segmento === '.' || segmento === '..')) {
+    throw new HttpError(400, 'La ruta de SharePoint no es válida');
+  }
+  return segmentos.join('/');
+}
+
+const DIA_MS = 86_400_000;
+
+// Rango por defecto: última semana y próxima semana. Máximo 31 días.
+export function rangoReuniones(desde?: string, hasta?: string): { desde: string; hasta: string } {
+  const ahora = Date.now();
+  const fin = hasta ? new Date(`${hasta}T23:59:59.999Z`) : new Date(ahora + 7 * DIA_MS);
+  const inicio = desde ? new Date(`${desde}T00:00:00.000Z`) : new Date(ahora - 7 * DIA_MS);
+  if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime())) {
+    throw new HttpError(400, 'Las fechas de reuniones no son válidas');
+  }
+  if (fin < inicio) throw new HttpError(400, 'La fecha final debe ser posterior a la inicial');
+  if (fin.getTime() - inicio.getTime() > 31 * DIA_MS) {
+    throw new HttpError(400, 'El rango máximo para reuniones es de 31 días');
+  }
+  return { desde: inicio.toISOString(), hasta: fin.toISOString() };
+}

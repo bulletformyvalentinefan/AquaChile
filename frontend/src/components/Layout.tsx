@@ -12,6 +12,7 @@ const NAV = [
   { to: '/planner', label: 'Planner', icon: 'dashboard' },
   { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart' },
   { to: '/archivos', label: 'Archivos', icon: 'folder' },
+  { to: '/m365', label: 'M365', icon: 'cloud' },
   { to: '/asistente', label: 'Asistente', icon: 'smart_toy' },
   { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add' },
 ] as const;
@@ -29,7 +30,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = NAV.filter(
     (item) =>
       (item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud')) &&
-      (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')),
+      (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')) &&
+      (item.to !== '/m365' || puede(usuario.rol, 'verM365')),
   );
 
   return (

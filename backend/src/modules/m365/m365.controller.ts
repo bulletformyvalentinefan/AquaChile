@@ -1,0 +1,44 @@
+// Controladores HTTP de /api/m365.
+import type { RequestHandler } from 'express';
+import { z } from 'zod';
+import { guardarWorkspaceSchema } from './m365.model.js';
+import type { ServicioM365 } from './m365.service.js';
+
+const filtrosItemsSchema = z.object({
+  ruta: z.string().trim().max(400, { error: 'Máximo 400 caracteres' }).default(''),
+});
+
+const filtrosReunionesSchema = z.object({
+  desde: z.iso.date({ error: 'Fecha inicial inválida' }).optional(),
+  hasta: z.iso.date({ error: 'Fecha final inválida' }).optional(),
+});
+
+export function crearControladorM365(servicio: ServicioM365) {
+  const estado: RequestHandler = async (_req, res) => {
+    res.json(await servicio.estado());
+  };
+
+  const guardar: RequestHandler = async (req, res) => {
+    res.json(await servicio.guardar(guardarWorkspaceSchema.parse(req.body)));
+  };
+
+  const probar: RequestHandler = async (_req, res) => {
+    res.json(await servicio.probar());
+  };
+
+  const tareas: RequestHandler = async (_req, res) => {
+    res.json(await servicio.tareas());
+  };
+
+  const items: RequestHandler = async (req, res) => {
+    const { ruta } = filtrosItemsSchema.parse(req.query);
+    res.json(await servicio.items(ruta));
+  };
+
+  const reuniones: RequestHandler = async (req, res) => {
+    const filtros = filtrosReunionesSchema.parse(req.query);
+    res.json(await servicio.reuniones(filtros.desde, filtros.hasta));
+  };
+
+  return { estado, guardar, probar, tareas, items, reuniones };
+}

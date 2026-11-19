@@ -22,7 +22,7 @@ La documentación de la siguiente versión está especificada, pero **no impleme
 | **2 · Especificación de evolución** | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
 | **3 · Implementación S0** | Siguiente | Auth real, auditoría base, expediente shell, seed y E2E |
 | **4 · Implementación S1–S3** | Planificada | Requisiciones, expediente, evaluación e informe |
-| **5 · Piloto y operación** | Futura | M365, datos reales, soporte y métricas |
+| **5 · Piloto y operación** | Futura | M365 de escritura, datos reales, soporte y métricas |
 
 **Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación. El código actual **no** implementa esas features. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
 
@@ -65,7 +65,7 @@ La documentación de la siguiente versión está especificada, pero **no impleme
 | Testing | Implementado | 43 archivos, 176 pruebas |
 | Documentación | Implementado | Este índice y guías |
 
-**Parcial:** auth real, RLS, storage, auditoría, notificaciones, M365, E2E.
+**Parcial:** auth real, RLS, storage, auditoría, notificaciones, M365 (Fase 1 de lectura en simulación; falta validar tenant real y escritura) y E2E.
 **No implementado:** requisiciones, perfiles, portal del candidato, batería de tests psicométricos, entrevistas, informes, retención, IA avanzada.
 
 Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
@@ -106,6 +106,7 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | 2026-11-05 | 0 · Fundación documental | README, arquitectura, API, testing y despliegue alineados |
 | 2026-11-10 | 1 · Producto y mercado | Estudio de mercado y plan profesional |
 | 2026-11-10 | 2 · Especificación de evolución | Features, pantallas, roles, datos, M365, IA y roadmap |
+| 2026-11-19 | M365 Fase 1 | Lectura de Planner, SharePoint y Teams en Express, con modo simulación |
 | — | 3 · Implementación S0 | Pendiente |
 
 ---

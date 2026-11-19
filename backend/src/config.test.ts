@@ -9,6 +9,10 @@ describe('config del backend', () => {
     vi.stubEnv('DATABASE_URL', DATABASE_URL);
     vi.stubEnv('ASISTENTE_URL', ASISTENTE_URL);
     vi.stubEnv('TRUST_PROXY', '');
+    vi.stubEnv('M365_MODE', 'mock');
+    vi.stubEnv('AZURE_TENANT_ID', '');
+    vi.stubEnv('AZURE_CLIENT_ID', '');
+    vi.stubEnv('AZURE_CLIENT_SECRET', '');
   });
 
   afterEach(() => {
@@ -41,5 +45,26 @@ describe('config del backend', () => {
     vi.resetModules();
     vi.stubEnv('TRUST_PROXY', '127.0.0.1/32, ::1/128, 10.42.1.5');
     expect((await import('./config.js')).config.trustProxy).toEqual(['127.0.0.1/32', '::1/128', '10.42.1.5']);
+  });
+
+  it('usa modo simulación de M365 por defecto', async () => {
+    const { config } = await import('./config.js');
+    expect(config.m365Modo).toBe('mock');
+  });
+
+  it('no arranca en modo graph sin credenciales de Azure', async () => {
+    vi.stubEnv('M365_MODE', 'graph');
+    await expect(import('./config.js')).rejects.toThrow(/AZURE_TENANT_ID/);
+  });
+
+  it('acepta modo graph con las tres credenciales', async () => {
+    vi.stubEnv('M365_MODE', 'graph');
+    vi.stubEnv('AZURE_TENANT_ID', 'tenant');
+    vi.stubEnv('AZURE_CLIENT_ID', 'client');
+    vi.stubEnv('AZURE_CLIENT_SECRET', 'secret');
+
+    const { config } = await import('./config.js');
+    expect(config.m365Modo).toBe('graph');
+    expect(config.azureTenantId).toBe('tenant');
   });
 });

@@ -23,6 +23,7 @@ El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es l
 | `postulaciones` | Envíos del portal público y su triaje. |
 | `documentos` | CV, entrevista e informe en `bytea`. |
 | `conversaciones` | Historial del asistente interno. |
+| `workspace_m365` | IDs de SharePoint, Planner y Teams para la Fase 1 de M365. |
 
 Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres.
 

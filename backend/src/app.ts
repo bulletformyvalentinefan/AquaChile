@@ -22,6 +22,12 @@ import type { RepoDashboard } from './modules/dashboard/dashboard.repository.js'
 import type { RepoEstadisticas } from './modules/estadisticas/estadisticas.repository.js';
 import { rutasEstadisticas } from './modules/estadisticas/estadisticas.routes.js';
 import type { RepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
+import { crearClienteGraph } from './modules/m365/graph.client.js';
+import { crearClienteM365Mock } from './modules/m365/graph.mock.js';
+import type { ClienteM365 } from './modules/m365/m365.model.js';
+import type { RepoM365 } from './modules/m365/m365.repository.js';
+import { rutasM365 } from './modules/m365/m365.routes.js';
+import { crearServicioM365 } from './modules/m365/m365.service.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
 import { crearServicioEvaluaciones } from './modules/evaluaciones/evaluaciones.service.js';
 import type { RepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
@@ -43,11 +49,13 @@ export interface Repositorios {
   postulaciones: RepoPostulaciones;
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
+  m365: RepoM365;
 }
 
 export interface OpcionesApp {
   verificarBase?: () => Promise<boolean>;
   asistente?: ClienteAsistente;
+  clienteM365?: ClienteM365;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -113,6 +121,25 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       nodeEnv: config.nodeEnv,
     });
 
+  const clienteM365 =
+    opciones.clienteM365 ??
+    (config.m365Modo === 'mock'
+      ? crearClienteM365Mock()
+      : crearClienteGraph({
+          tenantId: config.azureTenantId,
+          clientId: config.azureClientId,
+          clientSecret: config.azureClientSecret,
+        }));
+
+  const servicioM365 = crearServicioM365({
+    repo: repos.m365,
+    cliente: clienteM365,
+    modo: config.m365Modo,
+    credencialesConfiguradas: Boolean(
+      config.azureTenantId && config.azureClientId && config.azureClientSecret,
+    ),
+  });
+
   app.use(
     '/api/asistente',
     rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, documentos: repos.documentos, conversaciones: repos.conversaciones, cliente: clienteAsistente })),
@@ -129,6 +156,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
   app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
+  app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' });

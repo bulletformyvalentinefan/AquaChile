@@ -16,7 +16,7 @@
 | D06 | Acceso del candidato | Token / cuenta / magic link | Tokenizado con expiración | Vicente | S2 | Abierta |
 | D07 | Tabla de procesos | Renombrar `solicitudes` / mantener | Mantener tabla; UI “Proceso” | Jeremy | S1 | Abierta |
 | D08 | KPIs del dashboard | 4 / 8 / 15 | 5: time-to-hire, SLA, pendientes, conversión, fuente | Vicente | S4 | Abierta |
-| D09 | M365 ahora o después | Ahora / después del piloto | Después; solo principios ahora | Vicente | S6 | Abierta |
+| D09 | M365 ahora o después | Fase 1 ahora / todo después del piloto | Fase 1 de lectura ahora; escritura y SSO después | Vicente | S6 | Fase 1 implementada |
 | D10 | Proveedor LLM | OpenRouter free / paid / otro | Paid/ZDR para datos reales; free solo sintético | Vicente | S6 | Abierta |
 | D11 | Retención | 12/24/36/60 meses | 12 CV, 24 postulación, 36 auditoría; legal revisa | Jeremy | S5 | Abierta |
 | D12 | Roles | Mantener / agregar / renombrar | Mantener `evaluador`; agregar `candidato`; `auditor` opcional | Vicente | S0 | Abierta |
@@ -90,13 +90,14 @@
 **Problema:** la arquitectura M365 propone Go + Graph; el producto actual es Express.
 
 **Opciones:**
-- Implementar ahora.
-- Postergar al piloto.
+- Implementar todo ahora.
+- Implementar Fase 1 de lectura ahora y dejar escritura/SSO después.
+- Postergar todo al piloto.
 - Reescribir en Go.
 
-**Recomendación:** postergar; aplicar principios; no reescribir.
+**Decisión:** Fase 1 de lectura en Express + worker Node cuando toque escribir. No se reescribe en Go.
 
-**Consecuencia:** el producto no depende de permisos de TI.
+**Consecuencia:** el producto gana lectura de Planner, SharePoint y Teams sin depender de escrituras ni de SSO. La integración real se valida cuando exista tenant y app registration; hasta entonces corre en modo simulación.
 
 ### D10 · LLM
 
@@ -164,7 +165,7 @@
 | 2026-11-10 | Producto de nicho, no ATS genérico | Foco |
 | 2026-11-10 | No tests propios; integrar | Viabilidad |
 | 2026-11-10 | No video/emoción | Ética y regulación |
-| 2026-11-10 | M365 después del piloto | Dependencia de TI |
+| 2026-11-19 | M365 Fase 1 de lectura en Express | Evitar reescritura en Go; validar con tenant cuando exista |
 
 ---
 

@@ -741,7 +741,49 @@ Notas de Supabase (verificadas en su documentación):
 14. ¿La app crea el evento de Teams con `isOnlineMeeting` o solo vincula reuniones existentes?
 15. ¿Se confirma que `Sites.Selected` cubre crear carpeta, subir, copiar y delta en el sandbox?
 
-## 22. Referencias
+## 22. Fase 1 implementada (2026-11-19)
+
+La Fase 1 de lectura quedó implementada en el backend Express y el frontend React. No se reescribió el backend en Go.
+
+### Qué incluye
+
+- Tabla `workspace_m365` para guardar `tenant_dominio`, `site_id`, `drive_id`, `planner_group_id`, `planner_plan_id` y `organizer_id`. Los secretos no se guardan en la base.
+- Cliente Microsoft Graph app-only con token cacheado, reintentos para `429/5xx`, paginación y errores tipificados con `request-id`.
+- Lectura de tareas de Planner, ítems de SharePoint y reuniones de Teams.
+- Panel `/m365` con configuración de workspace (solo admin), prueba de conexión y tres paneles de solo lectura.
+- Modo simulación (`M365_MODE=mock`) con datos de ejemplo, visible en la pantalla. Es el modo por defecto.
+- Permisos: el panel M365 está disponible para admin, analista y evaluador; la configuración solo para admin.
+
+### Cómo activar el tenant real
+
+1. Crear el tenant o usar el de AquaChile. Para desarrollo alcanza **Microsoft 365 Empresa Básico**; no incluye Entra ID P1, pero la Fase 1 no usa SSO.
+2. En Entra ID, crear un **App registration single-tenant** y guardar `Application (client) ID`, `Directory (tenant) ID` y un client secret.
+3. Agregar permisos de **aplicación** y dar consentimiento de administrador:
+   - `Tasks.Read.All` para Planner.
+   - `Sites.Selected` para SharePoint. Hay que autorizar el sitio para la app (por ejemplo con `Grant-PnPAzureADAppSitePermission`). Si el sandbox no lo cubre, usar `Sites.Read.All` + `Files.Read.All` como excepción temporal documentada.
+   - `Calendars.Read` para leer las reuniones de Teams del organizador.
+4. Crear el sitio y la biblioteca de SharePoint, y el plan de Planner (dentro de un grupo de Microsoft 365). Obtener los IDs con Graph Explorer:
+   - `GET /sites/{hostname}:/sites/{ruta}` → `site_id`.
+   - `GET /sites/{site-id}/drives` → `drive_id`.
+   - `GET /groups/{group-id}/planner/plans` → `plan_id`.
+5. Configurar en el entorno del backend:
+   ```
+   M365_MODE=graph
+   AZURE_TENANT_ID=...
+   AZURE_CLIENT_ID=...
+   AZURE_CLIENT_SECRET=...
+   ```
+6. Reiniciar el backend, entrar a `/m365` como admin, guardar el workspace y usar **Probar conexión**.
+
+### Límites de esta fase
+
+- No hay SSO de Entra ID; se mantiene el login demo.
+- No hay escritura en SharePoint, Planner ni Exchange.
+- No hay outbox, worker, polling, delta ni transcripciones de Teams.
+- La escritura de Excel no se implementa con app-only porque Graph no lo permite; queda para la Fase 2 con edición server-side del `.xlsx` u OBO delegado.
+- Sin tenant y app registration, la integración real no se puede validar. La aplicación lo muestra como modo simulación.
+
+## 23. Referencias
 
 - [Microsoft Graph — Planner overview](https://learn.microsoft.com/en-us/graph/api/resources/planner-overview)
 - [Microsoft Graph — Create plannerTask](https://learn.microsoft.com/en-us/graph/api/planner-post-tasks)

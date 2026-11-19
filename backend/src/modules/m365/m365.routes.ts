@@ -1,0 +1,19 @@
+// Endpoints de /api/m365. La configuración es solo para admin.
+import { Router } from 'express';
+import { exigirRol } from '../../middleware/sesion.js';
+import { crearControladorM365 } from './m365.controller.js';
+import type { ServicioM365 } from './m365.service.js';
+
+export function rutasM365(servicio: ServicioM365): Router {
+  const c = crearControladorM365(servicio);
+  const r = Router();
+
+  r.get('/estado', exigirRol('admin', 'analista', 'evaluador'), c.estado);
+  r.get('/planner/tareas', exigirRol('admin', 'analista', 'evaluador'), c.tareas);
+  r.get('/sharepoint/items', exigirRol('admin', 'analista', 'evaluador'), c.items);
+  r.get('/reuniones', exigirRol('admin', 'analista', 'evaluador'), c.reuniones);
+  r.put('/workspace', exigirRol('admin'), c.guardar);
+  r.post('/probar', exigirRol('admin'), c.probar);
+
+  return r;
+}

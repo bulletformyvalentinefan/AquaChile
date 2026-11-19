@@ -33,6 +33,12 @@ const esquema = z.object({
   ASISTENTE_URL: urlOpcionalAsistente,
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
   ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(30000),
+  // M365 Fase 1. En `mock` no se llama a Graph; en `graph` las tres
+  // credenciales de la app son obligatorias.
+  M365_MODE: z.enum(['mock', 'graph']).default('mock'),
+  AZURE_TENANT_ID: z.string().trim().default(''),
+  AZURE_CLIENT_ID: z.string().trim().default(''),
+  AZURE_CLIENT_SECRET: z.string().trim().default(''),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -57,6 +63,19 @@ if (entorno.DATABASE_URL && !/^postgres(ql)?:\/\//i.test(entorno.DATABASE_URL)) 
 
 if (esProduccion && entorno.ASISTENTE_URL && !entorno.ASISTENTE_INTERNAL_TOKEN) {
   throw new Error('Falta ASISTENTE_INTERNAL_TOKEN: es obligatorio si ASISTENTE_URL está configurada en producción.');
+}
+
+if (entorno.M365_MODE === 'graph') {
+  const faltantes = [
+    ['AZURE_TENANT_ID', entorno.AZURE_TENANT_ID],
+    ['AZURE_CLIENT_ID', entorno.AZURE_CLIENT_ID],
+    ['AZURE_CLIENT_SECRET', entorno.AZURE_CLIENT_SECRET],
+  ]
+    .filter(([, valor]) => !valor)
+    .map(([nombre]) => nombre);
+  if (faltantes.length) {
+    throw new Error(`Faltan ${faltantes.join(', ')}: son obligatorias con M365_MODE=graph.`);
+  }
 }
 
 function leerOrigenes(valor: string): string[] {
@@ -93,4 +112,8 @@ export const config = {
   asistenteUrl: entorno.ASISTENTE_URL ?? '',
   asistenteToken: entorno.ASISTENTE_INTERNAL_TOKEN,
   asistenteTimeoutMs: entorno.ASISTENTE_TIMEOUT_MS,
+  m365Modo: entorno.M365_MODE,
+  azureTenantId: entorno.AZURE_TENANT_ID,
+  azureClientId: entorno.AZURE_CLIENT_ID,
+  azureClientSecret: entorno.AZURE_CLIENT_SECRET,
 };

@@ -200,3 +200,77 @@ export interface Estadisticas {
   cargos: CargoEstadistica[];
   documentos: Conteo[];
 }
+
+export type ModoM365 = 'mock' | 'graph';
+
+export interface WorkspaceM365 {
+  id: number;
+  nombre: string;
+  tenantDominio: string;
+  siteId: string;
+  driveId: string;
+  plannerGroupId: string | null;
+  plannerPlanId: string | null;
+  organizerId: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface EstadoM365 {
+  modo: ModoM365;
+  credencialesConfiguradas: boolean;
+  workspace: WorkspaceM365 | null;
+}
+
+export interface DatosWorkspaceM365 {
+  nombre: string;
+  tenantDominio: string;
+  siteId: string;
+  driveId: string;
+  plannerGroupId: string;
+  plannerPlanId: string;
+  organizerId: string;
+}
+
+export interface TareaM365 {
+  id: string;
+  titulo: string;
+  bucketId: string;
+  bucketNombre: string;
+  porcentaje: number;
+  inicio: string | null;
+  vencimiento: string | null;
+  creado: string;
+  url: string;
+}
+
+export interface ItemM365 {
+  id: string;
+  nombre: string;
+  esCarpeta: boolean;
+  tamano: number | null;
+  url: string | null;
+  modificado: string | null;
+}
+
+export interface ReunionM365 {
+  id: string;
+  asunto: string;
+  inicio: string;
+  fin: string;
+  urlReunion: string | null;
+  urlWeb: string | null;
+}
+
+export interface ComprobacionM365 {
+  nombre: string;
+  ok: boolean;
+  detalle: string;
+  requestId?: string;
+}
+
+export interface ResultadoConexionM365 {
+  ok: boolean;
+  modo: ModoM365;
+  comprobaciones: ComprobacionM365[];
+}

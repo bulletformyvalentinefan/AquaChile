@@ -7,6 +7,7 @@ import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js'
 import { crearRepoDocumentos } from './modules/documentos/documentos.repository.js';
 import { crearRepoEstadisticas } from './modules/estadisticas/estadisticas.repository.js';
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
+import { crearRepoM365 } from './modules/m365/m365.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
@@ -22,6 +23,7 @@ const app = crearApp(
     postulaciones: crearRepoPostulaciones(consultar),
     documentos: crearRepoDocumentos(consultar),
     conversaciones: crearRepoConversaciones(consultar),
+    m365: crearRepoM365(consultar),
   },
   { verificarBase },
 );
