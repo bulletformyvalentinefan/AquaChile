@@ -145,7 +145,12 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, documentos: repos.documentos, conversaciones: repos.conversaciones, cliente: clienteAsistente })),
   );
 
-  const servicioDocumentos = crearServicioDocumentos(repos);
+  const servicioDocumentos = crearServicioDocumentos({
+    documentos: repos.documentos,
+    solicitudes: repos.solicitudes,
+    cliente: clienteM365,
+    workspace: repos.m365,
+  });
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
   app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
   app.use('/api', rutasDocumentos(servicioDocumentos));

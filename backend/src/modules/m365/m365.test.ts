@@ -57,6 +57,16 @@ function clienteFalso(): ClienteM365 {
     async crearCarpeta(_workspace: WorkspaceM365, _nombre: string) {
       return { id: 'folder-1', webUrl: 'https://demo.sharepoint.com/folder-1' };
     },
+    async subirArchivo() {
+      return {
+        id: 'item-1',
+        nombre: 'CV.pdf',
+        esCarpeta: false,
+        tamano: 10,
+        url: 'https://demo.sharepoint.com/folder-1/CV.pdf',
+        modificado: '2026-11-19T00:00:00Z',
+      };
+    },
   };
 }
 

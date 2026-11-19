@@ -142,6 +142,8 @@ export interface Documento {
   mime: string;
   bytes: number;
   url: string | null;
+  proveedor: 'base' | 'sharepoint';
+  itemId: string | null;
   creadoEn: string;
 }
 

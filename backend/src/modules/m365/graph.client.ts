@@ -29,7 +29,7 @@ interface OpcionesClienteGraph {
 interface OpcionesFetchGraph {
   method?: string;
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Uint8Array;
 }
 
 interface RespuestaLista<T> {
@@ -177,7 +177,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
             Accept: 'application/json',
             ...init.headers,
           },
-          body: init.body,
+          body: init.body as BodyInit,
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch {
@@ -420,5 +420,31 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     );
   }
 
-  return { probar, listarTareas, listarItems, listarReuniones, crearCarpeta };
+  async function subirArchivo(
+    workspace: WorkspaceM365,
+    folderId: string,
+    nombre: string,
+    contenido: Uint8Array,
+    mime: string,
+  ): Promise<ItemDrive> {
+    const respuesta = await graphFetch(
+      `/drives/${codificar(workspace.driveId)}/items/${codificar(folderId)}:/${codificar(nombre)}:/content`,
+      { method: 'PUT', headers: { 'Content-Type': mime }, body: contenido },
+    );
+    try {
+      const item = (await respuesta.json()) as GraphDriveItem;
+      return {
+        id: item.id,
+        nombre: item.name,
+        esCarpeta: false,
+        tamano: item.size ?? null,
+        url: item.webUrl ?? null,
+        modificado: item.lastModifiedDateTime ?? null,
+      };
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
+  return { probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo };
 }

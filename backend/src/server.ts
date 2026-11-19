@@ -65,8 +65,12 @@ const server = app.listen(config.port, '0.0.0.0', () => {
 // Worker M365: procesa el outbox cada 15 s, fuera del request HTTP.
 // shortcut: worker in-process; extraer a un proceso/pod separado si el volumen crece.
 const intervaloWorker = setInterval(() => {
-  void procesarLote({ cliente: clienteM365, outbox, workspace: repoM365, guardarResultado })
-    .catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
+  void procesarLote({
+    cliente: clienteM365,
+    outbox,
+    workspace: repoM365,
+    guardarResultado,
+  }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 15_000);
 intervaloWorker.unref();
 

@@ -2,7 +2,7 @@
 import type { Repositorios } from '../app.js';
 import type { Conversacion, MensajeConversacion } from '../modules/asistente/conversaciones.model.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
-import type { DocumentoConContenido } from '../modules/documentos/documentos.model.js';
+import type { Documento } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
@@ -55,7 +55,10 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
   };
 }
 
-export function documento(extra: Partial<DocumentoConContenido> = {}): DocumentoConContenido {
+// Documento con el texto extraído, que en producción vive en la columna texto_extraido.
+type DocumentoFalso = Documento & { textoExtraido: string | null };
+
+export function documento(extra: Partial<DocumentoFalso> = {}): DocumentoFalso {
   return {
     id: '50000000-0000-4000-8000-000000000001',
     solicitudId: '20000000-0000-4000-8000-000000000001',
@@ -63,8 +66,9 @@ export function documento(extra: Partial<DocumentoConContenido> = {}): Documento
     nombreOriginal: 'cv.pdf',
     mime: 'application/pdf',
     bytes: 4,
-    contenido: Buffer.from('test'),
     url: null,
+    proveedor: 'base',
+    itemId: null,
     textoExtraido: null,
     creadoEn: '2026-10-02T00:00:00Z',
     ...extra,
@@ -115,7 +119,7 @@ export function reposEnMemoria(
   candidatosDatos: Candidato[];
   evaluacionesDatos: Evaluacion[];
   postulacionesDatos: Postulacion[];
-  documentosDatos: DocumentoConContenido[];
+  documentosDatos: DocumentoFalso[];
   conversacionesDatos: Conversacion[];
   mensajesDatos: MensajeConversacion[];
   m365Datos: WorkspaceM365 | null;
@@ -127,7 +131,7 @@ export function reposEnMemoria(
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
-  const documentosDatos: DocumentoConContenido[] = [];
+  const documentosDatos: DocumentoFalso[] = [];
   const conversacionesDatos: Conversacion[] = [];
   const mensajesDatos: MensajeConversacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
@@ -269,17 +273,22 @@ export function reposEnMemoria(
       listar: async (solicitudId) =>
         documentosDatos
           .filter((d) => d.solicitudId === solicitudId)
-          .map(({ contenido: _contenido, ...d }) => d),
+          .map(({ textoExtraido: _texto, ...d }) => d),
       listarTextos: async (solicitudId) =>
         documentosDatos
           .filter((d) => d.solicitudId === solicitudId)
           .map((d) => ({ tipo: d.tipo, textoExtraido: d.textoExtraido })),
-      obtener: async (id) => documentosDatos.find((d) => d.id === id) ?? null,
+      obtener: async (id) => {
+        const d = documentosDatos.find((x) => x.id === id) ?? null;
+        if (!d) return null;
+        const { textoExtraido: _texto, ...resto } = d;
+        return resto;
+      },
       async guardar(d) {
         const i = documentosDatos.findIndex((x) => x.solicitudId === d.solicitudId && x.tipo === d.tipo);
         if (i >= 0) {
           documentosDatos[i] = { ...documentosDatos[i], ...d };
-          const { contenido: _contenido, ...doc } = documentosDatos[i];
+          const { textoExtraido: _texto, ...doc } = documentosDatos[i];
           return doc;
         }
         nDocumento += 1;
@@ -288,8 +297,8 @@ export function reposEnMemoria(
           ...d,
         });
         documentosDatos.push(doc);
-        const { contenido: _contenido, ...sinContenido } = doc;
-        return sinContenido;
+        const { textoExtraido: _texto, ...sinTexto } = doc;
+        return sinTexto;
       },
     },
     conversaciones: {
@@ -434,6 +443,16 @@ export function reposEnMemoria(
         if (datos[i].estado !== actual.estado || datos[i].responsableId !== actual.responsableId) return null;
         datos[i] = { ...datos[i], ...(cambios as Partial<Solicitud>) };
         return datos[i];
+      },
+      async marcarSync(id, cambios) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          ...(cambios.sharepointFolderId !== undefined ? { sharepointFolderId: cambios.sharepointFolderId } : {}),
+          ...(cambios.sharepointFolderUrl !== undefined ? { sharepointFolderUrl: cambios.sharepointFolderUrl } : {}),
+          lastSyncAt: '2026-11-19T00:00:00Z',
+        };
       },
     },
   };

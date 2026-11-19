@@ -3,6 +3,27 @@ import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { crearApp } from '../../app.js';
 import { ANALISTA, JEFATURA, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import type { ClienteM365, WorkspaceM365 } from '../m365/m365.model.js';
+
+function clienteM365Falso(): ClienteM365 {
+  return {
+    async probar() { return { ok: true, comprobaciones: [] }; },
+    async listarTareas() { return []; },
+    async listarItems() { return []; },
+    async listarReuniones() { return []; },
+    async crearCarpeta(_ws: WorkspaceM365, nombre: string) {
+      return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async subirArchivo(_ws: WorkspaceM365, _folder: string, nombre: string) {
+      return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/f-1/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
+    },
+  };
+}
+
+async function appConM365(repos: ReturnType<typeof reposEnMemoria>) {
+  await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+  return crearApp(repos, { clienteM365: clienteM365Falso() });
+}
 
 function subir(app: ReturnType<typeof crearApp>, solicitudId: string, tipo: string, nombre: string, contenido: Buffer | string, usuario = ANALISTA) {
   return request(app)
@@ -15,14 +36,15 @@ function subir(app: ReturnType<typeof crearApp>, solicitudId: string, tipo: stri
 }
 
 describe('documentos', () => {
-  it('sube, lista y descarga un documento de la solicitud', async () => {
+  it('sube a SharePoint, lista y descarga por enlace', async () => {
     const repos = reposEnMemoria([solicitud()]);
-    const app = crearApp(repos);
+    const app = await appConM365(repos);
     const id = repos.datos[0].id;
 
     const subida = await subir(app, id, 'cv', 'cv de prueba.pdf', 'hola');
     expect(subida.status).toBe(201);
-    expect(subida.body).toMatchObject({ tipo: 'cv', nombreOriginal: 'cv de prueba.pdf', bytes: 4 });
+    expect(subida.body).toMatchObject({ tipo: 'cv', nombreOriginal: 'cv de prueba.pdf', bytes: 4, proveedor: 'sharepoint' });
+    expect(subida.body.url).toContain('sharepoint.com');
     expect(subida.body).not.toHaveProperty('contenido');
 
     const lista = await request(app).get(`/api/solicitudes/${id}/documentos`).set(como());
@@ -30,13 +52,13 @@ describe('documentos', () => {
     expect(lista.body).toHaveLength(1);
 
     const descarga = await request(app).get(`/api/documentos/${subida.body.id}/download`).set(como());
-    expect(descarga.status).toBe(200);
-    expect(descarga.text).toBe('hola');
+    expect(descarga.status).toBe(302);
+    expect(descarga.headers.location).toContain('sharepoint.com');
   });
 
   it('reemplaza el documento del mismo tipo', async () => {
     const repos = reposEnMemoria([solicitud()]);
-    const app = crearApp(repos);
+    const app = await appConM365(repos);
     const id = repos.datos[0].id;
 
     await subir(app, id, 'cv', 'cv.pdf', 'uno');
@@ -52,7 +74,6 @@ describe('documentos', () => {
     repos.documentosDatos.push(documento({
       solicitudId: repos.datos[0].id,
       url: 'https://example.com/cv.pdf',
-      contenido: null,
       mime: 'text/uri-list',
       bytes: 0,
     }));
@@ -69,7 +90,8 @@ describe('documentos', () => {
     const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
     const repos = reposEnMemoria([solicitud()]);
-    const r = await subir(crearApp(repos), repos.datos[0].id, 'informe', 'informe.xlsx', buffer);
+    const app = await appConM365(repos);
+    const r = await subir(app, repos.datos[0].id, 'informe', 'informe.xlsx', buffer);
     expect(r.status).toBe(201);
     expect(repos.documentosDatos[0].textoExtraido).toContain('Operador');
   });

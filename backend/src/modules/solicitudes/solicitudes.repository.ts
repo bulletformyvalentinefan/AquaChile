@@ -8,6 +8,7 @@ export interface RepoSolicitudes {
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
+  marcarSync(id: string, cambios: { sharepointFolderId?: string; sharepointFolderUrl?: string }): Promise<void>;
 }
 
 const SELECT = `
@@ -102,6 +103,19 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
         params,
       );
       return filas.length ? repo.obtener(id) : null;
+    },
+
+    async marcarSync(id, cambios) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const sets: string[] = [];
+      if (cambios.sharepointFolderId !== undefined) sets.push(`sharepoint_folder_id = ${p(cambios.sharepointFolderId)}`);
+      if (cambios.sharepointFolderUrl !== undefined) sets.push(`sharepoint_folder_url = ${p(cambios.sharepointFolderUrl)}`);
+      if (sets.length === 0) return;
+      await consultar(
+        `update solicitudes set ${sets.join(', ')}, last_sync_at = now() where id = ${p(id)}`,
+        params,
+      );
     },
   };
   return repo;

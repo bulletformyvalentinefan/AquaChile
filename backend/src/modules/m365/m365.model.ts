@@ -110,6 +110,7 @@ export interface ClienteM365 {
   listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]>;
   listarReuniones(workspace: WorkspaceM365, desde: string, hasta: string): Promise<ReunionTeams[]>;
   crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint>;
+  subirArchivo(workspace: WorkspaceM365, folderId: string, nombre: string, contenido: Uint8Array, mime: string): Promise<ItemDrive>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.
