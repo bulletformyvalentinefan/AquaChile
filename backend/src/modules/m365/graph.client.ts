@@ -204,10 +204,20 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
         }
       }
 
+      // El código de error de Graph (MailboxNotEnabledForRESTAPI, etc.) es
+      // más útil para diagnosticar que el mensaje genérico por estado.
+      let codigoGraph: string | undefined;
+      try {
+        const cuerpo = (await respuesta.json()) as { error?: { code?: string } };
+        codigoGraph = cuerpo.error?.code;
+      } catch {
+        // El cuerpo no es JSON; se mantiene el mensaje genérico.
+      }
+
       throw new GraphError(
         `GRAPH_${respuesta.status}`,
         statusHttp(respuesta.status),
-        mensajeHttp(respuesta.status),
+        mensajeHttp(respuesta.status) + (codigoGraph ? ` (${codigoGraph})` : ''),
         requestId,
       );
     }
