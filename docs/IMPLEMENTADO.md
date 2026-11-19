@@ -50,7 +50,7 @@ Si una feature no está aquí, puede estar en:
 | Storage | `bytea` en Postgres, 5 MB, descarga autenticada | Storage de objetos, versiones, retención, URLs firmadas | Crecimiento y borrado |
 | Auditoría | Logs de aplicación | Tabla de eventos, accesos, cambios | No se puede demostrar quién hizo qué |
 | Notificaciones | — | Correo/WhatsApp, plantillas, recordatorios | Dependencia de correo manual |
-| M365 | Fase 1: workspace, cliente Graph app-only y lectura de Planner/SharePoint/Teams (`backend/src/modules/m365/`, migración `20261119120000`) | Validar tenant real; escritura, outbox/worker, SSO y transcripciones | Sin tenant no se valida Graph real |
+| M365 | Fase 1: workspace, cliente Graph app-only y lectura integrada en Planner, Archivos y Teams (`backend/src/modules/m365/`, `frontend/src/components/m365/`, migración `20261119120000`) | Escritura, outbox/worker, SSO y transcripciones | Sigue solo lectura |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |
 
 ---

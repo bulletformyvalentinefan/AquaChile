@@ -750,7 +750,7 @@ La Fase 1 de lectura quedó implementada en el backend Express y el frontend Rea
 - Tabla `workspace_m365` para guardar `tenant_dominio`, `site_id`, `drive_id`, `planner_group_id`, `planner_plan_id` y `organizer_id`. Los secretos no se guardan en la base.
 - Cliente Microsoft Graph app-only con token cacheado, reintentos para `429/5xx`, paginación y errores tipificados con `request-id`.
 - Lectura de tareas de Planner, ítems de SharePoint y reuniones de Teams.
-- Panel `/m365` con configuración de workspace (solo admin), prueba de conexión y tres paneles de solo lectura.
+- Los datos se muestran integrados en las pantallas de la app: **Planner** (tareas + reuniones), **Archivos** (SharePoint). `/m365` queda solo como configuración admin.
 - Sin datos simulados: la integración usa Microsoft Graph real. Sin credenciales, los endpoints M365 devuelven un error claro.
 - Permisos: el panel M365 está disponible para admin, analista y evaluador; la configuración solo para admin.
 

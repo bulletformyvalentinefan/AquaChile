@@ -6,6 +6,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [M365 integración en pantallas] — 2026-11-19
+
+### Changed
+- Los datos reales de M365 se muestran dentro de las pantallas existentes en vez de un apartado único: **Planner** (tareas del plan + reuniones de Teams) y **Archivos** (biblioteca de SharePoint).
+- La página `/m365` queda solo como **configuración del workspace para admin** (formulario + prueba de conexión).
+- Nuevo componente `frontend/src/components/m365/PanelesM365.tsx` con paneles de solo lectura reutilizables.
+
+---
+
 ## [M365 Fase 1] — 2026-11-19
 
 ### Added
