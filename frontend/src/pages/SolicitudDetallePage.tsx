@@ -27,6 +27,9 @@ export function SolicitudDetallePage() {
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const [sincronizando, setSincronizando] = useState(false);
   const [enviandoCorreo, setEnviandoCorreo] = useState(false);
+  const [generandoInforme, setGenerandoInforme] = useState(false);
+  const [procesandoTranscripcion, setProcesandoTranscripcion] = useState(false);
+  const [generandoInformeIA, setGenerandoInformeIA] = useState(false);
   const [avisoSync, setAvisoSync] = useState('');
   const [errorSync, setErrorSync] = useState('');
 
@@ -55,6 +58,53 @@ export function SolicitudDetallePage() {
       setErrorSync(mensajeError(e));
     } finally {
       setEnviandoCorreo(false);
+    }
+  }
+
+  async function generarInforme() {
+    setGenerandoInforme(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const documento = await apiM365.generarInforme(id);
+      setAvisoSync(`Informe generado: ${documento.nombreOriginal}`);
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setGenerandoInforme(false);
+    }
+  }
+
+  async function procesarTranscripcion() {
+    setProcesandoTranscripcion(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const resultado = await apiM365.procesarTranscripcion(id);
+      setAvisoSync(
+        resultado.estado === 'disponible'
+          ? 'Transcripción descargada y guardada en SharePoint.'
+          : 'La transcripción aún no está disponible. Intenta más tarde.',
+      );
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setProcesandoTranscripcion(false);
+    }
+  }
+
+  async function generarInformeIA() {
+    setGenerandoInformeIA(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const documento = await apiM365.generarInformeIA(id);
+      setAvisoSync(`Informe IA generado: ${documento.nombreOriginal}`);
+      await recargar();
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setGenerandoInformeIA(false);
     }
   }
 
@@ -88,6 +138,21 @@ export function SolicitudDetallePage() {
                 {enviandoCorreo ? 'Enviando…' : 'Enviar correo'}
               </Button>
             )}
+            {puedeVerM365 && (
+              <Button variant="ghost" onClick={generarInforme} disabled={generandoInforme}>
+                {generandoInforme ? 'Generando…' : 'Generar informe'}
+              </Button>
+            )}
+            {puedeVerM365 && s.teamsMeetingId && (
+              <Button variant="ghost" onClick={procesarTranscripcion} disabled={procesandoTranscripcion}>
+                {procesandoTranscripcion ? 'Procesando…' : 'Procesar transcripción'}
+              </Button>
+            )}
+            {puedeVerM365 && s.transcriptStatus === 'disponible' && (
+              <Button variant="ghost" onClick={generarInformeIA} disabled={generandoInformeIA}>
+                {generandoInformeIA ? 'Generando IA…' : 'Generar informe IA'}
+              </Button>
+            )}
             <Link
               to={`/archivos/${s.id}`}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
@@ -113,6 +178,17 @@ export function SolicitudDetallePage() {
             Abrir carpeta en SharePoint
           </a>
           <span className="text-[12px] text-muted">Estado de sync: {s.syncEstado}</span>
+        </div>
+      )}
+      {s.joinWebUrl && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
+          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>videocam</span>
+          <a href={s.joinWebUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
+            Unirse a la reunión de Teams
+          </a>
+          <span className="text-[12px] text-muted">
+            {s.fechaEntrevista} {s.horaEntrevista ?? ''} · Transcripción: {s.transcriptStatus}
+          </span>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">

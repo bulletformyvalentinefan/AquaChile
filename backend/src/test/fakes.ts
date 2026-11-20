@@ -41,6 +41,11 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     estado: 'Pendiente',
     etapaPlanner: 'Evaluación Recibida',
     fechaEntrevista: null,
+    horaEntrevista: null,
+    teamsMeetingId: null,
+    joinWebUrl: null,
+    transcriptStatus: 'pendiente',
+    transcriptText: null,
     categoria: null,
     responsableId: null,
     responsableNombre: null,
@@ -373,10 +378,14 @@ export function reposEnMemoria(
           plannerPlanId: datos.plannerPlanId ?? null,
           organizerId: datos.organizerId ?? null,
           senderEmail: datos.senderEmail ?? null,
+          deltaLink: workspaceM365?.deltaLink ?? null,
           creadoEn: workspaceM365?.creadoEn ?? '2026-11-19T00:00:00Z',
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
         return workspaceM365;
+      },
+      async actualizarDeltaLink(link: string | null) {
+        if (workspaceM365) workspaceM365 = { ...workspaceM365, deltaLink: link };
       },
     },
     outbox: {
@@ -453,6 +462,30 @@ export function reposEnMemoria(
           ...(cambios.sharepointFolderId !== undefined ? { sharepointFolderId: cambios.sharepointFolderId } : {}),
           ...(cambios.sharepointFolderUrl !== undefined ? { sharepointFolderUrl: cambios.sharepointFolderUrl } : {}),
           lastSyncAt: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarReunion(id, reunion) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          estado: 'En proceso',
+          etapaPlanner: 'Entrevista Agendada',
+          fechaEntrevista: reunion.fechaEntrevista,
+          horaEntrevista: reunion.horaEntrevista,
+          teamsMeetingId: reunion.teamsMeetingId,
+          joinWebUrl: reunion.joinWebUrl,
+          transcriptStatus: 'pendiente',
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarTranscripcion(id, transcripcion) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          transcriptStatus: transcripcion.status,
+          ...(transcripcion.texto !== undefined ? { transcriptText: transcripcion.texto } : {}),
         };
       },
     },

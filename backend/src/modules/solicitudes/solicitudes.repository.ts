@@ -9,6 +9,13 @@ export interface RepoSolicitudes {
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
   marcarSync(id: string, cambios: { sharepointFolderId?: string; sharepointFolderUrl?: string }): Promise<void>;
+  marcarReunion(id: string, datos: {
+    fechaEntrevista: string;
+    horaEntrevista: string;
+    teamsMeetingId: string;
+    joinWebUrl: string | null;
+  }): Promise<void>;
+  marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
 }
 
 const SELECT = `
@@ -16,6 +23,11 @@ const SELECT = `
          s.cargo, s.familia, to_char(s.fecha_solicitud, 'YYYY-MM-DD') as "fechaSolicitud",
          s.estado, s.etapa_planner as "etapaPlanner",
          to_char(s.fecha_entrevista, 'YYYY-MM-DD') as "fechaEntrevista",
+         to_char(s.hora_entrevista, 'HH24:MI') as "horaEntrevista",
+         s.teams_meeting_id as "teamsMeetingId",
+         s.join_web_url as "joinWebUrl",
+         s.transcript_status as "transcriptStatus",
+         s.transcript_text as "transcriptText",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
          s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn",
          s.sharepoint_folder_id as "sharepointFolderId",
@@ -115,6 +127,31 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       await consultar(
         `update solicitudes set ${sets.join(', ')}, last_sync_at = now() where id = ${p(id)}`,
         params,
+      );
+    },
+
+    async marcarReunion(id, datos) {
+      await consultar(
+        `update public.solicitudes
+            set etapa_planner = 'Entrevista Agendada',
+                estado = 'En proceso',
+                fecha_entrevista = $2,
+                hora_entrevista = $3,
+                teams_meeting_id = $4,
+                join_web_url = $5,
+                transcript_status = 'pendiente',
+                actualizado_en = now()
+          where id = $1`,
+        [id, datos.fechaEntrevista, datos.horaEntrevista, datos.teamsMeetingId, datos.joinWebUrl],
+      );
+    },
+
+    async marcarTranscripcion(id, datos) {
+      await consultar(
+        `update public.solicitudes
+            set transcript_status = $2, transcript_url = $3, transcript_text = coalesce($4, transcript_text), actualizado_en = now()
+          where id = $1`,
+        [id, datos.status, datos.url, datos.texto ?? null],
       );
     },
   };

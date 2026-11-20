@@ -10,7 +10,7 @@ import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repos
 import { crearClienteGraph } from './modules/m365/graph.client.js';
 import { crearRepoM365 } from './modules/m365/m365.repository.js';
 import { crearRepoOutbox } from './modules/m365/outbox.repository.js';
-import { procesarLote } from './modules/m365/m365.worker.js';
+import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m365/m365.worker.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
@@ -73,6 +73,34 @@ const intervaloWorker = setInterval(() => {
   }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 15_000);
 intervaloWorker.unref();
+
+async function listarSolicitudesPlanner() {
+  return consultar<{ id: string; plannerTaskId: string; etapa: string }>(
+    `select id, planner_task_id as "plannerTaskId", etapa_planner as "etapa"
+       from public.solicitudes
+      where planner_task_id is not null`,
+  );
+}
+
+async function guardarEtapa(id: string, etapa: string, estado: string) {
+  await consultar(
+    `update public.solicitudes set etapa_planner = $2, estado = $3, actualizado_en = now() where id = $1`,
+    [id, etapa, estado],
+  );
+}
+
+// Sync cada 60 s: refleja cambios de Planner y avanza el delta de SharePoint.
+const intervaloSync = setInterval(() => {
+  void sincronizarPlanner({
+    cliente: clienteM365,
+    workspace: repoM365,
+    listarSolicitudesPlanner,
+    guardarEtapa,
+  }).catch((error) => console.error('Sync Planner:', error instanceof Error ? error.message : error));
+  void sincronizarDelta({ cliente: clienteM365, workspace: repoM365 })
+    .catch((error) => console.error('Sync SharePoint:', error instanceof Error ? error.message : error));
+}, 60_000);
+intervaloSync.unref();
 
 let cerrando = false;
 

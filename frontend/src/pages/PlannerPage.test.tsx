@@ -6,6 +6,8 @@ import { PlannerPage } from './PlannerPage';
 
 const api = vi.hoisted(() => ({ listar: vi.fn(), moverPlanner: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
+const apiM365 = vi.hoisted(() => ({ agendar: vi.fn() }));
+vi.mock('../api/m365', () => ({ apiM365 }));
 
 const pendiente = solicitud({
   id: 's1',
@@ -19,6 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.listar.mockResolvedValue([pendiente]);
   api.moverPlanner.mockResolvedValue(pendiente);
+  apiM365.agendar.mockResolvedValue({ solicitud: pendiente, joinWebUrl: null });
 });
 
 describe('PlannerPage', () => {
@@ -36,7 +39,7 @@ describe('PlannerPage', () => {
     fireEvent.change(fecha, { target: { value: '2026-11-10' } });
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(api.moverPlanner).toHaveBeenCalledWith('s1', 'Entrevista Agendada', '2026-11-10'));
+    await waitFor(() => expect(apiM365.agendar).toHaveBeenCalledWith('s1', '2026-11-10', '10:00'));
   });
 
   it('muestra el error del servidor cuando la transición no es válida', async () => {

@@ -12,6 +12,7 @@ export interface WorkspaceM365 {
   plannerPlanId: string | null;
   organizerId: string | null;
   senderEmail: string | null;
+  deltaLink: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -90,7 +91,12 @@ export interface CarpetaSharePoint {
   webUrl: string;
 }
 
-export type OperacionOutbox = 'crear_carpeta_sharepoint' | 'crear_tarea_planner' | 'enviar_correo';
+export type OperacionOutbox =
+  | 'crear_carpeta_sharepoint'
+  | 'crear_tarea_planner'
+  | 'enviar_correo'
+  | 'procesar_transcripcion'
+  | 'generar_informe';
 
 export interface EntradaOutbox {
   id: string;
@@ -106,6 +112,24 @@ export interface EntradaOutbox {
   updatedAt: string;
 }
 
+export interface ReunionCreada {
+  id: string;
+  joinUrl: string | null;
+}
+
+export interface TranscripcionTeams {
+  id: string;
+  creadaEn: string | null;
+}
+
+export interface PlantillaFamilia {
+  familia: string;
+  templateExcelItemId: string | null;
+  templateWordItemId: string | null;
+  cellMapping: Record<string, string>;
+  preguntas: string[];
+}
+
 export interface ClienteM365 {
   probar(workspace: WorkspaceM365): Promise<ResultadoConexion>;
   listarTareas(workspace: WorkspaceM365): Promise<TareaPlanner[]>;
@@ -117,6 +141,20 @@ export interface ClienteM365 {
   crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;
   crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }>;
   enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void>;
+  crearReunion(
+    workspace: WorkspaceM365,
+    datos: { asunto: string; inicio: string; fin: string; invitados: string[] },
+  ): Promise<ReunionCreada>;
+  listarTranscripciones(workspace: WorkspaceM365, meetingId: string): Promise<TranscripcionTeams[]>;
+  descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string): Promise<string>;
+  escribirRangoExcel(
+    workspace: WorkspaceM365,
+    itemId: string,
+    hoja: string,
+    rango: string,
+    valores: unknown[][],
+  ): Promise<void>;
+  deltaDrive(workspace: WorkspaceM365, deltaLink?: string | null): Promise<{ items: ItemDrive[]; deltaLink: string | null }>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.
