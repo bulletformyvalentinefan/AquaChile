@@ -28,6 +28,7 @@ export function SolicitudDetallePage() {
   const [sincronizando, setSincronizando] = useState(false);
   const [enviandoCorreo, setEnviandoCorreo] = useState(false);
   const [generandoInforme, setGenerandoInforme] = useState(false);
+  const [procesandoTranscripcion, setProcesandoTranscripcion] = useState(false);
   const [avisoSync, setAvisoSync] = useState('');
   const [errorSync, setErrorSync] = useState('');
 
@@ -73,6 +74,24 @@ export function SolicitudDetallePage() {
     }
   }
 
+  async function procesarTranscripcion() {
+    setProcesandoTranscripcion(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const resultado = await apiM365.procesarTranscripcion(id);
+      setAvisoSync(
+        resultado.estado === 'disponible'
+          ? 'Transcripción descargada y guardada en SharePoint.'
+          : 'La transcripción aún no está disponible. Intenta más tarde.',
+      );
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setProcesandoTranscripcion(false);
+    }
+  }
+
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
     return (
@@ -106,6 +125,11 @@ export function SolicitudDetallePage() {
             {puedeVerM365 && (
               <Button variant="ghost" onClick={generarInforme} disabled={generandoInforme}>
                 {generandoInforme ? 'Generando…' : 'Generar informe'}
+              </Button>
+            )}
+            {puedeVerM365 && s.teamsMeetingId && (
+              <Button variant="ghost" onClick={procesarTranscripcion} disabled={procesandoTranscripcion}>
+                {procesandoTranscripcion ? 'Procesando…' : 'Procesar transcripción'}
               </Button>
             )}
             <Link

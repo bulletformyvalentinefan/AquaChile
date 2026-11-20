@@ -15,6 +15,7 @@ export interface RepoSolicitudes {
     teamsMeetingId: string;
     joinWebUrl: string | null;
   }): Promise<void>;
+  marcarTranscripcion(id: string, datos: { status: string; url: string | null }): Promise<void>;
 }
 
 const SELECT = `
@@ -141,6 +142,13 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 actualizado_en = now()
           where id = $1`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.teamsMeetingId, datos.joinWebUrl],
+      );
+    },
+
+    async marcarTranscripcion(id, datos) {
+      await consultar(
+        `update public.solicitudes set transcript_status = $2, transcript_url = $3, actualizado_en = now() where id = $1`,
+        [id, datos.status, datos.url],
       );
     },
   };

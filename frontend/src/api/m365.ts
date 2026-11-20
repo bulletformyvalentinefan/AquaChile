@@ -52,4 +52,10 @@ export const apiM365 = {
       `/api/m365/solicitudes/${id}/generar-informe`,
       { method: 'POST' },
     ),
+
+  procesarTranscripcion: (id: string) =>
+    pedir<{ estado: string; url: string | null }>(
+      `/api/m365/solicitudes/${id}/transcripcion`,
+      { method: 'POST' },
+    ),
 };

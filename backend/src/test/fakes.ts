@@ -474,6 +474,11 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
+      async marcarTranscripcion(id, transcripcion) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = { ...datos[i], transcriptStatus: transcripcion.status };
+      },
     },
   };
 }

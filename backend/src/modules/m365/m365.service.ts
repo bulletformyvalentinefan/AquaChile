@@ -194,6 +194,24 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         creadoPor: null,
       });
     },
+
+    // Descarga la transcripción VTT de la reunión de Teams y la guarda en la
+    // carpeta de SharePoint. Si aún no está lista, deja el estado pendiente.
+    async procesarTranscripcion(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      if (!solicitud.teamsMeetingId) throw new HttpError(409, 'La solicitud no tiene reunión de Teams');
+      const workspace = await exigirWorkspace();
+
+      const transcripciones = await cliente.listarTranscripciones(workspace, solicitud.teamsMeetingId);
+      if (transcripciones.length === 0) return { estado: 'pendiente' as const, url: null };
+
+      const vtt = await cliente.descargarTranscripcion(workspace, solicitud.teamsMeetingId, transcripciones[0].id);
+      const { folderId } = await carpetaDe(id);
+      const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
+      await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url });
+      return { estado: 'disponible' as const, url: item.url };
+    },
   };
 }
 
