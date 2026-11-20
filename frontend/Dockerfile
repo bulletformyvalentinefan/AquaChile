@@ -11,7 +11,9 @@ RUN pnpm install --frozen-lockfile --filter frontend
 COPY frontend ./frontend
 
 ARG VITE_API_URL=""
+ARG VITE_GOOGLE_CALENDAR_CLIENT_ID=""
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_GOOGLE_CALENDAR_CLIENT_ID=$VITE_GOOGLE_CALENDAR_CLIENT_ID
 RUN pnpm --filter frontend build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

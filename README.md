@@ -37,7 +37,7 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y actualización. |
-| Planner | Tablero de cuatro etapas con fecha de entrevista persistente. |
+| Planner | Tablero de cuatro etapas con fecha de entrevista persistente y [Google Calendar opcional](frontend/README.md#google-calendar). |
 | Archivos | Carpetas por responsable, mes y postulante en SharePoint; carga y descarga con sesión. |
 | Analítica | Dashboard con cuatro indicadores del proceso. |
 | Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |
