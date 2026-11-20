@@ -42,6 +42,15 @@ describe('AsistenteWidget', () => {
     expect(screen.getByRole('dialog', { name: 'Asistente Salmi' })).toBeInTheDocument();
   });
 
+  it('muestra preguntas típicas junto al campo de escritura', async () => {
+    renderWidget();
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));
+    const campo = screen.getByLabelText('Mensaje para Salmi');
+    const formulario = campo.closest('form');
+    expect(formulario).toContainElement(screen.getByRole('button', { name: '¿Qué cargos hay?' }));
+    expect(formulario).toContainElement(screen.getByRole('button', { name: '¿Hacen prácticas?' }));
+  });
+
   it('envía una pregunta y muestra la respuesta', async () => {
     renderWidget();
     await userEvent.click(screen.getByRole('button', { name: 'Abrir asistente Salmi' }));

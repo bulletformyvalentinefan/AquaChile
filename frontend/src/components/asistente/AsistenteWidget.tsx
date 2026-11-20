@@ -6,10 +6,10 @@ import { useAsistenteContexto } from './AsistenteContexto';
 import { SalmiAvatar } from './SalmiAvatar';
 import { useAsistente } from './useAsistente';
 
-const SUGERENCIAS_PUBLICO = ['¿Cómo postulo?', '¿Qué vacantes hay?', 'Etapas del proceso'];
-const SUGERENCIAS_INTERNO = ['¿Qué puedo hacer en el panel?', 'Estados del proceso', 'Crear una solicitud'];
-const SUGERENCIAS_FICHA = ['Resume la experiencia', 'Brechas frente al cargo', 'Sugiere 5 preguntas'];
-const SUGERENCIAS_CARPETA = ['Resume los archivos', '¿Qué documentos hay?', 'Sugiere preguntas de entrevista'];
+const SUGERENCIAS_PUBLICO = ['¿Qué cargos hay?', '¿Cómo postulo?', 'Etapas del proceso', '¿Hacen prácticas?'];
+const SUGERENCIAS_INTERNO = ['¿Cómo creo una solicitud?', 'Estados del proceso', '¿Qué documentos subo?', '¿Cómo funciona la evaluación?'];
+const SUGERENCIAS_FICHA = ['Resume la experiencia', 'Brechas frente al cargo', '5 preguntas de entrevista', '¿Qué archivos hay?'];
+const SUGERENCIAS_CARPETA = ['Resume los archivos', '¿Qué documentos hay?', 'Preguntas de entrevista', 'Brechas frente al cargo'];
 
 export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
   const { contexto } = useAsistenteContexto();
@@ -147,23 +147,9 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite" aria-busy={enviando}>
             {mensajes.length === 0 && (
-              <div className="space-y-3">
-                <p className="px-1 text-[13px] text-muted">
-                  {esPublico ? 'Hola, soy Salmi. ¿En qué te ayudo?' : 'Hola, soy Salmi. ¿Qué revisamos?'}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {sugerencias.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => enviarSugerencia(s)}
-                      className="rounded-full border border-line bg-paper px-2.5 py-1.5 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="px-1 text-[13px] text-muted">
+                {esPublico ? 'Hola, soy Salmi. ¿En qué te ayudo?' : 'Hola, soy Salmi. ¿Qué revisamos?'}
+              </p>
             )}
 
             {mensajes.map((m) => (
@@ -198,25 +184,23 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
               </div>
             )}
 
-            {mensajes.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {sugerencias.slice(0, 2).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => enviarSugerencia(s)}
-                    className="rounded-full border border-line bg-paper px-2 py-1 text-left text-[10px] text-muted transition hover:border-ink hover:text-ink"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div ref={finRef} />
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); void enviar(entrada); }} className="border-t border-line bg-paper p-3">
+            <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
+              {sugerencias.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={enviando}
+                  onClick={() => enviarSugerencia(s)}
+                  className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
             <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}

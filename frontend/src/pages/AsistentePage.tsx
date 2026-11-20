@@ -1,7 +1,8 @@
-// Workspace interno de Salmi: historial de conversaciones por candidato,
-// hilo activo y contexto autorizado que el backend arma en cada mensaje.
+// Workspace interno de Salmi: dos modos explícitos.
+// - General: dudas sobre la consola y el proceso, sin datos de candidatos.
+// - Con contexto: el CV y los archivos de la carpeta de SharePoint del candidato.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
@@ -17,7 +18,21 @@ import { useCarga } from '../lib/useCarga';
 const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
 
-const SUGERENCIAS = ['Resume la experiencia', 'Brechas frente al cargo', 'Sugiere 5 preguntas de entrevista'];
+const SUGERENCIAS_GENERAL = [
+  '¿Cómo creo una solicitud?',
+  'Estados del proceso',
+  '¿Qué documentos subo?',
+  '¿Cómo funciona la evaluación?',
+];
+
+const SUGERENCIAS_CONTEXTO = [
+  'Resume la experiencia',
+  'Brechas frente al cargo',
+  '5 preguntas de entrevista',
+  '¿Qué archivos hay?',
+];
+
+type ModoSalmi = 'general' | 'contexto';
 
 // Formatea una fecha ISO como día y mes abreviado en español.
 function fecha(valor: string): string {
@@ -33,7 +48,11 @@ function nuevoIdLocal(): string {
 // Espacio de trabajo de Salmi: historial, hilo activo y contexto del candidato.
 export function AsistentePage() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
+  const [modo, setModo] = useState<ModoSalmi>(() =>
+    params.get('solicitud') || params.get('candidato') || params.get('modo') === 'contexto' ? 'contexto' : 'general',
+  );
   const [detalle, setDetalle] = useState<ConversacionDetalle | null>(null);
   // Contexto sin conversación creada: el hilo nace al enviar el primer mensaje.
   const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
@@ -66,6 +85,7 @@ export function AsistentePage() {
     const candidatoId = params.get('candidato') ?? undefined;
     if (!solicitudId && !candidatoId) return;
 
+    setModo('contexto');
     let vigente = true;
     const actual = ++pedido.current;
     (async () => {
@@ -78,7 +98,7 @@ export function AsistentePage() {
             : null,
         );
         setBorrador(preview.conversacion ? null : preview.contexto);
-        setParams({}, { replace: true });
+        setParams({ modo: 'contexto' }, { replace: true });
       } catch (e) {
         if (vigente && actual === pedido.current) setError(mensajeError(e));
       }
@@ -90,28 +110,57 @@ export function AsistentePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta]);
 
-  // Sin contexto explícito, retoma el hilo más reciente.
+  // Cada modo tiene su propio historial.
+  const historialModo = useMemo(
+    () =>
+      (lista ?? []).filter((c) =>
+        modo === 'general' ? c.contextoTipo === 'general' : c.contextoTipo !== 'general',
+      ),
+    [lista, modo],
+  );
+
+  // Sin selección explícita, retoma el hilo más reciente del modo activo.
   useEffect(() => {
-    if (detalle || borrador || !lista?.length || params.get('solicitud') || params.get('candidato')) return;
-    void seleccionar(lista[0].id);
+    if (detalle || borrador || !historialModo.length || params.get('solicitud') || params.get('candidato')) return;
+    void seleccionar(historialModo[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, detalle, borrador]);
+  }, [historialModo, detalle, borrador]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [detalle?.mensajes.length, enviando]);
 
-  // Crea una conversación nueva reutilizando el contexto actual.
+  function cambiarModo(nuevo: ModoSalmi) {
+    if (nuevo === modo) return;
+    ++pedido.current;
+    setModo(nuevo);
+    setDetalle(null);
+    setBorrador(null);
+    setEntrada('');
+    setError(null);
+    setParams(nuevo === 'contexto' ? { modo: 'contexto' } : {}, { replace: true });
+  }
+
+  const contexto = detalle?.contexto ?? borrador;
+
+  // Crea una conversación nueva: general, o con el contexto ya abierto.
   async function nueva() {
+    if (modo === 'contexto' && !contexto) {
+      navigate('/archivos');
+      return;
+    }
     const actual = ++pedido.current;
     setError(null);
     try {
-      const contexto = detalle?.contexto ?? borrador;
-      const datos = await apiAsistente.abrirConversacion({
-        nueva: true,
-        ...(contexto?.tipo === 'solicitud' && contexto.id ? { solicitudId: contexto.id } : {}),
-        ...(contexto?.tipo === 'candidato' && contexto.id ? { candidatoId: contexto.id } : {}),
-      });
+      const datos = await apiAsistente.abrirConversacion(
+        modo === 'general'
+          ? { nueva: true }
+          : {
+              nueva: true,
+              ...(contexto?.tipo === 'solicitud' && contexto.id ? { solicitudId: contexto.id } : {}),
+              ...(contexto?.tipo === 'candidato' && contexto.id ? { candidatoId: contexto.id } : {}),
+            },
+      );
       if (actual === pedido.current) {
         setDetalle(datos);
         setBorrador(null);
@@ -126,7 +175,8 @@ export function AsistentePage() {
   // Envía el mensaje a Salmi y pinta la respuesta en el hilo activo.
   async function enviar(texto: string) {
     const limpio = texto.trim();
-    if (!limpio || enviando || (!detalle && !borrador)) return;
+    if (!limpio || enviando) return;
+    if (modo === 'contexto' && !detalle && !borrador) return;
 
     let conversacionId = detalle?.conversacion.id ?? '';
     setError(null);
@@ -134,11 +184,17 @@ export function AsistentePage() {
 
     try {
       // La conversación se crea recién ahora, no al abrir el asistente.
-      if (!conversacionId && borrador) {
-        const creada = await apiAsistente.abrirConversacion({
-          ...(borrador.tipo === 'solicitud' && borrador.id ? { solicitudId: borrador.id } : {}),
-          ...(borrador.tipo === 'candidato' && borrador.id ? { candidatoId: borrador.id } : {}),
-        });
+      if (!conversacionId) {
+        const creada =
+          modo === 'general'
+            ? await apiAsistente.abrirConversacion({ nueva: true })
+            : borrador
+              ? await apiAsistente.abrirConversacion({
+                  ...(borrador.tipo === 'solicitud' && borrador.id ? { solicitudId: borrador.id } : {}),
+                  ...(borrador.tipo === 'candidato' && borrador.id ? { candidatoId: borrador.id } : {}),
+                })
+              : null;
+        if (!creada) return;
         conversacionId = creada.conversacion.id;
         setDetalle(creada);
         setBorrador(null);
@@ -214,26 +270,59 @@ export function AsistentePage() {
   }
 
   const activaId = detalle?.conversacion.id;
-  const contexto = detalle?.contexto ?? borrador;
-  const enChat = Boolean(detalle || borrador);
+  const enChat = modo === 'general' || Boolean(detalle || borrador);
   const mensajes = detalle?.mensajes ?? [];
-  const tituloChat = detalle?.conversacion.titulo ?? borrador?.etiqueta ?? '';
+  const tituloChat =
+    detalle?.conversacion.titulo ??
+    (modo === 'general' ? 'Nueva conversación general' : (borrador?.etiqueta ?? 'Nueva conversación'));
+  const sugerencias = modo === 'general' ? SUGERENCIAS_GENERAL : SUGERENCIAS_CONTEXTO;
+  const puedeCrear = modo === 'general' || Boolean(contexto);
   const columnas = enfocado
     ? 'grid gap-4 items-start'
-    : 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)_280px]';
+    : modo === 'general'
+      ? 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)]'
+      : 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)_280px]';
 
   return (
     <div>
       <PageHeader
         title="Asistente"
-        subtitle="Salmi lee el CV y los archivos de la carpeta que tengas abierta."
+        subtitle={
+          modo === 'general'
+            ? 'Dudas sobre la consola, los estados y el proceso. Salmi no ve fichas ni CV en este modo.'
+            : 'Salmi lee el CV y los archivos de la carpeta de SharePoint del candidato.'
+        }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label="Modo del asistente" className="flex items-center gap-1 rounded-[10px] border border-line bg-paper p-1">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === 'general'}
+                onClick={() => cambiarModo('general')}
+                className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition ${
+                  modo === 'general' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
+                }`}
+              >
+                General
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === 'contexto'}
+                onClick={() => cambiarModo('contexto')}
+                className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition ${
+                  modo === 'contexto' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
+                }`}
+              >
+                Con contexto
+              </button>
+            </div>
             <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
               {enfocado ? 'Ver Historial' : 'Pantalla Completa'}
             </Button>
             <Button sm onClick={() => void nueva()}>
-              Nueva Conversación
+              {puedeCrear ? 'Nueva Conversación' : 'Elegir Carpeta'}
             </Button>
           </div>
         }
@@ -246,11 +335,17 @@ export function AsistentePage() {
           <Card className="p-3">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-[13px] font-semibold">Conversaciones</h2>
-              <Chip>{lista?.length ?? 0}</Chip>
+              <Chip>{historialModo.length}</Chip>
             </div>
-            {!lista?.length && <Empty>Aún no tienes conversaciones.</Empty>}
+            {!historialModo.length && (
+              <Empty>
+                {modo === 'general'
+                  ? 'Aún no tienes conversaciones generales.'
+                  : 'Aún no hay conversaciones con contexto. Abre una carpeta desde Archivos.'}
+              </Empty>
+            )}
             <div className="max-h-[520px] overflow-y-auto">
-              {lista?.map((c) => (
+              {historialModo.map((c) => (
                 <BotonConversacion
                   key={c.id}
                   conversacion={c}
@@ -270,6 +365,9 @@ export function AsistentePage() {
                 <p className="mt-2 text-[13px] text-muted">
                   Abre una carpeta o una ficha y usa “Abrir en Salmi” para conversar con el CV y los archivos de esa persona.
                 </p>
+                <Link to="/archivos" className="mt-4 inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface">
+                  Ir a Archivos
+                </Link>
               </div>
             </div>
           ) : (
@@ -278,7 +376,7 @@ export function AsistentePage() {
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
                   <p className="mt-0.5 truncate text-[12px] text-muted">
-                    Contexto: {contexto?.etiqueta ?? 'sin candidato'}
+                    {modo === 'general' ? 'Sin contexto de candidato' : `Contexto: ${contexto?.etiqueta ?? 'sin candidato'}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -297,23 +395,15 @@ export function AsistentePage() {
                 {mensajes.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-[13px] text-muted">
-                      Pregunta por la experiencia, las brechas o pide preguntas de entrevista.
+                      {modo === 'general'
+                        ? 'Pregunta sobre la consola, los estados, los documentos o el proceso. En este modo Salmi no ve fichas ni CV.'
+                        : 'Pregunta por la experiencia, las brechas o pide preguntas de entrevista.'}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SUGERENCIAS.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => void enviar(s)}
-                          className="rounded-full border border-line bg-paper px-2.5 py-1.5 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                    <Button sm onClick={() => void enviar('Prepara 8 preguntas de entrevista basadas en el CV y los archivos de esta carpeta.')}>
-                      Preparar preguntas de entrevista
-                    </Button>
+                    {modo === 'contexto' && (
+                      <Button sm onClick={() => void enviar('Prepara 8 preguntas de entrevista basadas en el CV y los archivos de esta carpeta.')}>
+                        Preparar preguntas de entrevista
+                      </Button>
+                    )}
                   </div>
                 )}
 
@@ -352,6 +442,19 @@ export function AsistentePage() {
                 }}
                 className="border-t border-line p-3"
               >
+                <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
+                  {sugerencias.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={enviando}
+                      onClick={() => void enviar(s)}
+                      className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex items-end gap-2">
                   <textarea
                     rows={2}
@@ -364,7 +467,11 @@ export function AsistentePage() {
                         void enviar(entrada);
                       }
                     }}
-                    placeholder="Pregunta sobre el candidato o sus archivos…"
+                    placeholder={
+                      modo === 'general'
+                        ? 'Pregunta sobre la consola o el proceso…'
+                        : 'Pregunta sobre el candidato o sus archivos…'
+                    }
                     aria-label="Mensaje para Salmi"
                     className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none hover:border-ink focus:border-ink"
                   />
@@ -377,7 +484,7 @@ export function AsistentePage() {
           )}
         </section>
 
-        {!enfocado && (
+        {!enfocado && modo === 'contexto' && (
           <Card>
             <h2 className="text-[13px] font-semibold">Contexto de Salmi</h2>
             {contexto && contexto.detalles.length > 0 ? (
@@ -415,7 +522,7 @@ export function AsistentePage() {
             )}
 
             <p className="mt-4 border-t border-line pt-3 text-[11px] leading-snug text-muted">
-              Salmi lee el CV, las notas y los archivos de esta carpeta. Los datos personales se enmascaran antes de consultar al modelo.
+              Salmi lee el CV, las notas y los archivos de esta carpeta de SharePoint. Los datos personales se enmascaran antes de consultar al modelo.
             </p>
           </Card>
         )}
