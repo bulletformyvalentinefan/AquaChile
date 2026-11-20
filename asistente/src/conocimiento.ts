@@ -1,8 +1,8 @@
 // Base de conocimiento pública de Salmi. Es deliberadamente pequeña y estable:
 // para un FAQ de postulación no hace falta una base vectorial.
 //
-// La lista canónica de vacantes vive en frontend/src/lib/vacantes.ts. Aquí solo
-// se enlaza al portal para no duplicar ofertas que pueden quedar obsoletas.
+// Las vacantes son una copia corta de frontend/src/lib/vacantes.ts. Si cambian
+// los cargos publicados, actualiza ambos archivos.
 
 interface Seccion {
   id: string;
@@ -15,23 +15,87 @@ const SECCIONES: Seccion[] = [
   {
     id: 'postular',
     titulo: 'Cómo postular',
-    palabrasClave: ['postular', 'postulacion', 'postulación', 'formulario', 'cv', 'curriculum', 'curriculum vitae', 'enviar', 'inscribirse'],
+    palabrasClave: [
+      'postular',
+      'postulacion',
+      'postulación',
+      'postularme',
+      'formulario',
+      'cv',
+      'curriculum',
+      'curriculum vitae',
+      'enviar',
+      'inscribirse',
+      'espontanea',
+      'espontánea',
+    ],
     contenido:
-      'Completa el formulario en /postular con tus datos, el área y el cargo de interés. Recibirás un código de referencia y el equipo de Reclutamiento y Selección revisará tus antecedentes. También puedes revisar todas las ofertas en https://trabajos.aquachile.com.',
+      'Completa el formulario en /postular con tus datos, el área y el cargo de interés. Recibirás un código de referencia y el equipo de Reclutamiento y Selección revisará tus antecedentes. También puedes dejar una postulación espontánea si no encuentras tu cargo y revisar todas las ofertas en https://trabajos.aquachile.com.',
   },
   {
     id: 'proceso',
     titulo: 'Etapas del proceso',
     palabrasClave: ['proceso', 'etapas', 'pasos', 'revision', 'revisión', 'entrevista', 'entrevistas', 'cierre', 'oferta', 'demora', 'cuanto', 'cuánto'],
     contenido:
-      'El proceso considera postulación, revisión de antecedentes, entrevistas y cierre. Los plazos dependen de cada cargo y se informan durante el proceso. Para revisar todas las ofertas vigentes, visita https://trabajos.aquachile.com.',
+      'El proceso considera postulación, revisión de antecedentes, entrevistas y cierre. Si avanzas, recibirás una oferta formal. Los plazos dependen de cada cargo y se informan durante el proceso. Para revisar todas las ofertas vigentes, visita https://trabajos.aquachile.com.',
+  },
+  {
+    id: 'empresa',
+    titulo: 'Sobre AquaChile',
+    palabrasClave: [
+      'empresa',
+      'aquachile',
+      'aqua chile',
+      'salmon',
+      'salmón',
+      'salmones',
+      'productora',
+      'compania',
+      'compañía',
+      'cultivo',
+      'historia',
+      'colaboradores',
+      'regiones',
+      'sur',
+      'chile',
+      'que hace',
+    ],
+    contenido:
+      'AquaChile es una empresa productora de salmones nacida en el sur de Chile. Trabaja con un modelo integrado, desde la genética y el agua dulce hasta el proceso y el cuidado del producto. Tiene más de 5.000 colaboradores y presencia en la Araucanía, Los Ríos, Los Lagos, Aysén y Magallanes. Se organiza en 9 áreas de trabajo.',
+  },
+  {
+    id: 'areas',
+    titulo: 'Áreas y equipos',
+    palabrasClave: ['area', 'área', 'areas', 'áreas', 'carrera', 'desarrollo', 'crecer', 'produccion', 'producción', 'planta de alimentos', 'industrial', 'comercial', 'suministro', 'personas', 'administracion', 'administración', 'finanzas', 'sustentabilidad', 'practicas', 'prácticas'],
+    contenido:
+      'Las 9 áreas son: Producción (centros de cultivo y pisciculturas), Planta de Alimentos (alimento y nutrición), Industrial (plantas de proceso, mantención, calidad y seguridad), Comercial (gestión y logística), Cadena de Suministro, Personas (reclutamiento, desarrollo y cultura), Administración y Finanzas, Asuntos Corporativos y Sustentabilidad, y Prácticas y Memorias.',
   },
   {
     id: 'vacantes',
     titulo: 'Vacantes disponibles',
-    palabrasClave: ['vacante', 'vacantes', 'ofertas', 'cargos', 'trabajos', 'empleos', 'puestos', 'disponibles', 'abiertas'],
+    palabrasClave: [
+      'vacante',
+      'vacantes',
+      'oferta',
+      'ofertas',
+      'cargo',
+      'cargos',
+      'trabajo',
+      'trabajos',
+      'trabajar',
+      'empleo',
+      'empleos',
+      'puesto',
+      'puestos',
+      'disponible',
+      'disponibles',
+      'abiertas',
+      'buscan',
+      'contratando',
+      'pega',
+    ],
     contenido:
-      'Las vacantes publicadas en este sitio son referencias. Para revisar todas las ofertas vigentes y confirmar disponibilidad, ubicación y jornada, visita https://trabajos.aquachile.com.',
+      'Cargos publicados actualmente:\n- Técnico Mantenimiento Proceso · Industrial · Planta Calbuco, Los Lagos · Turno\n- Planificador Producción · Industrial · Planta Magallanes, Puerto Natales · Jornada completa\n- Analista Logística · Comercial · Oficina Puerto Montt, Los Lagos · Jornada completa\n- Operador Máquina · Industrial · Planta Quellón, Chiloé · Turno\n- Asistente Laboratorio · Planta de Alimentos · Planta Alimentos, Pargua · Jornada completa\n- Programa de Prácticas 2026 · Prácticas y Memorias · Los Lagos · Práctica\n\nPara requisitos, vigencia y postulación, revisa cada oferta en https://trabajos.aquachile.com o completa el formulario en /postular.',
   },
   {
     id: 'requisitos',
@@ -45,14 +109,14 @@ const SECCIONES: Seccion[] = [
     titulo: 'Prácticas y memorias',
     palabrasClave: ['practica', 'práctica', 'practicas', 'prácticas', 'memoria', 'tesis', 'estudiante', 'egresado'],
     contenido:
-      'Para prácticas y memorias, revisa las oportunidades publicadas en https://trabajos.aquachile.com o deja una postulación espontánea en /postular.',
+      'El Programa de Prácticas 2026 está publicado en https://trabajos.aquachile.com. Para prácticas y memorias, revisa las oportunidades vigentes o deja una postulación espontánea en /postular.',
   },
   {
     id: 'ubicaciones',
     titulo: 'Ubicaciones de las plantas y sedes',
     palabrasClave: ['ubicacion', 'ubicación', 'planta', 'plantas', 'sede', 'calbuco', 'puerto montt', 'pargua', 'quellon', 'quellón', 'puerto natales', 'llegar', 'direccion', 'dirección', 'mapa', 'ruta'],
     contenido:
-      'Nuestras operaciones están en Calbuco, Puerto Montt, Pargua, Quellón y Puerto Natales. La dirección exacta se informa en la oferta y en la citación a entrevista.',
+      'Nuestras operaciones están en la Araucanía, Los Ríos, Los Lagos, Aysén y Magallanes. Hay plantas y sedes en Calbuco, Puerto Montt, Pargua, Quellón y Puerto Natales. La dirección exacta se informa en la oferta y en la citación a entrevista.',
   },
   {
     id: 'estado',
@@ -84,6 +148,18 @@ const SECCIONES: Seccion[] = [
   },
 ];
 
+// Palabras que aparecen en casi cualquier pregunta y esconden la intención.
+const VACIAS = new Set([
+  'que', 'de', 'la', 'el', 'en', 'y', 'a', 'los', 'las', 'un', 'una', 'por', 'con', 'para', 'es', 'al', 'lo',
+  'como', 'mas', 'pero', 'sus', 'le', 'ya', 'o', 'este', 'esta', 'si', 'porque', 'entre', 'cuando', 'muy',
+  'sin', 'sobre', 'tambien', 'me', 'hasta', 'hay', 'donde', 'quien', 'desde', 'todo', 'nos', 'durante', 'todos',
+  'les', 'ni', 'contra', 'otros', 'ese', 'eso', 'ante', 'ellos', 'esto', 'mi', 'antes', 'algunos', 'unos', 'yo',
+  'otro', 'otras', 'otra', 'tanto', 'esa', 'estos', 'mucho', 'quienes', 'nada', 'muchos', 'cual', 'poco', 'ella',
+  'estar', 'estas', 'algunas', 'algo', 'nosotros', 'mis', 'tu', 'te', 'ti', 'tus', 'ellas', 'os', 'mio', 'mia',
+  'ser', 'son', 'fue', 'era', 'han', 'he', 'ha', 'tiene', 'tienen', 'puedo', 'puede', 'pueden', 'quiero',
+  'quisiera', 'necesito', 'saber', 'hace', 'hacen',
+]);
+
 function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
@@ -93,13 +169,17 @@ function normalizar(texto: string): string {
 
 export function seleccionarConocimiento(mensaje: string, limite = 3): string {
   const consulta = normalizar(mensaje);
-  const palabras = consulta.split(/[^a-z0-9áéíóúñ]+/i).filter((p) => p.length >= 3);
+  const palabras = consulta
+    .split(/[^a-z0-9ñ]+/i)
+    .filter((p) => p.length >= 3 && !VACIAS.has(p));
 
   const puntuadas = SECCIONES.map((seccion) => {
+    const titulo = normalizar(seccion.titulo);
     const texto = normalizar(`${seccion.titulo} ${seccion.palabrasClave.join(' ')}`);
     let puntaje = 0;
     for (const palabra of palabras) {
-      if (texto.includes(palabra)) puntaje += 1;
+      if (titulo.includes(palabra)) puntaje += 2;
+      else if (texto.includes(palabra)) puntaje += 1;
     }
     return { seccion, puntaje };
   })

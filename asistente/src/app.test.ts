@@ -28,6 +28,14 @@ describe('POST /chat', () => {
     expect(r.status).toBe(200);
     expect(r.body.respuesta).toContain('/postular');
   });
+  it('incluye los cargos publicados en el contexto público', async () => {
+    let capturado: MensajeLlm[] = [];
+    await request(appCon('ok', (m) => (capturado = m)))
+      .post('/chat').send({ modo: 'publico', mensaje: '¿Qué cargos hay?' });
+    const texto = contenido(capturado);
+    expect(texto).toContain('Técnico Mantenimiento Proceso');
+    expect(texto).toContain('Programa de Prácticas 2026');
+  });
   it('enmascara PII del mensaje y del historial', async () => {
     let capturado: MensajeLlm[] = [];
     await request(appCon('ok', (m) => (capturado = m)))
