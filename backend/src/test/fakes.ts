@@ -45,6 +45,7 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     teamsMeetingId: null,
     joinWebUrl: null,
     transcriptStatus: 'pendiente',
+    transcriptText: null,
     categoria: null,
     responsableId: null,
     responsableNombre: null,
@@ -377,10 +378,14 @@ export function reposEnMemoria(
           plannerPlanId: datos.plannerPlanId ?? null,
           organizerId: datos.organizerId ?? null,
           senderEmail: datos.senderEmail ?? null,
+          deltaLink: workspaceM365?.deltaLink ?? null,
           creadoEn: workspaceM365?.creadoEn ?? '2026-11-19T00:00:00Z',
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
         return workspaceM365;
+      },
+      async actualizarDeltaLink(link: string | null) {
+        if (workspaceM365) workspaceM365 = { ...workspaceM365, deltaLink: link };
       },
     },
     outbox: {
@@ -477,7 +482,11 @@ export function reposEnMemoria(
       async marcarTranscripcion(id, transcripcion) {
         const i = datos.findIndex((s) => s.id === id);
         if (i < 0) return;
-        datos[i] = { ...datos[i], transcriptStatus: transcripcion.status };
+        datos[i] = {
+          ...datos[i],
+          transcriptStatus: transcripcion.status,
+          ...(transcripcion.texto !== undefined ? { transcriptText: transcripcion.texto } : {}),
+        };
       },
     },
   };

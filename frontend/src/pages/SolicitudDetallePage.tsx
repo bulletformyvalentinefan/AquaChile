@@ -29,6 +29,7 @@ export function SolicitudDetallePage() {
   const [enviandoCorreo, setEnviandoCorreo] = useState(false);
   const [generandoInforme, setGenerandoInforme] = useState(false);
   const [procesandoTranscripcion, setProcesandoTranscripcion] = useState(false);
+  const [generandoInformeIA, setGenerandoInformeIA] = useState(false);
   const [avisoSync, setAvisoSync] = useState('');
   const [errorSync, setErrorSync] = useState('');
 
@@ -92,6 +93,21 @@ export function SolicitudDetallePage() {
     }
   }
 
+  async function generarInformeIA() {
+    setGenerandoInformeIA(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const documento = await apiM365.generarInformeIA(id);
+      setAvisoSync(`Informe IA generado: ${documento.nombreOriginal}`);
+      await recargar();
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setGenerandoInformeIA(false);
+    }
+  }
+
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
     return (
@@ -130,6 +146,11 @@ export function SolicitudDetallePage() {
             {puedeVerM365 && s.teamsMeetingId && (
               <Button variant="ghost" onClick={procesarTranscripcion} disabled={procesandoTranscripcion}>
                 {procesandoTranscripcion ? 'Procesando…' : 'Procesar transcripción'}
+              </Button>
+            )}
+            {puedeVerM365 && s.transcriptStatus === 'disponible' && (
+              <Button variant="ghost" onClick={generarInformeIA} disabled={generandoInformeIA}>
+                {generandoInformeIA ? 'Generando IA…' : 'Generar informe IA'}
               </Button>
             )}
             <Link

@@ -12,6 +12,7 @@ const COLUMNAS = `
   planner_plan_id  as "plannerPlanId",
   organizer_id     as "organizerId",
   sender_email     as "senderEmail",
+  delta_link       as "deltaLink",
   creado_en        as "creadoEn",
   actualizado_en   as "actualizadoEn"
 `;
@@ -19,6 +20,7 @@ const COLUMNAS = `
 export interface RepoM365 {
   obtener(): Promise<WorkspaceM365 | null>;
   guardar(datos: DatosWorkspaceM365): Promise<WorkspaceM365>;
+  actualizarDeltaLink(link: string | null): Promise<void>;
 }
 
 export function crearRepoM365(consultar: Consultar): RepoM365 {
@@ -58,6 +60,10 @@ export function crearRepoM365(consultar: Consultar): RepoM365 {
         ],
       );
       return fila;
+    },
+
+    async actualizarDeltaLink(link) {
+      await consultar(`update public.workspace_m365 set delta_link = $1 where id = 1`, [link]);
     },
   };
 }

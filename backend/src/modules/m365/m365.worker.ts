@@ -76,3 +76,46 @@ async function procesarEntrada(
 
   throw new Error(`Operación no soportada: ${entrada.operation}`);
 }
+
+const ETAPAS = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada', 'Informe enviado'];
+
+export interface DepsSync {
+  cliente: ClienteM365;
+  workspace: RepoM365;
+  listarSolicitudesPlanner: () => Promise<Array<{ id: string; plannerTaskId: string; etapa: string }>>;
+  guardarEtapa: (id: string, etapa: string, estado: string) => Promise<void>;
+}
+
+// Lee las tareas reales de Planner y refleja en la app los cambios de bucket.
+export async function sincronizarPlanner(deps: DepsSync): Promise<number> {
+  const workspace = await deps.workspace.obtener();
+  if (!workspace?.plannerPlanId) return 0;
+
+  const [tareas, buckets, solicitudes] = await Promise.all([
+    deps.cliente.listarTareas(workspace),
+    deps.cliente.listarBuckets(workspace),
+    deps.listarSolicitudesPlanner(),
+  ]);
+  const nombres = new Map(buckets.map((b) => [b.id, b.name]));
+  let cambios = 0;
+
+  for (const solicitud of solicitudes) {
+    const tarea = tareas.find((t) => t.id === solicitud.plannerTaskId);
+    if (!tarea) continue;
+    const etapa = nombres.get(tarea.bucketId);
+    if (!etapa || !ETAPAS.includes(etapa) || etapa === solicitud.etapa) continue;
+    const estado = etapa === 'Informe enviado' ? 'Finalizada' : etapa === 'Evaluación Recibida' ? 'Pendiente' : 'En proceso';
+    await deps.guardarEtapa(solicitud.id, etapa, estado);
+    cambios += 1;
+  }
+  return cambios;
+}
+
+// Consulta el delta de SharePoint y guarda el nuevo deltaLink para la próxima vuelta.
+export async function sincronizarDelta(deps: { cliente: ClienteM365; workspace: RepoM365 }): Promise<number> {
+  const workspace = await deps.workspace.obtener();
+  if (!workspace) return 0;
+  const { items, deltaLink } = await deps.cliente.deltaDrive(workspace, workspace.deltaLink);
+  if (deltaLink) await deps.workspace.actualizarDeltaLink(deltaLink);
+  return items.length;
+}

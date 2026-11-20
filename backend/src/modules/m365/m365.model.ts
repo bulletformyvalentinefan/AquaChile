@@ -12,6 +12,7 @@ export interface WorkspaceM365 {
   plannerPlanId: string | null;
   organizerId: string | null;
   senderEmail: string | null;
+  deltaLink: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -153,6 +154,7 @@ export interface ClienteM365 {
     rango: string,
     valores: unknown[][],
   ): Promise<void>;
+  deltaDrive(workspace: WorkspaceM365, deltaLink?: string | null): Promise<{ items: ItemDrive[]; deltaLink: string | null }>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.

@@ -23,6 +23,7 @@ export interface Solicitud {
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
   transcriptStatus: string;
+  transcriptText: string | null;
   categoria: string | null; // resultado de la evaluación completada
   responsableId: string | null;
   responsableNombre: string | null;

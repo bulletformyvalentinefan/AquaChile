@@ -533,9 +533,25 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     );
   }
 
+  async function deltaDrive(workspace: WorkspaceM365, deltaLink?: string | null): Promise<{ items: ItemDrive[]; deltaLink: string | null }> {
+    const ruta = deltaLink ?? `/drives/${codificar(workspace.driveId)}/root/delta?$select=id,name,folder,file,size,webUrl,lastModifiedDateTime`;
+    const datos = await graphJson<{ value?: GraphDriveItem[]; '@odata.deltaLink'?: string }>(ruta);
+    return {
+      items: (datos.value ?? []).map((item) => ({
+        id: item.id,
+        nombre: item.name,
+        esCarpeta: Boolean(item.folder),
+        tamano: item.size ?? null,
+        url: item.webUrl ?? null,
+        modificado: item.lastModifiedDateTime ?? null,
+      })),
+      deltaLink: datos['@odata.deltaLink'] ?? null,
+    };
+  }
+
   return {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, enviarCorreo,
-    crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel,
+    crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
   };
 }

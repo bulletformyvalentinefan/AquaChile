@@ -15,6 +15,7 @@ import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
+import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
 
 interface Deps {
   repo: RepoM365;
@@ -24,6 +25,7 @@ interface Deps {
   documentos: RepoDocumentos;
   evaluaciones: RepoEvaluaciones;
   cliente: ClienteM365;
+  asistente: ClienteAsistente;
   credencialesConfiguradas: boolean;
 }
 
@@ -34,7 +36,7 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -209,8 +211,99 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const vtt = await cliente.descargarTranscripcion(workspace, solicitud.teamsMeetingId, transcripciones[0].id);
       const { folderId } = await carpetaDe(id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
-      await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url });
+      await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });
       return { estado: 'disponible' as const, url: item.url };
+    },
+
+    // Analiza el VTT con Salmi y genera un Excel con síntesis, fortalezas,
+    // brechas y competencias citadas. La IA propone; el evaluador revisa.
+    async generarInformeIA(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
+
+      const respuesta = await asistente.chat({
+        modo: 'interno',
+        mensaje: [
+          'Analiza la transcripción de esta entrevista psicolaboral.',
+          'Devuelve SOLO JSON válido, sin markdown, con este schema:',
+          '{"sintesis":"3-4 frases","fortalezas":[{"texto":"...","cita":"00:00:00 --> 00:00:00"}],',
+          '"brechas":[{"texto":"...","cita":"..."}],',
+          '"competencias":[{"nombre":"...","escala_1_5":4,"justificacion":"...","cita":"..."}],',
+          '"ajuste_cargo":"ALTO|MEDIO|BAJO","categoria_sugerida":"Recomendado|Recomendado con observaciones|No recomendado",',
+          '"evidencia_insuficiente":["..."]}',
+          'Si no hay evidencia para una afirmación, no la inventes: agrégala a evidencia_insuficiente.',
+          `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
+          'Transcripción VTT:',
+          solicitud.transcriptText,
+        ].join('\n'),
+        historial: [],
+      });
+
+      const texto = respuesta.respuesta;
+      const inicio = texto.indexOf('{');
+      const fin = texto.lastIndexOf('}');
+      if (inicio < 0 || fin < inicio) throw new HttpError(502, 'La IA no devolvió un JSON válido');
+      let datos: {
+        sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
+        brechas?: Array<{ texto?: string; cita?: string }>;
+        competencias?: Array<{ nombre?: string; escala_1_5?: number; justificacion?: string; cita?: string }>;
+        ajuste_cargo?: string; categoria_sugerida?: string; evidencia_insuficiente?: string[];
+      };
+      try {
+        datos = JSON.parse(texto.slice(inicio, fin + 1));
+      } catch {
+        throw new HttpError(502, 'La IA devolvió un JSON inválido');
+      }
+
+      const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
+      const filas: (string | number)[][] = [
+        ['Informe de evaluación psicolaboral (IA)'],
+        ['Candidato', solicitud.candidatoNombre],
+        ['Cargo', solicitud.cargo],
+        ['Familia', solicitud.familia],
+        ['Fecha', new Date().toISOString().slice(0, 10)],
+        ['Síntesis', datos.sintesis ?? ''],
+        ['Ajuste al cargo', datos.ajuste_cargo ?? ''],
+        ['Categoría sugerida', datos.categoria_sugerida ?? ''],
+        [],
+        ['Fortalezas', 'Cita'],
+        ...(datos.fortalezas ?? []).map((f) => [f.texto ?? '', f.cita ?? '']),
+        [],
+        ['Brechas', 'Cita'],
+        ...(datos.brechas ?? []).map((b) => [b.texto ?? '', b.cita ?? '']),
+        [],
+        ['Competencia', 'Escala 1-5', 'Justificación', 'Cita'],
+        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.escala_1_5 ?? '', c.justificacion ?? '', c.cita ?? '']),
+        [],
+        ['Evidencia insuficiente'],
+        ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
+        [],
+        ['Preguntas de entrevista', 'Notas'],
+        ...preguntas.map((pregunta) => [pregunta, '']),
+      ];
+
+      const libro = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), 'Informe');
+      const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+
+      const { workspace, folderId } = await carpetaDe(id);
+      const nombre = `Informe IA - ${solicitud.candidatoNombre}.xlsx`;
+      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
+
+      return documentos.guardar({
+        solicitudId: id,
+        tipo: 'informe',
+        nombreOriginal: nombre,
+        mime,
+        bytes: buffer.length,
+        url: item.url,
+        proveedor: 'sharepoint',
+        itemId: item.id,
+        textoExtraido: null,
+        creadoPor: null,
+      });
     },
   };
 }
