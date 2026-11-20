@@ -28,7 +28,7 @@
 | `solicitudes` | Evaluaciones solicitadas |
 | `evaluaciones` | Resultado y observaciones |
 | `postulaciones` | Formulario público |
-| `documentos` | CV, entrevista, informe (`bytea`) |
+| `documentos` | CV, entrevista, informe (metadatos y enlace a SharePoint) |
 | `conversaciones` | Hilos de Salmi |
 | `conversacion_mensajes` | Mensajes de Salmi |
 
@@ -331,7 +331,7 @@
 | `subido_por` | uuid | FK |
 | `acceso` | text | `interno`, `candidato`, `clinico` |
 
-**Migración:** mantener `contenido` `bytea` como fallback hasta migrar a storage. Nuevos documentos usan `storage_key`.
+**Migración:** los archivos ya viven en SharePoint; Postgres conserva metadatos, enlace y texto extraído. La columna `contenido` (`bytea`) fue eliminada por `20261119140000_m365_documentos.sql`.
 
 #### `documento_versiones`
 

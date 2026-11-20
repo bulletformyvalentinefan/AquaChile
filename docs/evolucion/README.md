@@ -93,12 +93,12 @@ Esto es tan importante como lo que agregamos. Para que el producto sea profesion
 | Reclutamiento | Candidato + solicitud | Requisición + perfil + postulación + triaje |
 | Evaluación | Registro manual | Batería, resultados, interpretación |
 | Entrevista | Fecha en Planner | Agenda, kit, scorecard |
-| Informe | No existe | Borrador, aprobación, PDF, dos versiones |
-| Documentos | `bytea` en Postgres | Storage privado, versiones, retención |
+| Informe | Excel M365 manual/IA | Borrador, aprobación, PDF, dos versiones |
+| Documentos | SharePoint + metadatos | Retención, versiones y auditoría |
 | Dashboard | 4 KPIs + estadísticas | KPIs, SLA, conversión, alertas, filtros |
 | IA | Salmi público/interno | Resumen, preguntas, borrador con citas |
 | Confianza | RLS sin políticas, sin auditoría | RBAC, auditoría, retención, derechos |
-| Integraciones | Ninguna | Correo, calendario, tests, M365 después |
+| Integraciones | M365 lectura/escritura | SSO, plantillas/cell mapping y delta |
 
 ---
 

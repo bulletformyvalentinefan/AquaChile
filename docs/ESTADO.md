@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Panel
 > **Dueño:** Equipo
-> **Última revisión:** 2026-11-10
+> **Última revisión:** 2026-11-20
 > **Implementado en:** —
 > **Reemplaza / Reemplazado por:** —
 
@@ -11,9 +11,9 @@
 
 ## 1. Fase actual
 
-> **Fase 2 · Especificación de evolución** (2026-11-10)
+> **Fase 2 · Especificación de evolución** (2026-11-10) · **M365 Fases 1–3 implementadas** (2026-11-19)
 
-La documentación de la siguiente versión está especificada, pero **no implementada**. El siguiente paso es **S0 · Fundación**.
+La documentación de la siguiente versión está especificada. La integración Microsoft 365 ya cubre lectura, escritura, reuniones, transcripciones e informes Excel; el resto de `docs/evolucion/` sigue sin implementar. El siguiente paso es **S0 · Fundación**.
 
 | Fase | Estado | Qué incluye |
 |---|---|---|
@@ -22,9 +22,9 @@ La documentación de la siguiente versión está especificada, pero **no impleme
 | **2 · Especificación de evolución** | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
 | **3 · Implementación S0** | Siguiente | Auth real, auditoría base, expediente shell, seed y E2E |
 | **4 · Implementación S1–S3** | Planificada | Requisiciones, expediente, evaluación e informe |
-| **5 · Piloto y operación** | Futura | M365 de escritura, datos reales, soporte y métricas |
+| **5 · Piloto y operación** | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
 
-**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación. El código actual **no** implementa esas features. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
+**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación del producto. M365 ya está implementado en Express; las demás features **no**. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
 
 ---
 
@@ -32,10 +32,11 @@ La documentación de la siguiente versión está especificada, pero **no impleme
 
 | Estado | Entradas | Qué son |
 |---|---:|---|
-| **Vigente** | 20 | Documentos que describen el código u operación actual |
-| **Implementado** | 14 áreas | Features construidas, registradas en [`IMPLEMENTADO.md`](IMPLEMENTADO.md) |
+| **Vigente** | 23 | Documentos que describen el código u operación actual |
+| **Implementado** | 15 áreas | Features construidas, registradas en [`IMPLEMENTADO.md`](IMPLEMENTADO.md) |
+| **Implementado (parcial)** | 2 | Documentos que describen una feature parcial |
 | **En progreso** | 0 | No hay documentos en construcción |
-| **Hoja de ruta** | 22 | Diseño de la siguiente versión y M365 |
+| **Hoja de ruta** | 17 | Diseño de la siguiente versión |
 | **Académico** | 13 | Entregables de evaluación |
 | **Histórico** | 2 | Referencia o contexto superado |
 | **Archivado** | 2 | Movidos a `docs/archivo/` |
@@ -62,11 +63,12 @@ La documentación de la siguiente versión está especificada, pero **no impleme
 | Salmi | Implementado | `asistente/`, widget y backend |
 | Roles y sesión demo | Implementado (parcial) | `SesionContext`, middleware de sesión |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
-| Testing | Implementado | 43 archivos, 176 pruebas |
+| Microsoft 365 | Implementado (parcial) | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119170000` |
+| Testing | Implementado | 48 archivos, 213 pruebas |
 | Documentación | Implementado | Este índice y guías |
 
-**Parcial:** auth real, RLS, storage, auditoría, notificaciones, M365 (Fase 1 de lectura real; falta validar el tenant y escritura) y E2E.
-**No implementado:** requisiciones, perfiles, portal del candidato, batería de tests psicométricos, entrevistas, informes, retención, IA avanzada.
+**Parcial:** auth real, RLS, retención de documentos, auditoría, notificaciones, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta) y E2E.
+**No implementado:** requisiciones, perfiles, portal del candidato, batería de tests psicométricos, entrevistas, informes PDF, retención e IA avanzada.
 
 Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 
@@ -90,9 +92,9 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | [`arquitectura/ALCANCE_MVP.md`](arquitectura/ALCANCE_MVP.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
 | [`frontend/ERS.md`](frontend/ERS.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
 | [`estudio-mercado.md`](estudio-mercado.md) | Histórico | 2026-11-01 | Solo si se actualiza el mercado |
-| [`arquitectura/FLUJO.md`](arquitectura/FLUJO.md) | Hoja de ruta | 2026-10-26 | Antes de implementar M365 |
-| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Hoja de ruta | 2026-10-26 | Antes de implementar M365 |
-| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Hoja de ruta | 2026-10-26 | Antes del piloto M365 |
+| [`arquitectura/FLUJO.md`](arquitectura/FLUJO.md) | Hoja de ruta | 2026-11-05 | Solo si cambia el flujo objetivo; la implementación vigente está en ARQUITECTURA |
+| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Vigente | 2026-11-20 | Si cambia el storage o la retención |
+| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Vigente | 2026-11-20 | Si cambian permisos, plantillas o sync |
 | [`asistente/*`](asistente/ARQUITECTURA.md) | Vigente | 2026-11-05 | Si cambian modelos o guardrails |
 
 **Regla:** un documento vigente se revisa cada 90 días; uno de hoja de ruta, cada 30 días mientras esté activo.
@@ -107,6 +109,8 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | 2026-11-10 | 1 · Producto y mercado | Estudio de mercado y plan profesional |
 | 2026-11-10 | 2 · Especificación de evolución | Features, pantallas, roles, datos, M365, IA y roadmap |
 | 2026-11-19 | M365 Fase 1 | Lectura de Planner, SharePoint y Teams en Express |
+| 2026-11-19 | M365 Fases 2–3 | Escritura con outbox/worker, Teams, transcripción, informes Excel e IA |
+| 2026-11-20 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
 | — | 3 · Implementación S0 | Pendiente |
 
 ---

@@ -19,7 +19,7 @@ El backend es la única capa que habla con PostgreSQL/Supabase. El frontend cons
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
 - Extrae texto de CV, entrevistas e informes para el asistente.
 - Expone indicadores calculados en SQL para el dashboard.
-- Lee Planner, SharePoint y Teams desde Microsoft Graph (Fase 1, solo lectura).
+- Lee y escribe Planner, SharePoint, Teams y Exchange desde Microsoft Graph, cuando el workspace está configurado.
 - Actúa como proxy autorizado del pod interno de Salmi.
 
 ## Stack
@@ -101,6 +101,8 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `AZURE_CLIENT_ID` | En producción | Application (client) ID de la app registration. |
 | `AZURE_CLIENT_SECRET` | En producción | Client secret; no se guarda en la base ni se expone al frontend. |
 
+El remitente de Exchange (`sender_email`) se configura por workspace desde `/m365`; no es una variable de entorno.
+
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 
 ## Sesión y permisos
@@ -157,6 +159,12 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | GET | `/api/m365/planner/tareas` | Admin, analista, evaluador | Tareas del plan de Planner. |
 | GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista, evaluador | Ítems de la biblioteca de SharePoint. |
 | GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista, evaluador | Reuniones de Teams del organizador. |
+| POST | `/api/m365/solicitudes/:id/sincronizar` | Admin, analista, evaluador | Encola carpeta de SharePoint y tarea de Planner (202). |
+| POST | `/api/m365/solicitudes/:id/enviar-correo` | Admin, analista, evaluador | Encola el envío del informe por Exchange (202). |
+| POST | `/api/m365/solicitudes/:id/agendar` | Admin, analista, evaluador | Crea la reunión de Teams y guarda fecha, hora y enlace. |
+| POST | `/api/m365/solicitudes/:id/generar-informe` | Admin, analista, evaluador | Genera un Excel con la evaluación y las preguntas de la familia. |
+| POST | `/api/m365/solicitudes/:id/transcripcion` | Admin, analista, evaluador | Descarga el VTT de Teams y lo sube a SharePoint. |
+| POST | `/api/m365/solicitudes/:id/generar-informe-ia` | Admin, analista, evaluador | Analiza el VTT con Salmi y genera un Excel con citas. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
@@ -166,7 +174,14 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje. |
 | DELETE | `/api/asistente/conversaciones/:id` | Sesión | Archiva una conversación. |
 
-Los documentos se guardan como `bytea` en PostgreSQL con descarga autenticada. **Pendiente:** migrar a Supabase Storage y definir retención/anonimización.
+Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint. **Pendiente:** retención, auditoría de accesos e importación delta.
+
+### Worker y sincronización M365
+
+- **Outbox:** cada 15 s procesa `crear_carpeta_sharepoint`, `crear_tarea_planner` y `enviar_correo` con reintentos y backoff.
+- **Sync:** cada 60 s refleja en la app los cambios de bucket de Planner y avanza el cursor delta de SharePoint.
+- **Límite:** el worker corre dentro del proceso de la API; si el volumen crece, se extrae a un pod separado.
+- La transcripción y los informes se ejecutan en el request; el outbox aún no los procesa de forma asíncrona.
 
 ## Pruebas
 
@@ -174,7 +189,7 @@ Los documentos se guardan como `bytea` en PostgreSQL con descarga autenticada. *
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-19: **18 archivos y 91 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-20: **19 archivos y 97 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente y cliente Graph.
 

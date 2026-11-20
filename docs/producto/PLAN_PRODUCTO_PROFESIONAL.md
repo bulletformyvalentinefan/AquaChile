@@ -59,7 +59,7 @@ Nuestro producto no debe ser “otro ATS con chatbot”. Debe ser **el sistema o
 |---|---|
 | Pantallas y módulos sueltos | Un expediente único con estado, evidencia y responsable |
 | Evaluación como campo de texto | Batería de pruebas, resultados, interpretación e informe |
-| Documentos en `bytea` | Storage privado, versiones, URLs firmadas y retención |
+| Documentos en `bytea` | SharePoint con metadatos en Postgres, versiones y retención |
 | Sesión por correo | Identidad real, SSO, RBAC y auditoría |
 | Métricas de dashboard | KPIs de proceso, SLA, conversión, fuente y calidad |
 | Asistente lateral | IA integrada al expediente, con evidencia y aprobación humana |
@@ -764,7 +764,7 @@ Cada módulo tiene propósito, alcance, reglas, criterio de aceptación y priori
 
 **Prioridad:** P0.
 
-**Estado actual:** `bytea` en Postgres, 3 tipos, sin versiones ni retención. **Parcial.**
+**Estado actual:** SharePoint + metadatos en Postgres, 3 tipos, sin versiones ni retención. **Parcial.**
 
 ### M12 · Comunicaciones y portal del candidato
 

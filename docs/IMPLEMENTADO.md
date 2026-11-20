@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Registro
 > **Dueño:** Equipo
-> **Última revisión:** 2026-11-10
+> **Última revisión:** 2026-11-20
 > **Implementado en:** código y migraciones del repositorio
 > **Reemplaza / Reemplazado por:** —
 
@@ -30,13 +30,15 @@ Si una feature no está aquí, puede estar en:
 | Solicitudes | Listado, creación, detalle, filtros, responsable y estados | Implementado | `frontend/src/pages/SolicitudesPage.tsx`, `SolicitudNuevaPage.tsx`, `SolicitudDetallePage.tsx`, `backend/src/modules/solicitudes/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Evaluaciones | Registro de fecha, resultado, observaciones y cierre automático | Implementado | `frontend/src/components/EvaluacionSeccion.tsx`, `backend/src/modules/evaluaciones/`, trigger `20261104150000_trigger_informe_enviado.sql` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Planner | Tablero de 4 etapas, arrastre, fecha de entrevista persistente | Implementado | `frontend/src/pages/PlannerPage.tsx`, migración `20261104120000_planner_documentos.sql`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
-| Documentos | Carga, extracción de texto y descarga autenticada (3 tipos, 5 MB) | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/documentos/`, migraciones `20261104120000` y `20261104160000` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| Documentos | Carga a SharePoint, extracción de texto y descarga con sesión (3 tipos, 5 MB) | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/documentos/`, migración `20261119140000_m365_documentos.sql` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
+| Microsoft 365 · integración | Workspace, Graph app-only, lectura de Planner/SharePoint/Teams y escritura con outbox/worker (carpeta, tarea y correo) | Implementado | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119150000` | [M365](producto-m365/PRODUCTO_M365.md) |
+| Microsoft 365 · flujo | Reunión de Teams, transcripción VTT, informes Excel manuales y asistidos por IA, sync Planner/delta | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/SolicitudDetallePage.tsx`, migraciones `20261119160000`–`20261119170000` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
 | Dashboard | 4 KPIs calculados en SQL | Implementado | `frontend/src/pages/InicioPage.tsx`, `backend/src/modules/dashboard/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Estadísticas | Gráficos de volumen, embudo, familia, responsable, resultados, cargos y documentos | Implementado (sin tests dedicados) | `frontend/src/pages/EstadisticasPage.tsx`, `backend/src/modules/estadisticas/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Asistente | Salmi público e interno, guardrails, contexto, historial | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/components/asistente/`, 29 tests | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 43 archivos y 176 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 48 archivos y 213 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---
@@ -47,10 +49,10 @@ Si una feature no está aquí, puede estar en:
 |---|---|---|---|
 | Auth | Sesión por correo, rol en servidor | Contraseña, MFA, recuperación, SSO | Suplantación por UUID |
 | RLS | RLS habilitado en tablas | Políticas por usuario/asignación | Acceso privilegiado del backend |
-| Storage | `bytea` en Postgres, 5 MB, descarga autenticada | Storage de objetos, versiones, retención, URLs firmadas | Crecimiento y borrado |
+| Storage | Documentos en SharePoint, metadatos en Postgres, 5 MB | Retención, auditoría de accesos, antivirus e importación delta | Dependencia de SharePoint |
 | Auditoría | Logs de aplicación | Tabla de eventos, accesos, cambios | No se puede demostrar quién hizo qué |
 | Notificaciones | — | Correo/WhatsApp, plantillas, recordatorios | Dependencia de correo manual |
-| M365 | Fase 1 lectura integrada en Planner/Archivos/Teams + Fase 2 escritura (outbox, worker y creación de carpeta en SharePoint) (`backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000` y `20261119130000`) | Subir archivos, Planner espejo, Excel, correo, transcripciones y delta | Escritura parcial |
+| M365 | Lectura de Planner/SharePoint/Teams, escritura con outbox/worker, reunión de Teams, transcripción VTT e informes Excel (manual e IA) | Validar con tenant real, SSO, plantillas/cell mapping e importación delta a Postgres | Escritura y sync parciales |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |
 
 ---
@@ -66,8 +68,8 @@ Si una feature no está aquí, puede estar en:
 - Comunicaciones transaccionales.
 - Auditoría y retención.
 - Dashboard con time-to-hire y SLA.
-- IA de resumen, preguntas y borrador.
-- M365 de escritura (SharePoint, Planner, Exchange), SSO y sync.
+- IA de resumen y borrador para el flujo general (M365 ya genera un informe asistido).
+- M365 SSO, validación con tenant real, plantillas/cell mapping e importación delta.
 
 Ver [`docs/evolucion/02-FEATURES.md`](evolucion/02-FEATURES.md) y [`docs/evolucion/11-ROADMAP.md`](evolucion/11-ROADMAP.md).
 

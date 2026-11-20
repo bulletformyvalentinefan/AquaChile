@@ -14,7 +14,7 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
-> **Fase de documentación:** 2 · Especificación de evolución (2026-11-10) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Fase de documentación:** 2 · Especificación de evolución (2026-11-20) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 ---
 
@@ -38,10 +38,11 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y actualización. |
 | Planner | Tablero de cuatro etapas con fecha de entrevista persistente. |
-| Archivos | Carpetas por responsable, mes y postulante; carga y descarga autenticada. |
+| Archivos | Carpetas por responsable, mes y postulante en SharePoint; carga y descarga con sesión. |
 | Analítica | Dashboard con cuatro indicadores del proceso. |
 | Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
+| Microsoft 365 | Lectura de Planner, SharePoint y Teams; escritura de carpetas, tareas, correo, reuniones y transcripciones cuando el workspace está configurado. |
 
 ## Roles y responsabilidades
 
@@ -78,7 +79,7 @@ Cuentas de demostración (sin contraseña):
 
 ## Estado del producto y de la documentación
 
-**Fase de documentación:** 2 · Especificación de evolución (2026-11-10) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+**Fase de documentación:** 2 · Especificación de evolución (2026-11-20) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 | Fase | Estado | Qué incluye |
 |---|---|---|
@@ -87,19 +88,20 @@ Cuentas de demostración (sin contraseña):
 | 2 · Especificación de evolución | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
 | 3 · Implementación S0 | Siguiente | Auth real, auditoría base, expediente, seed y E2E |
 | 4 · Implementación S1–S3 | Planificada | Requisiciones, expediente, evaluación e informe |
-| 5 · Piloto y operación | Futura | M365, datos reales, soporte y métricas |
+| 5 · Piloto y operación | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
 
 ### Implementado
 
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
 - Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
-- 43 archivos y 176 pruebas; CI por paquete.
+- Integración Microsoft 365: lectura de Planner, SharePoint y Teams; outbox/worker para carpetas, tareas y correo; reuniones de Teams, transcripción VTT e informes Excel manuales y asistidos por IA.
+- 48 archivos y 213 pruebas; CI por paquete.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Parcial
 
-- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, storage de objetos, auditoría, notificaciones, pruebas E2E y M365 (Fase 1 de lectura real; falta validar el tenant y escritura).
+- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, retención de documentos, auditoría, notificaciones, pruebas E2E y validación de M365 con un tenant real. M365 ya cubre lectura y escritura; faltan SSO, plantillas/cell mapping e importación delta.
 
 ### Hoja de ruta
 
@@ -124,6 +126,7 @@ flowchart LR
   T -->|/api| API
   API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
+  API -->|opcional| M365[Microsoft Graph]
   IA --> LLM[OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
@@ -138,6 +141,7 @@ flowchart LR
 | Servicios | Node.js, Express 5 y Zod | API REST, validación y reglas de negocio. |
 | Asistente | Node.js, Express, Zod y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
+| Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
 | Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
 
@@ -153,7 +157,7 @@ El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no s
 
 ## API
 
-La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard y asistente. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
+La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard, asistente y Microsoft 365. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
 
 La sesión es de demostración: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña ni JWT.
 
@@ -163,7 +167,7 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 - Validación de esquemas con Zod, CORS restringido, rate limiting, cabeceras de seguridad y límite de tamaño de las solicitudes.
 - Conexión TLS validada contra PostgreSQL de Supabase.
 - Endpoints de salud y readiness para monitoreo.
-- Documentos con descarga autenticada y límite de 5 MB.
+- Documentos en SharePoint, con descarga que exige sesión y límite de 5 MB.
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
 - Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
 - El asistente no recibe el contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
@@ -171,9 +175,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **43 archivos y 176 pruebas en verde** al 2026-11-05.
-- **Frontend:** 21 archivos y 75 pruebas con Vitest y Testing Library.
-- **Backend:** 16 archivos y 72 pruebas con Vitest y Supertest.
+- **48 archivos y 213 pruebas en verde** al 2026-11-20.
+- **Frontend:** 23 archivos y 87 pruebas con Vitest y Testing Library.
+- **Backend:** 19 archivos y 97 pruebas con Vitest y Supertest.
 - **Asistente:** 6 archivos y 29 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
@@ -214,7 +218,7 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 
 ## Evolución
 
-La **Fase 1 de Microsoft 365** ya está implementada: configuración de workspace, cliente Graph app-only y lectura de Planner, SharePoint y Teams. La escritura, el SSO y el sync **no forman parte del MVP desplegado**. El diseño completo está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md).
+La integración **Microsoft 365** está implementada de forma incremental: lectura de Planner, SharePoint y Teams; escritura con outbox/worker (carpetas, tareas y correo); reuniones de Teams, transcripción VTT e informes Excel manuales y asistidos por IA. SSO, plantillas/cell mapping e importación delta siguen pendientes. El diseño completo está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md).
 
 La siguiente versión está especificada en [docs/evolucion/](docs/evolucion/README.md). No se considera implementada hasta que aparezca en [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 

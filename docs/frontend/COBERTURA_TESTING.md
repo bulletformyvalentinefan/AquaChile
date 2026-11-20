@@ -1,8 +1,8 @@
 # Cobertura de testing — AquaChile
 
-**Última verificación:** 2026-11-05.
+**Última verificación:** 2026-11-20.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 43 archivos y 176 pruebas en verde.
+**Resultado:** 48 archivos y 213 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 21 | 75 |
-| Backend | Vitest, Supertest, repositorios en memoria | 16 | 72 |
+| Frontend | Vitest, Testing Library, jsdom | 23 | 87 |
+| Backend | Vitest, Supertest, repositorios en memoria | 19 | 97 |
 | Asistente | Vitest, Supertest | 6 | 29 |
-| **Total** | | **43** | **176** |
+| **Total** | | **48** | **213** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -60,6 +60,8 @@ pnpm --filter frontend test:coverage
 | `src/pages/SolicitudesPage.test.tsx` | Listado, filtros y enlaces. |
 | `src/pages/SolicitudNuevaPage.test.tsx` | Creación de solicitudes y validaciones. |
 | `src/pages/AsistentePage.test.tsx` | Pantalla del asistente interno. |
+| `src/components/m365/PanelesM365.test.tsx` | Paneles de Planner, SharePoint y Teams. |
+| `src/pages/M365Page.test.tsx` | Configuración del workspace y prueba de conexión. |
 
 Convenciones: `docs/GUIA_TESTS.md`. Reporte HTML: `frontend/coverage/index.html`.
 
@@ -80,6 +82,9 @@ pnpm --filter backend test
 | `src/modules/postulaciones/postulaciones.test.ts` | Aceptar, rechazar y conversión a candidato/solicitud. |
 | `src/modules/documentos/documentos.test.ts` | Carga, formatos, límite de 5 MB y descarga. |
 | `src/modules/documentos/documentos.extraer.test.ts` | Extracción de texto de PDF, Word y Excel. |
+| `src/modules/m365/graph.client.test.ts` | Token, reintentos, paginación y errores de Graph. |
+| `src/modules/m365/m365.test.ts` | Workspace, lecturas, sincronización y acciones M365. |
+| `src/modules/m365/m365.worker.test.ts` | Outbox, reintentos y sync de Planner. |
 | `src/modules/asistente/asistente.test.ts` | Contrato interno/público, contexto y PII. |
 | `src/modules/asistente/asistente.cliente.test.ts` | Timeout, errores y fallback del cliente interno. |
 | `src/modules/candidatos/candidatos.test.ts` | Validaciones, duplicados y recursos inexistentes. |

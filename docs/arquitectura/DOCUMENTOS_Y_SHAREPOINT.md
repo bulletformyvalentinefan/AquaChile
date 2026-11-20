@@ -1,35 +1,38 @@
-# Documentos, CV y SharePoint — estado y plan
+# Documentos, CV y SharePoint — estado actual
 
-> **Estado:** documentos implementados en PostgreSQL; Storage y SharePoint pendientes.
-> **Última actualización:** 2026-11-05.
+> **Estado:** Vigente
+> **Tipo:** Explicación
+> **Dueño:** Jeremy
+> **Última revisión:** 2026-11-20
+> **Implementado en:** `backend/src/modules/documentos/`, `backend/src/modules/m365/`, `frontend/src/pages/ArchivosPage.tsx`
+> **Reemplaza / Reemplazado por:** —
 
-Este documento separa lo que ya funciona en el MVP de lo que pertenece a la integración futura con Microsoft 365.
+Este documento describe cómo se guardan y consultan los documentos después de la migración a SharePoint.
 
 ## 1. Lo que existe hoy
 
 | Funcionalidad | Estado |
 |---|---|
 | Subir CV, entrevista e informe desde la consola interna | Implementado. |
-| Guardar el binario en la base de datos (`documentos.contenido`) | Implementado. |
-| Descarga autenticada por sesión | Implementado. |
+| Crear la carpeta de la solicitud en SharePoint | Implementado; se crea al subir o sincronizar. |
+| Guardar solo metadatos en PostgreSQL | Implementado. |
 | Extraer texto de PDF, Word y Excel | Implementado. |
-| Carpetas por responsable, mes y postulante | Implementado en `/archivos`. |
+| Descarga con sesión que redirige al enlace de SharePoint | Implementado. |
+| Carpeta por candidato y cargo, visible en `/archivos` | Implementado. |
 | Enlace de CV en la postulación pública | Implementado como `cv_url`; no sube archivo. |
-| Supabase Storage y URLs firmadas | Pendiente. |
-| Retención, anonimización y purga | Pendiente. |
-| SharePoint, Planner, Teams y Exchange | Hoja de ruta M365. |
+| Informes Excel manuales y asistidos por IA | Implementado; se generan y suben a SharePoint. |
+| Retención, anonimización y auditoría de accesos | Pendiente. |
 
 ### Flujo actual
 
 1. El usuario abre `/archivos` o `/archivos/:solicitudId`.
 2. Sube un archivo por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
 3. El backend valida extensión, MIME y tamaño máximo de 5 MB.
-4. Guarda el binario en `documentos` y extrae el texto cuando el formato lo permite.
-5. La descarga exige sesión y pasa por `/api/documentos/:id/download`.
+4. Crea la carpeta de SharePoint si no existe y sube el archivo con Microsoft Graph.
+5. Extrae el texto cuando el formato lo permite y guarda los metadatos en `documentos`.
+6. La descarga exige sesión y redirige al enlace de SharePoint.
 
-### Limitación
-
-El binario vive en `bytea` dentro de PostgreSQL. Es privado y funcional para la demo, pero no reemplaza un bucket de objetos ni una política de retención.
+La carpeta se guarda en `solicitudes.sharepoint_folder_id` y `sharepoint_folder_url`; el documento guarda `url`, `proveedor = 'sharepoint'` e `item_id` de Graph.
 
 ```sql
 -- Resumen del modelo vigente
@@ -40,8 +43,9 @@ documentos(
   nombre_original text,
   mime text,
   bytes integer,
-  contenido bytea,
   url text,
+  proveedor text check (proveedor in ('base', 'sharepoint')),
+  item_id text,
   texto_extraido text,
   creado_por uuid references usuarios(id),
   creado_en timestamptz,
@@ -53,23 +57,16 @@ documentos(
 
 | Brecha | Criterio de cierre |
 |---|---|
-| Bucket privado | Migrar `contenido` a Supabase Storage y guardar solo la ruta. |
-| URLs firmadas | Descargar con expiración corta, sin exponer el bucket. |
 | Retención | Job de purga y anonimización según el tipo de documento. |
-| Antivirus | Validar archivos antes de persistirlos. |
-| Auditoría | Registrar quién sube o descarga cada documento. |
-| SharePoint | Copiar plantillas y carpetas vía Microsoft Graph. |
+| Auditoría | Registrar quién sube, descarga o genera cada documento. |
+| Antivirus | Validar archivos antes de subirlos a SharePoint. |
+| Delta | Importar los cambios de SharePoint a Postgres; hoy solo se avanza el cursor. |
+| Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. |
+| Seed | Actualizar `seed.sql` y `seed:cvs` al esquema sin `documentos.contenido`. |
 
-## 3. Integración M365 (hoja de ruta)
+## 3. Relación con Microsoft 365
 
-La integración real se diseña en [`docs/producto-m365/PRODUCTO_M365.md`](../producto-m365/PRODUCTO_M365.md). Allí se definen:
-
-- SharePoint como biblioteca documental y Graph como API.
-- Worker de sincronización e idempotencia.
-- Copia de plantillas Word/Excel por familia de cargo.
-- Permisos y auditoría del tenant.
-
-No forma parte del MVP desplegado ni de la evaluación del Parcial 2.
+La integración completa se diseña en [`docs/producto-m365/PRODUCTO_M365.md`](../producto-m365/PRODUCTO_M365.md) y su estado implementado está en la §22. El pipeline de informes está en [`MOTOR_INFORME_IA.md`](../producto-m365/MOTOR_INFORME_IA.md).
 
 ## 4. Reglas
 

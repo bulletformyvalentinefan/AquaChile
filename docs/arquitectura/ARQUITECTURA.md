@@ -39,6 +39,7 @@ flowchart LR
   T -->|/api| API
   API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
+  API -->|opcional| M365[Microsoft Graph]
   IA --> LLM[OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
@@ -48,6 +49,7 @@ flowchart LR
 - El frontend y la API comparten dominio; el Ingress separa `/` de `/api`.
 - La API es la única capa con acceso a PostgreSQL.
 - El asistente es un pod interno `ClusterIP`, sin Ingress ni acceso a la base.
+- Microsoft Graph es opcional: solo se usa si el workspace está configurado en `/m365`.
 - Flux reconcilia los manifiestos de `k8s/` y actualiza las imágenes publicadas en GHCR.
 
 ## 3. Stack
@@ -58,6 +60,7 @@ flowchart LR
 | Servicios | Node.js, Express 5, Zod | API REST, validación y reglas de negocio. |
 | Asistente | Node.js, Express, Zod, OpenRouter | Sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase, migraciones SQL | Persistencia y evolución del esquema. |
+| Integraciones | Microsoft Graph app-only | Planner, SharePoint, Teams y Exchange (opcional por workspace). |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR, Flux | Ejecución, enrutamiento, TLS y distribución. |
 | Calidad | Vitest, Testing Library, Supertest, GitHub Actions | Pruebas automatizadas e integración continua. |
 
@@ -85,8 +88,10 @@ El esquema versionado vive en [`supabase/migrations/`](../../supabase/migrations
 | `solicitudes` | Evaluaciones solicitadas, estado, responsable y etapa del Planner. |
 | `evaluaciones` | Resultado, observaciones, fecha y estado (`Borrador`/`Completada`). |
 | `postulaciones` | Envíos del portal público y su triaje. |
-| `documentos` | CV, entrevista e informe; binario en `bytea` con descarga autenticada. |
+| `documentos` | CV, entrevista e informe; metadatos y enlace a SharePoint (sin binario en Postgres). |
 | `conversaciones` | Historial del asistente interno. |
+| `workspace_m365` | Workspace, remitente y cursor delta de Microsoft 365. |
+| `sync_outbox` | Cola de operaciones M365 con reintentos. |
 
 Reglas vigentes:
 
@@ -95,6 +100,7 @@ Reglas vigentes:
 - Una solicitud `En proceso` debe conservar responsable.
 - RLS está habilitado en todas las tablas, pero sin políticas: la Data API de Supabase queda denegada y solo el backend (conexión Postgres) accede.
 - Los documentos se limitan a 5 MB y a formatos por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
+- Los archivos se suben a SharePoint; Postgres guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint.
 
 ## 6. Roles y permisos
 
@@ -122,7 +128,7 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx`;
 - Validación de entrada con Zod y límite de body de 100 KB.
 - CORS restringido; en producción no se necesitan cabeceras porque frontend y API comparten dominio.
 - Rate limiting en login, postulación pública y asistente.
-- Helmet, honeypot y descarga autenticada de documentos.
+- Helmet, honeypot y descarga de documentos con sesión.
 - Secretos en Kubernetes Secrets, fuera del repositorio.
 - TLS validado contra la CA de Supabase (`backend/certs/`).
 - Datos exclusivamente ficticios.
@@ -133,9 +139,9 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx`;
 |---|---|
 | Autenticación real con contraseña/JWT | La sesión actual se puede falsificar con un UUID. |
 | RLS por usuario/asignación | El backend tiene acceso privilegiado a toda la base. |
-| Supabase Storage y retención | Los documentos viven en `bytea`; falta política de purga. |
+| Supabase Storage y retención | Los archivos viven en SharePoint; falta política de purga y auditoría de accesos. |
 | Auditoría y notificaciones | No hay historial de eventos ni avisos persistentes. |
-| Integración M365 | Planner/SharePoint/Teams/Graph siguen en hoja de ruta. |
+| Integración M365 | Lectura y escritura implementadas; faltan validación con tenant real, SSO, plantillas/cell mapping e importación delta. |
 | Pruebas E2E del flujo persistido | La suite actual es de componentes y API. |
 
 ## 10. Documentación relacionada
@@ -145,5 +151,5 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx`;
 - [Backend](../../backend/README.md)
 - [Base de datos](../../supabase/README.md)
 - [Despliegue en k3s](../despliegue/K3S.md)
-- [Hoja de ruta M365](../producto-m365/PRODUCTO_M365.md)
+- [Integración M365](../producto-m365/PRODUCTO_M365.md)
 - [Sprints](../entregas/SPRINTS.md)
