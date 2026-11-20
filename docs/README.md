@@ -8,7 +8,7 @@
   Índice único de arquitectura, producto, evolución, operación, pruebas y entregables académicos.
 </p>
 
-> **Fase actual:** 2 · Especificación de evolución (2026-11-10) · [Panel de estado](ESTADO.md) · [Qué está implementado](IMPLEMENTADO.md)
+> **Fase actual:** 2 · Especificación de evolución (2026-11-20) · M365 Fases 1–3 implementadas · [Panel de estado](ESTADO.md) · [Qué está implementado](IMPLEMENTADO.md)
 
 ---
 
@@ -54,9 +54,9 @@
 
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
-| [README.md](README.md) | Índice | Vigente | Equipo | 2026-11-10 | Este mapa |
-| [ESTADO.md](ESTADO.md) | Panel | Vigente | Equipo | 2026-11-10 | Fase, resumen y revisión |
-| [IMPLEMENTADO.md](IMPLEMENTADO.md) | Registro | Vigente | Equipo | 2026-11-10 | Qué está construido |
+| [README.md](README.md) | Índice | Vigente | Equipo | 2026-11-20 | Este mapa |
+| [ESTADO.md](ESTADO.md) | Panel | Vigente | Equipo | 2026-11-20 | Fase, resumen y revisión |
+| [IMPLEMENTADO.md](IMPLEMENTADO.md) | Registro | Vigente | Equipo | 2026-11-20 | Qué está construido |
 | [_meta/GUIA_DOCUMENTACION.md](_meta/GUIA_DOCUMENTACION.md) | Guía | Vigente | Equipo | 2026-11-10 | Reglas y ciclo de vida |
 | [_meta/PLANTILLA.md](_meta/PLANTILLA.md) | Plantilla | Vigente | Equipo | 2026-11-10 | Base para documentos nuevos |
 
@@ -66,10 +66,10 @@
 
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
-| [ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Explicación | Vigente | Vicente | 2026-11-10 | Capas, stack, modelo, seguridad y límites |
+| [ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Explicación | Vigente | Vicente | 2026-11-20 | Capas, stack, modelo, seguridad y límites |
 | [ALCANCE_MVP.md](arquitectura/ALCANCE_MVP.md) | Evidencia | Académico | Equipo | 2026-10-16 | Matriz de alcance ARQ-01 |
-| [FLUJO.md](arquitectura/FLUJO.md) | Explicación | Hoja de ruta | Vicente | 2026-10-26 | Flujo objetivo con M365 |
-| [DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Explicación | Hoja de ruta | Jeremy | 2026-10-26 | Documentos y Storage/SharePoint |
+| [FLUJO.md](arquitectura/FLUJO.md) | Explicación | Hoja de ruta | Vicente | 2026-11-20 | Flujo objetivo con M365 |
+| [DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Explicación | Vigente | Jeremy | 2026-11-20 | Documentos en SharePoint y metadatos |
 
 ---
 
@@ -87,7 +87,7 @@
 | [evolucion/06-PORTAL_PUBLICO.md](evolucion/06-PORTAL_PUBLICO.md) | Referencia | Hoja de ruta | Equipo | 2026-11-10 | Portal de empleo y candidato |
 | [evolucion/07-DASHBOARD.md](evolucion/07-DASHBOARD.md) | Referencia | Hoja de ruta | Equipo | 2026-11-10 | KPIs, alertas y analítica |
 | [evolucion/08-DATOS.md](evolucion/08-DATOS.md) | Referencia | Hoja de ruta | Equipo | 2026-11-10 | Tablas, migraciones y retención |
-| [evolucion/09-M365.md](evolucion/09-M365.md) | Explicación | Hoja de ruta | Equipo | 2026-11-10 | Qué aplica de `producto-m365` |
+| [evolucion/09-M365.md](evolucion/09-M365.md) | Explicación | Implementado (parcial) | Equipo | 2026-11-20 | Qué aplica de `producto-m365` |
 | [evolucion/10-IA.md](evolucion/10-IA.md) | Explicación | Hoja de ruta | Equipo | 2026-11-10 | Casos de uso y guardrails |
 | [evolucion/11-ROADMAP.md](evolucion/11-ROADMAP.md) | Registro | Hoja de ruta | Equipo | 2026-11-10 | Slices S0–S6 |
 | [evolucion/12-NO-CONSTRUIR.md](evolucion/12-NO-CONSTRUIR.md) | Decisión | Hoja de ruta | Equipo | 2026-11-10 | Fuera de alcance |
@@ -99,12 +99,12 @@
 
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
-| [../frontend/README.md](../frontend/README.md) | Referencia | Vigente | Nicolás | 2026-11-10 | Estructura, rutas y pruebas del frontend |
-| [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Referencia | Vigente | Nicolás | 2026-11-05 | Alcance de Vitest, mocks y CI |
+| [../frontend/README.md](../frontend/README.md) | Referencia | Vigente | Nicolás | 2026-11-20 | Estructura, rutas y pruebas del frontend |
+| [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Referencia | Vigente | Nicolás | 2026-11-20 | Alcance de Vitest, mocks y CI |
 | [GUIA_TESTS.md](GUIA_TESTS.md) | Guía | Vigente | Nicolás | 2026-11-05 | Cómo escribir pruebas |
 | [frontend/ERS.md](frontend/ERS.md) | Evidencia | Académico | Equipo | 2026-10-16 | Especificación de requisitos del Parcial 2 |
-| [../backend/README.md](../backend/README.md) | Referencia | Vigente | Nicolás | 2026-11-10 | Stack Express, endpoints y pruebas |
-| [../supabase/README.md](../supabase/README.md) | Referencia | Vigente | Jeremy | 2026-11-10 | Migraciones, seed y reglas de datos |
+| [../backend/README.md](../backend/README.md) | Referencia | Vigente | Nicolás | 2026-11-20 | Stack Express, endpoints y pruebas |
+| [../supabase/README.md](../supabase/README.md) | Referencia | Vigente | Jeremy | 2026-11-20 | Migraciones, seed y reglas de datos |
 
 ---
 
@@ -157,15 +157,15 @@
 
 ---
 
-## 9. Integración Microsoft 365 (hoja de ruta)
+## 9. Integración Microsoft 365
 
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
-| [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) | Explicación | Hoja de ruta | Vicente | 2026-10-26 | Arquitectura Graph, worker y costos |
-| [producto-m365/MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Explicación | Hoja de ruta | Vicente | 2026-10-28 | Pipeline VTT → JSON → Excel |
-| [producto-m365/M365_REFERENCIA_TECNICA.md](producto-m365/M365_REFERENCIA_TECNICA.md) | Referencia | Hoja de ruta | Vicente | 2026-10-28 | Restricciones de Graph |
+| [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) | Explicación | Vigente | Vicente | 2026-11-20 | Arquitectura Graph, worker y costos; §22 estado implementado |
+| [producto-m365/MOTOR_INFORME_IA.md](producto-m365/MOTOR_INFORME_IA.md) | Explicación | Implementado (parcial) | Vicente | 2026-11-20 | Pipeline VTT → JSON → Excel; límites de la implementación |
+| [producto-m365/M365_REFERENCIA_TECNICA.md](producto-m365/M365_REFERENCIA_TECNICA.md) | Referencia | Vigente | Vicente | 2026-11-20 | Restricciones de Graph |
 | [producto-m365/ACCESO_M365_AQUACHILE.md](producto-m365/ACCESO_M365_AQUACHILE.md) | Guía | Hoja de ruta | Vicente | 2026-10-26 | Solicitud de accesos |
-| [producto-m365/CHECKLIST_ETAPA2.md](producto-m365/CHECKLIST_ETAPA2.md) | Guía | Hoja de ruta | Vicente | 2026-10-26 | Bloqueantes de la integración |
+| [producto-m365/CHECKLIST_ETAPA2.md](producto-m365/CHECKLIST_ETAPA2.md) | Guía | Hoja de ruta | Vicente | 2026-10-26 | Bloqueantes de plantillas y cell mapping |
 
 ---
 

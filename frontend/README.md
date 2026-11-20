@@ -21,6 +21,7 @@ La aplicación cubre el flujo completo de reclutamiento y evaluación psicolabor
 - Gestión de candidatos y solicitudes.
 - Evaluaciones psicolaborales.
 - Planner de cuatro etapas y carpetas de documentos.
+- Paneles de Planner, SharePoint y Teams integrados en Planner, Archivos y la ficha de solicitud.
 - Asistente Salmi.
 
 Todos los datos son ficticios. La aplicación no es un portal oficial de AquaChile ni debe usarse con información personal real.
@@ -72,10 +73,13 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 | `/estadisticas` | Sesión | Indicadores, tendencia, embudo y carga por evaluador. |
 | `/archivos` | Sesión | Carpetas por responsable, mes y postulante. |
 | `/archivos/:solicitudId` | Sesión | Carpeta directa de una solicitud. |
+| `/m365` | Admin | Configuración del workspace Microsoft 365 y prueba de conexión. |
 | `/asistente` | Sesión | Asistente Salmi. |
 | `*` | Público | Página 404. |
 
 Las rutas internas están protegidas por `RutaPrivada`; la UI además oculta acciones según `puede()` en `context/SesionContext.tsx`.
+
+La ficha de solicitud permite sincronizar con SharePoint/Planner, agendar en Teams, enviar correo, procesar la transcripción y generar informes Excel. Los paneles de solo lectura se reutilizan en Planner y Archivos.
 
 ## Desarrollo
 
@@ -110,7 +114,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter frontend build
 ```
 
-Al 2026-11-05: **21 archivos y 75 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
+Al 2026-11-20: **23 archivos y 87 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
 El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
 

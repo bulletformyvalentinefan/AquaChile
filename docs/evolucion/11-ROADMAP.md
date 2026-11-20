@@ -1,6 +1,8 @@
 # 11 · Roadmap de ejecución
 
 > **Objetivo:** ordenar la construcción en slices demostrables. Cada slice tiene alcance, pantallas, datos, criterio de salida y demo. Sin esto, el plan se convierte en una lista de deseos.
+>
+> **Actualización 2026-11-20:** M365 Fases 1–3 ya están implementadas en Express. Lo que sigue en S6 es SSO, plantillas/cell mapping, validación de citas e importación delta.
 
 ---
 
@@ -258,6 +260,8 @@
 ## 9. S6 · IA y M365 (8–12 semanas)
 
 **Objetivo:** diferenciación y piloto.
+
+**Estado 2026-11-20:** M365 lectura/escritura, Teams, transcripción e informes Excel ya están implementados. Quedan SSO, plantillas/cell mapping, validación de citas e importación delta.
 
 **Alcance:**
 - Resumen CV.

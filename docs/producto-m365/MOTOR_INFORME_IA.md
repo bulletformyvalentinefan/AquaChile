@@ -1,21 +1,36 @@
 # Motor de informe con IA — Pipeline VTT → JSON → Excel
 
-> **Fecha:** 2026-10-28.
-> **Estado:** propuesta para revisión.
+> **Fecha:** 2026-10-28 (actualizado 2026-11-20).
+> **Estado:** Implementado (parcial). El pipeline VTT → JSON → Excel existe en Express; las plantillas/cell mapping, la validación de citas y la aprobación humana siguen pendientes.
 > **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
 > **Contexto:** traduce las 3 etapas del "Proyecto: Automatización del Proceso de Evaluación Psicolaboral" (documento del cliente) a un diseño implementable sobre nuestra arquitectura Postgres + Graph + worker.
+
+## Estado de implementación (2026-11-20)
+
+| Pieza | Estado |
+|---|---|
+| Descarga del VTT de Teams y carga a SharePoint | Implementado (`m365.service.ts`, `graph.client.ts`). |
+| Prompt a Salmi con JSON esperado y citas | Implementado; respuesta validada solo como JSON parseable. |
+| Generación de Excel con síntesis, fortalezas, brechas, competencias y preguntas | Implementado con la librería `xlsx` en el servidor. |
+| Subida del Excel a SharePoint y metadatos en Postgres | Implementado. |
+| Validación de que cada cita existe en el VTT | Pendiente. |
+| Plantillas por familia y `cell_mapping` | Pendiente; `familias_cargo_plantillas` existe pero no se usa en el flujo. |
+| Aprobación humana y transición de estado | Pendiente; el evaluador revisa el Excel fuera de la app. |
+| Procesamiento asíncrono por outbox | Pendiente; transcripción e informe se ejecutan en el request. |
+
+La implementación usa el asistente interno (OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
 
 ## 0. Mapeo: proyecto del cliente → nuestra arquitectura
 
 | Etapa del cliente | Nuestra implementación | Fase |
 |---|---|---|
-| **Etapa 1** — Al recibir Forms: crear carpeta, guardar CV, copiar plantillas por familia | API Go recibe solicitud → `sync_outbox` → worker Graph: carpeta + CV + `copy` de Excel/Word | Fase 2 |
-| **Etapa 2** — Copilot analiza y rellena el Excel del informe por celda | VTT de Teams → contexto → LLM (JSON schema) → validación Go → escritura en Excel por `cell_mapping` | **Fase 3 (este doc)** |
+| **Etapa 1** — Al recibir Forms: crear carpeta, guardar CV, copiar plantillas por familia | API Express recibe solicitud → `sync_outbox` → worker Graph: carpeta + CV (plantillas pendientes) | Implementado (sin plantillas) |
+| **Etapa 2** — Copilot analiza y rellena el Excel del informe por celda | VTT de Teams → contexto → LLM (JSON) → validación → Excel nuevo (cell mapping pendiente) | Implementado (parcial) |
 | **Etapa 3** — Asistente en vivo que sugiere preguntas | Asistente **pre-entrevista** en la app: CV + descriptor + pauta → 5 brechas + 5 preguntas sugeridas. No analiza audio en vivo. | Fase 4 |
 | (implicito) Estado en Planner + correo al analista | Worker Graph: bucket Planner + `sendMail` | Fase 2 |
 | Forms como entrada | Nuestro formulario `/postular` o `/solicitud/nueva` reemplaza Forms (o se recibe por webhook como fase posterior) | Fase 1–2 |
 
-**Diferencia clave con el planteamiento original del cliente:** ellos usan Power Automate + agente de Copilot. Nosotros hacemos lo mismo desde la API Go/worker con Graph y un LLM configurable, sin depender de licencias de Copilot y con auditoría en Postgres.
+**Diferencia clave con el planteamiento original del cliente:** ellos usan Power Automate + agente de Copilot. Nosotros hacemos lo mismo desde la API Express/worker con Graph y un LLM configurable, sin depender de licencias de Copilot y con auditoría en Postgres.
 
 ## 1. Timing de la transcripción (dato verificado)
 

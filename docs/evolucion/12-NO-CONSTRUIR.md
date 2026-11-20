@@ -40,8 +40,8 @@
 | **Perfilamiento sensible** | Discriminación | Excluir |
 | **Análisis en vivo de entrevistas** | Teams no lo permite; costo y consentimiento | Post-entrevista |
 | **Excel cell mapping ahora** | Graph app-only no soporta escritura | Después |
-| **SharePoint ahora** | Permisos y complejidad | Storage propio |
-| **Planner espejo ahora** | Sin webhooks; polling | Tablero propio |
+| **SharePoint sin permisos validados** | Requiere `Sites.Selected` y aprobación de TI | Solo cuando TI autorice |
+| **Planner sin polling** | Sin webhooks; se usa sync cada 60 s | Polling |
 | **SSO Entra ahora** | Depende de TI y piloto | Auth propia |
 | **WhatsApp ahora** | Proveedor, costo, consentimiento | Después |
 
@@ -70,10 +70,10 @@
 | Capacidad | Proveedor |
 |---|---|
 | Identidad | Auth propia → Supabase Auth/Entra |
-| Storage | Supabase Storage/S3/R2 |
-| Correo | Resend/Postmark/SES |
+| Storage | SharePoint (implementado) |
+| Correo | Exchange `Mail.Send` (implementado) |
 | WhatsApp | Meta Cloud API/Twilio |
-| Calendario | Google/Microsoft |
+| Calendario | Microsoft Teams (implementado) |
 | Tests | EB Metrics/Kokoro/Evaluar/Hirint |
 | Firma | DocuSign/Adobe |
 | Background | Proveedor local |

@@ -10,13 +10,13 @@
 |---|---|---|---|---|---|---|
 | D01 | Autenticación | Propia / Supabase Auth / Entra ID | Propia con argon2 + sesión; SSO después | Vicente | S0 | Abierta |
 | D02 | Proveedor de tests | EB Metrics / Kokoro / Evaluar / Hirint | Interfaz + mock; evaluar 2 y elegir | Vicente + Jeremy | S3 | Abierta |
-| D03 | Storage | Supabase Storage / S3 / R2 | Supabase Storage ahora; R2/S3 si escala | Jeremy | S2 | Abierta |
+| D03 | Storage | Supabase Storage / S3 / R2 / SharePoint | SharePoint para archivos; Postgres solo metadatos | Jeremy | S2 | Implementada (retención pendiente) |
 | D04 | Correo | Resend / Postmark / SES | Resend por DX; Postmark si hay entregabilidad | Nicolás | S2 | Abierta |
 | D05 | Calendario | ICS / Google / Microsoft Graph | ICS + correo ahora; Graph después | Nicolás | S4 | Abierta |
 | D06 | Acceso del candidato | Token / cuenta / magic link | Tokenizado con expiración | Vicente | S2 | Abierta |
 | D07 | Tabla de procesos | Renombrar `solicitudes` / mantener | Mantener tabla; UI “Proceso” | Jeremy | S1 | Abierta |
 | D08 | KPIs del dashboard | 4 / 8 / 15 | 5: time-to-hire, SLA, pendientes, conversión, fuente | Vicente | S4 | Abierta |
-| D09 | M365 ahora o después | Fase 1 ahora / todo después del piloto | Fase 1 de lectura ahora; escritura y SSO después | Vicente | S6 | Fase 1 implementada |
+| D09 | M365 ahora o después | Fases 1–3 ahora / SSO y plantillas después | Lectura y escritura en Express; SSO, cell mapping e importación delta después | Vicente | S6 | Fases 1–3 implementadas |
 | D10 | Proveedor LLM | OpenRouter free / paid / otro | Paid/ZDR para datos reales; free solo sintético | Vicente | S6 | Abierta |
 | D11 | Retención | 12/24/36/60 meses | 12 CV, 24 postulación, 36 auditoría; legal revisa | Jeremy | S5 | Abierta |
 | D12 | Roles | Mantener / agregar / renombrar | Mantener `evaluador`; agregar `candidato`; `auditor` opcional | Vicente | S0 | Abierta |
@@ -68,10 +68,11 @@
 - Supabase Storage (si ya se usa Supabase).
 - S3 (AWS).
 - R2 (Cloudflare, costo).
+- SharePoint (si el piloto usa Microsoft 365).
 
-**Recomendación:** Supabase Storage ahora; interfaz para migrar.
+**Decisión:** SharePoint para los archivos y Postgres solo para metadatos, enlace y texto extraído.
 
-**Consecuencia:** URLs firmadas, versiones, retención.
+**Consecuencia:** los documentos dependen de SharePoint; falta retención, auditoría de accesos e importación delta.
 
 ### D07 · Tabla de procesos
 
@@ -91,13 +92,13 @@
 
 **Opciones:**
 - Implementar todo ahora.
-- Implementar Fase 1 de lectura ahora y dejar escritura/SSO después.
+- Implementar lectura y escritura ahora, y dejar SSO/plantillas después.
 - Postergar todo al piloto.
 - Reescribir en Go.
 
-**Decisión:** Fase 1 de lectura en Express + worker Node cuando toque escribir. No se reescribe en Go.
+**Decisión:** lectura y escritura en Express + worker Node; SSO, plantillas/cell mapping e importación delta quedan después.
 
-**Consecuencia:** el producto gana lectura real de Planner, SharePoint y Teams, sin depender de escrituras ni de SSO. Sin datos simulados: sin tenant y app registration, la API devuelve un error claro.
+**Consecuencia:** el producto gana lectura real de Planner, SharePoint y Teams, escritura de carpetas/tareas/correo, reuniones de Teams, transcripciones e informes Excel. Sin datos simulados: sin tenant y app registration, la API devuelve un error claro. Falta validar con un tenant real y aprobar los permisos de TI/Seguridad.
 
 ### D10 · LLM
 
@@ -166,6 +167,7 @@
 | 2026-11-10 | No tests propios; integrar | Viabilidad |
 | 2026-11-10 | No video/emoción | Ética y regulación |
 | 2026-11-19 | M365 Fase 1 de lectura en Express | Evitar reescritura en Go; validar con tenant cuando exista |
+| 2026-11-19 | M365 Fases 2–3 de escritura y flujo | Outbox/worker, Teams, transcripción e informes Excel |
 
 ---
 

@@ -9,6 +9,8 @@
 > - **No:** fuera de alcance.
 >
 > **Slices:** S0 fundación, S1 reclutamiento, S2 expediente, S3 evaluación, S4 entrevista/decisión, S5 confianza, S6 IA/M365.
+>
+> **Actualización 2026-11-20:** M365 Fases 1–3 ya están implementadas en Express (lectura, escritura, Teams, transcripción e informes Excel). Las filas de este catálogo que dicen “Después” para M365 deben leerse como pendientes de SSO, plantillas/cell mapping e importación delta.
 
 ---
 
@@ -31,9 +33,9 @@
 | F13 | Portal del candidato | Ahora | S2 | No existe |
 | F14 | Dashboard y analítica | Ahora | S4 | 4 KPIs + estadísticas |
 | F15 | Auditoría y compliance | Ahora | S0 base / S5 completo | No existe |
-| F16 | Documentos y storage | Ahora | S2 | `bytea` |
+| F16 | Documentos y storage | Ahora | S2 | SharePoint |
 | F17 | IA | Siguiente | S6 | Salmi |
-| F18 | Integraciones | Ahora/Siguiente | S3/S6 | Ninguna |
+| F18 | Integraciones | Ahora/Siguiente | S3/S6 | M365 lectura/escritura |
 | F19 | Administración | Ahora | S0 base / S5 completo | No existe |
 | F20 | Operación y plataforma | Ahora | S0 | Parcial |
 
@@ -699,14 +701,12 @@
 
 **Propósito:** guardar y proteger la evidencia.
 
-**Hoy:** `bytea` en Postgres, 3 tipos, sin versiones ni retención.
+**Hoy:** SharePoint para archivos, metadatos en Postgres, 3 tipos, sin versiones ni retención.
 
 **Cambio:**
-- Storage de objetos (S3/Supabase Storage).
-- URLs firmadas.
-- Versiones.
+- Retención y versiones.
+- URLs firmadas o permisos de SharePoint.
 - Categorías.
-- Retención.
 - Antivirus (si se reciben archivos públicos).
 - Auditoría.
 
@@ -720,7 +720,7 @@
 - Otros.
 
 **No incluye:**
-- SharePoint (M365, Después).
+- Plantillas/cell mapping de M365.
 - Firma electrónica.
 - Gestión documental corporativa.
 

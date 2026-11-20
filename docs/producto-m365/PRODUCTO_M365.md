@@ -1,9 +1,10 @@
 # Producto M365 — Arquitectura, integraciones y plan de puesta en marcha
 
-> **Estado:** propuesta para revisión.
-> **Fecha:** 2026-10-26.
+> **Estado:** Vigente (diseño) · Fases 1–3 implementadas en Express (2026-11-20).
+> **Fecha:** 2026-10-26 (actualizado 2026-11-20).
 > **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
 > **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `docs/arquitectura/ALCANCE_MVP.md` y `docs/arquitectura/ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md), las restricciones verificadas de Graph/Supabase en [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md).
+> **Implementación:** la API y el worker reales son Node/Express, no Go. Las referencias a Go describen el diseño original; el estado implementado está en §22.
 > **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
 
 ## 0. Resumen ejecutivo
@@ -14,8 +15,8 @@ La arquitectura propuesta es:
 
 - **Postgres** como sistema de registro del negocio, los roles y la auditoría.
 - **Microsoft Graph** como capa de integración con Planner, SharePoint, Teams y Exchange.
-- **API Go** para autenticación, reglas de negocio y lectura/escritura.
-- **Worker Go** separado para sincronización, reintentos y tareas de larga duración.
+- **API Express/Node** para autenticación, reglas de negocio y lectura/escritura (el diseño original proponía Go).
+- **Worker Node in-process** para sincronización, reintentos y tareas de larga duración.
 - **Entra ID** como identidad de los usuarios.
 - **SharePoint** como repositorio de archivos.
 - **Planner** como espejo de los estados, no como base de datos.
@@ -26,12 +27,11 @@ La idea central: el usuario sigue trabajando en Microsoft 365; la app hace el tr
 
 ## 1. Contexto y cambio de alcance
 
-El MVP actual es principalmente de **lectura**:
+El MVP académico original era principalmente de **lectura**. Desde 2026-11-19 la app ya lee y escribe Planner, SharePoint, Teams y Exchange; la comparación siguiente describe el MVP original y no el estado actual.
 
-- El frontend consume la API Go en modo `api`.
-- Las escrituras de negocio están deshabilitadas en modo real.
-- No hay Storage, documentos, evaluaciones persistidas, Planner real, SharePoint real, correo ni Teams.
-- Graph/SharePoint/Planner están explícitamente fuera de alcance en `docs/arquitectura/ALCANCE_MVP.md`.
+- El frontend consume la API Express en modo `api`.
+- Las escrituras de negocio están habilitadas.
+- Los documentos viven en SharePoint; el backend orquesta Graph y Postgres guarda metadatos.
 
 La etapa de producto real cambia el alcance:
 
@@ -70,11 +70,11 @@ Usuario
 Entra ID (SSO con cuenta Microsoft)
   │
   ▼
-Frontend React  ──►  API Go (stateless)
+Frontend React  ──►  API Express (stateless)
                         │
           ┌─────────────┼──────────────────┐
           ▼             ▼                  ▼
-      Postgres       Microsoft Graph     Worker Go
+      Postgres       Microsoft Graph     Worker Node
    (negocio,        ├─ Planner           ├─ polling Planner
     auditoría,      ├─ SharePoint        ├─ delta SharePoint
     outbox,         ├─ Outlook           ├─ notificaciones Teams
@@ -88,8 +88,8 @@ Frontend React  ──►  API Go (stateless)
 |---|---|
 | Frontend React | Sesión, bandeja, planner espejo, detalle, archivos, administración de conexiones |
 | Entra ID | Identidad SSO; el rol se resuelve en Postgres |
-| API Go | Autenticación, autorización, reglas de negocio, lectura/escritura de Postgres |
-| Worker Go | Outbox, Graph, polling, delta, reintentos, correos, notificaciones |
+| API Express | Autenticación, autorización, reglas de negocio, lectura/escritura de Postgres |
+| Worker Node | Outbox, Graph, polling, delta, reintentos, correos, notificaciones |
 | Postgres / Supabase | Fuente de verdad, auditoría, outbox, estado de sync |
 | Microsoft Graph | API de Planner, SharePoint, Teams y Exchange |
 | SharePoint | Archivos y carpetas por candidato |
@@ -633,6 +633,8 @@ Notas de Supabase (verificadas en su documentación):
 
 ## 18. Plan de entrega
 
+> **Estado 2026-11-20:** las fases 1–3 ya se ejecutaron sin SSO y sin `cell_mapping`; el detalle real está en §22. Este plan conserva el alcance objetivo.
+
 ### Fase 0 — Descubrimiento (1 semana)
 
 - Confirmar tenant, licencias, Planner básico/Premium, SharePoint, Teams y Exchange.
@@ -728,40 +730,64 @@ Notas de Supabase (verificadas en su documentación):
 1. ¿El producto es solo para AquaChile (single-tenant) o multiempresa?
 2. ¿Planner es básico o Premium?
 3. ¿Seguridad aprueba `Tasks.ReadWrite.All` o vamos por delegado/Power Automate?
-4. ¿La app crea las reuniones de Teams o solo las vincula?
+4. ¿La app crea las reuniones de Teams o solo las vincula? **Decidido:** la app crea el evento con `isOnlineMeeting`.
 5. ¿Qué buzón compartido se usará para los correos?
 6. ¿Se mantiene Supabase Auth o se reemplaza por Entra ID?
 7. ¿El frontend será web, Teams tab o ambos?
 8. ¿Dónde se aloja producción y quién la mantiene?
 9. ¿Cuál es el presupuesto mensual del piloto y de producción?
 10. ¿Legal exige residencia de datos en Chile?
-11. ¿Se usará LLM para transcripciones? **Decidido:** sí, con `LLM_MODE` (`mock`/`free` con MiMo-V2.6-Flash para demo / `cheap` OpenRouter para producción) — ver [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md). Queda confirmar retención y si el tier gratuito es invocable desde la API Go.
+11. ¿Se usará LLM para transcripciones? **Decidido:** sí, con `LLM_MODE` (`mock`/`free` con MiMo-V2.6-Flash para demo / `cheap` OpenRouter para producción) — ver [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md). Queda confirmar retención y si el tier gratuito es invocable desde la API.
 12. ¿Cuál es la política de retención de CV, informes y transcripciones?
-13. ¿La escritura de Excel será por OBO delegado, edición server-side del `.xlsx` o Power Automate?
-14. ¿La app crea el evento de Teams con `isOnlineMeeting` o solo vincula reuniones existentes?
-15. ¿Se confirma que `Sites.Selected` cubre crear carpeta, subir, copiar y delta en el sandbox?
+13. ¿La escritura de Excel será por OBO delegado, edición server-side del `.xlsx` o Power Automate? **Decidido:** `.xlsx` nuevo en servidor; `cell_mapping` queda pendiente.
+14. ¿La app crea el evento de Teams con `isOnlineMeeting` o solo vincula reuniones existentes? **Decidido:** lo crea con `isOnlineMeeting`.
+15. ¿Se confirma que `Sites.Selected` cubre crear carpeta, subir, copiar y delta en el sandbox? **Pendiente de validar en el tenant real.**
 
-## 22. Fase 1 implementada (2026-11-19)
+## 22. Implementación real (2026-11-19)
 
-La Fase 1 de lectura quedó implementada en el backend Express y el frontend React. No se reescribió el backend en Go.
+La integración se implementó en el backend Express y el frontend React. No se reescribió el backend en Go.
 
-### Qué incluye
+### Fase 1 · Lectura
 
-- Tabla `workspace_m365` para guardar `tenant_dominio`, `site_id`, `drive_id`, `planner_group_id`, `planner_plan_id` y `organizer_id`. Los secretos no se guardan en la base.
+- Tabla `workspace_m365` para `tenant_dominio`, `site_id`, `drive_id`, `planner_group_id`, `planner_plan_id`, `organizer_id`, `sender_email` y `delta_link`. Los secretos no se guardan en la base.
 - Cliente Microsoft Graph app-only con token cacheado, reintentos para `429/5xx`, paginación y errores tipificados con `request-id`.
 - Lectura de tareas de Planner, ítems de SharePoint y reuniones de Teams.
-- Los datos se muestran integrados en las pantallas de la app: **Planner** (tareas + reuniones), **Archivos** (SharePoint). `/m365` queda solo como configuración admin.
-- Sin datos simulados: la integración usa Microsoft Graph real. Sin credenciales, los endpoints M365 devuelven un error claro.
-- Permisos: el panel M365 está disponible para admin, analista y evaluador; la configuración solo para admin.
+- Los datos se muestran integrados en **Planner** (tareas + reuniones), **Archivos** (SharePoint) y la ficha de solicitud. `/m365` queda como configuración admin.
+- Sin datos simulados: sin credenciales, los endpoints devuelven un error claro.
+
+### Fase 2 · Escritura
+
+- Cola `sync_outbox` con reclamo atómico (`FOR UPDATE SKIP LOCKED`), reintentos y backoff.
+- Worker cada 15 s que crea la carpeta de SharePoint, crea la tarea de Planner (y el bucket si falta) y envía correo por Exchange.
+- Endpoint `POST /api/m365/solicitudes/:id/sincronizar` para encolar carpeta y tarea.
+- Endpoint `POST /api/m365/solicitudes/:id/enviar-correo` para encolar el correo.
+- Los documentos se suben a SharePoint; Postgres guarda metadatos, enlace y texto extraído.
+
+### Fase 3 · Flujo
+
+- `POST /api/m365/solicitudes/:id/agendar` crea el evento de Teams con `isOnlineMeeting`, guarda fecha, hora y `joinWebUrl`, y encola carpeta y tarea.
+- `POST /api/m365/solicitudes/:id/transcripcion` descarga el VTT de Teams y lo sube a la carpeta de SharePoint.
+- `POST /api/m365/solicitudes/:id/generar-informe` genera un Excel con la evaluación y las preguntas de la familia.
+- `POST /api/m365/solicitudes/:id/generar-informe-ia` analiza el VTT con Salmi, devuelve JSON con citas y genera un Excel con síntesis, fortalezas, brechas, competencias y evidencia insuficiente.
+- Sync cada 60 s: refleja los cambios de bucket de Planner en la app y avanza el cursor delta de SharePoint.
+
+### Permisos de Graph usados
+
+| Operación | Permiso de aplicación |
+|---|---|
+| Leer Planner | `Tasks.Read.All` |
+| Crear tareas y buckets | `Tasks.ReadWrite.All` |
+| Leer/escribir SharePoint | `Sites.Selected` con escritura al sitio (o `Sites.ReadWrite.All` como excepción aprobada) |
+| Leer reuniones | `Calendars.Read` |
+| Crear reuniones de Teams | `Calendars.ReadWrite` |
+| Enviar correo | `Mail.Send` |
+| Leer transcripciones | `OnlineMeetingTranscript.Read.All` + application access policy |
 
 ### Cómo activar el tenant real
 
-1. Crear el tenant o usar el de AquaChile. Para desarrollo alcanza **Microsoft 365 Empresa Básico**; no incluye Entra ID P1, pero la Fase 1 no usa SSO.
+1. Crear el tenant o usar el de AquaChile. Para desarrollo alcanza **Microsoft 365 Empresa Básico**; no incluye Entra ID P1, pero la integración no usa SSO.
 2. En Entra ID, crear un **App registration single-tenant** y guardar `Application (client) ID`, `Directory (tenant) ID` y un client secret.
-3. Agregar permisos de **aplicación** y dar consentimiento de administrador:
-   - `Tasks.Read.All` para Planner.
-   - `Sites.Selected` para SharePoint. Hay que autorizar el sitio para la app (por ejemplo con `Grant-PnPAzureADAppSitePermission`). Si el sandbox no lo cubre, usar `Sites.Read.All` + `Files.Read.All` como excepción temporal documentada.
-   - `Calendars.Read` para leer las reuniones de Teams del organizador.
+3. Agregar los permisos de aplicación de la tabla anterior y dar consentimiento de administrador.
 4. Crear el sitio y la biblioteca de SharePoint, y el plan de Planner (dentro de un grupo de Microsoft 365). Obtener los IDs con Graph Explorer:
    - `GET /sites/{hostname}:/sites/{ruta}` → `site_id`.
    - `GET /sites/{site-id}/drives` → `drive_id`.
@@ -772,15 +798,18 @@ La Fase 1 de lectura quedó implementada en el backend Express y el frontend Rea
    AZURE_CLIENT_ID=...
    AZURE_CLIENT_SECRET=...
    ```
-6. Reiniciar el backend, entrar a `/m365` como admin, guardar el workspace y usar **Probar conexión**.
+6. Reiniciar el backend, entrar a `/m365` como admin, guardar el workspace (incluido `sender_email`) y usar **Probar conexión**.
 
 ### Límites de esta fase
 
 - No hay SSO de Entra ID; se mantiene el login demo.
-- No hay escritura en SharePoint, Planner ni Exchange.
-- No hay outbox, worker, polling, delta ni transcripciones de Teams.
-- La escritura de Excel no se implementa con app-only porque Graph no lo permite; queda para la Fase 2 con edición server-side del `.xlsx` u OBO delegado.
+- No se usan plantillas ni `cell_mapping`: los informes se generan como un `.xlsx` nuevo con la librería `xlsx`, no con un PATCH de Excel en Graph.
+- La IA devuelve citas, pero todavía no se valida que cada timestamp exista en el VTT.
+- El delta de SharePoint solo avanza el cursor; los cambios no se importan a Postgres.
+- La transcripción y los informes se ejecutan en el request; el outbox aún no los procesa de forma asíncrona.
+- La escritura de Excel con app-only sigue sin implementarse.
 - Sin tenant y app registration, la integración no autentica: Microsoft Graph devuelve un error y la pantalla lo muestra.
+- Falta validar el flujo completo con un tenant real y una política de retención.
 
 ## 23. Referencias
 

@@ -6,6 +6,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Documentación] — 2026-11-20
+
+### Changed
+- `README`, `docs/README`, `ESTADO`, `IMPLEMENTADO`, `backend/README`, `frontend/README`, `supabase/README` y la arquitectura alineados con M365 Fases 1–3.
+- `PRODUCTO_M365`, `MOTOR_INFORME_IA`, `09-M365` y `13-DECISIONES` distinguen lo implementado de lo que sigue en diseño.
+- Conteo de pruebas actualizado a **48 archivos y 213 pruebas** (frontend 23/87, backend 19/97, asistente 6/29).
+
+---
+
+## [M365 Fase 2/3 — flujo completo] — 2026-11-19
+
+### Added
+- Agendar entrevista crea la reunión de Teams, guarda el enlace y encola carpeta de SharePoint y tarea de Planner (`b8700e3`).
+- Informe Excel con datos de la evaluación y preguntas por familia (`8d8ce36`).
+- Descarga la transcripción VTT de Teams a la carpeta de SharePoint (`44b4a56`).
+- Sync de Planner cada 60 s, cursor delta de SharePoint y clasificación del VTT con Salmi para generar un informe Excel (`9323ec2`).
+- Migraciones `20261119140000_m365_documentos.sql`, `20261119150000_m365_correo.sql`, `20261119160000_m365_flujo.sql` y `20261119170000_m365_sync_ia.sql`.
+
+### Changed
+- Los documentos se suben a SharePoint; Postgres conserva solo metadatos, enlace y texto extraído.
+- La ficha de solicitud muestra carpeta, tarea, reunión, transcripción e informes; Planner y Archivos muestran datos reales de M365.
+
+---
+
 ## [M365 Fase 2 — escritura] — 2026-11-19
 
 ### Added

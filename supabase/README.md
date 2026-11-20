@@ -21,9 +21,11 @@ El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es l
 | `solicitudes` | Evaluaciones solicitadas, estado y etapa del Planner. |
 | `evaluaciones` | Resultado, observaciones y estado de la evaluación. |
 | `postulaciones` | Envíos del portal público y su triaje. |
-| `documentos` | CV, entrevista e informe en `bytea`. |
+| `documentos` | Metadatos de CV, entrevista e informe; el archivo vive en SharePoint. |
 | `conversaciones` | Historial del asistente interno. |
-| `workspace_m365` | IDs de SharePoint, Planner y Teams para la Fase 1 de M365. |
+| `workspace_m365` | IDs de SharePoint, Planner y Teams, remitente y cursor delta. |
+| `sync_outbox` | Cola de sincronización M365 con estado, intentos y backoff. |
+| `familias_cargo_plantillas` | Plantillas y `cell_mapping` por familia; aún no se usa en el flujo actual. |
 
 Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres.
 
@@ -62,21 +64,17 @@ npx supabase db push --linked
 
 El seed **reinicia la base de demo desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
 
-Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 60 solicitudes (20 por cada estado del proceso), 40 evaluaciones (20 borradores y 20 completadas), 180 documentos (CV, entrevista e informe por solicitud), 60 postulaciones (20 por estado del triaje) y 20 conversaciones del asistente.
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 60 solicitudes (20 por cada estado del proceso), 40 evaluaciones (20 borradores y 20 completadas), 180 documentos (metadatos de CV, entrevista e informe), 60 postulaciones (20 por estado del triaje) y 20 conversaciones del asistente.
+
+> **Pendiente:** `seed.sql` todavía inserta la columna `documentos.contenido`, eliminada por la migración `20261119140000_m365_documentos.sql`. Hay que actualizarlo antes de volver a cargar la demo.
 
 ```bash
 npx supabase db query --remote --yes --file supabase/seed.sql
 ```
 
-### Currículums en PDF
+### Documentos en SharePoint
 
-El seed deja los CV con un contenido de relleno. Para generar un PDF real por candidato (una página, ~3 KB, con nombre, cargo, experiencia y competencias):
-
-```bash
-pnpm --filter backend seed:cvs
-```
-
-El script lee `backend/.env`, actualiza solo los documentos de tipo `cv` y se puede volver a ejecutar sin duplicar nada. Las entrevistas y los informes de selección siguen siendo marcadores.
+Los archivos se suben a SharePoint desde la app; PostgreSQL conserva solo metadatos, enlace y texto extraído. Para la demo se necesita un workspace M365 configurado en `/m365`; sin él, la carga de documentos falla con un error claro.
 
 ## Crear una migración nueva
 
