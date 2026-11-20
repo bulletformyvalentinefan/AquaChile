@@ -7,8 +7,10 @@ import type {
   Comprobacion,
   ItemDrive,
   ResultadoConexion,
+  ReunionCreada,
   ReunionTeams,
   TareaPlanner,
+  TranscripcionTeams,
   WorkspaceM365,
 } from './m365.model.js';
 
@@ -482,8 +484,58 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     });
   }
 
+  async function crearReunion(
+    workspace: WorkspaceM365,
+    datos: { asunto: string; inicio: string; fin: string; invitados: string[] },
+  ): Promise<ReunionCreada> {
+    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+    const evento = await graphEscribir<{ id: string; onlineMeeting?: { joinUrl?: string } | null }>(
+      `/users/${codificar(workspace.organizerId)}/events`,
+      {
+        subject: datos.asunto,
+        start: { dateTime: datos.inicio, timeZone: 'America/Santiago' },
+        end: { dateTime: datos.fin, timeZone: 'America/Santiago' },
+        isOnlineMeeting: true,
+        onlineMeetingProvider: 'teamsForBusiness',
+        attendees: datos.invitados.map((correo) => ({ emailAddress: { address: correo }, type: 'required' })),
+      },
+    );
+    return { id: evento.id, joinUrl: evento.onlineMeeting?.joinUrl ?? null };
+  }
+
+  async function listarTranscripciones(workspace: WorkspaceM365, meetingId: string): Promise<TranscripcionTeams[]> {
+    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+    const datos = await graphJson<{ value?: Array<{ id: string; createdDateTime?: string }> }>(
+      `/users/${codificar(workspace.organizerId)}/onlineMeetings/${codificar(meetingId)}/transcripts`,
+    );
+    return (datos.value ?? []).map((t) => ({ id: t.id, creadaEn: t.createdDateTime ?? null }));
+  }
+
+  async function descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string): Promise<string> {
+    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+    const respuesta = await graphFetch(
+      `/users/${codificar(workspace.organizerId)}/onlineMeetings/${codificar(meetingId)}/transcripts/${codificar(transcriptId)}/content`,
+      { headers: { Accept: 'text/vtt' } },
+    );
+    return respuesta.text();
+  }
+
+  async function escribirRangoExcel(
+    workspace: WorkspaceM365,
+    itemId: string,
+    hoja: string,
+    rango: string,
+    valores: unknown[][],
+  ): Promise<void> {
+    await graphFetch(
+      `/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}/workbook/worksheets/${codificar(hoja)}/range(address='${rango}')`,
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: valores }) },
+    );
+  }
+
   return {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, enviarCorreo,
+    crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel,
   };
 }

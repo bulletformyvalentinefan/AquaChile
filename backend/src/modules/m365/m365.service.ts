@@ -97,6 +97,38 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, clien
         cuerpo: `Hola ${candidato.nombre}, tu informe de selección para ${solicitud.cargo} está listo.`,
       });
     },
+
+    // Agenda la entrevista: crea el evento de Teams, guarda el enlace y encola
+    // la carpeta de SharePoint y la tarea de Planner.
+    async agendar(id: string, fecha: string, hora: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      const candidato = await candidatos.obtener(solicitud.candidatoId);
+      if (!candidato) throw noEncontrado('Candidato');
+
+      const workspace = await exigirWorkspace();
+      const h = Number(hora.split(':')[0]);
+      const finHora = hora.replace(/^\d{2}/, String((h + 1) % 24).padStart(2, '0'));
+      const reunion = await cliente.crearReunion(workspace, {
+        asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
+        inicio: `${fecha}T${hora}:00`,
+        fin: `${fecha}T${finHora}:00`,
+        invitados: [candidato.correo],
+      });
+
+      await solicitudes.marcarReunion(id, {
+        fechaEntrevista: fecha,
+        horaEntrevista: hora,
+        teamsMeetingId: reunion.id,
+        joinWebUrl: reunion.joinUrl,
+      });
+
+      const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
+      await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
+      await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: 'Entrevista Agendada' });
+
+      return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
+    },
   };
 }
 

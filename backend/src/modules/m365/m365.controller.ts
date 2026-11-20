@@ -16,6 +16,11 @@ const filtrosReunionesSchema = z.object({
   hasta: z.iso.date({ error: 'Fecha final inválida' }).optional(),
 });
 
+const agendarSchema = z.object({
+  fecha: z.iso.date({ error: 'Fecha inválida' }),
+  hora: z.string().regex(/^\d{2}:\d{2}$/, { error: 'Hora inválida (HH:mm)' }),
+});
+
 export function crearControladorM365(servicio: ServicioM365) {
   const estado: RequestHandler = async (_req, res) => {
     res.json(await servicio.estado());
@@ -55,5 +60,12 @@ export function crearControladorM365(servicio: ServicioM365) {
     res.status(202).json(await servicio.enviarCorreoSolicitud(id.data));
   };
 
-  return { estado, guardar, probar, tareas, items, reuniones, sincronizar, enviarCorreo };
+  const agendar: RequestHandler = async (req, res) => {
+    const id = idSchema.safeParse(req.params.id);
+    if (!id.success) throw noEncontrado('Solicitud');
+    const { fecha, hora } = agendarSchema.parse(req.body);
+    res.json(await servicio.agendar(id.data, fecha, hora));
+  };
+
+  return { estado, guardar, probar, tareas, items, reuniones, sincronizar, enviarCorreo, agendar };
 }

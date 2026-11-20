@@ -41,6 +41,10 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     estado: 'Pendiente',
     etapaPlanner: 'Evaluación Recibida',
     fechaEntrevista: null,
+    horaEntrevista: null,
+    teamsMeetingId: null,
+    joinWebUrl: null,
+    transcriptStatus: 'pendiente',
     categoria: null,
     responsableId: null,
     responsableNombre: null,
@@ -453,6 +457,21 @@ export function reposEnMemoria(
           ...(cambios.sharepointFolderId !== undefined ? { sharepointFolderId: cambios.sharepointFolderId } : {}),
           ...(cambios.sharepointFolderUrl !== undefined ? { sharepointFolderUrl: cambios.sharepointFolderUrl } : {}),
           lastSyncAt: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarReunion(id, reunion) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          estado: 'En proceso',
+          etapaPlanner: 'Entrevista Agendada',
+          fechaEntrevista: reunion.fechaEntrevista,
+          horaEntrevista: reunion.horaEntrevista,
+          teamsMeetingId: reunion.teamsMeetingId,
+          joinWebUrl: reunion.joinWebUrl,
+          transcriptStatus: 'pendiente',
+          actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
     },

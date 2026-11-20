@@ -19,6 +19,10 @@ export interface Solicitud {
   estado: EstadoSolicitud;
   etapaPlanner: EtapaPlanner;
   fechaEntrevista: string | null; // YYYY-MM-DD
+  horaEntrevista: string | null; // HH:mm
+  teamsMeetingId: string | null;
+  joinWebUrl: string | null;
+  transcriptStatus: string;
   categoria: string | null; // resultado de la evaluación completada
   responsableId: string | null;
   responsableNombre: string | null;

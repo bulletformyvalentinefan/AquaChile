@@ -115,6 +115,17 @@ export function SolicitudDetallePage() {
           <span className="text-[12px] text-muted">Estado de sync: {s.syncEstado}</span>
         </div>
       )}
+      {s.joinWebUrl && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
+          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>videocam</span>
+          <a href={s.joinWebUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
+            Unirse a la reunión de Teams
+          </a>
+          <span className="text-[12px] text-muted">
+            {s.fechaEntrevista} {s.horaEntrevista ?? ''} · Transcripción: {s.transcriptStatus}
+          </span>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardTitle title="Datos De La Solicitud" description="Información registrada al crear el caso." />

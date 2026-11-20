@@ -5,6 +5,7 @@ import type {
   ItemM365,
   ReunionM365,
   ResultadoConexionM365,
+  Solicitud,
   TareaM365,
   WorkspaceM365,
 } from '../lib/types';
@@ -38,5 +39,11 @@ export const apiM365 = {
     pedir<{ id: string; operation: string; status: string }>(
       `/api/m365/solicitudes/${id}/enviar-correo`,
       { method: 'POST' },
+    ),
+
+  agendar: (id: string, fecha: string, hora: string) =>
+    pedir<{ solicitud: Solicitud; joinWebUrl: string | null }>(
+      `/api/m365/solicitudes/${id}/agendar`,
+      { method: 'POST', body: JSON.stringify({ fecha, hora }) },
     ),
 };

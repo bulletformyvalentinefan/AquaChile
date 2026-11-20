@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
+import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
 import { PanelPlannerM365, PanelTeamsM365 } from '../components/m365/PanelesM365';
@@ -49,6 +50,7 @@ export function PlannerPage() {
   const [errorAccion, setErrorAccion] = useState('');
   const [pedirFecha, setPedirFecha] = useState<{ id: string; etapa: Columna; nombre: string } | null>(null);
   const [fecha, setFecha] = useState('');
+  const [hora, setHora] = useState('10:00');
   const recienArrastrado = useRef(false);
   const promptRef = useRef<HTMLDivElement>(null);
 
@@ -133,7 +135,21 @@ export function PlannerPage() {
     if (!pedirFecha || !fecha) return;
     const { id, etapa } = pedirFecha;
     setPedirFecha(null);
-    await mover(id, etapa, fecha);
+    if (etapa !== 'Entrevista Agendada') {
+      await mover(id, etapa, fecha);
+      return;
+    }
+    setGuardando(true);
+    setErrorAccion('');
+    try {
+      await apiM365.agendar(id, fecha, hora);
+      setAviso('Entrevista agendada: reunión de Teams creada.');
+      await recargar();
+    } catch (e) {
+      setErrorAccion(mensajeError(e));
+    } finally {
+      setGuardando(false);
+    }
   }
 
   // Guarda el id que se está arrastrando para poder soltarlo en otra columna.
@@ -198,6 +214,13 @@ export function PlannerPage() {
             aria-label="Fecha de entrevista"
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
+            className="!h-9 !w-auto"
+          />
+          <Input
+            type="time"
+            aria-label="Hora de entrevista"
+            value={hora}
+            onChange={(e) => setHora(e.target.value)}
             className="!h-9 !w-auto"
           />
           <Button sm disabled={!fecha || guardando} onClick={() => void confirmarFecha()}>
