@@ -5,6 +5,14 @@
 
 ## Qué se envía al LLM
 
+| Superficie | Datos que viajan al proveedor |
+|---|---|
+| Salmi público | Mensaje e historial; nunca perfil de candidato |
+| Asistente general | Mensaje, historial y FAQ de la consola; nunca perfil |
+| Asistente con contexto | Mensaje, historial y perfil sanitizado de la solicitud |
+
+Dentro del modo con contexto:
+
 | Dato | ¿Se envía? |
 |---|---|
 | Cargo, familia, estado | Sí |

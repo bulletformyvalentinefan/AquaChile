@@ -64,7 +64,7 @@ La documentación de la siguiente versión está especificada. La integración M
 | Roles y sesión demo | Implementado (parcial) | `SesionContext`, middleware de sesión |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
 | Microsoft 365 | Implementado (parcial) | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119170000` |
-| Testing | Implementado | 48 archivos, 213 pruebas |
+| Testing | Implementado | 50 archivos, 225 pruebas |
 | Documentación | Implementado | Este índice y guías |
 
 **Parcial:** auth real, RLS, retención de documentos, auditoría, notificaciones, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta) y E2E.

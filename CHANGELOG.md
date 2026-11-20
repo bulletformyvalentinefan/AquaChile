@@ -6,6 +6,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Salmi — tres modos y FAQ] — 2026-11-20
+
+### Added
+- Salmi público conoce la empresa, las áreas, las vacantes publicadas y las prácticas; rechaza consultas fuera de empleo.
+- Asistente general de la consola (`CONOCIMIENTO_PANEL`) separado del asistente con contexto por la presencia de perfil.
+- `/asistente` con pestañas **General** y **Con contexto**, historial filtrado y creación de conversaciones generales.
+- Preguntas frecuentes fijas sobre el campo de escritura en el widget público y en el dashboard.
+- Presupuesto de contexto por campo para que la lista de archivos de SharePoint no se pierda detrás de un CV largo.
+- Pruebas de los tres prompts, de la selección de FAQ y del flujo general sin perfil.
+
+### Changed
+- Los prompts internos ya no comparten instrucciones de perfil en el modo general.
+- Documentación de prompts, arquitectura, política de datos y conteo de pruebas.
+
+---
+
 ## [Documentación] — 2026-11-20
 
 ### Changed
