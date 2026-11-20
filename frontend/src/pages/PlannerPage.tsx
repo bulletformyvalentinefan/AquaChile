@@ -2,10 +2,12 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
+import { GOOGLE_CLIENT_ID, ZONA_ENTREVISTA, type EntrevistaCalendar } from '../api/googleCalendar';
 import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
 import { PanelPlannerM365, PanelTeamsM365 } from '../components/m365/PanelesM365';
+import { PanelGoogleCalendar } from '../components/PanelGoogleCalendar';
 import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
@@ -48,9 +50,11 @@ export function PlannerPage() {
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [errorAccion, setErrorAccion] = useState('');
-  const [pedirFecha, setPedirFecha] = useState<{ id: string; etapa: Columna; nombre: string } | null>(null);
+  const [pedirFecha, setPedirFecha] = useState<{ id: string; etapa: Columna; nombre: string; soloGoogle?: boolean } | null>(null);
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('10:00');
+  const [calendario, setCalendario] = useState<'teams' | 'google' | 'local'>('teams');
+  const [entrevistaGoogle, setEntrevistaGoogle] = useState<EntrevistaCalendar | null>(null);
   const recienArrastrado = useRef(false);
   const promptRef = useRef<HTMLDivElement>(null);
 
@@ -108,7 +112,7 @@ export function PlannerPage() {
     setDragId(null);
     setSobre(null);
     setBloqueada(null);
-    if (!id) return;
+    if (!id || guardando) return;
     const expediente = expedientes.find((e) => e.id === id);
     if (!expediente || expediente.columna === destino) return;
 
@@ -121,9 +125,12 @@ export function PlannerPage() {
     // La columna destino se abre para que la tarjeta movida no quede oculta.
     expandir(destino);
 
-    // La etapa de entrevista exige fecha; se pide antes de llamar a la API.
-    if ((destino === 'Entrevista Agendada' || destino === 'Entrevista Realizada') && !expediente.fechaEntrevista) {
-      setFecha(new Date().toISOString().slice(0, 10));
+    // Al agendar, permite elegir el calendario incluso si ya existe una fecha.
+    if ((destino === 'Entrevista Agendada' && (GOOGLE_CLIENT_ID || !expediente.fechaEntrevista)) ||
+        (destino === 'Entrevista Realizada' && !expediente.fechaEntrevista)) {
+      setFecha(expediente.fechaEntrevista || new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA_ENTREVISTA }).format(new Date()));
+      setHora('10:00');
+      setCalendario(expediente.fechaEntrevista ? 'local' : 'teams');
       setPedirFecha({ id: expediente.id, etapa: destino, nombre: expediente.nombre });
       return;
     }
@@ -132,18 +139,33 @@ export function PlannerPage() {
 
   // Guarda la fecha de entrevista que se pidió antes de mover la tarjeta.
   async function confirmarFecha() {
-    if (!pedirFecha || !fecha) return;
+    if (!pedirFecha || !fecha || guardando) return;
     const { id, etapa } = pedirFecha;
-    setPedirFecha(null);
+    if (pedirFecha.soloGoogle) {
+      if (!hora) return;
+      setEntrevistaGoogle({ id, fecha, hora });
+      setPedirFecha(null);
+      return;
+    }
     if (etapa !== 'Entrevista Agendada') {
+      setPedirFecha(null);
       await mover(id, etapa, fecha);
       return;
     }
+    if (calendario !== 'local' && !hora) return;
     setGuardando(true);
+    setAviso('');
     setErrorAccion('');
     try {
-      await apiM365.agendar(id, fecha, hora);
-      setAviso('Entrevista agendada: reunión de Teams creada.');
+      if (calendario === 'teams') {
+        await apiM365.agendar(id, fecha, hora);
+        setAviso('Entrevista agendada: reunión de Teams creada.');
+      } else {
+        await apiSolicitudes.moverPlanner(id, etapa, fecha);
+        setAviso('Entrevista guardada en el Planner.');
+        if (calendario === 'google') setEntrevistaGoogle({ id, fecha, hora });
+      }
+      setPedirFecha(null);
       await recargar();
     } catch (e) {
       setErrorAccion(mensajeError(e));
@@ -201,6 +223,14 @@ export function PlannerPage() {
         </Alert>
       )}
 
+      {entrevistaGoogle && (
+        <PanelGoogleCalendar
+          key={`${entrevistaGoogle.id}-${entrevistaGoogle.fecha}-${entrevistaGoogle.hora}`}
+          entrevista={entrevistaGoogle}
+          cerrar={() => setEntrevistaGoogle(null)}
+        />
+      )}
+
       {pedirFecha && (
         <div
           ref={promptRef}
@@ -213,18 +243,40 @@ export function PlannerPage() {
             type="date"
             aria-label="Fecha de entrevista"
             value={fecha}
+            disabled={guardando || pedirFecha.soloGoogle}
             onChange={(e) => setFecha(e.target.value)}
             className="!h-9 !w-auto"
           />
-          <Input
-            type="time"
-            aria-label="Hora de entrevista"
-            value={hora}
-            onChange={(e) => setHora(e.target.value)}
-            className="!h-9 !w-auto"
-          />
-          <Button sm disabled={!fecha || guardando} onClick={() => void confirmarFecha()}>
-            Guardar
+          {pedirFecha.etapa === 'Entrevista Agendada' && (
+            <>
+              {!pedirFecha.soloGoogle && <Select
+                aria-label="Calendario de entrevista"
+                value={calendario}
+                disabled={guardando}
+                onChange={(e) => setCalendario(e.target.value as typeof calendario)}
+                className="!h-9 !w-auto"
+              >
+                <option value="teams">Microsoft Teams</option>
+                {GOOGLE_CLIENT_ID && <option value="google">Google Calendar</option>}
+                <option value="local">Solo Planner</option>
+              </Select>}
+              {calendario !== 'local' && (
+                <>
+                  <Input
+                    type="time"
+                    aria-label="Hora de entrevista"
+                    value={hora}
+                    disabled={guardando}
+                    onChange={(e) => setHora(e.target.value)}
+                    className="!h-9 !w-auto"
+                  />
+                  {calendario === 'google' && <span className="text-muted">Hora de Santiago · 30 min</span>}
+                </>
+              )}
+            </>
+          )}
+          <Button sm disabled={!fecha || guardando || (pedirFecha.etapa === 'Entrevista Agendada' && calendario !== 'local' && !hora)} onClick={() => void confirmarFecha()}>
+            {pedirFecha.soloGoogle ? 'Continuar' : 'Guardar'}
           </Button>
           <Button sm variant="ghost" disabled={guardando} onClick={() => setPedirFecha(null)}>
             Cancelar
@@ -315,18 +367,29 @@ export function PlannerPage() {
                 <div className="mt-1 space-y-2">
                   {items.length === 0 && <Empty>Sin Tareas</Empty>}
                   {visibles.map((e) => (
-                    <TaskCard
-                      key={e.id}
-                      e={e}
-                      done={est === 'Informe enviado'}
-                      arrastrando={dragId === e.id}
-                      onDragStart={(ev) => alArrastrar(ev, e.id)}
-                      onDragEnd={alTerminarArrastre}
-                      onClick={() => {
-                        if (recienArrastrado.current) return;
-                        navigate(`/solicitudes/${e.id}`);
-                      }}
-                    />
+                    <div key={e.id}>
+                      <TaskCard
+                        e={e}
+                        done={est === 'Informe enviado'}
+                        arrastrando={dragId === e.id}
+                        onDragStart={(ev) => alArrastrar(ev, e.id)}
+                        onDragEnd={alTerminarArrastre}
+                        onClick={() => {
+                          if (recienArrastrado.current) return;
+                          navigate(`/solicitudes/${e.id}`);
+                        }}
+                      />
+                      {GOOGLE_CLIENT_ID && rol !== 'jefatura' && est === 'Entrevista Agendada' && e.fechaEntrevista && (
+                        <Button sm variant="ghost" disabled={guardando} aria-label={`Google Calendar: ${e.nombre}`} onClick={() => {
+                          setFecha(e.fechaEntrevista!);
+                          setHora('10:00');
+                          setCalendario('google');
+                          setPedirFecha({ id: e.id, etapa: est, nombre: e.nombre, soloGoogle: true });
+                        }}>
+                          Google Calendar
+                        </Button>
+                      )}
+                    </div>
                   ))}
                 </div>
 
