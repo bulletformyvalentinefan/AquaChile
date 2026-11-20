@@ -27,6 +27,7 @@ export function SolicitudDetallePage() {
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const [sincronizando, setSincronizando] = useState(false);
   const [enviandoCorreo, setEnviandoCorreo] = useState(false);
+  const [generandoInforme, setGenerandoInforme] = useState(false);
   const [avisoSync, setAvisoSync] = useState('');
   const [errorSync, setErrorSync] = useState('');
 
@@ -58,6 +59,20 @@ export function SolicitudDetallePage() {
     }
   }
 
+  async function generarInforme() {
+    setGenerandoInforme(true);
+    setAvisoSync('');
+    setErrorSync('');
+    try {
+      const documento = await apiM365.generarInforme(id);
+      setAvisoSync(`Informe generado: ${documento.nombreOriginal}`);
+    } catch (e) {
+      setErrorSync(mensajeError(e));
+    } finally {
+      setGenerandoInforme(false);
+    }
+  }
+
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
     return (
@@ -86,6 +101,11 @@ export function SolicitudDetallePage() {
             {puedeVerM365 && (
               <Button variant="ghost" onClick={enviarCorreo} disabled={enviandoCorreo}>
                 {enviandoCorreo ? 'Enviando…' : 'Enviar correo'}
+              </Button>
+            )}
+            {puedeVerM365 && (
+              <Button variant="ghost" onClick={generarInforme} disabled={generandoInforme}>
+                {generandoInforme ? 'Generando…' : 'Generar informe'}
               </Button>
             )}
             <Link

@@ -67,5 +67,11 @@ export function crearControladorM365(servicio: ServicioM365) {
     res.json(await servicio.agendar(id.data, fecha, hora));
   };
 
-  return { estado, guardar, probar, tareas, items, reuniones, sincronizar, enviarCorreo, agendar };
+  const generarInforme: RequestHandler = async (req, res) => {
+    const id = idSchema.safeParse(req.params.id);
+    if (!id.success) throw noEncontrado('Solicitud');
+    res.status(201).json(await servicio.generarInforme(id.data));
+  };
+
+  return { estado, guardar, probar, tareas, items, reuniones, sincronizar, enviarCorreo, agendar, generarInforme };
 }

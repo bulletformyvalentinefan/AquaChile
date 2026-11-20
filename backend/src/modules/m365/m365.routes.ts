@@ -15,6 +15,7 @@ export function rutasM365(servicio: ServicioM365): Router {
   r.post('/solicitudes/:id/sincronizar', exigirRol('admin', 'analista', 'evaluador'), c.sincronizar);
   r.post('/solicitudes/:id/enviar-correo', exigirRol('admin', 'analista', 'evaluador'), c.enviarCorreo);
   r.post('/solicitudes/:id/agendar', exigirRol('admin', 'analista', 'evaluador'), c.agendar);
+  r.post('/solicitudes/:id/generar-informe', exigirRol('admin', 'analista', 'evaluador'), c.generarInforme);
   r.put('/workspace', exigirRol('admin'), c.guardar);
   r.post('/probar', exigirRol('admin'), c.probar);
 
