@@ -40,6 +40,24 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
+// Fin de una entrevista de una hora, incluso si empieza a las 23:00.
+function finEntrevista(fecha: string, hora: string): { fecha: string; hora: string } {
+  const [h, m] = hora.split(':').map(Number);
+  const inicio = new Date(Date.UTC(2000, 0, 1, h, m));
+  const fin = new Date(inicio.getTime() + 60 * 60_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    fecha: fin.getUTCDate() === inicio.getUTCDate() ? fecha : siguienteDia(fecha),
+    hora: `${pad(fin.getUTCHours())}:${pad(fin.getUTCMinutes())}`,
+  };
+}
+
+function siguienteDia(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
@@ -133,12 +151,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!candidato) throw noEncontrado('Candidato');
 
       const workspace = await exigirWorkspace();
-      const h = Number(hora.split(':')[0]);
-      const finHora = hora.replace(/^\d{2}/, String((h + 1) % 24).padStart(2, '0'));
+      const fin = finEntrevista(fecha, hora);
       const reunion = await cliente.crearReunion(workspace, {
         asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
         inicio: `${fecha}T${hora}:00`,
-        fin: `${fecha}T${finHora}:00`,
+        fin: `${fin.fecha}T${fin.hora}:00`,
         invitados: [candidato.correo],
       });
 

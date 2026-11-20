@@ -59,7 +59,7 @@ describe('worker M365', () => {
     expect(repos.outboxDatos[0].status).toBe('pendiente');
   });
 
-  it('marca error cuando Graph falla', async () => {
+  it('deja el error para reintento cuando Graph falla', async () => {
     const repos = reposEnMemoria();
     await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
     await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'crear_carpeta_sharepoint', { nombre: 'X' });
@@ -68,7 +68,7 @@ describe('worker M365', () => {
     cliente.crearCarpeta = async () => { throw new Error('boom'); };
     await procesarLote({ cliente, outbox: repos.outbox, workspace: repos.m365, guardarResultado: async () => {} });
 
-    expect(repos.outboxDatos[0].status).toBe('error');
+    expect(repos.outboxDatos[0].status).toBe('pendiente');
     expect(repos.outboxDatos[0].lastError).toBe('boom');
   });
 });

@@ -427,7 +427,7 @@ export function reposEnMemoria(
       async marcarError(id: string, error: string) {
         const entrada = outboxDatos.find((o) => o.id === id);
         if (entrada) {
-          entrada.status = 'error';
+          entrada.status = entrada.attempts < 5 ? 'pendiente' : 'error';
           entrada.lastError = error;
         }
       },

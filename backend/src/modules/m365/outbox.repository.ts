@@ -65,7 +65,7 @@ export function crearRepoOutbox(consultar: Consultar): RepoOutbox {
     async marcarError(id, error) {
       await consultar(
         `update public.sync_outbox
-           set status = 'error',
+           set status = case when attempts < 5 then 'pendiente' else 'error' end,
                last_error = $2,
                next_attempt_at = now() + (least(power(2, least(attempts, 6)), 3600) * interval '1 second'),
                updated_at = now()
