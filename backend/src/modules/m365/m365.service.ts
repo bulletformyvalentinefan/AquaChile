@@ -16,6 +16,8 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
+import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 
 interface Deps {
   repo: RepoM365;
@@ -26,6 +28,8 @@ interface Deps {
   evaluaciones: RepoEvaluaciones;
   cliente: ClienteM365;
   asistente: ClienteAsistente;
+  notificaciones?: ServicioNotificaciones;
+  usuarios?: RepoUsuarios;
   credencialesConfiguradas: boolean;
 }
 
@@ -36,7 +40,7 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -148,6 +152,43 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
       await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
       await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: 'Entrevista Agendada' });
+
+      const actualizada = await solicitudes.obtener(id);
+      if (actualizada && notificaciones) {
+        const responsable = actualizada.responsableId && usuarios
+          ? await usuarios.obtener(actualizada.responsableId)
+          : null;
+        await notificaciones.encolar({
+          plantilla: 'entrevista_agendada',
+          destinatario: candidato.correo,
+          candidatoId: candidato.id,
+          solicitudId: id,
+          datos: {
+            nombre: candidato.nombre,
+            cargo: solicitud.cargo,
+            fecha,
+            hora,
+            enlace: reunion.joinUrl,
+            responsable: responsable?.nombre,
+          },
+        });
+        if (responsable) {
+          await notificaciones.encolar({
+            plantilla: 'entrevista_agendada',
+            destinatario: responsable.correo,
+            candidatoId: candidato.id,
+            solicitudId: id,
+            datos: {
+              nombre: responsable.nombre,
+              cargo: solicitud.cargo,
+              fecha,
+              hora,
+              enlace: reunion.joinUrl,
+              responsable: responsable.nombre,
+            },
+          });
+        }
+      }
 
       return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
     },

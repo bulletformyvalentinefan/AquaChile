@@ -28,6 +28,11 @@ import type { RepoM365 } from './modules/m365/m365.repository.js';
 import type { RepoOutbox } from './modules/m365/outbox.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
+import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
+import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
+import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.js';
+import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
+import type { ServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
 import { crearServicioEvaluaciones } from './modules/evaluaciones/evaluaciones.service.js';
 import type { RepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
@@ -51,12 +56,14 @@ export interface Repositorios {
   conversaciones: RepoConversaciones;
   m365: RepoM365;
   outbox: RepoOutbox;
+  mensajes: RepoMensajes;
 }
 
 export interface OpcionesApp {
   verificarBase?: () => Promise<boolean>;
   asistente?: ClienteAsistente;
   clienteM365?: ClienteM365;
+  notificaciones?: ServicioNotificaciones;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -130,6 +137,16 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       clientSecret: config.azureClientSecret,
     });
 
+  const notificaciones = opciones.notificaciones ?? crearServicioNotificaciones({
+    repo: repos.mensajes,
+    proveedor: crearProveedorCorreo({
+      url: config.mailApiUrl,
+      token: config.mailApiToken,
+      remitente: config.mailFrom,
+      timeoutMs: config.mailTimeoutMs,
+    }),
+  });
+
   const servicioM365 = crearServicioM365({
     repo: repos.m365,
     outbox: repos.outbox,
@@ -139,6 +156,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     evaluaciones: repos.evaluaciones,
     cliente: clienteM365,
     asistente: clienteAsistente,
+    notificaciones,
+    usuarios: repos.usuarios,
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,
     ),
@@ -156,15 +175,16 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     workspace: repos.m365,
   });
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
-  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
+  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones })));
   app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
-  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes(repos)));
-  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones(repos)));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones })));
+  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones({ ...repos, notificaciones })));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
-  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos })));
+  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones })));
+  app.use('/api/notificaciones', exigirSesion, rutasNotificaciones(notificaciones));
   app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
   app.use((_req, res) => {

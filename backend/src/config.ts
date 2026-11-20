@@ -37,6 +37,14 @@ const esquema = z.object({
   AZURE_TENANT_ID: z.string().trim().default(''),
   AZURE_CLIENT_ID: z.string().trim().default(''),
   AZURE_CLIENT_SECRET: z.string().trim().default(''),
+  // Correo: Maddy + smtp2http. Sin MAIL_API_URL el mensaje solo se registra en el log.
+  MAIL_API_URL: z.preprocess(
+    (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
+    z.string().trim().url({ error: 'MAIL_API_URL debe ser una URL' }).optional(),
+  ),
+  MAIL_API_TOKEN: z.string().trim().default(''),
+  MAIL_FROM: z.string().trim().default('no-responder@aquachile.local'),
+  MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -104,4 +112,8 @@ export const config = {
   azureTenantId: entorno.AZURE_TENANT_ID,
   azureClientId: entorno.AZURE_CLIENT_ID,
   azureClientSecret: entorno.AZURE_CLIENT_SECRET,
+  mailApiUrl: entorno.MAIL_API_URL ?? '',
+  mailApiToken: entorno.MAIL_API_TOKEN,
+  mailFrom: entorno.MAIL_FROM,
+  mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
 };

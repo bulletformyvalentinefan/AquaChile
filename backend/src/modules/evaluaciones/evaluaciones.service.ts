@@ -1,5 +1,7 @@
 // Reglas de negocio de evaluaciones: solicitud válida y cierre del proceso (RF09).
 import { HttpError, noEncontrado } from '../../errores.js';
+import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { CambiosEvaluacion, FiltrosEvaluacion, NuevaEvaluacion } from './evaluaciones.model.js';
 import type { RepoEvaluaciones } from './evaluaciones.repository.js';
@@ -7,9 +9,11 @@ import type { RepoEvaluaciones } from './evaluaciones.repository.js';
 interface Deps {
   evaluaciones: RepoEvaluaciones;
   solicitudes: RepoSolicitudes;
+  candidatos?: RepoCandidatos;
+  notificaciones?: ServicioNotificaciones;
 }
 
-export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
+export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidatos, notificaciones }: Deps) {
   // PostgreSQL devuelve 23505 si dos peticiones intentan crear la evaluación a la vez.
   function esDuplicado(error: unknown): boolean {
     return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === '23505';
@@ -34,6 +38,21 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
     const evaluacion = await evaluaciones.obtener(id);
     if (!evaluacion) throw noEncontrado('Evaluación');
     return evaluacion;
+  }
+
+  async function notificarCompletada(solicitudId: string) {
+    if (!notificaciones || !candidatos) return;
+    const solicitud = await solicitudes.obtener(solicitudId);
+    if (!solicitud) return;
+    const candidato = await candidatos.obtener(solicitud.candidatoId);
+    if (!candidato) return;
+    await notificaciones.encolar({
+      plantilla: 'evaluacion_completada',
+      destinatario: candidato.correo,
+      candidatoId: candidato.id,
+      solicitudId,
+      datos: { nombre: candidato.nombre, cargo: solicitud.cargo },
+    });
   }
 
   async function crearEvaluacion(datos: NuevaEvaluacion) {
@@ -63,7 +82,10 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
         throw new HttpError(409, 'La solicitud ya tiene una evaluación registrada');
       }
       const evaluacion = await crearEvaluacion(datos);
-      if (evaluacion.estado === 'Completada') await finalizarSolicitud(evaluacion.solicitudId);
+      if (evaluacion.estado === 'Completada') {
+        await finalizarSolicitud(evaluacion.solicitudId);
+        await notificarCompletada(evaluacion.solicitudId);
+      }
       return evaluacion;
     },
 
@@ -74,7 +96,10 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes }: Deps) {
       }
       const evaluacion = await evaluaciones.actualizar(id, cambios);
       if (!evaluacion) throw noEncontrado('Evaluación');
-      if (evaluacion.estado === 'Completada') await finalizarSolicitud(actual.solicitudId);
+      if (evaluacion.estado === 'Completada') {
+        await finalizarSolicitud(actual.solicitudId);
+        if (actual.estado !== 'Completada') await notificarCompletada(actual.solicitudId);
+      }
       return evaluacion;
     },
   };

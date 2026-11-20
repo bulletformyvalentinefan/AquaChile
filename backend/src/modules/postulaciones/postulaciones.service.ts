@@ -5,6 +5,7 @@ import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioDocumentos } from '../documentos/documentos.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
 
@@ -13,6 +14,7 @@ interface Deps {
   candidatos: RepoCandidatos;
   solicitudes: RepoSolicitudes;
   documentos: ServicioDocumentos;
+  notificaciones?: ServicioNotificaciones;
 }
 
 function codigo(id: string): string {
@@ -28,7 +30,7 @@ function nombreCv(url: string, nombre: string): string {
   }
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos }: Deps) {
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -45,6 +47,12 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
     async crear(datos: NuevaPostulacion) {
       if (datos.website) return { codigo: codigo(randomUUID()) };
       const postulacion = await postulaciones.crear(datos);
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_recibida',
+        destinatario: postulacion.correo,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, codigo: codigo(postulacion.id) },
+      });
       return { codigo: codigo(postulacion.id) };
     },
 
@@ -83,15 +91,31 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
 
-      return actualizar(id, 'Aceptada');
+      const actualizada = await actualizar(id, 'Aceptada');
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_aceptada',
+        destinatario: postulacion.correo,
+        candidatoId: candidato.id,
+        solicitudId: solicitud.id,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo },
+      });
+      return actualizada;
     },
 
-    async rechazar(id: string) {
+    async rechazar(id: string, motivo?: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
       }
-      return actualizar(id, 'Rechazada');
+      const actualizada = await actualizar(id, 'Rechazada');
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_rechazada',
+        destinatario: postulacion.correo,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, motivo },
+      });
+      return actualizada;
     },
   };
 }

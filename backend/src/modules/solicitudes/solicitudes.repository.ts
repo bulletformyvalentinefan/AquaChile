@@ -15,6 +15,13 @@ export interface RepoSolicitudes {
     teamsMeetingId: string;
     joinWebUrl: string | null;
   }): Promise<void>;
+  marcarEntrevista(id: string, datos: {
+    fechaEntrevista: string;
+    horaEntrevista: string;
+    calendarioTipo: 'google' | 'local';
+    calendarEventUrl: string | null;
+    googleEventId: string | null;
+  }): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
 }
 
@@ -26,6 +33,9 @@ const SELECT = `
          to_char(s.hora_entrevista, 'HH24:MI') as "horaEntrevista",
          s.teams_meeting_id as "teamsMeetingId",
          s.join_web_url as "joinWebUrl",
+         s.calendario_tipo as "calendarioTipo",
+         s.calendar_event_url as "calendarEventUrl",
+         s.google_event_id as "googleEventId",
          s.transcript_status as "transcriptStatus",
          s.transcript_text as "transcriptText",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
@@ -55,6 +65,10 @@ const COLUMNAS: Record<string, string> = {
   estado: 'estado',
   etapaPlanner: 'etapa_planner',
   fechaEntrevista: 'fecha_entrevista',
+  horaEntrevista: 'hora_entrevista',
+  calendarioTipo: 'calendario_tipo',
+  calendarEventUrl: 'calendar_event_url',
+  googleEventId: 'google_event_id',
 };
 
 export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
@@ -139,10 +153,29 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 hora_entrevista = $3,
                 teams_meeting_id = $4,
                 join_web_url = $5,
+                calendario_tipo = 'teams',
+                calendar_event_url = $5,
+                google_event_id = null,
                 transcript_status = 'pendiente',
                 actualizado_en = now()
           where id = $1`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.teamsMeetingId, datos.joinWebUrl],
+      );
+    },
+
+    async marcarEntrevista(id, datos) {
+      await consultar(
+        `update public.solicitudes
+            set etapa_planner = 'Entrevista Agendada',
+                estado = 'En proceso',
+                fecha_entrevista = $2,
+                hora_entrevista = $3,
+                calendario_tipo = $4,
+                calendar_event_url = $5,
+                google_event_id = $6,
+                actualizado_en = now()
+          where id = $1`,
+        [id, datos.fechaEntrevista, datos.horaEntrevista, datos.calendarioTipo, datos.calendarEventUrl, datos.googleEventId],
       );
     },
 

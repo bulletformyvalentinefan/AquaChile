@@ -5,6 +5,7 @@ import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidat
 import type { Documento } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
+import type { Mensaje, NuevoMensaje } from '../modules/notificaciones/notificaciones.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
@@ -44,6 +45,9 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     horaEntrevista: null,
     teamsMeetingId: null,
     joinWebUrl: null,
+    calendarioTipo: null,
+    calendarEventUrl: null,
+    googleEventId: null,
     transcriptStatus: 'pendiente',
     transcriptText: null,
     categoria: null,
@@ -133,6 +137,7 @@ export function reposEnMemoria(
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
   const outboxDatos: EntradaOutbox[] = [];
+  const mensajesCola: Mensaje[] = [];
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
@@ -159,6 +164,7 @@ export function reposEnMemoria(
       return workspaceM365;
     },
     outboxDatos,
+    mensajesCola,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -426,6 +432,63 @@ export function reposEnMemoria(
         }
       },
     },
+    mensajes: {
+      async crear(d: NuevoMensaje) {
+        const mensaje: Mensaje = {
+          id: `90000000-0000-4000-8000-${String(mensajesCola.length + 1).padStart(12, '0')}`,
+          candidatoId: d.candidatoId ?? null,
+          solicitudId: d.solicitudId ?? null,
+          postulacionId: d.postulacionId ?? null,
+          destinatario: d.destinatario,
+          plantilla: d.plantilla,
+          asunto: d.asunto,
+          cuerpo: d.cuerpo,
+          estado: 'pendiente',
+          intentos: 0,
+          proximoIntento: '2026-11-20T00:00:00Z',
+          ultimoError: null,
+          metadata: d.metadata ?? {},
+          creadoEn: '2026-11-20T00:00:00Z',
+          enviadoEn: null,
+        };
+        mensajesCola.push(mensaje);
+        return mensaje;
+      },
+      async listar(f) {
+        return mensajesCola.filter((m) =>
+          (!f.solicitudId || m.solicitudId === f.solicitudId) &&
+          (!f.candidatoId || m.candidatoId === f.candidatoId) &&
+          (!f.postulacionId || m.postulacionId === f.postulacionId) &&
+          (!f.estado || m.estado === f.estado),
+        );
+      },
+      async reclamar(limite: number) {
+        const tomados = mensajesCola.filter((m) => m.estado === 'pendiente').slice(0, limite);
+        for (const mensaje of tomados) {
+          mensaje.estado = 'procesando';
+          mensaje.intentos += 1;
+        }
+        return tomados;
+      },
+      async marcarEnviado(id: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) {
+          mensaje.estado = 'enviado';
+          mensaje.enviadoEn = '2026-11-20T00:00:00Z';
+        }
+      },
+      async marcarError(id: string, error: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) {
+          mensaje.estado = 'error';
+          mensaje.ultimoError = error;
+        }
+      },
+      async reintentar(id: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) mensaje.estado = 'pendiente';
+      },
+    },
     solicitudes: {
       listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado)
         .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
@@ -475,7 +538,24 @@ export function reposEnMemoria(
           horaEntrevista: reunion.horaEntrevista,
           teamsMeetingId: reunion.teamsMeetingId,
           joinWebUrl: reunion.joinWebUrl,
+          calendarioTipo: 'teams',
+          calendarEventUrl: reunion.joinWebUrl,
           transcriptStatus: 'pendiente',
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarEntrevista(id, entrevista) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          estado: 'En proceso',
+          etapaPlanner: 'Entrevista Agendada',
+          fechaEntrevista: entrevista.fechaEntrevista,
+          horaEntrevista: entrevista.horaEntrevista,
+          calendarioTipo: entrevista.calendarioTipo,
+          calendarEventUrl: entrevista.calendarEventUrl,
+          googleEventId: entrevista.googleEventId,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },

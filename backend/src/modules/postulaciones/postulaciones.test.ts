@@ -24,6 +24,7 @@ describe('postulaciones', () => {
     expect(r.status).toBe(201);
     expect(r.body.codigo).toHaveLength(8);
     expect(repos.postulacionesDatos[0]).toMatchObject({ nombre: nueva.nombre, estado: 'Pendiente' });
+    expect(repos.mensajesCola[0]).toMatchObject({ plantilla: 'postulacion_recibida', destinatario: nueva.correo });
   });
 
   it('rechaza datos inválidos o sin consentimiento', async () => {

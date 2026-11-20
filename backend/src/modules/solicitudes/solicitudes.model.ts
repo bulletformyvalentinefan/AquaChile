@@ -22,6 +22,9 @@ export interface Solicitud {
   horaEntrevista: string | null; // HH:mm
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
+  calendarioTipo: 'teams' | 'google' | 'local' | null;
+  calendarEventUrl: string | null;
+  googleEventId: string | null;
   transcriptStatus: string;
   transcriptText: string | null;
   categoria: string | null; // resultado de la evaluación completada
@@ -68,11 +71,24 @@ export const moverPlannerSchema = z.object({
 });
 export type MoverPlanner = z.infer<typeof moverPlannerSchema>;
 
+export const registrarEntrevistaSchema = z.object({
+  fecha: z.iso.date({ error: 'Fecha de entrevista inválida' }),
+  hora: z.string().regex(/^\d{2}:\d{2}$/, { error: 'Hora inválida (HH:mm)' }),
+  calendario: z.enum(['google', 'local'], { error: 'Calendario inválido' }),
+  eventUrl: z.string().trim().url({ error: 'Enlace de calendario inválido' }).optional(),
+  eventId: z.string().trim().max(500).optional(),
+});
+export type RegistrarEntrevista = z.infer<typeof registrarEntrevistaSchema>;
+
 // Campos que el repositorio puede persistir además de los editables.
 export type CambiosPersistidos = CambiosSolicitud & {
   estado?: EstadoSolicitud;
   etapaPlanner?: EtapaPlanner;
   fechaEntrevista?: string | null;
+  horaEntrevista?: string | null;
+  calendarioTipo?: 'teams' | 'google' | 'local' | null;
+  calendarEventUrl?: string | null;
+  googleEventId?: string | null;
 };
 
 export const filtrosSchema = z.object({

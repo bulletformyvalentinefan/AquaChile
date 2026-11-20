@@ -4,12 +4,14 @@ import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import {
   transicionPermitida,
   type CambiosSolicitud,
   type FiltrosSolicitud,
   type MoverPlanner,
   type NuevaSolicitud,
+  type RegistrarEntrevista,
 } from './solicitudes.model.js';
 import type { RepoSolicitudes } from './solicitudes.repository.js';
 
@@ -18,9 +20,10 @@ interface Deps {
   candidatos: RepoCandidatos;
   usuarios: RepoUsuarios;
   evaluaciones: RepoEvaluaciones;
+  notificaciones?: ServicioNotificaciones;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -41,11 +44,30 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     obtener,
 
     async crear(datos: NuevaSolicitud) {
-      if (!(await candidatos.obtener(datos.candidatoId))) {
+      const candidato = await candidatos.obtener(datos.candidatoId);
+      if (!candidato) {
         throw new HttpError(400, 'Datos inválidos', { candidatoId: 'El candidato no existe' });
       }
       await validarResponsable(datos.responsableId);
-      return solicitudes.crear(datos);
+      const creada = await solicitudes.crear(datos);
+      const responsable = datos.responsableId ? await usuarios.obtener(datos.responsableId) : null;
+      await notificaciones?.encolar({
+        plantilla: 'solicitud_creada',
+        destinatario: candidato.correo,
+        candidatoId: candidato.id,
+        solicitudId: creada.id,
+        datos: { nombre: candidato.nombre, cargo: creada.cargo, responsable: responsable?.nombre },
+      });
+      if (responsable) {
+        await notificaciones?.encolar({
+          plantilla: 'solicitud_asignada',
+          destinatario: responsable.correo,
+          candidatoId: candidato.id,
+          solicitudId: creada.id,
+          datos: { nombre: candidato.nombre, cargo: creada.cargo, responsable: responsable.nombre },
+        });
+      }
+      return creada;
     },
 
     async actualizar(id: string, cambios: CambiosSolicitud) {
@@ -110,6 +132,56 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
       return actualizarPlanner(actual, etapa, fechaEntrevista);
     },
+
+    // Guarda una entrevista agendada fuera de Teams (Google Calendar o solo Planner).
+    async registrarEntrevista(id: string, datos: RegistrarEntrevista) {
+      const actual = await obtener(id);
+      if (!actual.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
+      await solicitudes.marcarEntrevista(id, {
+        fechaEntrevista: datos.fecha,
+        horaEntrevista: datos.hora,
+        calendarioTipo: datos.calendario,
+        calendarEventUrl: datos.eventUrl ?? null,
+        googleEventId: datos.eventId ?? null,
+      });
+      const actualizada = await obtener(id);
+      const candidato = await candidatos.obtener(actualizada.candidatoId);
+      const responsable = actualizada.responsableId ? await usuarios.obtener(actualizada.responsableId) : null;
+      const enlace = datos.eventUrl ?? null;
+      if (candidato) {
+        await notificaciones?.encolar({
+          plantilla: 'entrevista_agendada',
+          destinatario: candidato.correo,
+          candidatoId: candidato.id,
+          solicitudId: actualizada.id,
+          datos: {
+            nombre: candidato.nombre,
+            cargo: actualizada.cargo,
+            fecha: datos.fecha,
+            hora: datos.hora,
+            enlace,
+            responsable: responsable?.nombre,
+          },
+        });
+      }
+      if (responsable) {
+        await notificaciones?.encolar({
+          plantilla: 'entrevista_agendada',
+          destinatario: responsable.correo,
+          candidatoId: actualizada.candidatoId,
+          solicitudId: actualizada.id,
+          datos: {
+            nombre: responsable.nombre,
+            cargo: actualizada.cargo,
+            fecha: datos.fecha,
+            hora: datos.hora,
+            enlace,
+            responsable: responsable.nombre,
+          },
+        });
+      }
+      return actualizada;
+    },
   };
 
   async function actualizarPlanner(actual: Awaited<ReturnType<typeof obtener>>, etapa: MoverPlanner['etapa'], fechaEntrevista: MoverPlanner['fechaEntrevista']) {
@@ -121,6 +193,18 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       actual,
     );
     if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de moverla');
+    if (etapa === 'Informe enviado') {
+      const candidato = await candidatos.obtener(actualizada.candidatoId);
+      if (candidato) {
+        await notificaciones?.encolar({
+          plantilla: 'informe_enviado',
+          destinatario: candidato.correo,
+          candidatoId: candidato.id,
+          solicitudId: actualizada.id,
+          datos: { nombre: candidato.nombre, cargo: actualizada.cargo },
+        });
+      }
+    }
     return actualizada;
   }
 }

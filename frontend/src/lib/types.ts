@@ -53,6 +53,9 @@ export interface Solicitud {
   horaEntrevista: string | null; // HH:mm
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
+  calendarioTipo: 'teams' | 'google' | 'local' | null;
+  calendarEventUrl: string | null;
+  googleEventId: string | null;
   transcriptStatus: string;
   categoria: ResultadoEvaluacion | null;
   responsableId: string | null;

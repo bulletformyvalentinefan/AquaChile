@@ -11,12 +11,25 @@ import { crearClienteGraph } from './modules/m365/graph.client.js';
 import { crearRepoM365 } from './modules/m365/m365.repository.js';
 import { crearRepoOutbox } from './modules/m365/outbox.repository.js';
 import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m365/m365.worker.js';
+import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
+import { crearRepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
+import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
 
 const repoM365 = crearRepoM365(consultar);
 const outbox = crearRepoOutbox(consultar);
+const mensajes = crearRepoMensajes(consultar);
+const notificaciones = crearServicioNotificaciones({
+  repo: mensajes,
+  proveedor: crearProveedorCorreo({
+    url: config.mailApiUrl,
+    token: config.mailApiToken,
+    remitente: config.mailFrom,
+    timeoutMs: config.mailTimeoutMs,
+  }),
+});
 const clienteM365 = crearClienteGraph({
   tenantId: config.azureTenantId,
   clientId: config.azureClientId,
@@ -36,8 +49,9 @@ const app = crearApp(
     conversaciones: crearRepoConversaciones(consultar),
     m365: repoM365,
     outbox,
+    mensajes,
   },
-  { verificarBase, clienteM365 },
+  { verificarBase, clienteM365, notificaciones },
 );
 
 // Actualiza solo los campos de espejo de una solicitud, con columnas fijas.
@@ -73,6 +87,14 @@ const intervaloWorker = setInterval(() => {
   }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 15_000);
 intervaloWorker.unref();
+
+// Worker de correo: mismo proceso, sin pod adicional.
+// shortcut: worker in-process; extraer a un proceso separado si el volumen crece.
+const intervaloCorreo = setInterval(() => {
+  void notificaciones.procesar(20)
+    .catch((error) => console.error('Worker correo:', error instanceof Error ? error.message : error));
+}, 15_000);
+intervaloCorreo.unref();
 
 async function listarSolicitudesPlanner() {
   return consultar<{ id: string; plannerTaskId: string; etapa: string }>(
