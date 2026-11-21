@@ -6,6 +6,7 @@ export interface RepoPostulaciones {
   crear(datos: NuevaPostulacion): Promise<Postulacion>;
   listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
+  existe(correo: string, requisicionId?: string | null): Promise<boolean>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
 }
 
@@ -43,8 +44,18 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
     },
 
     async obtener(id) {
-      const [fila] = await consultar<Postulacion>(`${SELECT} where id = $1`, [id]);
+      const [fila] = await consultar<Postulacion>(`${SELECT} where p.id = $1`, [id]);
       return fila ?? null;
+    },
+
+    async existe(correo, requisicionId) {
+      const [fila] = await consultar<{ existe: boolean }>(
+        requisicionId
+          ? 'select exists(select 1 from public.postulaciones where lower(correo) = lower($1) and requisicion_id = $2) as existe'
+          : 'select exists(select 1 from public.postulaciones where lower(correo) = lower($1)) as existe',
+        requisicionId ? [correo, requisicionId] : [correo],
+      );
+      return fila.existe;
     },
 
     async actualizar(id, cambios) {

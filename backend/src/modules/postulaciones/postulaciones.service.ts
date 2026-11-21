@@ -50,6 +50,9 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
   return {
     async crear(datos: NuevaPostulacion) {
       if (datos.website) return { codigo: codigo(randomUUID()) };
+      if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
+        throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
+      }
       let entrada = datos;
       if (datos.requisicionId && s1) {
         const requisicion = await s1.obtenerRequisicion(datos.requisicionId);

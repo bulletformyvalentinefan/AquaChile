@@ -284,6 +284,9 @@ export function reposEnMemoria(
         .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
+      async existe(correo: string, requisicionId?: string | null) {
+        return postulacionesDatos.some((p) => p.correo.toLowerCase() === correo.toLowerCase() && (!requisicionId || p.requisicionId === requisicionId));
+      },
       async crear(d: NuevaPostulacion) {
         nPostulacion += 1;
         const p = postulacion({
