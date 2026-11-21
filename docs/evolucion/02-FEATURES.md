@@ -20,23 +20,23 @@
 |---|---|---|---|---|
 | F01 | Identidad y acceso | Ahora | S0 | Demo por correo |
 | F02 | Organización y catálogos | Ahora | S0 | Parcial |
-| F03 | Requisiciones | Ahora | S1 | No existe |
-| F04 | Perfil de cargo | Ahora | S1 | Parcial (cargo/familia) |
-| F05 | Portal de empleo | Ahora | S1 | Landing + formulario |
+| F03 | Requisiciones | Ahora | S1 | Implementado (parcial) |
+| F04 | Perfil de cargo | Ahora | S1 | Implementado (parcial) |
+| F05 | Portal de empleo | Ahora | S1 | Portal + postulación |
 | F06 | Postulación | Ahora | S1 | Formulario simple |
 | F07 | Triaje | Ahora | S1 | Funcional |
-| F08 | Expediente único | Ahora | S2 | Parcial |
+| F08 | Expediente único | Ahora | S2 | Implementado (parcial) |
 | F09 | Evaluación psicolaboral | Ahora | S3 | Manual |
 | F10 | Entrevistas y scorecards | Siguiente | S4 | Solo fecha |
 | F11 | Informes | Ahora | S3 | No existe |
-| F12 | Comunicaciones | Ahora | S2 | No existe |
-| F13 | Portal del candidato | Ahora | S2 | No existe |
+| F12 | Comunicaciones | Ahora | S2 | Implementado (parcial) |
+| F13 | Portal del candidato | Ahora | S2 | Implementado (parcial) |
 | F14 | Dashboard y analítica | Ahora | S4 | 4 KPIs + estadísticas |
-| F15 | Auditoría y compliance | Ahora | S0 base / S5 completo | No existe |
+| F15 | Auditoría y compliance | Ahora | S0 base / S5 completo | Implementado (parcial) |
 | F16 | Documentos y storage | Ahora | S2 | SharePoint |
 | F17 | IA | Siguiente | S6 | Salmi |
 | F18 | Integraciones | Ahora/Siguiente | S3/S6 | M365 lectura/escritura |
-| F19 | Administración | Ahora | S0 base / S5 completo | No existe |
+| F19 | Administración | Ahora | S0 base / S5 completo | Parcial |
 | F20 | Operación y plataforma | Ahora | S0 | Parcial |
 
 ---
