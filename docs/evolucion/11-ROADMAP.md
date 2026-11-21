@@ -2,7 +2,7 @@
 
 > **Objetivo:** ordenar la construcción en slices demostrables. Cada slice tiene alcance, pantallas, datos, criterio de salida y demo. Sin esto, el plan se convierte en una lista de deseos.
 >
-> **Actualización 2026-11-20:** M365 Fases 1–3 ya están implementadas en Express. Lo que sigue en S6 es SSO, plantillas/cell mapping, validación de citas e importación delta.
+> **Actualización 2026-11-20:** M365 Fases 1–3 ya están implementadas en Express. La primera vertical de S1 (requisiciones, perfiles, portal y postulación) y S2 (auditoría, expediente y portal del candidato) también está implementada. Lo que sigue en S6 es SSO, plantillas/cell mapping, validación de citas e importación delta.
 
 ---
 

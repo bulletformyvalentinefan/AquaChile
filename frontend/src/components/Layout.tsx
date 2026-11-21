@@ -8,10 +8,12 @@ const NAV = [
   { to: '/panel', label: 'Panel', icon: 'home', end: true },
   { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox' },
   { to: '/candidatos', label: 'Candidatos', icon: 'group' },
+  { to: '/requisiciones', label: 'Requisiciones', icon: 'work' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment' },
   { to: '/planner', label: 'Planner', icon: 'dashboard' },
   { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart' },
   { to: '/archivos', label: 'Archivos', icon: 'folder' },
+  { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge' },
   { to: '/m365', label: 'M365', icon: 'cloud' },
   { to: '/asistente', label: 'Asistente', icon: 'smart_toy' },
   { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add' },
@@ -31,6 +33,8 @@ export function Layout({ children }: { children: ReactNode }) {
     (item) =>
       (item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud')) &&
       (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')) &&
+      (item.to !== '/requisiciones' || puede(usuario.rol, 'gestionarRequisiciones')) &&
+      (item.to !== '/administracion/perfiles' || puede(usuario.rol, 'editarPerfiles')) &&
       (item.to !== '/m365' || puede(usuario.rol, 'configurarM365')),
   );
 

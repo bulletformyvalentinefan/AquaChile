@@ -6,8 +6,10 @@ import { ArchivosPage } from './ArchivosPage';
 
 const solicitudes = vi.hoisted(() => ({ listar: vi.fn(), obtener: vi.fn() }));
 const documentos = vi.hoisted(() => ({ listar: vi.fn(), subir: vi.fn(), descargar: vi.fn() }));
+const m365 = vi.hoisted(() => ({ items: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 vi.mock('../api/documentos', () => ({ apiDocumentos: documentos }));
+vi.mock('../api/m365', () => ({ apiM365: m365 }));
 
 const pedro = solicitud({
   id: 's1',
@@ -21,6 +23,7 @@ beforeEach(() => {
   solicitudes.listar.mockResolvedValue([pedro]);
   solicitudes.obtener.mockResolvedValue(pedro);
   documentos.listar.mockResolvedValue([]);
+  m365.items.mockResolvedValue([]);
 });
 
 describe('ArchivosPage', () => {
@@ -70,5 +73,14 @@ describe('ArchivosPage', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Subir Archivo' }));
 
     await waitFor(() => expect(documentos.subir).toHaveBeenCalledWith('s1', 'cv', archivo));
+  });
+
+  it('abre la biblioteca real de SharePoint desde el navegador de archivos', async () => {
+    renderEn(<ArchivosPage />, { ruta: '/archivos' });
+
+    await userEvent.click(await screen.findByRole('button', { name: /SharePoint/ }));
+
+    expect(await screen.findByText('Biblioteca de SharePoint')).toBeInTheDocument();
+    await waitFor(() => expect(m365.items).toHaveBeenCalledWith(''));
   });
 });

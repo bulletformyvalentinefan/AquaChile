@@ -1,0 +1,59 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { crearApp } from '../../app.js';
+import { ADMIN, ANALISTA, como, reposEnMemoria } from '../../test/fakes.js';
+
+const cuerpo = {
+  titulo: 'Operador de planta',
+  cargo: 'Operador de planta',
+  familia: 'Operativo',
+  headcount: 2,
+  prioridad: 'alta',
+  descripcion: 'Turno de planta',
+};
+
+describe('S1 requisiciones', () => {
+  it('crea, aprueba y publica una requisición', async () => {
+    const repos = reposEnMemoria();
+    const app = crearApp(repos);
+    const creada = await request(app).post('/api/requisiciones').set(como(ADMIN)).send(cuerpo);
+    expect(creada.status).toBe(201);
+    expect(creada.body.estado).toBe('borrador');
+
+    const id = creada.body.id;
+    expect((await request(app).post(`/api/requisiciones/${id}/enviar`).set(como(ANALISTA)).send({})).body.estado).toBe('pendiente');
+    expect((await request(app).post(`/api/requisiciones/${id}/aprobar`).set(como(ADMIN)).send({ comentario: 'ok' })).body.estado).toBe('aprobada');
+    expect((await request(app).post(`/api/requisiciones/${id}/publicar`).set(como(ADMIN)).send({})).body.estado).toBe('publicada');
+
+    const publicas = await request(app).get('/api/public/empleos');
+    expect(publicas.body).toHaveLength(1);
+    expect(publicas.body[0]).toMatchObject({ titulo: cuerpo.titulo, estado: 'publicada' });
+  });
+
+  it('exige motivo al rechazar y no publica sin aprobación', async () => {
+    const repos = reposEnMemoria();
+    const app = crearApp(repos);
+    const creada = await request(app).post('/api/requisiciones').set(como(ADMIN)).send(cuerpo);
+    const id = creada.body.id;
+    expect((await request(app).post(`/api/requisiciones/${id}/publicar`).set(como(ADMIN)).send({})).status).toBe(409);
+    await request(app).post(`/api/requisiciones/${id}/enviar`).set(como(ANALISTA)).send({});
+    expect((await request(app).post(`/api/requisiciones/${id}/rechazar`).set(como(ADMIN)).send({ comentario: '' })).status).toBe(400);
+    expect((await request(app).post(`/api/requisiciones/${id}/rechazar`).set(como(ADMIN)).send({ comentario: 'Falta presupuesto' })).body.estado).toBe('borrador');
+  });
+
+  it('versiona perfiles y no edita uno aprobado', async () => {
+    const repos = reposEnMemoria();
+    const app = crearApp(repos);
+    const perfil = await request(app).post('/api/perfiles').set(como(ANALISTA)).send({
+      cargo: 'Operador de planta',
+      familia: 'Operativo',
+      competencias: ['Seguridad'],
+      tests: [],
+      preguntas: ['¿Cómo cuidas la seguridad?'],
+    });
+    expect(perfil.status).toBe(201);
+    expect(perfil.body.version).toBe(1);
+    expect((await request(app).post(`/api/perfiles/${perfil.body.id}/aprobar`).set(como(ANALISTA)).send({})).body.estado).toBe('aprobado');
+    expect((await request(app).put(`/api/perfiles/${perfil.body.id}`).set(como(ANALISTA)).send({ cargo: 'Operador de planta', familia: 'Operativo' })).status).toBe(409);
+  });
+});

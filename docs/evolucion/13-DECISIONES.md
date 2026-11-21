@@ -13,7 +13,7 @@
 | D03 | Storage | Supabase Storage / S3 / R2 / SharePoint | SharePoint para archivos; Postgres solo metadatos | Jeremy | S2 | Implementada (retención pendiente) |
 | D04 | Correo | Resend / Postmark / SES | Resend por DX; Postmark si hay entregabilidad | Nicolás | S2 | Abierta |
 | D05 | Calendario | ICS / Google / Microsoft Graph | ICS + correo ahora; Graph después | Nicolás | S4 | Abierta |
-| D06 | Acceso del candidato | Token / cuenta / magic link | Tokenizado con expiración | Vicente | S2 | Abierta |
+| D06 | Acceso del candidato | Token / cuenta / magic link | Tokenizado con expiración | Vicente | S2 | Implementada (token) |
 | D07 | Tabla de procesos | Renombrar `solicitudes` / mantener | Mantener tabla; UI “Proceso” | Jeremy | S1 | Abierta |
 | D08 | KPIs del dashboard | 4 / 8 / 15 | 5: time-to-hire, SLA, pendientes, conversión, fuente | Vicente | S4 | Abierta |
 | D09 | M365 ahora o después | Fases 1–3 ahora / SSO y plantillas después | Lectura y escritura en Express; SSO, cell mapping e importación delta después | Vicente | S6 | Fases 1–3 implementadas |
@@ -24,7 +24,7 @@
 | D14 | Multi-tenant | Ahora / después | Después | Vicente | S6 | Abierta |
 | D15 | Generación de PDF | Cliente / servidor / servicio | Servidor con HTML template | Nicolás | S3 | Abierta |
 | D16 | WhatsApp | Ahora / después | Después; alto valor operativo | Nicolás | S6 | Abierta |
-| D17 | Aprobación de requisición | 1 paso / 2 pasos / finanzas | 2 pasos: jefatura → RRHH | Vicente | S1 | Abierta |
+| D17 | Aprobación de requisición | 1 paso / 2 pasos / finanzas | 2 pasos: jefatura → RRHH | Vicente | S1 | Parcial (1 paso implementado) |
 | D18 | Informe: dos versiones | Sí / no | Sí: clínica y cliente | Psicólogo | S3 | Abierta |
 | D19 | Seed de demo | Ficticio / real | Ficticio, con nombres y CV de prueba | Jeremy | S0 | Abierta |
 | D20 | Video de respaldo | Sí / no | Sí, obligatorio por slice | Equipo | S0 | Abierta |
@@ -168,6 +168,7 @@
 | 2026-11-10 | No video/emoción | Ética y regulación |
 | 2026-11-19 | M365 Fase 1 de lectura en Express | Evitar reescritura en Go; validar con tenant cuando exista |
 | 2026-11-19 | M365 Fases 2–3 de escritura y flujo | Outbox/worker, Teams, transcripción e informes Excel |
+| 2026-11-20 | S1/S2 iniciales | Requisiciones, portal, expediente y notificaciones |
 
 ---
 

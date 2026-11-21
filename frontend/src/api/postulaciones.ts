@@ -9,6 +9,7 @@ function aCuerpo(d: NuevaPostulacion, website = '') {
     telefono: normalizarTelefono(d.telefono),
     cargo: d.cargo.trim(),
     familia: d.familia,
+    requisicionId: d.requisicionId,
     mensaje: d.mensaje.trim(),
     cvUrl: d.cvUrl.trim() || undefined,
     consentimiento: d.consentimiento,
@@ -22,5 +23,9 @@ export const apiPostulaciones = {
   listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
     pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
   aceptar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, { method: 'PATCH' }),
-  rechazar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/rechazar`, { method: 'PATCH' }),
+  rechazar: (id: string, motivo?: string) =>
+    pedir<Postulacion>(`/api/postulaciones/${id}/rechazar`, {
+      method: 'PATCH',
+      body: JSON.stringify({ motivo }),
+    }),
 };

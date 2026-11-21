@@ -22,6 +22,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [UI M365 unificada] — 2026-11-20
+
+### Changed
+- Planner muestra las próximas entrevistas de Teams como una agenda y el plan real de Microsoft Planner con las mismas tarjetas del tablero, en solo lectura. Se eliminan las tarjetas sueltas al pie.
+- Archivos integra la biblioteca real de SharePoint como una carpeta más del navegador, con breadcrumb y filas del mismo diseño. Se elimina el input de ruta libre y el panel inferior.
+- `PanelesM365.tsx` expone `AgendaTeamsM365`, `PlanPlannerM365` y `ListaSharePointM365`; los errores de Graph solo se muestran a administradores.
+
+---
+
+## [S1/S2 — reclutamiento, expediente y notificaciones] — 2026-11-20
+
+### Added
+- Cola `mensajes` y proveedor HTTP compatible con Maddy/smtp2http (`MAIL_API_URL`, `MAIL_API_TOKEN`, `MAIL_FROM`).
+- Notificaciones en postulación, aceptación/rechazo, asignación, entrevista, evaluación completada e informe enviado.
+- Persistencia de entrevistas de Google Calendar y Planner local, con enlace y notificación.
+- Catálogos de plantas, familias y cargos; perfiles de cargo versionados.
+- Requisiciones con flujo borrador → pendiente → aprobada → publicada → cerrada/cancelada.
+- Portal público `/empleos` y postulación ligada a una vacante.
+- Expediente consolidado con timeline, documentos, comunicaciones y próxima acción.
+- Portal tokenizado `/mi-postulacion/:token` con solicitudes de derechos.
+- Auditoría de acciones y correcciones de reintento del outbox M365.
+
+### Fixed
+- El outbox M365 vuelve a `pendiente` hasta 5 intentos.
+- Una entrevista de 23:00 termina al día siguiente.
+
+### Verification
+- `pnpm -r --workspace-concurrency=1 test`: 54 archivos y 241 pruebas.
+
+---
+
 ## [Documentación] — 2026-11-20
 
 ### Changed

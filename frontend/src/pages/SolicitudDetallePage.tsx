@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiM365 } from '../api/m365';
+import { apiNotificaciones } from '../api/notificaciones';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
@@ -25,6 +26,7 @@ export function SolicitudDetallePage() {
   const { id = '' } = useParams();
   const { usuario } = useSesion();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
+  const { datos: mensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
   const [sincronizando, setSincronizando] = useState(false);
   const [enviandoCorreo, setEnviandoCorreo] = useState(false);
   const [generandoInforme, setGenerandoInforme] = useState(false);
@@ -191,6 +193,15 @@ export function SolicitudDetallePage() {
           </span>
         </div>
       )}
+      {s.calendarEventUrl && !s.joinWebUrl && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
+          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>event</span>
+          <a href={s.calendarEventUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
+            Abrir evento en Google Calendar
+          </a>
+          <span className="text-[12px] text-muted">{s.fechaEntrevista} {s.horaEntrevista ?? ''} · {s.calendarioTipo}</span>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardTitle title="Datos De La Solicitud" description="Información registrada al crear el caso." />
@@ -209,6 +220,23 @@ export function SolicitudDetallePage() {
         <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
         <div className="lg:col-span-2">
           <EvaluacionSeccion solicitud={s} onCambio={recargar} />
+        </div>
+        <div className="lg:col-span-2">
+          <Card>
+            <CardTitle title="Comunicaciones" description="Correos encolados para esta solicitud." />
+            {!mensajes?.length ? (
+              <Empty>Sin mensajes.</Empty>
+            ) : (
+              <div className="space-y-2 text-[13px]">
+                {mensajes.map((m) => (
+                  <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
+                    <span>{m.asunto}</span>
+                    <span className="text-muted">{m.estado} · {m.destinatario}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
       </div>
     </>

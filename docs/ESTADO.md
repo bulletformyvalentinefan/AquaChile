@@ -64,11 +64,14 @@ La documentación de la siguiente versión está especificada. La integración M
 | Roles y sesión demo | Implementado (parcial) | `SesionContext`, middleware de sesión |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
 | Microsoft 365 | Implementado (parcial) | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119170000` |
-| Testing | Implementado | 50 archivos, 225 pruebas |
+| S1 Reclutamiento | Implementado (parcial) | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*` |
+| S2 Expediente | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx` |
+| Notificaciones | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` |
+| Testing | Implementado | 54 archivos, 241 pruebas |
 | Documentación | Implementado | Este índice y guías |
 
-**Parcial:** auth real, RLS, retención de documentos, auditoría, notificaciones, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta) y E2E.
-**No implementado:** requisiciones, perfiles, portal del candidato, batería de tests psicométricos, entrevistas, informes PDF, retención e IA avanzada.
+**Parcial:** auth real, RLS, retención de documentos, auditoría de accesos, notificaciones entrantes, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta), S1 (adjuntos públicos, knockout y aprobación finanzas) y S2 (retención, export y derechos resueltos).
+**No implementado:** batería de tests psicométricos, entrevistas con scorecard, informes PDF con dos versiones, retención, dashboard con SLA e IA de resumen general.
 
 Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 
@@ -111,6 +114,7 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | 2026-11-19 | M365 Fase 1 | Lectura de Planner, SharePoint y Teams en Express |
 | 2026-11-19 | M365 Fases 2–3 | Escritura con outbox/worker, Teams, transcripción, informes Excel e IA |
 | 2026-11-20 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
+| 2026-11-20 | S1/S2 inicial | Requisiciones, perfiles, portal, expediente, auditoría y notificaciones |
 | — | 3 · Implementación S0 | Pendiente |
 
 ---

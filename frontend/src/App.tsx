@@ -7,13 +7,21 @@ import { ArchivosPage } from './pages/ArchivosPage';
 import { AsistentePage } from './pages/AsistentePage';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
 import { CandidatosPage } from './pages/CandidatosPage';
+import { EmpleoDetallePage } from './pages/EmpleoDetallePage';
+import { EmpleosPage } from './pages/EmpleosPage';
+import { ExpedientePage } from './pages/ExpedientePage';
 import { InicioPage } from './pages/InicioPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { M365Page } from './pages/M365Page';
+import { MiPostulacionPage } from './pages/MiPostulacionPage';
+import { PerfilesPage } from './pages/PerfilesPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { PostularPage } from './pages/PostularPage';
 import { PostulacionesPage } from './pages/PostulacionesPage';
+import { RequisicionDetallePage } from './pages/RequisicionDetallePage';
+import { RequisicionFormPage } from './pages/RequisicionFormPage';
+import { RequisicionesPage } from './pages/RequisicionesPage';
 import { SolicitudDetallePage } from './pages/SolicitudDetallePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { SolicitudNuevaPage } from './pages/SolicitudNuevaPage';
@@ -56,13 +64,22 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/empleos" element={<EmpleosPage />} />
+      <Route path="/empleos/:id" element={<EmpleoDetallePage />} />
       <Route path="/postular" element={<PostularPage />} />
+      <Route path="/postular/:requisicionId" element={<PostularPage />} />
+      <Route path="/mi-postulacion/:token" element={<MiPostulacionPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<Interno />}>
         <Route path="/panel" element={<InicioPage />} />
         <Route path="/candidatos" element={<CandidatosPage />} />
         <Route path="/candidatos/nuevo" element={<CandidatoFormPage />} />
-        <Route path="/candidatos/:id" element={<CandidatoFormPage />} />
+        <Route path="/candidatos/:id" element={<ExpedientePage />} />
+        <Route path="/candidatos/:id/editar" element={<CandidatoFormPage />} />
+        <Route path="/requisiciones" element={<RequisicionesPage />} />
+        <Route path="/requisiciones/nueva" element={<RequisicionFormPage />} />
+        <Route path="/requisiciones/:id" element={<RequisicionDetallePage />} />
+        <Route path="/administracion/perfiles" element={<PerfilesPage />} />
         <Route path="/solicitudes" element={<SolicitudesPage />} />
         <Route path="/solicitudes/nueva" element={<SolicitudNuevaPage />} />
         <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />

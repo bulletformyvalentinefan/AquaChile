@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
+import { apiEmpleos } from '../api/s1';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Field, Input, Select, Textarea } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevaPostulacion } from '../lib/types';
+import { useCarga } from '../lib/useCarga';
 import { validarPostulacion, type Errores } from '../lib/validaciones';
 import { VACANTES, vacantePorCargo } from '../lib/vacantes';
 
@@ -23,6 +25,11 @@ const VACIO: NuevaPostulacion = {
 // Página de postulación pública: formulario, validación y pantalla de confirmación.
 export function PostularPage() {
   const [params] = useSearchParams();
+  const { requisicionId } = useParams();
+  const { datos: requisicion } = useCarga(
+    () => (requisicionId ? apiEmpleos.obtener(requisicionId) : Promise.resolve(null)),
+    [requisicionId],
+  );
   const cargoInicial = params.get('cargo') ?? '';
   const vacanteInicial = vacantePorCargo(cargoInicial);
   const [form, setForm] = useState<NuevaPostulacion>({
@@ -30,6 +37,10 @@ export function PostularPage() {
     cargo: cargoInicial,
     familia: vacanteInicial?.familia ?? '',
   });
+  useEffect(() => {
+    if (!requisicion) return;
+    setForm((f) => ({ ...f, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'], requisicionId: requisicion.id }));
+  }, [requisicion]);
   const [website, setWebsite] = useState('');
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -145,16 +156,20 @@ export function PostularPage() {
               <Input look="public" {...aria('telefono')} type="tel" placeholder="+56 9 1234 5678" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} autoComplete="off" />
             </Field>
             <Field look="public" label="Vacante de interés" htmlFor="cargo" required error={errores.cargo}>
-              <Select look="public" {...aria('cargo')} value={form.cargo} onChange={(e) => elegirCargo(e.target.value)}>
-                <option value="">Selecciona una vacante</option>
-                {VACANTES.map((v) => (
-                  <option key={v.id} value={v.cargo}>{v.cargo} · {v.ubicacion}</option>
-                ))}
-                <option value="Postulación espontánea">Postulación espontánea</option>
-              </Select>
+              {requisicion ? (
+                <Input look="public" {...aria('cargo')} value={`${requisicion.titulo} · ${requisicion.cargo}`} readOnly />
+              ) : (
+                <Select look="public" {...aria('cargo')} value={form.cargo} onChange={(e) => elegirCargo(e.target.value)}>
+                  <option value="">Selecciona una vacante</option>
+                  {VACANTES.map((v) => (
+                    <option key={v.id} value={v.cargo}>{v.cargo} · {v.ubicacion}</option>
+                  ))}
+                  <option value="Postulación espontánea">Postulación espontánea</option>
+                </Select>
+              )}
             </Field>
             <Field look="public" label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
-              <Select look="public" {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
+              <Select look="public" {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])} disabled={Boolean(requisicion)}>
                 <option value="">Selecciona…</option>
                 {FAMILIAS_CARGO.map((f) => (
                   <option key={f}>{f}</option>

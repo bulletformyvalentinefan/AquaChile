@@ -3,7 +3,15 @@ import { mensajeError } from '../api/cliente';
 import { cargarGoogleCalendar, crearEventoGoogle, type EntrevistaCalendar } from '../api/googleCalendar';
 import { Alert, Button } from './ui';
 
-export function PanelGoogleCalendar({ entrevista, cerrar }: { entrevista: EntrevistaCalendar; cerrar: () => void }) {
+export function PanelGoogleCalendar({
+  entrevista,
+  cerrar,
+  onCreado,
+}: {
+  entrevista: EntrevistaCalendar;
+  cerrar: () => void;
+  onCreado?: (enlace: string) => Promise<void> | void;
+}) {
   const [carga, setCarga] = useState<'cargando' | 'lista' | 'error'>('cargando');
   const [intento, setIntento] = useState(0);
   const [guardando, setGuardando] = useState(false);
@@ -27,7 +35,9 @@ export function PanelGoogleCalendar({ entrevista, cerrar }: { entrevista: Entrev
     setGuardando(true);
     setError('');
     try {
-      setEnlace(await crearEventoGoogle(entrevista));
+      const enlace = await crearEventoGoogle(entrevista);
+      setEnlace(enlace);
+      await onCreado?.(enlace);
     } catch (e) {
       setError(mensajeError(e));
     } finally {

@@ -6,7 +6,7 @@ import { GOOGLE_CLIENT_ID, ZONA_ENTREVISTA, type EntrevistaCalendar } from '../a
 import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
-import { PanelPlannerM365, PanelTeamsM365 } from '../components/m365/PanelesM365';
+import { AgendaTeamsM365, PlanPlannerM365 } from '../components/m365/PanelesM365';
 import { PanelGoogleCalendar } from '../components/PanelGoogleCalendar';
 import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
@@ -162,7 +162,10 @@ export function PlannerPage() {
         setAviso('Entrevista agendada: reunión de Teams creada.');
       } else {
         await apiSolicitudes.moverPlanner(id, etapa, fecha);
-        setAviso('Entrevista guardada en el Planner.');
+        if (calendario === 'local') {
+          await apiSolicitudes.registrarEntrevista(id, { fecha, hora, calendario: 'local' });
+        }
+        setAviso(calendario === 'google' ? 'Entrevista guardada. Añádela a Google Calendar.' : 'Entrevista guardada en el Planner.');
         if (calendario === 'google') setEntrevistaGoogle({ id, fecha, hora });
       }
       setPedirFecha(null);
@@ -227,6 +230,16 @@ export function PlannerPage() {
         <PanelGoogleCalendar
           key={`${entrevistaGoogle.id}-${entrevistaGoogle.fecha}-${entrevistaGoogle.hora}`}
           entrevista={entrevistaGoogle}
+          onCreado={async (enlace) => {
+            await apiSolicitudes.registrarEntrevista(entrevistaGoogle.id, {
+              fecha: entrevistaGoogle.fecha,
+              hora: entrevistaGoogle.hora,
+              calendario: 'google',
+              eventUrl: enlace,
+            });
+            setAviso('Entrevista registrada y notificada por correo.');
+            await recargar();
+          }}
           cerrar={() => setEntrevistaGoogle(null)}
         />
       )}
@@ -273,9 +286,19 @@ export function PlannerPage() {
                   {calendario === 'google' && <span className="text-muted">Hora de Santiago · 30 min</span>}
                 </>
               )}
+              {calendario === 'local' && (
+                <Input
+                  type="time"
+                  aria-label="Hora de entrevista"
+                  value={hora}
+                  disabled={guardando}
+                  onChange={(e) => setHora(e.target.value)}
+                  className="!h-9 !w-auto"
+                />
+              )}
             </>
           )}
-          <Button sm disabled={!fecha || guardando || (pedirFecha.etapa === 'Entrevista Agendada' && calendario !== 'local' && !hora)} onClick={() => void confirmarFecha()}>
+          <Button sm disabled={!fecha || guardando || (pedirFecha.etapa === 'Entrevista Agendada' && !hora)} onClick={() => void confirmarFecha()}>
             {pedirFecha.soloGoogle ? 'Continuar' : 'Guardar'}
           </Button>
           <Button sm variant="ghost" disabled={guardando} onClick={() => setPedirFecha(null)}>
@@ -283,6 +306,8 @@ export function PlannerPage() {
           </Button>
         </div>
       )}
+
+      <AgendaTeamsM365 />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <Input
@@ -409,10 +434,7 @@ export function PlannerPage() {
         </div>
       )}
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
-        <PanelPlannerM365 />
-        <PanelTeamsM365 />
-      </div>
+      <PlanPlannerM365 />
     </div>
   );
 }

@@ -33,12 +33,15 @@ Si una feature no está aquí, puede estar en:
 | Documentos | Carga a SharePoint, extracción de texto y descarga con sesión (3 tipos, 5 MB) | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/documentos/`, migración `20261119140000_m365_documentos.sql` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
 | Microsoft 365 · integración | Workspace, Graph app-only, lectura de Planner/SharePoint/Teams y escritura con outbox/worker (carpeta, tarea y correo) | Implementado | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119150000` | [M365](producto-m365/PRODUCTO_M365.md) |
 | Microsoft 365 · flujo | Reunión de Teams, transcripción VTT, informes Excel manuales y asistidos por IA, sync Planner/delta | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/SolicitudDetallePage.tsx`, migraciones `20261119160000`–`20261119170000` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
+| Requisiciones | Catálogos, perfiles versionados, requisiciones con aprobación y publicación, portal de empleo y postulación por vacante | Implementado | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*`, migración `20261120140000` | [S1](evolucion/11-ROADMAP.md) |
+| Expediente | Auditoría, timeline, vista consolidada, comunicaciones y portal tokenizado del candidato | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx`, `MiPostulacionPage.tsx`, migración `20261120160000` | [S2](evolucion/11-ROADMAP.md) |
+| Notificaciones | Cola en Postgres, proveedor HTTP Maddy/smtp2http y hooks de postulación, entrevista, evaluación e informe | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` | [S1](evolucion/11-ROADMAP.md) |
 | Dashboard | 4 KPIs calculados en SQL | Implementado | `frontend/src/pages/InicioPage.tsx`, `backend/src/modules/dashboard/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Estadísticas | Gráficos de volumen, embudo, familia, responsable, resultados, cargos y documentos | Implementado (sin tests dedicados) | `frontend/src/pages/EstadisticasPage.tsx`, `backend/src/modules/estadisticas/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Asistente | Salmi público, general y con contexto; guardrails, historial | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/components/asistente/`, 35 tests | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 50 archivos y 225 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 54 archivos y 241 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---
@@ -53,20 +56,18 @@ Si una feature no está aquí, puede estar en:
 | Auditoría | Logs de aplicación | Tabla de eventos, accesos, cambios | No se puede demostrar quién hizo qué |
 | Notificaciones | — | Correo/WhatsApp, plantillas, recordatorios | Dependencia de correo manual |
 | M365 | Lectura de Planner/SharePoint/Teams, escritura con outbox/worker, reunión de Teams, transcripción VTT e informes Excel (manual e IA) | Validar con tenant real, SSO, plantillas/cell mapping e importación delta a Postgres | Escritura y sync parciales |
+| S1 | Requisiciones, perfiles, portal y postulación | Adjuntos públicos, knockout y aprobación finanzas | Flujo base sin antivirus |
+| S2 | Expediente, auditoría y portal del candidato | Retención, export completo y derechos resueltos | Token y permisos sensibles |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |
 
 ---
 
 ## 4. No implementado (hoja de ruta)
 
-- Requisiciones y aprobación.
-- Perfil de cargo versionado.
-- Portal de empleo y portal del candidato.
+- Retención y anonimización.
 - Batería de tests y resultados.
 - Entrevistas con kit y scorecard.
-- Informes con dos versiones y PDF.
-- Comunicaciones transaccionales.
-- Auditoría y retención.
+- Informes PDF con dos versiones.
 - Dashboard con time-to-hire y SLA.
 - IA de resumen y borrador para el flujo general (M365 ya genera un informe asistido).
 - M365 SSO, validación con tenant real, plantillas/cell mapping e importación delta.

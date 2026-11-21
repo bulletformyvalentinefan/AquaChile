@@ -7,9 +7,11 @@ import { SolicitudDetallePage } from './SolicitudDetallePage';
 const api = vi.hoisted(() => ({ obtener: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
+const notificaciones = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 vi.mock('../api/evaluaciones', () => ({ apiEvaluaciones: evaluaciones }));
+vi.mock('../api/notificaciones', () => ({ apiNotificaciones: notificaciones }));
 
 const ruta = { ruta: '/x/s1', patron: '/x/:id' };
 beforeEach(() => {
@@ -18,6 +20,7 @@ beforeEach(() => {
   api.cambiarEstado.mockResolvedValue(solicitud({ estado: 'En proceso' }));
   usuarios.listar.mockResolvedValue([EVALUADORA]);
   evaluaciones.listarPorSolicitud.mockResolvedValue([]);
+  notificaciones.listar.mockResolvedValue([]);
 });
 
 describe('SolicitudDetallePage', () => {

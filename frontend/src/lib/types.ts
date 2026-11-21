@@ -53,6 +53,9 @@ export interface Solicitud {
   horaEntrevista: string | null; // HH:mm
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
+  calendarioTipo: 'teams' | 'google' | 'local' | null;
+  calendarEventUrl: string | null;
+  googleEventId: string | null;
   transcriptStatus: string;
   categoria: ResultadoEvaluacion | null;
   responsableId: string | null;
@@ -95,6 +98,11 @@ export interface Postulacion {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo;
+  requisicionId: string | null;
+  requisicionTitulo: string | null;
+  fuente: string;
+  consentimientoVersion: string;
+  motivoRechazo: string | null;
   mensaje: string;
   cvUrl: string | null;
   estado: EstadoPostulacion;
@@ -108,6 +116,7 @@ export interface NuevaPostulacion {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo | '';
+  requisicionId?: string;
   mensaje: string;
   cvUrl: string;
   consentimiento: boolean;
@@ -115,6 +124,147 @@ export interface NuevaPostulacion {
 
 export interface RespuestaPostulacion {
   codigo: string;
+}
+
+export const ESTADOS_REQUISICION = ['borrador', 'pendiente', 'aprobada', 'publicada', 'cerrada', 'cancelada'] as const;
+export type EstadoRequisicion = (typeof ESTADOS_REQUISICION)[number];
+
+export interface Planta {
+  id: string;
+  nombre: string;
+}
+
+export interface FamiliaCargoRegistro {
+  id: string;
+  nombre: string;
+}
+
+export interface CargoRegistro {
+  id: string;
+  nombre: string;
+  familia: string;
+}
+
+export interface PerfilCargo {
+  id: string;
+  cargoId: string;
+  cargo: string;
+  familia: string;
+  version: number;
+  estado: 'borrador' | 'aprobado' | 'archivado';
+  descripcion: string;
+  competencias: string[];
+  tests: string[];
+  preguntas: string[];
+  aprobadoPor: string | null;
+  aprobadoEn: string | null;
+  creadoEn: string;
+}
+
+export interface Requisicion {
+  id: string;
+  codigo: string;
+  titulo: string;
+  plantaId: string | null;
+  plantaNombre: string | null;
+  cargoId: string;
+  cargo: string;
+  familia: string;
+  headcount: number;
+  prioridad: 'baja' | 'normal' | 'alta';
+  fechaRequerida: string | null;
+  estado: EstadoRequisicion;
+  solicitanteId: string;
+  solicitanteNombre: string | null;
+  analistaId: string | null;
+  analistaNombre: string | null;
+  descripcion: string;
+  motivoRechazo: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface CatalogosS1 {
+  plantas: Planta[];
+  familias: FamiliaCargoRegistro[];
+  cargos: CargoRegistro[];
+}
+
+export interface NuevaRequisicion {
+  titulo: string;
+  plantaId?: string | null;
+  cargo: string;
+  familia: string;
+  headcount: number;
+  prioridad: 'baja' | 'normal' | 'alta';
+  fechaRequerida?: string | null;
+  descripcion: string;
+  analistaId?: string | null;
+}
+
+export interface Mensaje {
+  id: string;
+  candidatoId: string | null;
+  solicitudId: string | null;
+  postulacionId: string | null;
+  destinatario: string;
+  plantilla: string;
+  asunto: string;
+  cuerpo: string;
+  estado: 'pendiente' | 'procesando' | 'enviado' | 'error';
+  intentos: number;
+  proximoIntento: string;
+  ultimoError: string | null;
+  metadata: Record<string, unknown>;
+  creadoEn: string;
+  enviadoEn: string | null;
+}
+
+export interface EventoAuditoria {
+  id: string;
+  actorId: string | null;
+  actorRol: string | null;
+  entidad: string;
+  entidadId: string | null;
+  accion: string;
+  datos: Record<string, unknown>;
+  creadoEn: string;
+}
+
+export interface Expediente {
+  candidato: Candidato;
+  postulaciones: Postulacion[];
+  solicitudes: Solicitud[];
+  evaluaciones: Evaluacion[];
+  documentos: {
+    id: string;
+    solicitudId: string;
+    tipo: string;
+    nombreOriginal: string;
+    mime: string;
+    bytes: number;
+    url: string | null;
+    proveedor: string;
+    itemId: string | null;
+    creadoEn: string;
+  }[];
+  mensajes: Mensaje[];
+  timeline: EventoAuditoria[];
+  proximaAccion: string;
+}
+
+export interface MiPostulacion {
+  postulacion: {
+    id: string;
+    nombre: string;
+    cargo: string;
+    familia: string;
+    estado: EstadoPostulacion;
+    motivoRechazo: string | null;
+    requisicionTitulo: string | null;
+    creadoEn: string;
+  };
+  derechos: { id: string; tipo: string; detalle: string; estado: string; creadoEn: string }[];
 }
 
 export interface Evaluacion {

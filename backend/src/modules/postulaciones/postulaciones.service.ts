@@ -5,6 +5,9 @@ import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioDocumentos } from '../documentos/documentos.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
+import type { RepoS1 } from '../s1/s1.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
 
@@ -13,6 +16,9 @@ interface Deps {
   candidatos: RepoCandidatos;
   solicitudes: RepoSolicitudes;
   documentos: ServicioDocumentos;
+  notificaciones?: ServicioNotificaciones;
+  s1?: RepoS1;
+  auditoria?: ServicioAuditoria;
 }
 
 function codigo(id: string): string {
@@ -28,15 +34,15 @@ function nombreCv(url: string, nombre: string): string {
   }
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos }: Deps) {
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
     return postulacion;
   }
 
-  async function actualizar(id: string, estado: Postulacion['estado']) {
-    const actualizada = await postulaciones.actualizar(id, { estado });
+  async function actualizar(id: string, estado: Postulacion['estado'], motivoRechazo?: string | null) {
+    const actualizada = await postulaciones.actualizar(id, { estado, motivoRechazo });
     if (!actualizada) throw noEncontrado('Postulación');
     return actualizada;
   }
@@ -44,7 +50,25 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
   return {
     async crear(datos: NuevaPostulacion) {
       if (datos.website) return { codigo: codigo(randomUUID()) };
-      const postulacion = await postulaciones.crear(datos);
+      if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
+        throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
+      }
+      let entrada = datos;
+      if (datos.requisicionId && s1) {
+        const requisicion = await s1.obtenerRequisicion(datos.requisicionId);
+        if (!requisicion || requisicion.estado !== 'publicada') {
+          throw new HttpError(409, 'La vacante no está disponible');
+        }
+        entrada = { ...datos, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'] };
+      }
+      const postulacion = await postulaciones.crear(entrada);
+      await auditoria?.registrar({ entidad: 'postulacion', entidadId: postulacion.id, accion: 'postulacion_creada', datos: { cargo: postulacion.cargo } });
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_recibida',
+        destinatario: postulacion.correo,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, codigo: codigo(postulacion.id) },
+      });
       return { codigo: codigo(postulacion.id) };
     },
 
@@ -83,15 +107,33 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
 
-      return actualizar(id, 'Aceptada');
+      const actualizada = await actualizar(id, 'Aceptada');
+      await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_aceptada', datos: { solicitudId: solicitud.id } });
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_aceptada',
+        destinatario: postulacion.correo,
+        candidatoId: candidato.id,
+        solicitudId: solicitud.id,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo },
+      });
+      return actualizada;
     },
 
-    async rechazar(id: string) {
+    async rechazar(id: string, motivo?: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
       }
-      return actualizar(id, 'Rechazada');
+      const actualizada = await actualizar(id, 'Rechazada', motivo);
+      await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_rechazada', datos: { motivo: motivo ?? '' } });
+      await notificaciones?.encolar({
+        plantilla: 'postulacion_rechazada',
+        destinatario: postulacion.correo,
+        postulacionId: postulacion.id,
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, motivo },
+      });
+      return actualizada;
     },
   };
 }

@@ -16,6 +16,8 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
+import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 
 interface Deps {
   repo: RepoM365;
@@ -26,6 +28,8 @@ interface Deps {
   evaluaciones: RepoEvaluaciones;
   cliente: ClienteM365;
   asistente: ClienteAsistente;
+  notificaciones?: ServicioNotificaciones;
+  usuarios?: RepoUsuarios;
   credencialesConfiguradas: boolean;
 }
 
@@ -36,7 +40,25 @@ function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
   return `https://tasks.office.com/${workspace.tenantDominio}/Home/Planner/#/plantaskboard?${params.toString()}`;
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, credencialesConfiguradas }: Deps) {
+// Fin de una entrevista de una hora, incluso si empieza a las 23:00.
+function finEntrevista(fecha: string, hora: string): { fecha: string; hora: string } {
+  const [h, m] = hora.split(':').map(Number);
+  const inicio = new Date(Date.UTC(2000, 0, 1, h, m));
+  const fin = new Date(inicio.getTime() + 60 * 60_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    fecha: fin.getUTCDate() === inicio.getUTCDate() ? fecha : siguienteDia(fecha),
+    hora: `${pad(fin.getUTCHours())}:${pad(fin.getUTCMinutes())}`,
+  };
+}
+
+function siguienteDia(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -129,12 +151,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!candidato) throw noEncontrado('Candidato');
 
       const workspace = await exigirWorkspace();
-      const h = Number(hora.split(':')[0]);
-      const finHora = hora.replace(/^\d{2}/, String((h + 1) % 24).padStart(2, '0'));
+      const fin = finEntrevista(fecha, hora);
       const reunion = await cliente.crearReunion(workspace, {
         asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
         inicio: `${fecha}T${hora}:00`,
-        fin: `${fecha}T${finHora}:00`,
+        fin: `${fin.fecha}T${fin.hora}:00`,
         invitados: [candidato.correo],
       });
 
@@ -148,6 +169,43 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
       await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
       await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: 'Entrevista Agendada' });
+
+      const actualizada = await solicitudes.obtener(id);
+      if (actualizada && notificaciones) {
+        const responsable = actualizada.responsableId && usuarios
+          ? await usuarios.obtener(actualizada.responsableId)
+          : null;
+        await notificaciones.encolar({
+          plantilla: 'entrevista_agendada',
+          destinatario: candidato.correo,
+          candidatoId: candidato.id,
+          solicitudId: id,
+          datos: {
+            nombre: candidato.nombre,
+            cargo: solicitud.cargo,
+            fecha,
+            hora,
+            enlace: reunion.joinUrl,
+            responsable: responsable?.nombre,
+          },
+        });
+        if (responsable) {
+          await notificaciones.encolar({
+            plantilla: 'entrevista_agendada',
+            destinatario: responsable.correo,
+            candidatoId: candidato.id,
+            solicitudId: id,
+            datos: {
+              nombre: responsable.nombre,
+              cargo: solicitud.cargo,
+              fecha,
+              hora,
+              enlace: reunion.joinUrl,
+              responsable: responsable.nombre,
+            },
+          });
+        }
+      }
 
       return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
     },

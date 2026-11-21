@@ -26,4 +26,12 @@ export const apiSolicitudes = {
       method: 'PATCH',
       body: JSON.stringify({ etapa, ...(fechaEntrevista !== undefined ? { fechaEntrevista } : {}) }),
     }),
+  registrarEntrevista: (
+    id: string,
+    datos: { fecha: string; hora: string; calendario: 'google' | 'local'; eventUrl?: string; eventId?: string },
+  ) =>
+    pedir<Solicitud>(`/api/solicitudes/${id}/entrevista`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    }),
 };

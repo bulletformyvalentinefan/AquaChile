@@ -5,7 +5,11 @@ import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidat
 import type { Documento } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
+import type { Mensaje, NuevoMensaje } from '../modules/notificaciones/notificaciones.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
+import type { Cargo, PerfilCargo, Requisicion } from '../modules/s1/s1.model.js';
+import type { EventoAuditoria } from '../modules/auditoria/auditoria.repository.js';
+import type { AccesoCandidato, Derecho } from '../modules/portal/portal.repository.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
 
@@ -44,6 +48,9 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     horaEntrevista: null,
     teamsMeetingId: null,
     joinWebUrl: null,
+    calendarioTipo: null,
+    calendarEventUrl: null,
+    googleEventId: null,
     transcriptStatus: 'pendiente',
     transcriptText: null,
     categoria: null,
@@ -102,6 +109,11 @@ export function postulacion(extra: Partial<Postulacion> = {}): Postulacion {
     telefono: '+56 9 7777 7777',
     cargo: 'Operador/a de planta',
     familia: 'Operativo',
+    requisicionId: null,
+    requisicionTitulo: null,
+    fuente: 'portal',
+    consentimientoVersion: 'v1',
+    motivoRechazo: null,
     mensaje: 'Me interesa trabajar en la planta.',
     cvUrl: null,
     estado: 'Pendiente',
@@ -133,6 +145,17 @@ export function reposEnMemoria(
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
   const outboxDatos: EntradaOutbox[] = [];
+  const mensajesCola: Mensaje[] = [];
+  const plantas = [{ id: 'a0000000-0000-4000-8000-000000000001', nombre: 'Puerto Montt' }];
+  const familias = [{ id: 'b0000000-0000-4000-8000-000000000001', nombre: 'Operativo' }];
+  const cargos: Cargo[] = [];
+  const perfiles: PerfilCargo[] = [];
+  const requisiciones: Requisicion[] = [];
+  const eventos: EventoAuditoria[] = [];
+  const accesos: AccesoCandidato[] = [];
+  const derechos: Derecho[] = [];
+  let nPerfil = 0;
+  let nRequisicion = 0;
   const candidatosDatos = [CANDIDATO];
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
@@ -159,6 +182,15 @@ export function reposEnMemoria(
       return workspaceM365;
     },
     outboxDatos,
+    mensajesCola,
+    plantas,
+    familias,
+    cargos,
+    perfiles,
+    requisiciones,
+    eventos,
+    accesos,
+    derechos,
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
@@ -252,6 +284,9 @@ export function reposEnMemoria(
         .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
+      async existe(correo: string, requisicionId?: string | null) {
+        return postulacionesDatos.some((p) => p.correo.toLowerCase() === correo.toLowerCase() && (!requisicionId || p.requisicionId === requisicionId));
+      },
       async crear(d: NuevaPostulacion) {
         nPostulacion += 1;
         const p = postulacion({
@@ -261,6 +296,9 @@ export function reposEnMemoria(
           telefono: d.telefono,
           cargo: d.cargo,
           familia: d.familia,
+          requisicionId: d.requisicionId ?? null,
+          fuente: d.fuente,
+          consentimientoVersion: d.consentimientoVersion,
           mensaje: d.mensaje,
           cvUrl: d.cvUrl ?? null,
         });
@@ -421,9 +459,237 @@ export function reposEnMemoria(
       async marcarError(id: string, error: string) {
         const entrada = outboxDatos.find((o) => o.id === id);
         if (entrada) {
-          entrada.status = 'error';
+          entrada.status = entrada.attempts < 5 ? 'pendiente' : 'error';
           entrada.lastError = error;
         }
+      },
+    },
+    mensajes: {
+      async crear(d: NuevoMensaje) {
+        const mensaje: Mensaje = {
+          id: `90000000-0000-4000-8000-${String(mensajesCola.length + 1).padStart(12, '0')}`,
+          candidatoId: d.candidatoId ?? null,
+          solicitudId: d.solicitudId ?? null,
+          postulacionId: d.postulacionId ?? null,
+          destinatario: d.destinatario,
+          plantilla: d.plantilla,
+          asunto: d.asunto,
+          cuerpo: d.cuerpo,
+          estado: 'pendiente',
+          intentos: 0,
+          proximoIntento: '2026-11-20T00:00:00Z',
+          ultimoError: null,
+          metadata: d.metadata ?? {},
+          creadoEn: '2026-11-20T00:00:00Z',
+          enviadoEn: null,
+        };
+        mensajesCola.push(mensaje);
+        return mensaje;
+      },
+      async listar(f) {
+        return mensajesCola.filter((m) =>
+          (!f.solicitudId || m.solicitudId === f.solicitudId) &&
+          (!f.candidatoId || m.candidatoId === f.candidatoId) &&
+          (!f.postulacionId || m.postulacionId === f.postulacionId) &&
+          (!f.estado || m.estado === f.estado),
+        );
+      },
+      async reclamar(limite: number) {
+        const tomados = mensajesCola.filter((m) => m.estado === 'pendiente').slice(0, limite);
+        for (const mensaje of tomados) {
+          mensaje.estado = 'procesando';
+          mensaje.intentos += 1;
+        }
+        return tomados;
+      },
+      async marcarEnviado(id: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) {
+          mensaje.estado = 'enviado';
+          mensaje.enviadoEn = '2026-11-20T00:00:00Z';
+        }
+      },
+      async marcarError(id: string, error: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) {
+          mensaje.estado = 'error';
+          mensaje.ultimoError = error;
+        }
+      },
+      async reintentar(id: string) {
+        const mensaje = mensajesCola.find((m) => m.id === id);
+        if (mensaje) mensaje.estado = 'pendiente';
+      },
+    },
+    s1: {
+      async catalogos() {
+        return { plantas, familias, cargos };
+      },
+      async asegurarCargo(nombre: string, familia: string) {
+        const existente = cargos.find((c) => c.nombre === nombre && c.familia === familia);
+        if (existente) return existente;
+        const cargo = { id: `c0000000-0000-4000-8000-${String(cargos.length + 1).padStart(12, '0')}`, nombre, familia };
+        cargos.push(cargo);
+        return cargo;
+      },
+      async listarPerfiles(cargoId?: string) {
+        return perfiles.filter((p) => !cargoId || p.cargoId === cargoId);
+      },
+      async obtenerPerfil(id: string) {
+        return perfiles.find((p) => p.id === id) ?? null;
+      },
+      async crearPerfil(datos, cargoId: string) {
+        nPerfil += 1;
+        const cargo = cargos.find((c) => c.id === cargoId)!;
+        const perfil: PerfilCargo = {
+          id: `d0000000-0000-4000-8000-${String(nPerfil).padStart(12, '0')}`,
+          cargoId,
+          cargo: cargo.nombre,
+          familia: cargo.familia,
+          version: perfiles.filter((p) => p.cargoId === cargoId).length + 1,
+          estado: 'borrador',
+          descripcion: datos.descripcion,
+          competencias: datos.competencias,
+          tests: datos.tests,
+          preguntas: datos.preguntas,
+          aprobadoPor: null,
+          aprobadoEn: null,
+          creadoEn: '2026-11-20T00:00:00Z',
+        };
+        perfiles.push(perfil);
+        return perfil;
+      },
+      async actualizarPerfil(id: string, datos) {
+        const i = perfiles.findIndex((p) => p.id === id);
+        if (i < 0) return null;
+        perfiles[i] = { ...perfiles[i], ...datos };
+        return perfiles[i];
+      },
+      async aprobarPerfil(id: string, actorId: string) {
+        const i = perfiles.findIndex((p) => p.id === id && p.estado === 'borrador');
+        if (i < 0) return null;
+        perfiles[i] = { ...perfiles[i], estado: 'aprobado', aprobadoPor: actorId, aprobadoEn: '2026-11-20T00:00:00Z' };
+        return perfiles[i];
+      },
+      async listarRequisiciones(f, soloPublicadas = false) {
+        return requisiciones.filter((r) =>
+          (!soloPublicadas || r.estado === 'publicada') &&
+          (!f.estado || r.estado === f.estado) &&
+          (!f.q || `${r.titulo} ${r.cargo}`.toLowerCase().includes(f.q.toLowerCase())),
+        );
+      },
+      async obtenerRequisicion(id: string) {
+        return requisiciones.find((r) => r.id === id) ?? null;
+      },
+      async crearRequisicion(datos, cargoId: string, solicitanteId: string) {
+        nRequisicion += 1;
+        const cargo = cargos.find((c) => c.id === cargoId)!;
+        const requisicion: Requisicion = {
+          id: `e0000000-0000-4000-8000-${String(nRequisicion).padStart(12, '0')}`,
+          codigo: `REQ-${nRequisicion}`,
+          titulo: datos.titulo,
+          plantaId: datos.plantaId ?? null,
+          plantaNombre: plantas.find((p) => p.id === datos.plantaId)?.nombre ?? null,
+          cargoId,
+          cargo: cargo.nombre,
+          familia: cargo.familia,
+          headcount: datos.headcount,
+          prioridad: datos.prioridad,
+          fechaRequerida: datos.fechaRequerida ?? null,
+          estado: 'borrador',
+          solicitanteId,
+          solicitanteNombre: usuarios.find((u) => u.id === solicitanteId)?.nombre ?? null,
+          analistaId: datos.analistaId ?? null,
+          analistaNombre: usuarios.find((u) => u.id === datos.analistaId)?.nombre ?? null,
+          descripcion: datos.descripcion,
+          motivoRechazo: null,
+          creadoEn: '2026-11-20T00:00:00Z',
+          actualizadoEn: '2026-11-20T00:00:00Z',
+        };
+        requisiciones.push(requisicion);
+        return requisicion;
+      },
+      async actualizarRequisicion(id: string, datos, cargoId: string) {
+        const i = requisiciones.findIndex((r) => r.id === id);
+        if (i < 0) return null;
+        const cargo = cargos.find((c) => c.id === cargoId)!;
+        requisiciones[i] = { ...requisiciones[i], ...datos, cargoId, cargo: cargo.nombre, familia: cargo.familia };
+        return requisiciones[i];
+      },
+      async cambiarEstado(id: string, estado, motivo = null) {
+        const i = requisiciones.findIndex((r) => r.id === id);
+        if (i < 0) return null;
+        requisiciones[i] = { ...requisiciones[i], estado, motivoRechazo: motivo ?? requisiciones[i].motivoRechazo };
+        return requisiciones[i];
+      },
+      async registrarAprobacion() {},
+    },
+    auditoria: {
+      async registrar(evento) {
+        eventos.push({
+          id: `f0000000-0000-4000-8000-${String(eventos.length + 1).padStart(12, '0')}`,
+          actorId: evento.actorId ?? null,
+          actorRol: evento.actorRol ?? null,
+          entidad: evento.entidad,
+          entidadId: evento.entidadId ?? null,
+          accion: evento.accion,
+          datos: evento.datos ?? {},
+          creadoEn: '2026-11-20T00:00:00Z',
+        });
+      },
+      async listar(entidad, entidadId) {
+        return eventos.filter((e) => e.entidad === entidad && e.entidadId === entidadId);
+      },
+    },
+    expediente: {
+      async obtener(candidatoId) {
+        const candidato = candidatosDatos.find((c) => c.id === candidatoId);
+        if (!candidato) return null;
+        const solicitudes = datos.filter((s) => s.candidatoId === candidatoId);
+        const ids = solicitudes.map((s) => s.id);
+        return {
+          candidato,
+          postulaciones: postulacionesDatos.filter((p) => p.correo.toLowerCase() === candidato.correo.toLowerCase()),
+          solicitudes,
+          evaluaciones: evaluacionesDatos.filter((e) => ids.includes(e.solicitudId)),
+          documentos: documentosDatos.filter((d) => ids.includes(d.solicitudId)),
+          mensajes: mensajesCola.filter((m) => m.candidatoId === candidatoId || (m.solicitudId && ids.includes(m.solicitudId))),
+          timeline: eventos.filter((e) => (e.entidad === 'candidato' && e.entidadId === candidatoId) || (e.entidad === 'solicitud' && e.entidadId && ids.includes(e.entidadId))),
+        };
+      },
+    },
+    portal: {
+      async crearAcceso(postulacionId, candidatoId, tokenHash, expiraEn) {
+        const acceso: AccesoCandidato = {
+          id: `a1000000-0000-4000-8000-${String(accesos.length + 1).padStart(12, '0')}`,
+          postulacionId,
+          candidatoId,
+          expiraEn: expiraEn.toISOString(),
+          revocadoEn: null,
+        };
+        accesos.push({ ...acceso, tokenHash } as AccesoCandidato & { tokenHash: string });
+        return acceso;
+      },
+      async obtenerAcceso(tokenHash) {
+        const acceso = accesos.find((a) => (a as AccesoCandidato & { tokenHash?: string }).tokenHash === tokenHash);
+        return acceso ?? null;
+      },
+      async obtenerPostulacion(id) {
+        return postulacionesDatos.find((p) => p.id === id) ?? null;
+      },
+      async crearDerecho(candidatoId, postulacionId, tipo, detalle) {
+        const derecho: Derecho = {
+          id: `a2000000-0000-4000-8000-${String(derechos.length + 1).padStart(12, '0')}`,
+          tipo,
+          detalle,
+          estado: 'pendiente',
+          creadoEn: '2026-11-20T00:00:00Z',
+        };
+        derechos.push({ ...derecho, candidatoId, postulacionId } as Derecho);
+        return derecho;
+      },
+      async listarDerechos(postulacionId) {
+        return derechos.filter((d) => (d as Derecho & { postulacionId?: string }).postulacionId === postulacionId);
       },
     },
     solicitudes: {
@@ -475,7 +741,24 @@ export function reposEnMemoria(
           horaEntrevista: reunion.horaEntrevista,
           teamsMeetingId: reunion.teamsMeetingId,
           joinWebUrl: reunion.joinWebUrl,
+          calendarioTipo: 'teams',
+          calendarEventUrl: reunion.joinWebUrl,
           transcriptStatus: 'pendiente',
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarEntrevista(id, entrevista) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          estado: 'En proceso',
+          etapaPlanner: 'Entrevista Agendada',
+          fechaEntrevista: entrevista.fechaEntrevista,
+          horaEntrevista: entrevista.horaEntrevista,
+          calendarioTipo: entrevista.calendarioTipo,
+          calendarEventUrl: entrevista.calendarEventUrl,
+          googleEventId: entrevista.googleEventId,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },

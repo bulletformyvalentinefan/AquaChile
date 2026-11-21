@@ -16,3 +16,8 @@ data:
   ASISTENTE_URL: http://aquachile-asistente:8080
   # Mayor que el timeout del pod (20 s) para no cortar una respuesta válida.
   ASISTENTE_TIMEOUT_MS: "30000"
+  # Correo transaccional (Maddy + smtp2http). Sin URL, el backend registra
+  # los correos en logs y no falla.
+  MAIL_API_URL: "http://mail-api-svc/send"
+  MAIL_FROM: "no-responder@aquachile.local"
+  MAIL_TIMEOUT_MS: "10000"
