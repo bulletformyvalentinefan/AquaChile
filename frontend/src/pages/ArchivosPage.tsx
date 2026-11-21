@@ -6,9 +6,9 @@ import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Alert, Avatar, Button, Card, Chip, Empty, Input, PageHeader, Select, Textarea } from '../components/ui';
-import { PanelSharePointM365 } from '../components/m365/PanelesM365';
-import { useSesion } from '../context/SesionContext';
+import { Alert, Avatar, Button, Card, CardTitle, Chip, Empty, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { ListaSharePointM365 } from '../components/m365/PanelesM365';
+import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { aExpedientes, type Expediente } from '../lib/expedientes';
 import { TIPOS_DOCUMENTO, type Documento, type TipoDocumento } from '../lib/types';
@@ -55,9 +55,12 @@ export function ArchivosPage() {
     [solicitudId],
   );
   const [camino, setCamino] = useState<string[]>([]);
+  const [sharepoint, setSharepoint] = useState<string[] | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [aviso, setAviso] = useState('');
   const abierta = useRef<string | null>(null);
+  const puedeVerM365 = usuario ? puede(usuario.rol, 'verM365') : false;
+  const enSharepoint = sharepoint !== null;
 
   const todas = useMemo(() => {
     const lista = datos ?? [];
@@ -132,12 +135,29 @@ export function ArchivosPage() {
     for (const e of candidatosFiltrados) carpetas.push({ id: e.id, titulo: e.nombre, subtitulo: e.cargo, icono: 'description', tipo: 'postulante' });
   }
 
-  const migas = [
-    { label: 'Reclutamiento', hasta: [] as string[] },
-    ...(responsable ? [{ label: responsable, hasta: [responsable] }] : []),
-    ...(responsable && mes ? [{ label: mes, hasta: [responsable, mes] }] : []),
-    ...(candidato ? [{ label: candidato.nombre, hasta: [responsable ?? '', mes ?? '', candidato.id] }] : []),
-  ];
+  const migas: { label: string; ir: () => void }[] = enSharepoint
+    ? [
+        {
+          label: 'Reclutamiento',
+          ir: () => {
+            setSharepoint(null);
+            setCamino([]);
+          },
+        },
+        { label: 'SharePoint', ir: () => setSharepoint([]) },
+        ...sharepoint.map((segmento, i) => ({
+          label: segmento,
+          ir: () => setSharepoint(sharepoint.slice(0, i + 1)),
+        })),
+      ]
+    : [
+        { label: 'Reclutamiento', ir: () => setCamino([]) },
+        ...(responsable ? [{ label: responsable, ir: () => setCamino([responsable]) }] : []),
+        ...(responsable && mes ? [{ label: mes, ir: () => setCamino([responsable, mes]) }] : []),
+        ...(candidato
+          ? [{ label: candidato.nombre, ir: () => setCamino([responsable ?? '', mes ?? '', candidato.id]) }]
+          : []),
+      ];
 
   // Cambia la carpeta actual según el nivel que se abrió.
   function abrir(c: Carpeta) {
@@ -204,7 +224,7 @@ export function ArchivosPage() {
                     <button
                       type="button"
                       className="rounded-lg px-2.5 py-1.5 font-medium text-muted transition hover:bg-surface hover:text-ink"
-                      onClick={() => setCamino(m.hasta)}
+                      onClick={m.ir}
                     >
                       {m.label}
                     </button>
@@ -214,6 +234,19 @@ export function ArchivosPage() {
             })}
           </nav>
 
+          {enSharepoint ? (
+            <Card>
+              <CardTitle
+                title="Biblioteca de SharePoint"
+                description="Archivos reales de la biblioteca de Reclutamiento. Solo lectura."
+                actions={<Chip>Solo lectura</Chip>}
+              />
+              <ListaSharePointM365
+                ruta={(sharepoint ?? []).join('/')}
+                alEntrar={(nombre) => setSharepoint([...(sharepoint ?? []), nombre])}
+              />
+            </Card>
+          ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
             <Card>
               <h3 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{titulo}</h3>
@@ -260,6 +293,35 @@ export function ArchivosPage() {
                   </button>
                 ))}
               </div>
+
+              {!responsable && puedeVerM365 && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Microsoft 365</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSharepoint([]);
+                      setCamino([]);
+                    }}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-line bg-paper px-3.5 py-3 text-left transition hover:border-ink hover:bg-surface"
+                  >
+                    <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-surface text-ink transition group-hover:bg-paper">
+                      <span className="material-symbols-rounded text-[18px]" aria-hidden>
+                        cloud
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-ink">SharePoint</span>
+                      <span className="mt-0.5 block truncate text-[12px] text-muted">
+                        Biblioteca de Reclutamiento · Solo lectura
+                      </span>
+                    </span>
+                    <span className="material-symbols-rounded text-[18px] text-muted2" aria-hidden>
+                      chevron_right
+                    </span>
+                  </button>
+                </div>
+              )}
             </Card>
 
             <Card>
@@ -312,12 +374,9 @@ export function ArchivosPage() {
               )}
             </Card>
           </div>
+          )}
         </>
       )}
-
-      <div className="mt-6">
-        <PanelSharePointM365 />
-      </div>
     </div>
   );
 }

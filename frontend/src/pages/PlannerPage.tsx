@@ -6,7 +6,7 @@ import { GOOGLE_CLIENT_ID, ZONA_ENTREVISTA, type EntrevistaCalendar } from '../a
 import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
-import { PanelPlannerM365, PanelTeamsM365 } from '../components/m365/PanelesM365';
+import { AgendaTeamsM365, PlanPlannerM365 } from '../components/m365/PanelesM365';
 import { PanelGoogleCalendar } from '../components/PanelGoogleCalendar';
 import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
@@ -307,6 +307,8 @@ export function PlannerPage() {
         </div>
       )}
 
+      <AgendaTeamsM365 />
+
       <div className="mb-4 flex flex-wrap gap-2">
         <Input
           aria-label="Buscar"
@@ -432,10 +434,7 @@ export function PlannerPage() {
         </div>
       )}
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
-        <PanelPlannerM365 />
-        <PanelTeamsM365 />
-      </div>
+      <PlanPlannerM365 />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { PlannerPage } from './PlannerPage';
 
 const api = vi.hoisted(() => ({ listar: vi.fn(), moverPlanner: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
-const apiM365 = vi.hoisted(() => ({ agendar: vi.fn() }));
+const apiM365 = vi.hoisted(() => ({ agendar: vi.fn(), tareas: vi.fn(), reuniones: vi.fn() }));
 vi.mock('../api/m365', () => ({ apiM365 }));
 const google = vi.hoisted(() => ({ cargarGoogleCalendar: vi.fn(), crearEventoGoogle: vi.fn() }));
 vi.mock('../api/googleCalendar', () => ({ ...google, GOOGLE_CLIENT_ID: 'test-client-id', ZONA_ENTREVISTA: 'America/Santiago' }));
@@ -24,6 +24,8 @@ beforeEach(() => {
   api.listar.mockResolvedValue([pendiente]);
   api.moverPlanner.mockResolvedValue(pendiente);
   apiM365.agendar.mockResolvedValue({ solicitud: pendiente, joinWebUrl: null });
+  apiM365.tareas.mockResolvedValue([]);
+  apiM365.reuniones.mockResolvedValue([]);
   google.cargarGoogleCalendar.mockResolvedValue(undefined);
   google.crearEventoGoogle.mockResolvedValue('https://calendar.google.com/calendar/event?eid=123');
 });

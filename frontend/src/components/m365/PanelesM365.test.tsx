@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemM365, ReunionM365, TareaM365 } from '../../lib/types';
 import { renderEn } from '../../test/utils';
-import { PanelPlannerM365, PanelSharePointM365, PanelTeamsM365 } from './PanelesM365';
+import { AgendaTeamsM365, ListaSharePointM365, PlanPlannerM365 } from './PanelesM365';
 
 const api = vi.hoisted(() => ({
   tareas: vi.fn(),
@@ -32,11 +33,21 @@ const item: ItemM365 = {
   modificado: '2026-11-19T00:00:00Z',
 };
 
+const carpeta: ItemM365 = {
+  id: 'i2',
+  nombre: 'Documentos',
+  esCarpeta: true,
+  tamano: null,
+  url: 'https://demo.sharepoint.com/Documentos',
+  modificado: null,
+};
+
+const inicio = new Date(Date.now() + 24 * 60 * 60 * 1000);
 const reunion: ReunionM365 = {
   id: 'r1',
   asunto: 'Entrevista Teams',
-  inicio: '2026-11-20T14:00:00Z',
-  fin: '2026-11-20T15:00:00Z',
+  inicio: inicio.toISOString(),
+  fin: new Date(inicio.getTime() + 60 * 60 * 1000).toISOString(),
   urlReunion: 'https://teams.microsoft.com/l/meetup-join/demo',
   urlWeb: null,
 };
@@ -44,43 +55,71 @@ const reunion: ReunionM365 = {
 beforeEach(() => {
   vi.clearAllMocks();
   api.tareas.mockResolvedValue([tarea]);
-  api.items.mockResolvedValue([item]);
+  api.items.mockResolvedValue([carpeta, item]);
   api.reuniones.mockResolvedValue([reunion]);
 });
 
 describe('Paneles M365', () => {
-  it('muestra las tareas reales de Planner', async () => {
-    renderEn(<PanelPlannerM365 />);
+  it('muestra las próximas entrevistas con enlace a Teams', async () => {
+    renderEn(<AgendaTeamsM365 />);
+
+    expect(await screen.findByText('Entrevista Teams')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar a Entrevista Teams' })).toHaveAttribute(
+      'href',
+      reunion.urlReunion,
+    );
+  });
+
+  it('oculta las reuniones que ya terminaron', async () => {
+    const pasada = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    api.reuniones.mockResolvedValue([
+      {
+        ...reunion,
+        id: 'r0',
+        asunto: 'Reunión pasada',
+        inicio: pasada.toISOString(),
+        fin: new Date(pasada.getTime() + 60 * 60 * 1000).toISOString(),
+      },
+      reunion,
+    ]);
+    renderEn(<AgendaTeamsM365 />);
+
+    expect(await screen.findByText('Entrevista Teams')).toBeInTheDocument();
+    expect(screen.queryByText('Reunión pasada')).not.toBeInTheDocument();
+  });
+
+  it('muestra las tareas reales de Planner con el diseño del tablero', async () => {
+    renderEn(<PlanPlannerM365 />);
 
     expect(await screen.findByText('Entrevista psicolaboral')).toBeInTheDocument();
     expect(screen.getByText('Entrevista Agendada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', tarea.url);
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Abrir Entrevista psicolaboral en Microsoft Planner' }),
+    ).toHaveAttribute('href', tarea.url);
   });
 
-  it('muestra los archivos de SharePoint', async () => {
-    renderEn(<PanelSharePointM365 />);
+  it('lista SharePoint y permite entrar a una carpeta', async () => {
+    const alEntrar = vi.fn();
+    renderEn(<ListaSharePointM365 ruta="" alEntrar={alEntrar} />);
 
     expect(await screen.findByText('CV.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', item.url);
-  });
+    expect(screen.getByRole('link', { name: /CV\.pdf/ })).toHaveAttribute('href', item.url);
 
-  it('muestra las reuniones de Teams', async () => {
-    renderEn(<PanelTeamsM365 />);
-
-    expect(await screen.findByText('Entrevista Teams')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar a Teams' })).toHaveAttribute('href', reunion.urlReunion);
+    await userEvent.click(screen.getByRole('button', { name: /Documentos/ }));
+    expect(alEntrar).toHaveBeenCalledWith('Documentos');
   });
 
   it('oculta los paneles a jefatura', async () => {
-    const { container } = renderEn(<PanelPlannerM365 />, { rol: 'jefatura' });
+    const { container } = renderEn(<PlanPlannerM365 />, { rol: 'jefatura' });
 
     expect(container).toBeEmptyDOMElement();
     expect(api.tareas).not.toHaveBeenCalled();
   });
 
-  it('muestra el error de forma discreta cuando Graph no responde', async () => {
+  it('muestra el error de Graph al administrador cuando el plan falla', async () => {
     api.tareas.mockRejectedValueOnce(new Error('No se pudo conectar con Microsoft 365.'));
-    renderEn(<PanelPlannerM365 />);
+    renderEn(<PlanPlannerM365 />);
 
     expect(await screen.findByText('No se pudo conectar con Microsoft 365.')).toBeInTheDocument();
   });
