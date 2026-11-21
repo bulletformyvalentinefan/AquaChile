@@ -24,7 +24,7 @@
 | D14 | Multi-tenant | Ahora / después | Después | Vicente | S6 | Abierta |
 | D15 | Generación de PDF | Cliente / servidor / servicio | Servidor con HTML template | Nicolás | S3 | Abierta |
 | D16 | WhatsApp | Ahora / después | Después; alto valor operativo | Nicolás | S6 | Abierta |
-| D17 | Aprobación de requisición | 1 paso / 2 pasos / finanzas | 2 pasos: jefatura → RRHH | Vicente | S1 | Implementada (2 pasos) |
+| D17 | Aprobación de requisición | 1 paso / 2 pasos / finanzas | 2 pasos: jefatura → RRHH | Vicente | S1 | Parcial (1 paso implementado) |
 | D18 | Informe: dos versiones | Sí / no | Sí: clínica y cliente | Psicólogo | S3 | Abierta |
 | D19 | Seed de demo | Ficticio / real | Ficticio, con nombres y CV de prueba | Jeremy | S0 | Abierta |
 | D20 | Video de respaldo | Sí / no | Sí, obligatorio por slice | Equipo | S0 | Abierta |
