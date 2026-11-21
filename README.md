@@ -96,7 +96,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 
 - Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
 - Integración Microsoft 365: lectura de Planner, SharePoint y Teams; outbox/worker para carpetas, tareas y correo; reuniones de Teams, transcripción VTT e informes Excel manuales y asistidos por IA.
-- 48 archivos y 213 pruebas; CI por paquete.
+- 50 archivos y 225 pruebas; CI por paquete.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Parcial
@@ -175,10 +175,10 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **48 archivos y 213 pruebas en verde** al 2026-11-20.
-- **Frontend:** 23 archivos y 87 pruebas con Vitest y Testing Library.
-- **Backend:** 19 archivos y 97 pruebas con Vitest y Supertest.
-- **Asistente:** 6 archivos y 29 pruebas de sanitización, inyección, fallback y contrato.
+- **50 archivos y 225 pruebas en verde** al 2026-11-20.
+- **Frontend:** 24 archivos y 91 pruebas con Vitest y Testing Library.
+- **Backend:** 19 archivos y 99 pruebas con Vitest y Supertest.
+- **Asistente:** 7 archivos y 35 pruebas de sanitización, inyección, fallback, prompts y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 

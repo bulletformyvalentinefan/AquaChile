@@ -35,10 +35,10 @@ Si una feature no está aquí, puede estar en:
 | Microsoft 365 · flujo | Reunión de Teams, transcripción VTT, informes Excel manuales y asistidos por IA, sync Planner/delta | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/SolicitudDetallePage.tsx`, migraciones `20261119160000`–`20261119170000` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
 | Dashboard | 4 KPIs calculados en SQL | Implementado | `frontend/src/pages/InicioPage.tsx`, `backend/src/modules/dashboard/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Estadísticas | Gráficos de volumen, embudo, familia, responsable, resultados, cargos y documentos | Implementado (sin tests dedicados) | `frontend/src/pages/EstadisticasPage.tsx`, `backend/src/modules/estadisticas/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
-| Asistente | Salmi público e interno, guardrails, contexto, historial | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/components/asistente/`, 29 tests | [Asistente](asistente/ARQUITECTURA.md) |
+| Asistente | Salmi público, general y con contexto; guardrails, historial | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/components/asistente/`, 35 tests | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 48 archivos y 213 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 50 archivos y 225 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---

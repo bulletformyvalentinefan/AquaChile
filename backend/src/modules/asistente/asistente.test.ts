@@ -57,6 +57,17 @@ describe('asistente interno', () => {
     expect(llamadas[0].historial?.[0].texto).toContain('[CANDIDATO]');
   });
 
+  it('responde en modo general sin enviar perfil', async () => {
+    const { cliente, llamadas } = crearCliente('Crea una solicitud desde /solicitudes/nueva.');
+    const r = await request(crearApp(reposConLucas(), { asistente: cliente }))
+      .post('/api/asistente/chat')
+      .set(como())
+      .send({ mensaje: '¿Cómo creo una solicitud?' });
+    expect(r.status).toBe(200);
+    expect(llamadas[0]).toMatchObject({ modo: 'interno', mensaje: '¿Cómo creo una solicitud?' });
+    expect(llamadas[0].perfil).toBeUndefined();
+  });
+
   it('exige sesión', async () => {
     const r = await request(crearApp(reposConLucas(), { asistente: crearCliente().cliente })).post('/api/asistente/chat').send({ mensaje: 'hola' });
     expect(r.status).toBe(401);
@@ -86,6 +97,23 @@ describe('conversaciones del asistente', () => {
     const detalle = await request(app).get(`/api/asistente/conversaciones/${id}`).set(como());
     expect(detalle.body.mensajes).toHaveLength(2);
     expect(detalle.body.mensajes[0].texto).toBe('Prepara preguntas de entrevista');
+  });
+
+  it('crea un hilo general sin contexto y no envía perfil', async () => {
+    const { cliente, llamadas } = crearCliente('Crea la solicitud desde /solicitudes/nueva.');
+    const app = crearApp(reposConLucas(), { asistente: cliente });
+
+    const creada = await request(app).post('/api/asistente/conversaciones').set(como()).send({ nueva: true });
+    expect(creada.status).toBe(200);
+    expect(creada.body.conversacion.contextoTipo).toBe('general');
+    expect(creada.body.contexto).toMatchObject({ tipo: 'general', archivos: [] });
+
+    const enviado = await request(app)
+      .post(`/api/asistente/conversaciones/${creada.body.conversacion.id}/mensajes`)
+      .set(como())
+      .send({ mensaje: '¿Cómo creo una solicitud?' });
+    expect(enviado.status).toBe(200);
+    expect(llamadas[0].perfil).toBeUndefined();
   });
 
   it('no expone conversaciones de otro usuario', async () => {

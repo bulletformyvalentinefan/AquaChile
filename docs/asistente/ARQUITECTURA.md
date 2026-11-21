@@ -2,6 +2,18 @@
 
 > Estado: implementación inicial (F1–F5). Datos de demostración.
 
+## Tres superficies
+
+| Superficie | Dónde | Qué responde | Contexto que usa |
+|---|---|---|---|
+| Salmi público | Landing y páginas públicas | Cargos, empresa, áreas y proceso de postulación | FAQ pública + vacantes publicadas |
+| Asistente general | `/asistente` (pestaña General) | Consola interna, roles, estados, documentos y proceso | `CONOCIMIENTO_PANEL`; sin datos de candidatos |
+| Asistente con contexto | `/asistente` (pestaña Con contexto) | CV, carpeta de SharePoint, brechas y entrevista | Perfil autorizado y sanitizado de la solicitud |
+
+El pod elige el prompt según `modo` y la presencia de `perfil`; el backend no
+necesita un contrato nuevo. Una conversación `general` no envía perfil; una
+conversación de solicitud o candidato sí.
+
 ## Componentes
 
 ```
