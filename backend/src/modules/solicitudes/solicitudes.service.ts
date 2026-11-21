@@ -5,6 +5,7 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import {
   transicionPermitida,
   type CambiosSolicitud,
@@ -21,9 +22,10 @@ interface Deps {
   usuarios: RepoUsuarios;
   evaluaciones: RepoEvaluaciones;
   notificaciones?: ServicioNotificaciones;
+  auditoria?: ServicioAuditoria;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -50,6 +52,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       }
       await validarResponsable(datos.responsableId);
       const creada = await solicitudes.crear(datos);
+      await auditoria?.registrar({ entidad: 'solicitud', entidadId: creada.id, accion: 'solicitud_creada', datos: { cargo: creada.cargo } });
       const responsable = datos.responsableId ? await usuarios.obtener(datos.responsableId) : null;
       await notificaciones?.encolar({
         plantilla: 'solicitud_creada',
@@ -97,6 +100,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       const etapaPlanner = estado === 'Pendiente' ? 'Evaluación Recibida' : 'Entrevista Agendada';
       const actualizada = await solicitudes.actualizar(id, { estado, etapaPlanner }, actual);
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de cambiar el estado');
+      await auditoria?.registrar({ entidad: 'solicitud', entidadId: id, accion: 'estado_cambiado', datos: { estado } });
       return actualizada;
     },
 
@@ -144,9 +148,14 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         calendarEventUrl: datos.eventUrl ?? null,
         googleEventId: datos.eventId ?? null,
       });
+      await auditoria?.registrar({
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'entrevista_agendada',
+        datos: { fecha: datos.fecha, hora: datos.hora, calendario: datos.calendario },
+      });
       const actualizada = await obtener(id);
-      const candidato = await candidatos.obtener(actualizada.candidatoId);
-      const responsable = actualizada.responsableId ? await usuarios.obtener(actualizada.responsableId) : null;
+      const candidato = await candidatos.obtener(actualizada.candidatoId);      const responsable = actualizada.responsableId ? await usuarios.obtener(actualizada.responsableId) : null;
       const enlace = datos.eventUrl ?? null;
       if (candidato) {
         await notificaciones?.encolar({
@@ -193,6 +202,12 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       actual,
     );
     if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de moverla');
+    await auditoria?.registrar({
+      entidad: 'solicitud',
+      entidadId: actualizada.id,
+      accion: 'planner_movido',
+      datos: { etapa, fechaEntrevista: fechaEntrevista ?? null },
+    });
     if (etapa === 'Informe enviado') {
       const candidato = await candidatos.obtener(actualizada.candidatoId);
       if (candidato) {

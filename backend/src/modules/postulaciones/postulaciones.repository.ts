@@ -6,22 +6,30 @@ export interface RepoPostulaciones {
   crear(datos: NuevaPostulacion): Promise<Postulacion>;
   listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
-  actualizar(id: string, cambios: { estado: EstadoPostulacion }): Promise<Postulacion | null>;
+  actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
 }
 
 const SELECT = `
-  select id, nombre, correo, telefono, cargo, familia, mensaje,
-         cv_url as "cvUrl", estado, consentimiento_en as "consentimientoEn",
-         creado_en as "creadoEn", actualizado_en as "actualizadoEn"
-    from postulaciones`;
+  select p.id, p.nombre, p.correo, p.telefono, p.cargo, p.familia,
+         p.requisicion_id as "requisicionId", r.titulo as "requisicionTitulo",
+         p.fuente, p.consentimiento_version as "consentimientoVersion",
+         p.motivo_rechazo as "motivoRechazo", p.mensaje,
+         p.cv_url as "cvUrl", p.estado, p.consentimiento_en as "consentimientoEn",
+         p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
+    from postulaciones p
+    left join requisiciones r on r.id = p.requisicion_id`;
 
 export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones {
   const repo: RepoPostulaciones = {
     async crear(d) {
       const [{ id }] = await consultar<{ id: string }>(
-        `insert into postulaciones (nombre, correo, telefono, cargo, familia, mensaje, cv_url)
-         values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-        [d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.mensaje, d.cvUrl || null],
+        `insert into postulaciones
+           (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, consentimiento_version, mensaje, cv_url)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+        [
+          d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.requisicionId ?? null,
+          d.fuente, d.consentimientoVersion, d.mensaje, d.cvUrl || null,
+        ],
       );
       return (await repo.obtener(id))!;
     },
@@ -41,8 +49,10 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
 
     async actualizar(id, cambios) {
       const filas = await consultar<{ id: string }>(
-        'update postulaciones set estado = $1, actualizado_en = now() where id = $2 returning id',
-        [cambios.estado, id],
+        `update postulaciones
+            set estado = $1, motivo_rechazo = $2, actualizado_en = now()
+          where id = $3 returning id`,
+        [cambios.estado, cambios.motivoRechazo ?? null, id],
       );
       return filas.length ? repo.obtener(id) : null;
     },

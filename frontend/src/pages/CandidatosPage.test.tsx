@@ -34,7 +34,7 @@ describe('CandidatosPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', `/candidatos/${CANDIDATO.id}`);
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', `/candidatos/${CANDIDATO.id}/editar`);
     expect(screen.getByRole('button', { name: 'Registrar Candidato' })).toBeInTheDocument();
   });
 

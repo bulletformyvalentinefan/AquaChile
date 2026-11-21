@@ -90,7 +90,7 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
                     <td className="px-4 py-3 text-right">
                       {puede(rol, 'editarCandidato') ? (
-                        <Link to={`/candidatos/${c.id}`} className="underline underline-offset-4 hover:text-muted">
+                        <Link to={`/candidatos/${c.id}/editar`} className="underline underline-offset-4 hover:text-muted">
                           Editar
                         </Link>
                       ) : (

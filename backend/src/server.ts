@@ -14,6 +14,10 @@ import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m3
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import { crearRepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
+import { crearRepoS1 } from './modules/s1/s1.repository.js';
+import { crearRepoAuditoria } from './modules/auditoria/auditoria.repository.js';
+import { crearRepoExpediente } from './modules/expediente/expediente.repository.js';
+import { crearRepoPortal } from './modules/portal/portal.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
@@ -21,6 +25,10 @@ import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
 const repoM365 = crearRepoM365(consultar);
 const outbox = crearRepoOutbox(consultar);
 const mensajes = crearRepoMensajes(consultar);
+const s1 = crearRepoS1(consultar);
+const auditoria = crearRepoAuditoria(consultar);
+const expediente = crearRepoExpediente(consultar);
+const portal = crearRepoPortal(consultar);
 const notificaciones = crearServicioNotificaciones({
   repo: mensajes,
   proveedor: crearProveedorCorreo({
@@ -50,6 +58,10 @@ const app = crearApp(
     m365: repoM365,
     outbox,
     mensajes,
+    s1,
+    auditoria,
+    expediente,
+    portal,
   },
   { verificarBase, clienteM365, notificaciones },
 );

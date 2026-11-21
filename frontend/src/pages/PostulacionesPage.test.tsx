@@ -6,12 +6,15 @@ import { PostulacionesPage } from './PostulacionesPage';
 
 const api = vi.hoisted(() => ({ listar: vi.fn(), aceptar: vi.fn(), rechazar: vi.fn() }));
 vi.mock('../api/postulaciones', () => ({ apiPostulaciones: api }));
+const portal = vi.hoisted(() => ({ crearAcceso: vi.fn() }));
+vi.mock('../api/portal', () => ({ apiPortal: portal }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.listar.mockResolvedValue([postulacion()]);
   api.aceptar.mockResolvedValue(postulacion({ estado: 'Aceptada' }));
   api.rechazar.mockResolvedValue(postulacion({ estado: 'Rechazada' }));
+  portal.crearAcceso.mockResolvedValue({ token: 'token-demo', expiraEn: '2026-11-27T00:00:00Z' });
 });
 
 describe('PostulacionesPage', () => {

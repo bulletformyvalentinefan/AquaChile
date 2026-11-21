@@ -13,6 +13,11 @@ export interface Postulacion {
   telefono: string;
   cargo: string;
   familia: string;
+  requisicionId: string | null;
+  requisicionTitulo: string | null;
+  fuente: string;
+  consentimientoVersion: string;
+  motivoRechazo: string | null;
   mensaje: string;
   cvUrl: string | null;
   estado: EstadoPostulacion;
@@ -40,6 +45,9 @@ export const crearPostulacionSchema = z.object({
   telefono,
   cargo,
   familia,
+  requisicionId: z.uuid().optional(),
+  fuente: z.string().trim().max(60).default('portal'),
+  consentimientoVersion: z.string().trim().max(20).default('v1'),
   mensaje,
   cvUrl,
   consentimiento: z.literal(true, { error: 'Debes aceptar el tratamiento de tus datos' }),

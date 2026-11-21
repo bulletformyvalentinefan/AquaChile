@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
+import { apiPortal } from '../api/portal';
 import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -51,9 +52,20 @@ function Contenido() {
     setAviso(null);
     setErrorAccion(null);
     try {
-      if (aceptar) await apiPostulaciones.aceptar(id);
-      else await apiPostulaciones.rechazar(id);
-      setAviso(aceptar ? 'Postulación aceptada. Se creó el candidato, la solicitud y su carpeta de archivos.' : 'Postulación rechazada.');
+      if (aceptar) {
+        await apiPostulaciones.aceptar(id);
+        const acceso = await apiPortal.crearAcceso(id);
+        const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
+        setAviso(`Postulación aceptada. Link del candidato: ${enlace}`);
+      } else {
+        const motivo = window.prompt('Motivo del rechazo') ?? '';
+        if (!motivo.trim()) {
+          setAccion(null);
+          return;
+        }
+        await apiPostulaciones.rechazar(id, motivo);
+        setAviso('Postulación rechazada y comunicada por correo.');
+      }
       if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
       else await recargar();
     } catch (err) {
