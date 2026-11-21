@@ -17,6 +17,9 @@ El backend es la única capa que habla con PostgreSQL/Supabase. El frontend cons
 - Autentica la sesión de demostración y resuelve el rol.
 - Valida permisos por rol en cada ruta interna.
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
+- Gestiona requisiciones, catálogos, perfiles de cargo y el portal de empleo.
+- Expone el expediente consolidado y el acceso tokenizado del candidato.
+- Encola y envía correos transaccionales por HTTP (Maddy/smtp2http) o los registra en logs.
 - Extrae texto de CV, entrevistas e informes para el asistente.
 - Expone indicadores calculados en SQL para el dashboard.
 - Lee y escribe Planner, SharePoint, Teams y Exchange desde Microsoft Graph, cuando el workspace está configurado.
@@ -57,6 +60,11 @@ backend/
 │   │   ├── dashboard/
 │   │   ├── estadisticas/
 │   │   ├── m365/
+│   │   ├── notificaciones/
+│   │   ├── s1/
+│   │   ├── auditoria/
+│   │   ├── expediente/
+│   │   ├── portal/
 │   │   └── asistente/
 │   └── test/fakes.ts           Repositorios en memoria para pruebas
 ├── certs/                      CA de Supabase para TLS
@@ -103,6 +111,13 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 
 El remitente de Exchange (`sender_email`) se configura por workspace desde `/m365`; no es una variable de entorno.
 
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `MAIL_API_URL` | No | URL de `smtp2http` (por ejemplo `http://mail-api-svc/send`). Sin ella el correo se registra en logs. |
+| `MAIL_API_TOKEN` | No | Token Bearer para el endpoint de correo. |
+| `MAIL_FROM` | No | Remitente por defecto. |
+| `MAIL_TIMEOUT_MS` | No | Timeout de la llamada HTTP. Por defecto `10000`. |
+
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 
 ## Sesión y permisos
@@ -140,6 +155,7 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PUT | `/api/solicitudes/:id` | Admin, analista | Actualiza responsable y observaciones. |
 | PATCH | `/api/solicitudes/:id/estado` | Admin, evaluador | Cambia el estado de la solicitud. |
 | PATCH | `/api/solicitudes/:id/planner` | Admin, analista, evaluador | Mueve la etapa del Planner. |
+| PATCH | `/api/solicitudes/:id/entrevista` | Admin, analista, evaluador | Guarda entrevista de Google Calendar o Planner local y notifica. |
 | GET | `/api/evaluaciones` | Sesión | Lista evaluaciones. |
 | GET | `/api/evaluaciones/:id` | Sesión | Obtiene una evaluación. |
 | POST | `/api/evaluaciones` | Admin, evaluador | Registra una evaluación. |
@@ -150,7 +166,22 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/public/postulaciones` | Público | Formulario público con rate limit y honeypot. |
 | GET | `/api/postulaciones` | Sesión | Lista postulaciones pendientes. |
 | PATCH | `/api/postulaciones/:id/aceptar` | Admin, analista | Acepta y convierte en candidato/solicitud. |
-| PATCH | `/api/postulaciones/:id/rechazar` | Admin, analista | Rechaza una postulación. |
+| PATCH | `/api/postulaciones/:id/rechazar` | Admin, analista | Rechaza una postulación con motivo. |
+| POST | `/api/postulaciones/:id/acceso` | Admin, analista | Genera un token para el portal del candidato. |
+| GET | `/api/candidatos/:id/expediente` | Sesión | Expediente consolidado con timeline y documentos. |
+| GET | `/api/catalogos` | Sesión | Plantas, familias y cargos. |
+| GET | `/api/perfiles` | Admin, analista, evaluador | Perfiles de cargo versionados. |
+| POST | `/api/perfiles` | Admin, analista | Crea una versión borrador. |
+| POST | `/api/perfiles/:id/aprobar` | Admin, analista | Aprueba una versión. |
+| GET | `/api/requisiciones` | Admin, analista, jefatura | Lista requisiciones. |
+| POST | `/api/requisiciones` | Admin, analista, jefatura | Crea una requisición. |
+| POST | `/api/requisiciones/:id/:accion` | Admin, analista | Envía, aprueba, rechaza, publica, cierra o cancela. |
+| GET | `/api/public/empleos` | Público | Vacantes publicadas. |
+| GET | `/api/public/empleos/:id` | Público | Detalle de una vacante publicada. |
+| GET | `/api/public/mi-postulacion/:token` | Público | Estado de la postulación y derechos. |
+| POST | `/api/public/mi-postulacion/:token/derechos` | Público | Solicitud de acceso, rectificación o supresión. |
+| GET | `/api/notificaciones` | Sesión | Historial de correos por solicitud o candidato. |
+| POST | `/api/notificaciones/:id/reenviar` | Admin, analista | Reintenta un correo. |
 | GET | `/api/dashboard` | Sesión | Cuatro indicadores del proceso. |
 | GET | `/api/estadisticas` | Sesión | Agregados para la sección de estadísticas. |
 | GET | `/api/m365/estado` | Admin, analista, evaluador | Modo M365, credenciales y workspace configurado. |
@@ -189,9 +220,9 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-20: **19 archivos y 97 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-20: **23 archivos y 108 pruebas en verde**.
 
-Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente y cliente Graph.
+Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 
 ## Documentación relacionada
 

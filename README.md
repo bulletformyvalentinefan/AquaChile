@@ -33,6 +33,9 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Área | Capacidad |
 |---|---|
 | Captación | Formulario público de prueba, consentimiento y enlace ficticio de CV opcional. |
+| Requisiciones | Flujo borrador → aprobación → publicación, con catálogo de plantas, cargos y familias. |
+| Portal de empleo | Listado público de vacantes publicadas y postulación ligada a la vacante. |
+| Perfiles de cargo | Competencias, tests y preguntas versionadas por cargo. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
@@ -42,6 +45,8 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Analítica | Dashboard con cuatro indicadores del proceso. |
 | Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
+| Expediente | Vista consolidada con timeline, documentos, comunicaciones y próxima acción. |
+| Portal del candidato | Acceso tokenizado al estado de la postulación y solicitud de derechos. |
 | Microsoft 365 | Lectura de Planner, SharePoint y Teams; escritura de carpetas, tareas, correo, reuniones y transcripciones cuando el workspace está configurado. |
 
 ## Roles y responsabilidades
@@ -95,13 +100,16 @@ Cuentas de demostración (sin contraseña):
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
 - Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
+- S1: requisiciones, catálogos, perfiles versionados, portal de empleo y postulación por vacante.
+- S2: auditoría, expediente consolidado, comunicaciones y portal tokenizado del candidato.
+- Notificaciones por correo con cola en Postgres y proveedor HTTP compatible con Maddy/smtp2http.
 - Integración Microsoft 365: lectura de Planner, SharePoint y Teams; outbox/worker para carpetas, tareas y correo; reuniones de Teams, transcripción VTT e informes Excel manuales y asistidos por IA.
-- 48 archivos y 213 pruebas; CI por paquete.
+- 53 archivos y 230 pruebas; CI por paquete.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Parcial
 
-- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, retención de documentos, auditoría, notificaciones, pruebas E2E y validación de M365 con un tenant real. M365 ya cubre lectura y escritura; faltan SSO, plantillas/cell mapping e importación delta.
+- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, retención de documentos, auditoría de accesos, notificaciones entrantes, pruebas E2E y validación de M365 con un tenant real. M365 ya cubre lectura y escritura; faltan SSO, plantillas/cell mapping e importación delta.
 
 ### Hoja de ruta
 
@@ -157,7 +165,7 @@ El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no s
 
 ## API
 
-La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard, asistente y Microsoft 365. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
+La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard, asistente, requisiciones, empleos, expediente, notificaciones y Microsoft 365. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
 
 La sesión es de demostración: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña ni JWT.
 
@@ -175,9 +183,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **48 archivos y 213 pruebas en verde** al 2026-11-20.
-- **Frontend:** 23 archivos y 87 pruebas con Vitest y Testing Library.
-- **Backend:** 19 archivos y 97 pruebas con Vitest y Supertest.
+- **53 archivos y 230 pruebas en verde** al 2026-11-20.
+- **Frontend:** 24 archivos y 93 pruebas con Vitest y Testing Library.
+- **Backend:** 23 archivos y 108 pruebas con Vitest y Supertest.
 - **Asistente:** 6 archivos y 29 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
@@ -219,6 +227,8 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 ## Evolución
 
 La integración **Microsoft 365** está implementada de forma incremental: lectura de Planner, SharePoint y Teams; escritura con outbox/worker (carpetas, tareas y correo); reuniones de Teams, transcripción VTT e informes Excel manuales y asistidos por IA. SSO, plantillas/cell mapping e importación delta siguen pendientes. El diseño completo está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md).
+
+La primera vertical de **S1 Reclutamiento** (requisiciones, perfiles, portal de empleo y postulación por vacante) y **S2 Expediente** (auditoría, timeline, portal del candidato y comunicaciones) ya están implementadas sobre la sesión demo. Ver [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 La siguiente versión está especificada en [docs/evolucion/](docs/evolucion/README.md). No se considera implementada hasta que aparezca en [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 

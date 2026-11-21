@@ -15,6 +15,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [S1/S2 — reclutamiento, expediente y notificaciones] — 2026-11-20
+
+### Added
+- Cola `mensajes` y proveedor HTTP compatible con Maddy/smtp2http (`MAIL_API_URL`, `MAIL_API_TOKEN`, `MAIL_FROM`).
+- Notificaciones en postulación, aceptación/rechazo, asignación, entrevista, evaluación completada e informe enviado.
+- Persistencia de entrevistas de Google Calendar y Planner local, con enlace y notificación.
+- Catálogos de plantas, familias y cargos; perfiles de cargo versionados.
+- Requisiciones con flujo borrador → pendiente → aprobada → publicada → cerrada/cancelada.
+- Portal público `/empleos` y postulación ligada a una vacante.
+- Expediente consolidado con timeline, documentos, comunicaciones y próxima acción.
+- Portal tokenizado `/mi-postulacion/:token` con solicitudes de derechos.
+- Auditoría de acciones y correcciones de reintento del outbox M365.
+
+### Fixed
+- El outbox M365 vuelve a `pendiente` hasta 5 intentos.
+- Una entrevista de 23:00 termina al día siguiente.
+
+### Verification
+- `pnpm -r --workspace-concurrency=1 test`: 53 archivos y 230 pruebas.
+
+---
+
 ## [Documentación] — 2026-11-20
 
 ### Changed

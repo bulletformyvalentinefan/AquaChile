@@ -26,6 +26,13 @@ El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es l
 | `workspace_m365` | IDs de SharePoint, Planner y Teams, remitente y cursor delta. |
 | `sync_outbox` | Cola de sincronización M365 con estado, intentos y backoff. |
 | `familias_cargo_plantillas` | Plantillas y `cell_mapping` por familia; aún no se usa en el flujo actual. |
+| `mensajes` | Cola e historial de correos transaccionales. |
+| `plantas`, `familias_cargo`, `cargos` | Catálogos de S1. |
+| `perfiles_cargo` | Perfiles versionados por cargo. |
+| `requisiciones`, `requisicion_aprobaciones` | Vacantes y su flujo de aprobación. |
+| `eventos_auditoria` | Timeline y trazabilidad de acciones. |
+| `acceso_candidato` | Tokens hasheados del portal del candidato. |
+| `solicitudes_derecho` | Solicitudes de acceso, rectificación o supresión. |
 
 Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres.
 

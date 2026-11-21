@@ -59,12 +59,21 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 | Ruta | Acceso | Pantalla |
 |---|---|---|
 | `/` | Público | Landing y vacantes. |
+| `/empleos` | Público | Portal de empleo con vacantes publicadas. |
+| `/empleos/:id` | Público | Detalle de la vacante. |
 | `/postular` | Público | Formulario de postulación. |
+| `/postular/:requisicionId` | Público | Postulación ligada a una vacante. |
+| `/mi-postulacion/:token` | Público | Estado y derechos del candidato. |
 | `/login` | Público | Acceso interno por correo. |
 | `/panel` | Sesión | Dashboard e indicadores. |
 | `/candidatos` | Sesión | Listado y búsqueda. |
 | `/candidatos/nuevo` | Admin, analista | Registro de candidato. |
-| `/candidatos/:id` | Admin, analista | Edición de candidato. |
+| `/candidatos/:id` | Sesión | Expediente consolidado. |
+| `/candidatos/:id/editar` | Admin, analista | Edición de candidato. |
+| `/requisiciones` | Admin, analista, jefatura | Listado y flujo de requisiciones. |
+| `/requisiciones/nueva` | Admin, analista, jefatura | Nueva requisición. |
+| `/requisiciones/:id` | Admin, analista, jefatura | Detalle, aprobación y publicación. |
+| `/administracion/perfiles` | Admin, analista | Perfiles de cargo versionados. |
 | `/solicitudes` | Sesión | Listado, filtros y paginación. |
 | `/solicitudes/nueva` | Admin, analista | Nueva solicitud. |
 | `/solicitudes/:id` | Sesión | Detalle, gestión y evaluación. |
@@ -80,6 +89,8 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 Las rutas internas están protegidas por `RutaPrivada`; la UI además oculta acciones según `puede()` en `context/SesionContext.tsx`.
 
 La ficha de solicitud permite sincronizar con SharePoint/Planner, agendar en Teams, enviar correo, procesar la transcripción y generar informes Excel. Los paneles de solo lectura se reutilizan en Planner y Archivos.
+
+El expediente consolida procesos, postulaciones, documentos, comunicaciones y timeline. El portal tokenizado permite al candidato consultar su estado y pedir derechos sin sesión interna.
 
 ## Desarrollo
 
@@ -123,7 +134,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter frontend build
 ```
 
-Al 2026-11-20: **23 archivos y 87 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
+Al 2026-11-20: **24 archivos y 93 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
 El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
 
