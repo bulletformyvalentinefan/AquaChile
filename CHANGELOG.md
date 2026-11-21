@@ -6,6 +6,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [UI M365 unificada] — 2026-11-20
+
+### Changed
+- Planner muestra las próximas entrevistas de Teams como una agenda y el plan real de Microsoft Planner con las mismas tarjetas del tablero, en solo lectura. Se eliminan las tarjetas sueltas al pie.
+- Archivos integra la biblioteca real de SharePoint como una carpeta más del navegador, con breadcrumb y filas del mismo diseño. Se elimina el input de ruta libre y el panel inferior.
+- `PanelesM365.tsx` expone `AgendaTeamsM365`, `PlanPlannerM365` y `ListaSharePointM365`; los errores de Graph solo se muestran a administradores.
+
+---
+
 ## [Documentación] — 2026-11-20
 
 ### Changed
