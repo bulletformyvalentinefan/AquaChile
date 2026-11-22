@@ -247,6 +247,7 @@ describe('/api/m365', () => {
     await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
     const r = await request(servidor).get('/api/m365/planner/tablero').set(como(ANALISTA));
     expect(r.status).toBe(200);
+    expect(r.body.buckets).toHaveLength(3);
     expect(r.body.tareas).toHaveLength(1);
     expect(r.body.tareas[0]).toMatchObject({ id: 't1', solicitudId: repos.datos[0].id });
   });

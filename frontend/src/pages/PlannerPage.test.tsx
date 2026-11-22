@@ -5,11 +5,13 @@ import { renderEn } from '../test/utils';
 import { PlannerPage } from './PlannerPage';
 
 const m365 = vi.hoisted(() => ({ tablero: vi.fn(), agendar: vi.fn(), reuniones: vi.fn() }));
-const solicitudes = vi.hoisted(() => ({ moverPlanner: vi.fn(), actualizar: vi.fn() }));
+const solicitudes = vi.hoisted(() => ({ moverPlanner: vi.fn(), actualizar: vi.fn(), obtener: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
+const documentos = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/m365', () => ({ apiM365: m365 }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
+vi.mock('../api/documentos', () => ({ apiDocumentos: documentos }));
 
 const tarea = {
   id: 't1',
@@ -50,6 +52,8 @@ beforeEach(() => {
   m365.agendar.mockResolvedValue({ solicitud: {}, joinWebUrl: 'https://teams/join' });
   solicitudes.moverPlanner.mockResolvedValue({});
   solicitudes.actualizar.mockResolvedValue({});
+  solicitudes.obtener.mockResolvedValue({ id: 's1', observaciones: 'Notas', candidatoNombre: 'Pedro Ficticio' });
+  documentos.listar.mockResolvedValue([]);
   usuarios.listar.mockResolvedValue([{ id: 'u1', nombre: 'Elena', correo: 'e@demo.cl', rol: 'evaluador' }]);
 });
 
@@ -60,6 +64,7 @@ describe('PlannerPage', () => {
     expect(screen.getByText('Evaluación Recibida')).toBeInTheDocument();
     expect(screen.getByText('Entrevista Agendada')).toBeInTheDocument();
     expect(screen.queryByText('Plan de Microsoft Planner')).not.toBeInTheDocument();
+    expect(screen.queryByText('Closing')).not.toBeInTheDocument();
   });
 
   it('abre el detalle de la tarjeta con SharePoint y sin botones de sincronización', async () => {

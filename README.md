@@ -40,7 +40,7 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
 | Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y actualización. |
-| Planner | Tablero único construido desde los buckets y tareas reales de Microsoft Planner. |
+| Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
 | Archivos | Navegador único de la biblioteca real de SharePoint: `Año / Mes / Nombre - Cargo`. |
 | Analítica | Dashboard con cuatro indicadores del proceso. |
 | Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |

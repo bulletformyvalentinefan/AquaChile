@@ -6,6 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Planner de tres etapas] — 2026-11-21
+
+### Changed
+- El tablero muestra solo `Evaluación Recibida`, `Entrevista Agendada` y `Entrevista Realizada`.
+- Se ocultan los buckets genéricos del plan y las tareas no vinculadas al reclutamiento.
+- Las tarjetas de `Informe enviado` se muestran dentro de `Entrevista Realizada`.
+- El detalle se abre en un panel lateral, no como bloque arriba del tablero.
+- Se elimina el botón `Actualizar` y se muestran todas las tarjetas de cada columna.
+
+---
+
 ## [SharePoint y Planner como fuente visible] — 2026-11-21
 
 ### Changed

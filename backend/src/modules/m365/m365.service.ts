@@ -60,6 +60,14 @@ function siguienteDia(fecha: string): string {
 }
 
 // Año / Mes / Nombre - Cargo. La fecha de la solicitud manda; si falta, hoy.
+// El tablero de reclutamiento solo muestra estas tres etapas.
+const ETAPAS_TABLERO = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'] as const;
+type EtapaTablero = (typeof ETAPAS_TABLERO)[number];
+
+function esEtapaTablero(valor: string): valor is EtapaTablero {
+  return (ETAPAS_TABLERO as readonly string[]).includes(valor);
+}
+
 function rutaCarpeta(solicitud: { candidatoNombre: string; cargo: string; fechaSolicitud: string | null }): string[] {
   const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
   const [anio, mes] = fecha.split('-');
@@ -188,19 +196,30 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         solicitudes.listar({ limit: 500 }),
       ]);
       const porTarea = new Map(solicitudesLocales.filter((s) => s.plannerTaskId).map((s) => [s.plannerTaskId!, s]));
+      const porNombre = new Map(buckets.map((b) => [b.name, b]));
+      const columnas = ETAPAS_TABLERO.map((nombre) => ({
+        id: porNombre.get(nombre)?.id ?? nombre,
+        nombre,
+      }));
+      const idColumna = new Map(columnas.map((c) => [c.nombre, c.id]));
       const vinculadas = tareas
         .filter((tarea) => porTarea.has(tarea.id))
         .map((tarea) => {
           const solicitud = porTarea.get(tarea.id)!;
+          // La etapa final antigua se muestra dentro de Entrevista Realizada.
+          const nombre = tarea.bucketNombre === 'Informe enviado' ? 'Entrevista Realizada' : tarea.bucketNombre;
+          if (!esEtapaTablero(nombre)) return null;
           return {
             ...tarea,
+            bucketId: idColumna.get(nombre) ?? nombre,
+            bucketNombre: nombre,
             url: urlTarea(workspace, tarea.id),
             solicitudId: solicitud.id,
             candidatoNombre: solicitud.candidatoNombre,
             cargo: solicitud.cargo,
             familia: solicitud.familia,
             estado: solicitud.estado,
-            etapaPlanner: solicitud.etapaPlanner,
+            etapaPlanner: nombre,
             sharepointFolderUrl: solicitud.sharepointFolderUrl,
             fechaEntrevista: solicitud.fechaEntrevista,
             horaEntrevista: solicitud.horaEntrevista,
@@ -210,11 +229,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             responsableId: solicitud.responsableId,
             responsableNombre: solicitud.responsableNombre,
           };
-        });
-      return {
-        buckets: buckets.map((b) => ({ id: b.id, nombre: b.name })),
-        tareas: vinculadas,
-      };
+        })
+        .filter((tarea): tarea is NonNullable<typeof tarea> => tarea !== null);
+      return { buckets: columnas, tareas: vinculadas };
     },
 
     // Archivos reales de SharePoint, enriquecidos con la solicitud vinculada.

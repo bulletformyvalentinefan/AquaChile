@@ -20,7 +20,7 @@ La aplicación cubre el flujo completo de reclutamiento y evaluación psicolabor
 - Revisión y triaje de postulaciones.
 - Gestión de candidatos y solicitudes.
 - Evaluaciones psicolaborales.
-- Planner con un tablero único de Microsoft Planner.
+- Planner con un tablero único de Microsoft Planner, tres etapas y detalle lateral.
 - Archivos con un navegador único sobre SharePoint.
 - Asistente Salmi.
 

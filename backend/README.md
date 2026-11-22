@@ -188,7 +188,7 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PUT | `/api/m365/workspace` | Admin | Guarda los IDs de SharePoint y Planner. |
 | POST | `/api/m365/probar` | Admin | Prueba token, sitio, biblioteca, Planner y calendario. |
 | GET | `/api/m365/planner/tareas` | Admin, analista, evaluador | Tareas del plan de Planner. |
-| GET | `/api/m365/planner/tablero` | Admin, analista, evaluador | Buckets y tareas vinculadas a solicitudes. |
+| GET | `/api/m365/planner/tablero` | Admin, analista, evaluador | Tres etapas del proceso y tareas vinculadas. |
 | GET | `/api/m365/archivos?ruta=` | Admin, analista, evaluador | Biblioteca real de SharePoint enriquecida con la solicitud. |
 | GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista, evaluador | Ítems de la biblioteca de SharePoint. |
 | GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista, evaluador | Reuniones de Teams del organizador. |
