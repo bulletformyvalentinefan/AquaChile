@@ -18,11 +18,9 @@ describe('expediente', () => {
     expect(r.body.proximaAccion).toBe('Agendar entrevista');
   });
 
-  it('oculta mensajes y timeline a jefatura', async () => {
+  it('bloquea el expediente a jefatura', async () => {
     const repos = reposEnMemoria([solicitud({ candidatoId: CANDIDATO.id })]);
     const r = await request(crearApp(repos)).get(`/api/candidatos/${CANDIDATO.id}/expediente`).set(como(JEFATURA));
-    expect(r.status).toBe(200);
-    expect(r.body.mensajes).toEqual([]);
-    expect(r.body.timeline).toEqual([]);
+    expect(r.status).toBe(403);
   });
 });

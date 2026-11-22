@@ -1,23 +1,23 @@
 // Layout interno: sidebar (escritorio) / barra superior (móvil) + buscador.
 import { useState, type ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { puede, useSesion } from '../context/SesionContext';
+import { puede, useSesion, type Accion } from '../context/SesionContext';
 import { Avatar, Button, Chip } from './ui';
 
-const NAV = [
-  { to: '/panel', label: 'Panel', icon: 'home', end: true },
-  { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox' },
-  { to: '/candidatos', label: 'Candidatos', icon: 'group' },
-  { to: '/requisiciones', label: 'Requisiciones', icon: 'work' },
-  { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment' },
-  { to: '/planner', label: 'Planner', icon: 'dashboard' },
-  { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart' },
-  { to: '/archivos', label: 'Archivos', icon: 'folder' },
-  { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge' },
-  { to: '/m365', label: 'M365', icon: 'cloud' },
-  { to: '/asistente', label: 'Asistente', icon: 'smart_toy' },
-  { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add' },
-] as const;
+const NAV: { to: string; label: string; icon: string; accion: Accion }[] = [
+  { to: '/panel', label: 'Panel', icon: 'home', accion: 'verPanel' },
+  { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
+  { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
+  { to: '/requisiciones', label: 'Requisiciones', icon: 'work', accion: 'gestionarRequisiciones' },
+  { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment', accion: 'verSolicitudes' },
+  { to: '/planner', label: 'Planner', icon: 'dashboard', accion: 'verPlanner' },
+  { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart', accion: 'verEstadisticas' },
+  { to: '/archivos', label: 'Archivos', icon: 'folder', accion: 'verArchivos' },
+  { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
+  { to: '/m365', label: 'M365', icon: 'cloud', accion: 'configurarM365' },
+  { to: '/asistente', label: 'Asistente', icon: 'smart_toy', accion: 'verAsistente' },
+  { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add', accion: 'crearSolicitud' },
+];
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
@@ -29,14 +29,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { usuario, cerrarSesion } = useSesion();
   const [q, setQ] = useState('');
   if (!usuario) return null;
-  const nav = NAV.filter(
-    (item) =>
-      (item.to !== '/solicitudes/nueva' || puede(usuario.rol, 'crearSolicitud')) &&
-      (item.to !== '/postulaciones' || puede(usuario.rol, 'revisarPostulaciones')) &&
-      (item.to !== '/requisiciones' || puede(usuario.rol, 'gestionarRequisiciones')) &&
-      (item.to !== '/administracion/perfiles' || puede(usuario.rol, 'editarPerfiles')) &&
-      (item.to !== '/m365' || puede(usuario.rol, 'configurarM365')),
-  );
+  const nav = NAV.filter((item) => puede(usuario.rol, item.accion));
+  const puedeBuscar = puede(usuario.rol, 'verSolicitudes');
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">
@@ -84,6 +78,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/panel" className="md:hidden font-semibold" aria-label="AquaChile, ir al panel">
               AquaChile
             </Link>
+            {puedeBuscar && (
             <form
               role="search"
               className="flex-1 max-w-md relative mx-auto"
@@ -103,6 +98,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 className="w-full border border-line rounded-lg h-10 pl-10 pr-3.5 text-[13px] bg-paper hover:border-ink focus:border-ink transition"
               />
             </form>
+            )}
             {puede(usuario.rol, 'crearSolicitud') && (
               <div className="hidden sm:block">
                 <Button sm onClick={() => navigate('/solicitudes/nueva')}>

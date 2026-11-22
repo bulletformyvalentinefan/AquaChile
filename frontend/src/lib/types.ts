@@ -305,12 +305,45 @@ export interface Documento {
   creadoEn: string;
 }
 
-export interface IndicadoresDashboard {
+export interface IndicadoresGlobales {
   totalCandidatos: number;
   pendientes: number;
   enProceso: number;
   finalizadas: number;
+  postulacionesPendientes: number;
+  sinResponsable: number;
 }
+
+export interface IndicadoresEvaluador {
+  asignadas: number;
+  enProceso: number;
+  entrevistasSemana: number;
+  evaluacionesCompletadas: number;
+}
+
+export interface RequisicionResumen {
+  id: string;
+  codigo: string;
+  titulo: string;
+  cargo: string;
+  estado: EstadoRequisicion;
+  creadoEn: string;
+}
+
+export type PanelDashboard =
+  | { alcance: 'global'; indicadores: IndicadoresGlobales }
+  | { alcance: 'asignado'; indicadores: IndicadoresEvaluador }
+  | {
+      alcance: 'jefatura';
+      indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable'>;
+      requisiciones: {
+        total: number;
+        enRevision: number;
+        publicadas: number;
+        cerradas: number;
+        items: RequisicionResumen[];
+      };
+    };
 
 export interface Conteo {
   etiqueta: string;

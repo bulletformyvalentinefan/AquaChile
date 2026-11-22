@@ -23,11 +23,22 @@ function leerId(id: unknown): string {
 }
 
 export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
+  // El evaluador solo puede ver y mover sus solicitudes asignadas, aunque cambie la URL.
+  async function exigirAsignada(id: string, usuario: Usuario) {
+    if (usuario.rol !== 'evaluador') return;
+    const solicitud = await servicio.obtener(id);
+    if (solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+  }
+
   const listar: RequestHandler = async (req, res) => {
-    res.json(await servicio.listar(filtrosSchema.parse(req.query)));
+    const filtros = filtrosSchema.parse(req.query);
+    const usuario = res.locals.usuario as Usuario;
+    res.json(await servicio.listar(usuario.rol === 'evaluador' ? { ...filtros, responsableId: usuario.id } : filtros));
   };
   const obtener: RequestHandler = async (req, res) => {
-    res.json(await servicio.obtener(leerId(req.params.id)));
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.json(await servicio.obtener(id));
   };
   const crear: RequestHandler = async (req, res) => {
     res.status(201).json(await servicio.crear(crearSolicitudSchema.parse(req.body)));
@@ -37,13 +48,20 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
   };
   const cambiarEstado: RequestHandler = async (req, res) => {
     const { estado } = cambiarEstadoSchema.parse(req.body);
-    res.json(await servicio.cambiarEstado(leerId(req.params.id), estado));
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.json(await servicio.cambiarEstado(id, estado));
   };
   const moverPlanner: RequestHandler = async (req, res) => {
-    res.json(await servicio.moverPlanner(leerId(req.params.id), moverPlannerSchema.parse(req.body), res.locals.usuario as Usuario));
+    const id = leerId(req.params.id);
+    const usuario = res.locals.usuario as Usuario;
+    await exigirAsignada(id, usuario);
+    res.json(await servicio.moverPlanner(id, moverPlannerSchema.parse(req.body), usuario));
   };
   const registrarEntrevista: RequestHandler = async (req, res) => {
-    res.json(await servicio.registrarEntrevista(leerId(req.params.id), registrarEntrevistaSchema.parse(req.body)));
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.json(await servicio.registrarEntrevista(id, registrarEntrevistaSchema.parse(req.body)));
   };
   return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista };
 }

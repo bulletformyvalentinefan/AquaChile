@@ -20,7 +20,7 @@ export interface RepoS1 {
   crearPerfil(datos: NuevoPerfil, cargoId: string): Promise<PerfilCargo>;
   actualizarPerfil(id: string, datos: NuevoPerfil): Promise<PerfilCargo | null>;
   aprobarPerfil(id: string, actorId: string): Promise<PerfilCargo | null>;
-  listarRequisiciones(filtros: FiltrosRequisicion, soloPublicadas?: boolean): Promise<Requisicion[]>;
+  listarRequisiciones(filtros: FiltrosRequisicion, soloPublicadas?: boolean, solicitanteId?: string): Promise<Requisicion[]>;
   obtenerRequisicion(id: string): Promise<Requisicion | null>;
   crearRequisicion(datos: NuevaRequisicion, cargoId: string, solicitanteId: string): Promise<Requisicion>;
   actualizarRequisicion(id: string, datos: NuevaRequisicion, cargoId: string): Promise<Requisicion | null>;
@@ -118,11 +118,12 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
       return filas.length ? repo.obtenerPerfil(id) : null;
     },
 
-    async listarRequisiciones(f, soloPublicadas = false) {
+    async listarRequisiciones(f, soloPublicadas = false, solicitanteId) {
       const params: unknown[] = [];
       const p = (valor: unknown) => `$${params.push(valor)}`;
       const where: string[] = [];
       if (soloPublicadas) where.push(`r.estado = 'publicada'`);
+      if (solicitanteId) where.push(`r.solicitante_id = ${p(solicitanteId)}`);
       if (f.estado) where.push(`r.estado = ${p(f.estado)}`);
       if (f.q) {
         const q = p(`%${f.q}%`);

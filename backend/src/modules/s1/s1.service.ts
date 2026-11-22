@@ -22,9 +22,11 @@ const TRANSICIONES: Record<string, EstadoRequisicion[]> = {
 };
 
 export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
-  async function obtenerRequisicion(id: string) {
+  // La jefatura solo puede abrir las requisiciones que ella misma creó.
+  async function obtenerRequisicion(id: string, usuario?: Usuario) {
     const requisicion = await repo.obtenerRequisicion(id);
     if (!requisicion) throw noEncontrado('Requisición');
+    if (usuario?.rol === 'jefatura' && requisicion.solicitanteId !== usuario.id) throw noEncontrado('Requisición');
     return requisicion;
   }
 
@@ -77,7 +79,8 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
       return perfil;
     },
 
-    listarRequisiciones: (filtros: FiltrosRequisicion) => repo.listarRequisiciones(filtros),
+    listarRequisiciones: (filtros: FiltrosRequisicion, usuario?: Usuario) =>
+      repo.listarRequisiciones(filtros, false, usuario?.rol === 'jefatura' ? usuario.id : undefined),
     listarPublicas: (filtros: FiltrosRequisicion) => repo.listarRequisiciones(filtros, true),
 
     obtenerRequisicion,
@@ -95,8 +98,8 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
       return requisicion;
     },
 
-    async actualizarRequisicion(id: string, datos: NuevaRequisicion) {
-      const actual = await obtenerRequisicion(id);
+    async actualizarRequisicion(id: string, datos: NuevaRequisicion, usuario?: Usuario) {
+      const actual = await obtenerRequisicion(id, usuario);
       if (!['borrador', 'pendiente'].includes(actual.estado)) {
         throw new HttpError(409, 'Solo se edita una requisición en borrador o pendiente');
       }

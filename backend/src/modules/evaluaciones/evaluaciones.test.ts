@@ -22,7 +22,7 @@ describe('evaluaciones', () => {
   });
 
   it('finaliza la solicitud al completar la evaluación', async () => {
-    const repos = reposEnMemoria([solicitud({ estado: 'En proceso' })]);
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
     const app = crearApp(repos);
     const cierre = await request(app).patch(`/api/solicitudes/${repos.datos[0].id}/estado`).set(como(EVALUADORA)).send({ estado: 'Finalizada' });
     expect(cierre.status).toBe(409);
@@ -32,7 +32,7 @@ describe('evaluaciones', () => {
     expect(r.status).toBe(201);
     expect(repos.datos[0].estado).toBe('Finalizada');
     expect(repos.datos[0].etapaPlanner).toBe('Informe enviado');
-    expect((await request(app).get('/api/dashboard').set(como(EVALUADORA))).body.finalizadas).toBe(1);
+    expect((await request(app).get('/api/dashboard').set(como(EVALUADORA))).body.indicadores.evaluacionesCompletadas).toBe(1);
   });
 
   it('asegura la etapa del Planner al completar una evaluación ya cerrada por el trigger', async () => {

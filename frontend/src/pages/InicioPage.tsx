@@ -1,37 +1,73 @@
-// Inicio / dashboard (RF10).
+// Inicio / dashboard (RF10) con alcance según el rol.
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Avatar, Alert, Button, Empty, EstadoChip, Kpi, PageHeader } from '../components/ui';
+import { Avatar, Alert, Button, Card, Chip, Empty, EstadoChip, Kpi, PageHeader } from '../components/ui';
+import { useSesion } from '../context/SesionContext';
 import { fechaCorta } from '../lib/fechas';
+import type { PanelDashboard, Rol } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
-const INDICADORES = [
-  { clave: 'totalCandidatos', label: 'Candidatos Registrados', icon: 'group' },
-  { clave: 'pendientes', label: 'Solicitudes Pendientes', icon: 'hourglass_top' },
-  { clave: 'enProceso', label: 'Solicitudes En Proceso', icon: 'pending_actions' },
-  { clave: 'finalizadas', label: 'Evaluaciones Completadas', icon: 'task_alt' },
-] as const;
+interface Tarjeta {
+  label: string;
+  value: number | undefined;
+  icon: string;
+}
 
-// Página de inicio: muestra los indicadores del proceso y las últimas solicitudes.
+function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
+  if (rol === 'evaluador') {
+    const i = panel?.alcance === 'asignado' ? panel.indicadores : null;
+    return [
+      { label: 'Mis Solicitudes Asignadas', value: i?.asignadas, icon: 'assignment' },
+      { label: 'En Proceso', value: i?.enProceso, icon: 'pending_actions' },
+      { label: 'Entrevistas Esta Semana', value: i?.entrevistasSemana, icon: 'calendar_month' },
+      { label: 'Evaluaciones Completadas', value: i?.evaluacionesCompletadas, icon: 'task_alt' },
+    ];
+  }
+  if (rol === 'jefatura') {
+    const r = panel?.alcance === 'jefatura' ? panel.requisiciones : null;
+    return [
+      { label: 'Mis Requisiciones', value: r?.total, icon: 'work' },
+      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions' },
+      { label: 'Publicadas', value: r?.publicadas, icon: 'public' },
+      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt' },
+    ];
+  }
+  const i = panel?.alcance === 'global' ? panel.indicadores : null;
+  return [
+    { label: 'Candidatos Registrados', value: i?.totalCandidatos, icon: 'group' },
+    { label: 'Solicitudes Pendientes', value: i?.pendientes, icon: 'hourglass_top' },
+    { label: 'Solicitudes En Proceso', value: i?.enProceso, icon: 'pending_actions' },
+    { label: 'Evaluaciones Completadas', value: i?.finalizadas, icon: 'task_alt' },
+    { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox' },
+    { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late' },
+  ];
+}
+
+// Página de inicio: indicadores y lista según el alcance del rol.
 export function InicioPage() {
-  const { datos: indicadores, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
-  const {
-    datos: solicitudes,
-    cargando: cargandoSolicitudes,
-    error: errorSolicitudes,
-    recargar: recargarSolicitudes,
-  } = useCarga(() => apiSolicitudes.listar({ limit: 5 }), []);
+  const { usuario } = useSesion();
+  const { datos: panel, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
+  const alcance = panel?.alcance ?? null;
+  const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes, recargar: recargarSolicitudes } = useCarga(
+    () => (alcance && alcance !== 'jefatura' ? apiSolicitudes.listar({ limit: 5 }) : Promise.resolve([])),
+    [alcance],
+  );
   const ultimas = solicitudes?.slice(0, 5) ?? [];
-  const sinDatos = Boolean(error) || !indicadores;
-  // Devuelve el valor del indicador, o un guion si la carga falló.
+  const sinDatos = Boolean(error) || !panel;
   const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
+
+  const subtitulo = alcance === 'asignado'
+    ? 'Tus solicitudes asignadas, entrevistas y evaluaciones.'
+    : alcance === 'jefatura'
+      ? 'Tus requisiciones y el resumen general del proceso.'
+      : 'Resumen del proceso de evaluación psicolaboral: candidatos, solicitudes y evaluaciones registradas.';
 
   return (
     <>
       <PageHeader
         title="Panel De Control"
-        subtitle="Resumen del proceso de evaluación psicolaboral: candidatos, solicitudes y evaluaciones registradas."
+        subtitle={subtitulo}
         actions={
           <Button
             variant="ghost"
@@ -57,81 +93,160 @@ export function InicioPage() {
       )}
 
       <section
-        aria-label="Indicadores del proceso"
+        aria-label="Indicadores"
         aria-busy={cargando || cargandoSolicitudes}
         className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
       >
         <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-4">
-          {INDICADORES.map((k) => (
-            <Kpi key={k.clave} label={k.label} icon={k.icon} cargando={cargando} value={valor(indicadores?.[k.clave])} />
+          {tarjetas(panel, usuario?.rol ?? 'analista').map((k) => (
+            <Kpi key={k.label} label={k.label} icon={k.icon} cargando={cargando} value={valor(k.value)} />
           ))}
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-line bg-paper">
+      {usuario?.rol === 'jefatura' ? (
+        panel?.alcance === 'jefatura' ? <PanelJefatura panel={panel} cargando={cargando} /> : <Empty>Cargando…</Empty>
+      ) : (
+        <section className="overflow-hidden rounded-xl border border-line bg-paper">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+              {alcance === 'asignado' ? 'Mis Solicitudes' : 'Últimas Solicitudes'}
+            </h2>
+            {alcance === 'global' && (
+              <Link to="/solicitudes" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
+                Ver Todas
+              </Link>
+            )}
+          </div>
+
+          {errorSolicitudes && (
+            <div className="px-5 pt-4">
+              <Alert tone="err">
+                {errorSolicitudes}{' '}
+                <button className="underline" onClick={() => void recargarSolicitudes()}>
+                  Reintentar
+                </button>
+              </Alert>
+            </div>
+          )}
+
+          {cargandoSolicitudes ? (
+            <div className="px-5">
+              <Empty>Cargando…</Empty>
+            </div>
+          ) : !ultimas.length ? (
+            <div className="px-5">
+              <Empty>{alcance === 'asignado' ? 'No tienes solicitudes asignadas.' : 'Aún no hay solicitudes.'}</Empty>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead className="text-left text-[11px] font-medium text-muted">
+                  <tr className="border-b border-line">
+                    <th className="px-4 py-2.5 font-medium">Candidato</th>
+                    <th className="px-4 py-2.5 font-medium">Cargo</th>
+                    <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Fecha</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ultimas.map((s) => (
+                    <tr key={s.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                      <td className="px-4 py-3">
+                        <Link to={`/solicitudes/${s.id}`} className="flex items-center gap-3 font-medium hover:underline">
+                          <Avatar name={s.candidatoNombre} size={30} />
+                          <span>{s.candidatoNombre}</span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{s.cargo}</td>
+                      <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">{fechaCorta(s.fechaSolicitud)}</td>
+                      <td className="px-4 py-3">
+                        <span className="flex justify-end">
+                          <EstadoChip estado={s.estado} />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {alcance === 'jefatura' && usuario && (
+        <p className="mt-4 text-[12px] text-muted">
+          Solo lectura. Los candidatos de otras áreas no son visibles para tu rol.
+        </p>
+      )}
+    </>
+  );
+}
+
+// Mis requisiciones + métricas globales anónimas para jefatura.
+function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'jefatura' }> | null; cargando: boolean }) {
+  if (cargando || !panel) return <Empty>Cargando…</Empty>;
+  const { items } = panel.requisiciones;
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="p-0 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Últimas Solicitudes</h2>
-          <Link
-            to="/solicitudes"
-            className="text-[13px] font-medium underline underline-offset-4 hover:text-ink"
-          >
+          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mis Requisiciones</h2>
+          <Link to="/requisiciones" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
             Ver Todas
           </Link>
         </div>
-
-        {errorSolicitudes && (
-          <div className="px-5 pt-4">
-            <Alert tone="err">
-              {errorSolicitudes}{' '}
-              <button className="underline" onClick={() => void recargarSolicitudes()}>
-                Reintentar
-              </button>
-            </Alert>
-          </div>
-        )}
-
-        {cargandoSolicitudes ? (
+        {!items.length ? (
           <div className="px-5">
-            <Empty>Cargando…</Empty>
-          </div>
-        ) : !ultimas.length ? (
-          <div className="px-5">
-            <Empty>Aún no hay solicitudes.</Empty>
+            <Empty>Aún no tienes requisiciones.</Empty>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
-              <thead className="text-left text-[11px] font-medium text-muted">
-                <tr className="border-b border-line">
-                  <th className="px-4 py-2.5 font-medium">Candidato</th>
-                  <th className="px-4 py-2.5 font-medium">Cargo</th>
-                  <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Fecha</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Estado</th>
+          <table className="w-full text-[13px]">
+            <thead className="text-left text-[11px] font-medium text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-2.5 font-medium">Código</th>
+                <th className="px-4 py-2.5 font-medium">Título</th>
+                <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Cargo</th>
+                <th className="px-4 py-2.5 font-medium">Estado</th>
+                <th className="px-4 py-2.5 font-medium text-right">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((r) => (
+                <tr key={r.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                  <td className="px-4 py-3 font-mono text-[12px]">{r.codigo}</td>
+                  <td className="px-4 py-3 font-medium">{r.titulo}</td>
+                  <td className="px-4 py-3 text-muted hidden sm:table-cell">{r.cargo}</td>
+                  <td className="px-4 py-3">
+                    <Chip tone={r.estado === 'publicada' ? 'mint' : r.estado === 'cancelada' ? 'peach' : 'neutral'}>{r.estado}</Chip>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {ultimas.map((s) => (
-                  <tr key={s.id} className="border-b border-line last:border-0 transition hover:bg-surface">
-                    <td className="px-4 py-3">
-                      <Link to={`/solicitudes/${s.id}`} className="flex items-center gap-3 font-medium hover:underline">
-                        <Avatar name={s.candidatoNombre} size={30} />
-                        <span>{s.candidatoNombre}</span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-muted">{s.cargo}</td>
-                    <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">{fechaCorta(s.fechaSolicitud)}</td>
-                    <td className="px-4 py-3">
-                      <span className="flex justify-end">
-                        <EstadoChip estado={s.estado} />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
-      </section>
-    </>
+      </Card>
+
+      <Card>
+        <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Resumen General</h2>
+        <p className="mt-1 text-[12px] text-muted">Conteos anónimos de toda la operación.</p>
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ['Candidatos', panel.indicadores.totalCandidatos],
+            ['Pendientes', panel.indicadores.pendientes],
+            ['En proceso', panel.indicadores.enProceso],
+            ['Completadas', panel.indicadores.finalizadas],
+          ].map(([label, value]) => (
+            <div key={String(label)}>
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{label}</dt>
+              <dd className="mt-1 text-[24px] font-semibold leading-none tabular-nums text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    </div>
   );
 }

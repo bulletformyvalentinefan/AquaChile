@@ -40,16 +40,20 @@ export function rutasS1(servicio: ServicioS1): Router {
     res.json(await servicio.aprobarPerfil(leerId(req.params.id), res.locals.usuario as Usuario));
   };
   const listarRequisiciones: RequestHandler = async (req, res) => {
-    res.json(await servicio.listarRequisiciones(filtrosRequisicionSchema.parse(req.query)));
+    res.json(await servicio.listarRequisiciones(filtrosRequisicionSchema.parse(req.query), res.locals.usuario as Usuario));
   };
   const obtenerRequisicion: RequestHandler = async (req, res) => {
-    res.json(await servicio.obtenerRequisicion(leerId(req.params.id)));
+    res.json(await servicio.obtenerRequisicion(leerId(req.params.id), res.locals.usuario as Usuario));
   };
   const crearRequisicion: RequestHandler = async (req, res) => {
     res.status(201).json(await servicio.crearRequisicion(crearRequisicionSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const actualizarRequisicion: RequestHandler = async (req, res) => {
-    res.json(await servicio.actualizarRequisicion(leerId(req.params.id), crearRequisicionSchema.parse(req.body)));
+    res.json(await servicio.actualizarRequisicion(
+      leerId(req.params.id),
+      crearRequisicionSchema.parse(req.body),
+      res.locals.usuario as Usuario,
+    ));
   };
   const accionRequisicion: RequestHandler = async (req, res) => {
     const accion = accionSchema.parse(req.params.accion);

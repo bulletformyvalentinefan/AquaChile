@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, CANDIDATO, EVALUADORA, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, CANDIDATO, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 
 const SOLICITUD = '20000000-0000-4000-8000-000000000003';
@@ -121,7 +121,7 @@ describe('conversaciones del asistente', () => {
     const creada = await request(app).post('/api/asistente/conversaciones').set(como(ANALISTA)).send({ solicitudId: SOLICITUD });
     const id = creada.body.conversacion.id;
 
-    const ajena = await request(app).get(`/api/asistente/conversaciones/${id}`).set(como(EVALUADORA));
+    const ajena = await request(app).get(`/api/asistente/conversaciones/${id}`).set(como(ADMIN));
     expect(ajena.status).toBe(404);
   });
 });

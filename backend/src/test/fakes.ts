@@ -230,12 +230,43 @@ export function reposEnMemoria(
       },
     },
     dashboard: {
-      obtener: async () => ({
-        totalCandidatos: candidatosDatos.length,
-        pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
-        enProceso: datos.filter((s) => s.estado === 'En proceso').length,
-        finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
-      }),
+      async obtener(usuario) {
+        const global = {
+          totalCandidatos: candidatosDatos.length,
+          pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
+          enProceso: datos.filter((s) => s.estado === 'En proceso').length,
+          finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
+        };
+        if (usuario.rol === 'evaluador') {
+          const mias = datos.filter((s) => s.responsableId === usuario.id);
+          return {
+            alcance: 'asignado' as const,
+            indicadores: {
+              asignadas: mias.length,
+              enProceso: mias.filter((s) => s.estado === 'En proceso').length,
+              entrevistasSemana: mias.filter((s) => s.fechaEntrevista).length,
+              evaluacionesCompletadas: evaluacionesDatos.filter((e) => e.estado === 'Completada' && mias.some((s) => s.id === e.solicitudId)).length,
+            },
+          };
+        }
+        if (usuario.rol === 'jefatura') {
+          const propias = requisiciones.filter((r) => r.solicitanteId === usuario.id);
+          return {
+            alcance: 'jefatura' as const,
+            indicadores: global,
+            requisiciones: {
+              total: propias.length,
+              enRevision: propias.filter((r) => r.estado === 'borrador' || r.estado === 'pendiente').length,
+              publicadas: propias.filter((r) => r.estado === 'publicada').length,
+              cerradas: propias.filter((r) => r.estado === 'cerrada').length,
+              items: propias.slice(0, 5).map((r) => ({
+                id: r.id, codigo: r.codigo, titulo: r.titulo, cargo: r.cargo, estado: r.estado, creadoEn: r.creadoEn,
+              })),
+            },
+          };
+        }
+        return { alcance: 'global' as const, indicadores: { ...global, postulacionesPendientes: postulacionesDatos.filter((p) => p.estado === 'Pendiente').length, sinResponsable: datos.filter((s) => !s.responsableId).length } };
+      },
     },
     estadisticas: {
       obtener: async () => {
@@ -582,9 +613,10 @@ export function reposEnMemoria(
         perfiles[i] = { ...perfiles[i], estado: 'aprobado', aprobadoPor: actorId, aprobadoEn: '2026-11-20T00:00:00Z' };
         return perfiles[i];
       },
-      async listarRequisiciones(f, soloPublicadas = false) {
+      async listarRequisiciones(f, soloPublicadas = false, solicitanteId?: string) {
         return requisiciones.filter((r) =>
           (!soloPublicadas || r.estado === 'publicada') &&
+          (!solicitanteId || r.solicitanteId === solicitanteId) &&
           (!f.estado || r.estado === f.estado) &&
           (!f.q || `${r.titulo} ${r.cargo}`.toLowerCase().includes(f.q.toLowerCase())),
         );
@@ -704,7 +736,7 @@ export function reposEnMemoria(
       },
     },
     solicitudes: {
-      listar: async (f) => datos.filter((s) => !f.estado || s.estado === f.estado)
+      listar: async (f) => datos.filter((s) => (!f.estado || s.estado === f.estado) && (!f.responsableId || s.responsableId === f.responsableId))
         .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => datos.find((s) => s.id === id) ?? null,

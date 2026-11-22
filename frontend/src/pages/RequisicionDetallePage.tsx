@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, PageHeader } from '../components/ui';
+import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
 const ACCIONES: Record<string, { accion: 'enviar' | 'aprobar' | 'rechazar' | 'publicar' | 'cerrar' | 'cancelar'; label: string }[]> = {
@@ -14,6 +15,8 @@ const ACCIONES: Record<string, { accion: 'enviar' | 'aprobar' | 'rechazar' | 'pu
 
 export function RequisicionDetallePage() {
   const { id = '' } = useParams();
+  const { usuario } = useSesion();
+  const puedeAccionar = usuario ? puede(usuario.rol, 'accionRequisicion') : false;
   const { datos: r, cargando, error, recargar } = useCarga(() => apiS1.requisiciones.obtener(id), [id]);
   const [accionError, setAccionError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -61,7 +64,9 @@ export function RequisicionDetallePage() {
         <Card>
           <CardTitle title="Acciones" description="El flujo cambia según el estado actual." />
           <div className="flex flex-wrap gap-2">
-            {(ACCIONES[r.estado] ?? []).map((a) => (
+            {!puedeAccionar ? (
+              <p className="text-[13px] text-muted">Solo lectura: tu rol no puede cambiar el estado.</p>
+            ) : (ACCIONES[r.estado] ?? []).map((a) => (
               <Button
                 key={a.accion}
                 variant={a.accion === 'rechazar' || a.accion === 'cancelar' ? 'ghost' : 'solid'}

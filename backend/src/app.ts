@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { manejarErrores } from './errores.js';
 import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
-import { cargarSesion, exigirSesion } from './middleware/sesion.js';
+import { cargarSesion, exigirRol, exigirSesion } from './middleware/sesion.js';
 import { crearClienteAsistente, type ClienteAsistente } from './modules/asistente/asistente.cliente.js';
 import { rutasAsistente } from './modules/asistente/asistente.routes.js';
 import { crearServicioAsistente } from './modules/asistente/asistente.service.js';
@@ -205,7 +205,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api', rutasS1(s1));
   app.use('/api', rutasPortalPrivadas(portal));
-  app.use('/api/candidatos', exigirSesion, rutasExpediente(expediente));
+  app.use('/api/candidatos', exigirRol('admin', 'analista'), rutasExpediente(expediente));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
   app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria, m365: servicioM365 })));

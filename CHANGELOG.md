@@ -6,6 +6,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Panel y alcance por rol] — 2026-11-21
+
+### Changed
+- El panel muestra indicadores y listas según el rol: admin/analista global, evaluador solo sus solicitudes asignadas, jefatura sus requisiciones y métricas agregadas sin nombres.
+- Las rutas y el menú se bloquean por rol con `RutaPermitida` y `puede()`.
+- Las APIs de solicitudes, candidatos, postulaciones, estadísticas, usuarios y asistente aplican el alcance en el servidor; ya no basta con ocultar el enlace.
+- La jefatura solo ve sus requisiciones y no accede a candidatos, solicitudes, Planner ni Archivos mientras no exista el vínculo requisición-solicitud.
+
+### Verification
+- Backend: 131 pruebas.
+- Frontend: 97 pruebas.
+
+---
+
 ## [Planner de tres etapas] — 2026-11-21
 
 ### Changed

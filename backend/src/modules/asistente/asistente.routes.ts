@@ -5,7 +5,7 @@ import {
   limitadorAsistentePublicoDia,
   limitadorAsistentePublicoMinuto,
 } from '../../middleware/limitadores.js';
-import { exigirSesion } from '../../middleware/sesion.js';
+import { exigirRol } from '../../middleware/sesion.js';
 import { crearControladorAsistente } from './asistente.controller.js';
 import type { ServicioAsistente } from './asistente.service.js';
 
@@ -14,14 +14,14 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
   const r = Router();
 
   r.post('/publico/chat', limitadorAsistentePublicoMinuto, limitadorAsistentePublicoDia, c.publico);
-  r.post('/chat', exigirSesion, limitadorAsistenteInterno, c.interno);
+  r.post('/chat', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.interno);
 
-  r.get('/conversaciones', exigirSesion, c.listarConversaciones);
-  r.post('/conversaciones', exigirSesion, c.crearConversacion);
-  r.get('/contexto', exigirSesion, c.previsualizarConversacion);
-  r.get('/conversaciones/:id', exigirSesion, c.obtenerConversacion);
-  r.post('/conversaciones/:id/mensajes', exigirSesion, limitadorAsistenteInterno, c.enviarMensaje);
-  r.delete('/conversaciones/:id', exigirSesion, c.archivarConversacion);
+  r.get('/conversaciones', exigirRol('admin', 'analista'), c.listarConversaciones);
+  r.post('/conversaciones', exigirRol('admin', 'analista'), c.crearConversacion);
+  r.get('/contexto', exigirRol('admin', 'analista'), c.previsualizarConversacion);
+  r.get('/conversaciones/:id', exigirRol('admin', 'analista'), c.obtenerConversacion);
+  r.post('/conversaciones/:id/mensajes', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.enviarMensaje);
+  r.delete('/conversaciones/:id', exigirRol('admin', 'analista'), c.archivarConversacion);
 
   return r;
 }

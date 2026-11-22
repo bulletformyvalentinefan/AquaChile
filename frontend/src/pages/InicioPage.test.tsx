@@ -10,9 +10,14 @@ const solicitudes = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/dashboard', () => ({ apiDashboard: dashboard }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 
+const global = {
+  alcance: 'global' as const,
+  indicadores: { totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3, postulacionesPendientes: 4, sinResponsable: 1 },
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
-  dashboard.obtener.mockResolvedValue({ totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3 });
+  dashboard.obtener.mockResolvedValue(global);
   solicitudes.listar.mockResolvedValue([]);
 });
 
@@ -26,30 +31,20 @@ describe('InicioPage', () => {
     expect(solicitudes.listar).toHaveBeenCalledWith({ limit: 5 });
   });
 
-  it('muestra carga y luego ceros reales', async () => {
-    dashboard.obtener.mockResolvedValue({ totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0 });
+  it('muestra los seis indicadores globales', async () => {
     renderEn(<InicioPage />);
-    expect(screen.getAllByText('Cargando')).toHaveLength(4);
-    expect(await screen.findAllByText('0')).toHaveLength(4);
-    expect(screen.queryByText('—')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Cargando')).toHaveLength(6);
+    expect(await screen.findByText('6')).toBeInTheDocument();
+    expect(screen.getByText('Postulaciones Por Triar')).toBeInTheDocument();
     expect(await screen.findByText('Aún no hay solicitudes.')).toBeInTheDocument();
   });
 
-  it('muestra datos ausentes y recupera indicadores después de reintentar', async () => {
+  it('no inventa métricas si el dashboard falla', async () => {
     dashboard.obtener.mockRejectedValueOnce(new ErrorApi(500, 'No se pudo cargar el dashboard'));
     renderEn(<InicioPage />);
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
-    expect(await screen.findAllByText('—')).toHaveLength(4);
-    expect(screen.queryByText('0')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('6')).toBeInTheDocument();
-    expect(screen.queryByText('—')).not.toBeInTheDocument();
-  });
-
-  it('no inventa métricas si la respuesta no contiene indicadores', async () => {
-    dashboard.obtener.mockResolvedValue(null);
-    renderEn(<InicioPage />);
-    expect(await screen.findAllByText('—')).toHaveLength(4);
+    expect(screen.getByText('Candidatos Registrados')).toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(6);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
 
@@ -59,5 +54,32 @@ describe('InicioPage', () => {
     expect(await screen.findByText('Sin solicitudes')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
+  });
+
+  it('limita el panel del evaluador a sus asignaciones', async () => {
+    dashboard.obtener.mockResolvedValue({
+      alcance: 'asignado',
+      indicadores: { asignadas: 2, enProceso: 1, entrevistasSemana: 0, evaluacionesCompletadas: 1 },
+    });
+    renderEn(<InicioPage />, { rol: 'evaluador' });
+    expect(await screen.findByText('Mis Solicitudes Asignadas')).toBeInTheDocument();
+    expect(screen.getByText('Mis Solicitudes')).toBeInTheDocument();
+    expect(screen.queryByText('Candidatos Registrados')).not.toBeInTheDocument();
+  });
+
+  it('muestra a jefatura sus requisiciones y el resumen anónimo', async () => {
+    dashboard.obtener.mockResolvedValue({
+      alcance: 'jefatura',
+      indicadores: { totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3 },
+      requisiciones: {
+        total: 1, enRevision: 1, publicadas: 0, cerradas: 0,
+        items: [{ id: 'e1', codigo: 'REQ-1', titulo: 'Operador de planta', cargo: 'Operador', estado: 'borrador', creadoEn: '2026-11-20' }],
+      },
+    });
+    renderEn(<InicioPage />, { rol: 'jefatura' });
+    expect(await screen.findByText('Mis Requisiciones')).toBeInTheDocument();
+    expect(screen.getByText('Operador de planta')).toBeInTheDocument();
+    expect(screen.getByText('Resumen General')).toBeInTheDocument();
+    expect(solicitudes.listar).not.toHaveBeenCalled();
   });
 });

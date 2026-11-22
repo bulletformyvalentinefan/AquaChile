@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
+import { RutaPermitida } from './components/RutaPermitida';
 import { RutaPrivada } from './components/RutaPrivada';
 import { ArchivosPage } from './pages/ArchivosPage';
 import { AsistentePage } from './pages/AsistentePage';
@@ -71,32 +72,34 @@ export function App() {
       <Route path="/mi-postulacion/:token" element={<MiPostulacionPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<Interno />}>
-        <Route path="/panel" element={<InicioPage />} />
-        <Route path="/candidatos" element={<CandidatosPage />} />
-        <Route path="/candidatos/nuevo" element={<CandidatoFormPage />} />
-        <Route path="/candidatos/:id" element={<ExpedientePage />} />
-        <Route path="/candidatos/:id/editar" element={<CandidatoFormPage />} />
-        <Route path="/requisiciones" element={<RequisicionesPage />} />
-        <Route path="/requisiciones/nueva" element={<RequisicionFormPage />} />
-        <Route path="/requisiciones/:id" element={<RequisicionDetallePage />} />
-        <Route path="/administracion/perfiles" element={<PerfilesPage />} />
-        <Route path="/solicitudes" element={<SolicitudesPage />} />
-        <Route path="/solicitudes/nueva" element={<SolicitudNuevaPage />} />
-        <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
-        <Route path="/postulaciones" element={<PostulacionesPage />} />
-        <Route path="/planner" element={<PlannerPage />} />
+        <Route path="/panel" element={<RutaPermitida accion="verPanel"><InicioPage /></RutaPermitida>} />
+        <Route path="/candidatos" element={<RutaPermitida accion="verCandidatos"><CandidatosPage /></RutaPermitida>} />
+        <Route path="/candidatos/nuevo" element={<RutaPermitida accion="crearCandidato"><CandidatoFormPage /></RutaPermitida>} />
+        <Route path="/candidatos/:id" element={<RutaPermitida accion="verCandidatos"><ExpedientePage /></RutaPermitida>} />
+        <Route path="/candidatos/:id/editar" element={<RutaPermitida accion="editarCandidato"><CandidatoFormPage /></RutaPermitida>} />
+        <Route path="/requisiciones" element={<RutaPermitida accion="gestionarRequisiciones"><RequisicionesPage /></RutaPermitida>} />
+        <Route path="/requisiciones/nueva" element={<RutaPermitida accion="gestionarRequisiciones"><RequisicionFormPage /></RutaPermitida>} />
+        <Route path="/requisiciones/:id" element={<RutaPermitida accion="gestionarRequisiciones"><RequisicionDetallePage /></RutaPermitida>} />
+        <Route path="/administracion/perfiles" element={<RutaPermitida accion="editarPerfiles"><PerfilesPage /></RutaPermitida>} />
+        <Route path="/solicitudes" element={<RutaPermitida accion="verSolicitudes"><SolicitudesPage /></RutaPermitida>} />
+        <Route path="/solicitudes/nueva" element={<RutaPermitida accion="crearSolicitud"><SolicitudNuevaPage /></RutaPermitida>} />
+        <Route path="/solicitudes/:id" element={<RutaPermitida accion="verSolicitudes"><SolicitudDetallePage /></RutaPermitida>} />
+        <Route path="/postulaciones" element={<RutaPermitida accion="revisarPostulaciones"><PostulacionesPage /></RutaPermitida>} />
+        <Route path="/planner" element={<RutaPermitida accion="verPlanner"><PlannerPage /></RutaPermitida>} />
         <Route
           path="/estadisticas"
           element={
-            <Suspense fallback={<div className="p-8 text-sm text-muted">Cargando estadísticas…</div>}>
-              <EstadisticasPage />
-            </Suspense>
+            <RutaPermitida accion="verEstadisticas">
+              <Suspense fallback={<div className="p-8 text-sm text-muted">Cargando estadísticas…</div>}>
+                <EstadisticasPage />
+              </Suspense>
+            </RutaPermitida>
           }
         />
-        <Route path="/archivos" element={<ArchivosPage />} />
-        <Route path="/archivos/:solicitudId" element={<ArchivosPage />} />
-        <Route path="/m365" element={<M365Page />} />
-        <Route path="/asistente" element={<AsistentePage />} />
+        <Route path="/archivos" element={<RutaPermitida accion="verArchivos"><ArchivosPage /></RutaPermitida>} />
+        <Route path="/archivos/:solicitudId" element={<RutaPermitida accion="verArchivos"><ArchivosPage /></RutaPermitida>} />
+        <Route path="/m365" element={<RutaPermitida accion="configurarM365"><M365Page /></RutaPermitida>} />
+        <Route path="/asistente" element={<RutaPermitida accion="verAsistente"><AsistentePage /></RutaPermitida>} />
       </Route>
       <Route path="*" element={<PaginaNoEncontrada />} />
     </Routes>

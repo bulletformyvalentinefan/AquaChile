@@ -3,15 +3,23 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { SesionProvider } from './context/SesionContext';
+import type { Rol } from './lib/types';
 import { usuarioCon } from './test/utils';
 
-vi.mock('./api/dashboard', () => ({ apiDashboard: { obtener: vi.fn().mockResolvedValue({ totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0 }) } }));
+vi.mock('./api/dashboard', () => ({
+  apiDashboard: {
+    obtener: vi.fn().mockResolvedValue({
+      alcance: 'global',
+      indicadores: { totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0, postulacionesPendientes: 0, sinResponsable: 0 },
+    }),
+  },
+}));
 vi.mock('./api/solicitudes', () => ({ apiSolicitudes: { listar: vi.fn().mockResolvedValue([]) } }));
 
-function renderApp(ruta: string, conSesion = false) {
+function renderApp(ruta: string, rol?: Rol) {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
-      <SesionProvider usuario={conSesion ? usuarioCon('admin') : undefined}>
+      <SesionProvider usuario={rol ? usuarioCon(rol) : undefined}>
         <App />
       </SesionProvider>
     </MemoryRouter>,
@@ -35,8 +43,16 @@ describe('App', () => {
   });
 
   it('abre el panel con sesión', async () => {
-    renderApp('/panel', true);
+    renderApp('/panel', 'admin');
     expect(await screen.findByRole('heading', { name: 'Panel De Control' })).toBeInTheDocument();
+  });
+
+  it('bloquea rutas y oculta el menú según el rol', async () => {
+    renderApp('/planner', 'evaluador');
+    expect(await screen.findByText('No tienes permisos para ver esta sección.')).toBeInTheDocument();
+    expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
+    expect(screen.queryAllByRole('link', { name: 'Planner' })).toHaveLength(0);
+    expect(screen.getAllByRole('link', { name: 'Solicitudes' }).length).toBeGreaterThan(0);
   });
 
   it('muestra un 404 público sin enviar al login', async () => {

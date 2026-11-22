@@ -113,13 +113,16 @@ export function SolicitudDetallePage() {
 function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
-  const { datos: responsables } = useCarga(() => apiUsuarios.listar('evaluador'), []);
   const [responsableId, setResponsableId] = useState(s.responsableId ?? '');
   const [observaciones, setObservaciones] = useState(s.observaciones);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   const editable = s.estado !== 'Finalizada' && puede(rol, 'editarSolicitud');
+  const { datos: responsables } = useCarga(
+    () => (editable ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
+    [editable],
+  );
   const huboCambios = responsableId !== (s.responsableId ?? '') || observaciones !== s.observaciones;
   const paso = ESTADOS_SOLICITUD.indexOf(s.estado);
 

@@ -39,10 +39,45 @@ export function useSesion(): Sesion {
   return s;
 }
 
+export type Accion =
+  | 'verPanel'
+  | 'verCandidatos'
+  | 'verSolicitudes'
+  | 'verPlanner'
+  | 'verEstadisticas'
+  | 'verArchivos'
+  | 'verAsistente'
+  | 'crearSolicitud'
+  | 'cambiarEstado'
+  | 'editarSolicitud'
+  | 'crearCandidato'
+  | 'editarCandidato'
+  | 'editarEvaluacion'
+  | 'revisarPostulaciones'
+  | 'verM365'
+  | 'configurarM365'
+  | 'gestionarRequisiciones'
+  | 'accionRequisicion'
+  | 'editarPerfiles';
+
 // Permisos por rol según el caso (sección 4.3). La UI oculta lo que el rol no puede hacer;
 // el backend también lo valida.
-export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'editarSolicitud' | 'crearCandidato' | 'editarCandidato' | 'editarEvaluacion' | 'revisarPostulaciones' | 'verM365' | 'configurarM365' | 'gestionarRequisiciones' | 'editarPerfiles'): boolean {
+export function puede(rol: Rol, accion: Accion): boolean {
   switch (accion) {
+    case 'verPanel':
+      return true;
+    case 'verCandidatos':
+      return rol === 'admin' || rol === 'analista';
+    case 'verSolicitudes':
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
+    case 'verPlanner':
+      return rol === 'admin' || rol === 'analista';
+    case 'verEstadisticas':
+      return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
+    case 'verArchivos':
+      return rol === 'admin' || rol === 'analista';
+    case 'verAsistente':
+      return rol === 'admin' || rol === 'analista';
     case 'crearSolicitud':
     case 'editarSolicitud':
     case 'crearCandidato':
@@ -52,11 +87,13 @@ export function puede(rol: Rol, accion: 'crearSolicitud' | 'cambiarEstado' | 'ed
       return rol === 'admin' || rol === 'analista';
     case 'gestionarRequisiciones':
       return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
+    case 'accionRequisicion':
+      return rol === 'admin' || rol === 'analista';
     case 'cambiarEstado':
     case 'editarEvaluacion':
       return rol === 'admin' || rol === 'evaluador';
     case 'verM365':
-      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
+      return rol === 'admin' || rol === 'analista';
     case 'configurarM365':
       return rol === 'admin';
   }

@@ -7,8 +7,8 @@ import type { ServicioCandidatos } from './candidatos.service.js';
 export function rutasCandidatos(servicio: ServicioCandidatos): Router {
   const c = crearControladorCandidatos(servicio);
   const r = Router();
-  r.get('/', c.listar);
-  r.get('/:id', c.obtener);
+  r.get('/', exigirRol('admin', 'analista'), c.listar);
+  r.get('/:id', exigirRol('admin', 'analista'), c.obtener);
   r.post('/', exigirRol('admin', 'analista'), c.crear);
   r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
   return r;

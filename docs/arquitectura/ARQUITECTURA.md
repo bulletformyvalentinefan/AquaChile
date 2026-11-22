@@ -106,12 +106,14 @@ Reglas vigentes:
 
 | Rol | Alcance |
 |---|---|
-| `admin` | Operación completa. |
-| `analista` | Triaje, candidatos y solicitudes. |
-| `evaluador` | Evaluaciones y transiciones de estado. |
-| `jefatura` | Consulta y seguimiento. |
+| `admin` | Operación completa y configuración. |
+| `analista` | Operación completa de reclutamiento. |
+| `evaluador` | Solo las solicitudes asignadas (`responsable_id`). |
+| `jefatura` | Sus requisiciones (`solicitante_id`) y métricas agregadas sin nombres. |
 
-La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx`; el backend vuelve a validar con `exigirRol`. Nunca se confía solo en el navegador.
+El panel (`/panel`) adapta indicadores y listas al rol: global para admin/analista, asignado para evaluador y requisiciones propias para jefatura. Las APIs de solicitudes, candidatos, postulaciones, estadísticas, usuarios y asistente aplican el mismo alcance en el servidor.
+
+La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx` y bloquea rutas con `RutaPermitida`; el backend vuelve a validar con `exigirRol` y las comprobaciones de alcance. Nunca se confía solo en el navegador.
 
 ## 7. Flujo principal
 
