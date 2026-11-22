@@ -27,7 +27,7 @@ const correo = z
 const telefono = z
   .string()
   .trim()
-  .regex(/^\+56 9 \d{4} \d{4}$/, { error: 'Usa el formato +56 9 XXXX XXXX' });
+  .regex(/^\+56 (?:9 \d{4} \d{4}|2 \d{4} \d{4}|[3-8]\d \d{3} \d{4})$/, { error: 'Usa un teléfono chileno válido' });
 const cargo = z.string().trim().min(2, { error: 'Ingresa el cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
 

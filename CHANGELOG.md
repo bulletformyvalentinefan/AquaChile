@@ -6,6 +6,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Postulación: CV en Word y teléfono flexible] — 2026-11-22
+
+### Changed
+- El formulario público acepta el CV en PDF, DOC o DOCX. Ya no muestra el límite de 5 MB; el servidor lo sigue validando.
+- El CV conserva su extensión y MIME al subirse a `Postulaciones pendientes/AAAA-MM` y al moverse a la carpeta del candidato cuando un admin o analista acepta la postulación.
+- El teléfono acepta celular y fijos chilenos, con o sin `+56` y con separadores; se guarda en formato legible.
+
+### Verification
+- Backend: 132 pruebas.
+- Frontend: 99 pruebas.
+
+---
+
 ## [Panel y alcance por rol] — 2026-11-21
 
 ### Changed

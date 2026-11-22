@@ -29,7 +29,7 @@ describe('PostularPage', () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
     await userEvent.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
-    expect(screen.getByText('Adjunta tu CV en PDF')).toBeInTheDocument();
+    expect(screen.getByText('Adjunta tu CV en PDF o Word')).toBeInTheDocument();
     expect(screen.getByText('Debes aceptar el tratamiento de tus datos')).toBeInTheDocument();
   });
 
