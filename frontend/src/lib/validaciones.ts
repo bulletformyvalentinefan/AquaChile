@@ -59,7 +59,9 @@ export function validarPostulacion(p: NuevaPostulacion): Errores<NuevaPostulacio
   if (p.cargo.trim().length < 2) e.cargo = 'Selecciona o escribe un cargo';
   if (!(FAMILIAS_CARGO as readonly string[]).includes(p.familia)) e.familia = 'Selecciona una familia de cargo';
   if (p.mensaje.length > 1000) e.mensaje = 'Máximo 1000 caracteres';
-  if (p.cvUrl.trim() && !/^https?:\/\/.+/i.test(p.cvUrl.trim())) e.cvUrl = 'Ingresa un enlace válido';
+  if (!p.cvArchivo) e.cvArchivo = 'Adjunta tu CV en PDF';
+  else if (!/\.pdf$/i.test(p.cvArchivo.name)) e.cvArchivo = 'El CV debe ser un PDF';
+  else if (p.cvArchivo.size > 5 * 1024 * 1024) e.cvArchivo = 'El CV no puede superar los 5 MB';
   if (!p.consentimiento) e.consentimiento = 'Debes aceptar el tratamiento de tus datos';
   return e;
 }

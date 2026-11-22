@@ -86,6 +86,7 @@ export function postulacion(extra: Partial<Postulacion> = {}): Postulacion {
     motivoRechazo: null,
     mensaje: 'Me interesa la planta.',
     cvUrl: null,
+    cvNombre: null,
     estado: 'Pendiente',
     creadoEn: '2026-10-20T00:00:00Z',
     actualizadoEn: '2026-10-20T00:00:00Z',

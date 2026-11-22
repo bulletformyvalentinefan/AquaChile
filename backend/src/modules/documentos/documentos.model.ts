@@ -22,3 +22,12 @@ export interface TextoDocumento {
   tipo: TipoDocumento;
   textoExtraido: string | null;
 }
+
+// CV subido desde el portal público antes de que exista la solicitud.
+export interface CvPublico {
+  nombre: string;
+  mime: string;
+  bytes: number;
+  url: string;
+  itemId: string | null;
+}

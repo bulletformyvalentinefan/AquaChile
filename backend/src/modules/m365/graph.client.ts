@@ -450,6 +450,27 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return { id: item.id, webUrl: item.webUrl ?? '' };
   }
 
+  async function moverArchivo(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<ItemDrive> {
+    const respuesta = await graphFetch(`/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nombre, parentReference: { id: parentId } }),
+    });
+    try {
+      const item = (await respuesta.json()) as GraphDriveItem;
+      return {
+        id: item.id,
+        nombre: item.name,
+        esCarpeta: false,
+        tamano: item.size ?? null,
+        url: item.webUrl ?? null,
+        modificado: item.lastModifiedDateTime ?? null,
+      };
+    } catch {
+      throw new GraphError('GRAPH_JSON', 502, 'Microsoft 365 devolvió una respuesta ilegible.');
+    }
+  }
+
   // Crea (o reutiliza) una ruta de carpetas, por ejemplo 2026/11/Nombre - Cargo.
   async function asegurarRuta(workspace: WorkspaceM365, segmentos: string[]): Promise<CarpetaSharePoint> {
     let parentId: string | null = null;
@@ -604,7 +625,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   }
 
   return {
-    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, subirArchivo,
+    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, moverArchivo, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
   };

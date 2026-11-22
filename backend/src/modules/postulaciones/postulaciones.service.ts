@@ -63,7 +63,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         }
         entrada = { ...datos, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'] };
       }
-      const postulacion = await postulaciones.crear(entrada);
+      const cv = await documentos.subirCvPublico(datos.cv);
+      const postulacion = await postulaciones.crear(entrada, cv);
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: postulacion.id, accion: 'postulacion_creada', datos: { cargo: postulacion.cargo } });
       await notificaciones?.encolar({
         plantilla: 'postulacion_recibida',
@@ -93,19 +94,22 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         });
       }
 
+      const cv = await postulaciones.obtenerCv(id);
       const solicitud = await solicitudes.crear({
         candidatoId: candidato.id,
         cargo: postulacion.cargo,
         familia: postulacion.familia as FamiliaCargo,
         observaciones: [
           'Postulación recibida desde el portal público.',
-          postulacion.cvUrl ? `CV: ${postulacion.cvUrl}` : '',
+          cv ? `CV: ${cv.nombre}` : postulacion.cvUrl ? `CV: ${postulacion.cvUrl}` : '',
           postulacion.mensaje ? `Mensaje: ${postulacion.mensaje}` : '',
         ].filter(Boolean).join('\n'),
       });
 
       // La carpeta del postulante queda con el CV que envió en el formulario.
-      if (postulacion.cvUrl) {
+      if (cv) {
+        await documentos.adjuntarCv(solicitud.id, cv);
+      } else if (postulacion.cvUrl) {
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
       // Provisiona carpeta y tarjeta sin intervención manual.

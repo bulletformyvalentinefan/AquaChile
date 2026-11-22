@@ -2,37 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { crearApp } from '../../app.js';
-import { ANALISTA, JEFATURA, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
-import type { ClienteM365, WorkspaceM365 } from '../m365/m365.model.js';
-
-function clienteM365Falso(): ClienteM365 {
-  return {
-    async probar() { return { ok: true, comprobaciones: [] }; },
-    async listarTareas() { return []; },
-    async listarItems() { return []; },
-    async listarReuniones() { return []; },
-    async crearCarpeta(_ws: WorkspaceM365, nombre: string) {
-      return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${nombre}` };
-    },
-    async crearCarpetaEn(_ws: WorkspaceM365, _parentId: string | null, nombre: string) {
-      return { id: `f-${nombre}`, webUrl: `https://demo.sharepoint.com/${nombre}` };
-    },
-    async asegurarRuta(_ws: WorkspaceM365, segmentos: string[]) {
-      return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${segmentos.join('/')}` };
-    },
-    async moverCarpeta(_ws: WorkspaceM365, id: string, _parentId: string, nombre: string) {
-      return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
-    },
-    async subirArchivo(_ws: WorkspaceM365, _folder: string, nombre: string) {
-      return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/f-1/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
-    },
-    async listarBuckets() { return []; },
-    async crearBucket() { return { id: 'b1', name: 'x' }; },
-    async crearTareaPlanner() { return { id: 't1' }; },
-    async moverTareaPlanner() {},
-    async enviarCorreo() {},
-  };
-}
+import { ANALISTA, JEFATURA, clienteM365Falso, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 async function appConM365(repos: ReturnType<typeof reposEnMemoria>) {
   await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });

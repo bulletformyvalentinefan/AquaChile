@@ -2,7 +2,17 @@ import type { EstadoPostulacion, NuevaPostulacion, Postulacion, RespuestaPostula
 import { pedir, query } from './cliente';
 import { normalizarTelefono } from '../lib/validaciones';
 
-function aCuerpo(d: NuevaPostulacion, website = '') {
+// Convierte el PDF a base64 para enviarlo en el mismo JSON de la postulación.
+async function aBase64(archivo: File): Promise<string> {
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  let binario = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binario);
+}
+
+async function aCuerpo(d: NuevaPostulacion, website = '') {
   return {
     nombre: d.nombre.trim(),
     correo: d.correo.trim().toLowerCase(),
@@ -11,15 +21,15 @@ function aCuerpo(d: NuevaPostulacion, website = '') {
     familia: d.familia,
     requisicionId: d.requisicionId,
     mensaje: d.mensaje.trim(),
-    cvUrl: d.cvUrl.trim() || undefined,
+    cv: d.cvArchivo ? { nombre: d.cvArchivo.name, base64: await aBase64(d.cvArchivo) } : undefined,
     consentimiento: d.consentimiento,
     website,
   };
 }
 
 export const apiPostulaciones = {
-  crear: (datos: NuevaPostulacion, website = '') =>
-    pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(aCuerpo(datos, website)) }),
+  crear: async (datos: NuevaPostulacion, website = '') =>
+    pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(await aCuerpo(datos, website)) }),
   listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
     pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
   aceptar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, { method: 'PATCH' }),

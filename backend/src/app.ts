@@ -107,7 +107,10 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     );
   }
 
-  app.use(express.json({ limit: '100kb' }));
+  // El CV del portal público viaja en base64; el resto de rutas mantiene el límite chico.
+  const jsonChico = express.json({ limit: '100kb' });
+  const jsonCv = express.json({ limit: '7mb' });
+  app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/public/postulaciones' ? jsonCv : jsonChico)(req, res, next));
 
   // Log mínimo para `kubectl logs`. Se omiten los health checks para no llenar
   // el log con las probes de Kubernetes.

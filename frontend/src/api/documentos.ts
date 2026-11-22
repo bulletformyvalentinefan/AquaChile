@@ -18,7 +18,7 @@ export const apiDocumentos = {
     }),
 
   descargar: async (documento: Documento) => {
-    // Los CV recibidos en la postulación son enlaces externos, no archivos.
+    // En SharePoint (incluido el CV de la postulación) se abre por su enlace.
     if (documento.url) {
       const enlace = new URL(documento.url);
       if (!['http:', 'https:'].includes(enlace.protocol)) throw new ErrorApi(400, 'Enlace de documento inválido');
