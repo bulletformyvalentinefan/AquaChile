@@ -108,6 +108,7 @@ export interface Postulacion {
   motivoRechazo: string | null;
   mensaje: string;
   cvUrl: string | null;
+  cvNombre: string | null;
   estado: EstadoPostulacion;
   creadoEn: string;
   actualizadoEn: string;
@@ -121,7 +122,7 @@ export interface NuevaPostulacion {
   familia: FamiliaCargo | '';
   requisicionId?: string;
   mensaje: string;
-  cvUrl: string;
+  cvArchivo: File | null;
   consentimiento: boolean;
 }
 

@@ -122,7 +122,7 @@ function Contenido() {
                     <td className="px-4 py-3">
                       {enlaceCv(p.cvUrl) ? (
                         <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
-                      ) : <span className="text-muted">Sin enlace de CV disponible</span>}
+                      ) : <span className="text-muted">Sin CV adjunto</span>}
                       <p className="whitespace-pre-wrap break-words max-w-sm">{p.mensaje || 'Sin mensaje'}</p>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>

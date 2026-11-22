@@ -2,9 +2,9 @@
 import type { Repositorios } from '../app.js';
 import type { Conversacion, MensajeConversacion } from '../modules/asistente/conversaciones.model.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
-import type { Documento } from '../modules/documentos/documentos.model.js';
+import type { CvPublico, Documento } from '../modules/documentos/documentos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
-import type { DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
+import type { ClienteM365, DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { Mensaje, NuevoMensaje } from '../modules/notificaciones/notificaciones.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Cargo, PerfilCargo, Requisicion } from '../modules/s1/s1.model.js';
@@ -121,6 +121,7 @@ export function postulacion(extra: Partial<Postulacion> = {}): Postulacion {
     motivoRechazo: null,
     mensaje: 'Me interesa trabajar en la planta.',
     cvUrl: null,
+    cvNombre: null,
     estado: 'Pendiente',
     consentimientoEn: '2026-10-20T00:00:00Z',
     creadoEn: '2026-10-20T00:00:00Z',
@@ -149,6 +150,7 @@ export function reposEnMemoria(
 } {
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
+  const cvDatos = new Map<string, CvPublico>();
   const outboxDatos: EntradaOutbox[] = [];
   const mensajesCola: Mensaje[] = [];
   const plantas = [{ id: 'a0000000-0000-4000-8000-000000000001', nombre: 'Puerto Montt' }];
@@ -289,13 +291,15 @@ export function reposEnMemoria(
         .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
+      obtenerCv: async (id) => cvDatos.get(id) ?? null,
       async existe(correo: string, requisicionId?: string | null) {
         return postulacionesDatos.some((p) => p.correo.toLowerCase() === correo.toLowerCase() && (!requisicionId || p.requisicionId === requisicionId));
       },
-      async crear(d: NuevaPostulacion) {
+      async crear(d: NuevaPostulacion, cv?: CvPublico) {
         nPostulacion += 1;
+        const id = `40000000-0000-4000-8000-${String(nPostulacion).padStart(12, '0')}`;
         const p = postulacion({
-          id: `40000000-0000-4000-8000-${String(nPostulacion).padStart(12, '0')}`,
+          id,
           nombre: d.nombre,
           correo: d.correo,
           telefono: d.telefono,
@@ -305,8 +309,10 @@ export function reposEnMemoria(
           fuente: d.fuente,
           consentimientoVersion: d.consentimientoVersion,
           mensaje: d.mensaje,
-          cvUrl: d.cvUrl ?? null,
+          cvUrl: cv?.url ?? null,
+          cvNombre: cv?.nombre ?? null,
         });
+        if (cv) cvDatos.set(id, cv);
         postulacionesDatos.push(p);
         return p;
       },
@@ -783,5 +789,49 @@ export function reposEnMemoria(
         datos[i] = { ...datos[i], informeIaEstado: estado, informeIaEn: estado === 'listo' ? '2026-11-21T00:00:00Z' : datos[i].informeIaEn };
       },
     },
+  };
+}
+
+// Cliente Graph en memoria. `registro` acumula las operaciones para poder
+// comprobar que el flujo tocó (o no) SharePoint.
+export function clienteM365Falso(registro: string[] = []): ClienteM365 {
+  return {
+    async probar() { return { ok: true, comprobaciones: [] }; },
+    async listarTareas() { return []; },
+    async listarItems() { return []; },
+    async listarReuniones() { return []; },
+    async crearCarpeta(_ws: WorkspaceM365, nombre: string) {
+      registro.push(`crearCarpeta:${nombre}`);
+      return { id: `f-${nombre}`, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async crearCarpetaEn(_ws: WorkspaceM365, _parentId: string | null, nombre: string) {
+      registro.push(`crearCarpetaEn:${nombre}`);
+      return { id: `f-${nombre}`, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async asegurarRuta(_ws: WorkspaceM365, segmentos: string[]) {
+      registro.push(`asegurarRuta:${segmentos.join('/')}`);
+      return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${segmentos.join('/')}` };
+    },
+    async moverCarpeta(_ws: WorkspaceM365, id: string, _parentId: string, nombre: string) {
+      return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async moverArchivo(_ws: WorkspaceM365, id: string, parentId: string, nombre: string) {
+      registro.push(`moverArchivo:${id}->${parentId}`);
+      return { id, nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/${parentId}/${nombre}`, modificado: null };
+    },
+    async subirArchivo(_ws: WorkspaceM365, folderId: string, nombre: string) {
+      registro.push(`subirArchivo:${folderId}/${nombre}`);
+      return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/${folderId}/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
+    },
+    async listarBuckets() { return []; },
+    async crearBucket() { return { id: 'b1', name: 'x' }; },
+    async crearTareaPlanner() { return { id: 't1' }; },
+    async moverTareaPlanner() {},
+    async enviarCorreo() {},
+    async crearReunion() { return { id: 'r1', joinUrl: null }; },
+    async listarTranscripciones() { return []; },
+    async descargarTranscripcion() { return ''; },
+    async escribirRangoExcel() {},
+    async deltaDrive() { return { items: [], deltaLink: null }; },
   };
 }

@@ -20,6 +20,7 @@ export interface Postulacion {
   motivoRechazo: string | null;
   mensaje: string;
   cvUrl: string | null;
+  cvNombre: string | null;
   estado: EstadoPostulacion;
   consentimientoEn: string;
   creadoEn: string;
@@ -32,12 +33,13 @@ const telefono = z.string().trim().regex(/^\+56 9 \d{4} \d{4}$/, { error: 'Usa e
 const cargo = z.string().trim().min(2, { error: 'Selecciona o escribe un cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
 const mensaje = z.string().trim().max(1000, { error: 'Máximo 1000 caracteres' }).default('');
-const cvUrl = z
-  .string()
-  .trim()
-  .max(500, { error: 'Máximo 500 caracteres' })
-  .refine((v) => !v || /^https?:\/\//i.test(v), { error: 'Ingresa un enlace válido' })
-  .optional();
+// El CV viaja como base64 en el mismo JSON; documentos.service valida PDF y tamaño.
+const cv = z
+  .object({
+    nombre: z.string().trim().min(1, { error: 'Adjunta tu CV' }).max(200, { error: 'Máximo 200 caracteres' }),
+    base64: z.base64({ error: 'El archivo del CV no es válido' }),
+  }, { error: 'Adjunta tu CV en PDF' })
+  .transform((v) => ({ nombre: v.nombre, mime: 'application/pdf', contenido: Buffer.from(v.base64, 'base64') }));
 
 export const crearPostulacionSchema = z.object({
   nombre,
@@ -49,7 +51,7 @@ export const crearPostulacionSchema = z.object({
   fuente: z.string().trim().max(60).default('portal'),
   consentimientoVersion: z.string().trim().max(20).default('v1'),
   mensaje,
-  cvUrl,
+  cv,
   consentimiento: z.literal(true, { error: 'Debes aceptar el tratamiento de tus datos' }),
   website: z.string().optional(),
 });

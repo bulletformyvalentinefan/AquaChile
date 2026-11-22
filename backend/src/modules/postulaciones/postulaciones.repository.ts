@@ -1,11 +1,13 @@
 // Acceso a datos de postulaciones públicas. El servicio solo conoce la interfaz.
 import type { Consultar } from '../../db.js';
+import type { CvPublico } from '../documentos/documentos.model.js';
 import type { EstadoPostulacion, FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 
 export interface RepoPostulaciones {
-  crear(datos: NuevaPostulacion): Promise<Postulacion>;
+  crear(datos: NuevaPostulacion, cv?: CvPublico): Promise<Postulacion>;
   listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
+  obtenerCv(id: string): Promise<CvPublico | null>;
   existe(correo: string, requisicionId?: string | null): Promise<boolean>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
 }
@@ -15,21 +17,24 @@ const SELECT = `
          p.requisicion_id as "requisicionId", r.titulo as "requisicionTitulo",
          p.fuente, p.consentimiento_version as "consentimientoVersion",
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
-         p.cv_url as "cvUrl", p.estado, p.consentimiento_en as "consentimientoEn",
+         p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
+         p.estado, p.consentimiento_en as "consentimientoEn",
          p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
     from postulaciones p
     left join requisiciones r on r.id = p.requisicion_id`;
 
 export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones {
   const repo: RepoPostulaciones = {
-    async crear(d) {
+    async crear(d, cv) {
       const [{ id }] = await consultar<{ id: string }>(
         `insert into postulaciones
-           (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, consentimiento_version, mensaje, cv_url)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+           (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, consentimiento_version, mensaje,
+            cv_url, cv_nombre, cv_mime, cv_bytes, cv_item_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
         [
           d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.requisicionId ?? null,
-          d.fuente, d.consentimientoVersion, d.mensaje, d.cvUrl || null,
+          d.fuente, d.consentimientoVersion, d.mensaje,
+          cv?.url ?? null, cv?.nombre ?? null, cv?.mime ?? null, cv?.bytes ?? null, cv?.itemId ?? null,
         ],
       );
       return (await repo.obtener(id))!;
@@ -45,6 +50,17 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
 
     async obtener(id) {
       const [fila] = await consultar<Postulacion>(`${SELECT} where p.id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async obtenerCv(id) {
+      const [fila] = await consultar<CvPublico>(
+        `select cv_nombre as nombre, cv_mime as mime, cv_bytes as bytes,
+                cv_url as url, cv_item_id as "itemId"
+           from postulaciones
+          where id = $1 and cv_url is not null and cv_nombre is not null`,
+        [id],
+      );
       return fila ?? null;
     },
 

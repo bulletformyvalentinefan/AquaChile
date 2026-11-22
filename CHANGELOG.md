@@ -6,6 +6,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [CV como archivo en el portal público] — 2026-11-21
+
+### Changed
+- El formulario público deja de pedir un enlace: ahora exige adjuntar el CV en PDF (máximo 5 MB).
+- El CV se sube a SharePoint en `Postulaciones pendientes/AAAA-MM` y, al aceptar la postulación, se mueve a la carpeta `Año/Mes/Nombre - Cargo`.
+- La postulación guarda `cv_nombre`, `cv_mime`, `cv_bytes` y `cv_item_id`; se mantiene `cv_url` para enlaces históricos.
+
+### Verification
+- Backend: 115 pruebas.
+- Frontend: 95 pruebas.
+- Prueba real contra Microsoft 365: crear carpeta, subir PDF, mover y borrar en el sitio de Reclutamiento.
+
+---
+
 ## [SharePoint y Planner como fuente visible] — 2026-11-21
 
 ### Changed

@@ -18,7 +18,7 @@ const VACIO: NuevaPostulacion = {
   cargo: '',
   familia: '',
   mensaje: '',
-  cvUrl: '',
+  cvArchivo: null,
   consentimiento: false,
 };
 
@@ -181,8 +181,15 @@ export function PostularPage() {
                 {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
               </p>
             )}
-            <Field look="public" label="Enlace a tu CV (opcional)" htmlFor="cvUrl" error={errores.cvUrl} className="md:col-span-2">
-              <Input look="public" {...aria('cvUrl')} type="url" placeholder="https://..." value={form.cvUrl} onChange={(e) => set('cvUrl', e.target.value)} />
+            <Field look="public" label="Currículum (PDF, hasta 5 MB)" htmlFor="cvArchivo" required error={errores.cvArchivo} className="md:col-span-2">
+              <Input
+                look="public"
+                {...aria('cvArchivo')}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="!h-auto !py-2.5 text-[13px]"
+                onChange={(e) => set('cvArchivo', e.target.files?.[0] ?? null)}
+              />
             </Field>
             <Field look="public" label="Cuéntanos sobre ti" htmlFor="mensaje" error={errores.mensaje} className="md:col-span-2">
               <Textarea look="public" {...aria('mensaje')} rows={4} value={form.mensaje} onChange={(e) => set('mensaje', e.target.value)} />

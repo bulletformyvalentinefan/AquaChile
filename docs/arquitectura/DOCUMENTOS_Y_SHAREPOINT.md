@@ -20,18 +20,20 @@ Este documento describe cómo se guardan y consultan los documentos después de 
 | Descarga con sesión que redirige al enlace de SharePoint | Implementado. |
 | Carpeta `Año/Mes/Nombre - Cargo`, visible en `/archivos` | Implementado. |
 | Navegador único de la biblioteca real de SharePoint | Implementado. |
-| Enlace de CV en la postulación pública | Implementado como `cv_url`; no sube archivo. |
+| CV en la postulación pública | Implementado: se sube el PDF (obligatorio, máx. 5 MB) a `Postulaciones pendientes/AAAA-MM`. Al aceptar, se mueve a la carpeta del candidato. |
 | Informes Excel manuales y asistidos por IA | Implementado; se generan y suben a SharePoint. |
 | Retención, anonimización y auditoría de accesos | Pendiente. |
 
 ### Flujo actual
 
-1. El usuario abre `/archivos` o `/archivos/:solicitudId`.
-2. Sube un archivo por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
-3. El backend valida extensión, MIME y tamaño máximo de 5 MB.
-4. Crea la ruta `Año/Mes/Nombre - Cargo` si no existe y sube el archivo con Microsoft Graph.
-5. Extrae el texto cuando el formato lo permite y guarda los metadatos en `documentos`.
-6. La descarga exige sesión y redirige al enlace de SharePoint.
+1. En el portal público el postulante adjunta su CV en PDF (obligatorio, máximo 5 MB). El backend lo sube a `Postulaciones pendientes/AAAA-MM` con un nombre único.
+2. Al aceptar la postulación, el CV se mueve a la carpeta `Año/Mes/Nombre - Cargo` y se registra en `documentos`.
+3. El usuario interno abre `/archivos` o `/archivos/:solicitudId`.
+4. Sube un archivo por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
+5. El backend valida extensión, MIME y tamaño máximo de 5 MB.
+6. Crea la ruta `Año/Mes/Nombre - Cargo` si no existe y sube el archivo con Microsoft Graph.
+7. Extrae el texto cuando el formato lo permite y guarda los metadatos en `documentos`.
+8. La descarga exige sesión y redirige al enlace de SharePoint.
 
 La carpeta se guarda en `solicitudes.sharepoint_folder_id`, `sharepoint_folder_url` y `sharepoint_folder_path`; el documento guarda `url`, `proveedor = 'sharepoint'` e `item_id` de Graph.
 
