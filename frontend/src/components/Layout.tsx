@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
-import { Avatar, Button, Chip } from './ui';
+import { Avatar, Button } from './ui';
 
 const NAV: { to: string; label: string; icon: string; accion: Accion }[] = [
   { to: '/panel', label: 'Panel', icon: 'home', accion: 'verPanel' },
@@ -122,12 +122,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <main id="contenido" className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">
           {children}
         </main>
-
-        <footer className="px-4 md:px-8 pb-6 text-xs text-muted flex flex-wrap gap-3 items-center">
-          <Chip>AquaChile · Reclutamiento y Selección</Chip>
-          <span>© {new Date().getFullYear()} AquaChile</span>
-          <Link to="/" className="underline underline-offset-4 hover:text-ink">Ver Sitio Público</Link>
-        </footer>
       </div>
     </div>
   );

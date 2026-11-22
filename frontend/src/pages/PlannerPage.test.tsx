@@ -67,6 +67,24 @@ describe('PlannerPage', () => {
     expect(screen.queryByText('Closing')).not.toBeInTheDocument();
   });
 
+  it('muestra de a diez tarjetas y carga diez más', async () => {
+    m365.tablero.mockResolvedValue({
+      buckets: [{ id: 'b1', nombre: 'Evaluación Recibida' }],
+      tareas: Array.from({ length: 11 }, (_, i) => ({
+        ...tarea,
+        id: `t${i}`,
+        solicitudId: `s${i}`,
+        candidatoNombre: `Candidato ${i + 1}`,
+      })),
+    });
+    renderEn(<PlannerPage />, { ruta: '/planner' });
+    expect(await screen.findByText('Candidato 1 · Operador')).toBeInTheDocument();
+    expect(screen.getByText('Candidato 10 · Operador')).toBeInTheDocument();
+    expect(screen.queryByText('Candidato 11 · Operador')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Ver 10 más/ }));
+    expect(await screen.findByText('Candidato 11 · Operador')).toBeInTheDocument();
+  });
+
   it('abre el detalle de la tarjeta con SharePoint y sin botones de sincronización', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
     await userEvent.click(await screen.findByText('Pedro Ficticio · Operador'));

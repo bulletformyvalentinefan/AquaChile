@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPortal } from '../api/portal';
 import { PublicLayout } from '../components/PublicLayout';
-import { Alert, Button, Card, Chip, Empty, Field, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Field, Select, Textarea, toneEstado } from '../components/ui';
 import { useCarga } from '../lib/useCarga';
 
 export function MiPostulacionPage() {
@@ -42,7 +42,7 @@ export function MiPostulacionPage() {
             <h1 className="mt-4 font-display text-[clamp(2.6rem,5vw,4rem)] leading-[0.98] tracking-[-0.04em]">{datos.postulacion.nombre}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Chip>{datos.postulacion.cargo}</Chip>
-              <Chip tone={datos.postulacion.estado === 'Aceptada' ? 'mint' : datos.postulacion.estado === 'Rechazada' ? 'peach' : 'neutral'}>{datos.postulacion.estado}</Chip>
+              <Chip tone={toneEstado(datos.postulacion.estado)}>{datos.postulacion.estado}</Chip>
             </div>
             <p className="mt-5 text-[15px] leading-relaxed text-bark">
               {datos.postulacion.estado === 'Pendiente' && 'Tu postulación está en revisión.'}

@@ -85,7 +85,7 @@ export function ArchivosPage() {
                 </div>
                 {item.solicitud && (
                   <div className="hidden items-center gap-2 sm:flex">
-                    <Chip tone="mint">{item.solicitud.etapaPlanner}</Chip>
+                    <Chip tone="proceso">{item.solicitud.etapaPlanner}</Chip>
                     <Link to={`/solicitudes/${item.solicitud.id}`} className="text-[12px] underline">
                       {item.solicitud.candidatoNombre} · {item.solicitud.cargo}
                     </Link>

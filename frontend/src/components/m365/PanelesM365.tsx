@@ -71,7 +71,7 @@ export function AgendaTeamsM365() {
       <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
         Próximas entrevistas
       </h2>
-      <Chip tone="mint">Microsoft Teams</Chip>
+      <Chip tone="exito">Microsoft Teams</Chip>
     </div>
   );
 
@@ -240,7 +240,7 @@ function TarjetaTareaM365({ tarea }: { tarea: TareaM365 }) {
           </div>
         )}
         <div className="mt-2 flex items-center gap-1.5">
-          <Chip tone={completa ? 'mint' : 'neutral'} className="!h-6 !text-[11px]">
+          <Chip tone={completa ? 'exito' : 'neutral'} className="!h-6 !text-[11px]">
             {completa ? 'Completada' : `${tarea.porcentaje}%`}
           </Chip>
         </div>

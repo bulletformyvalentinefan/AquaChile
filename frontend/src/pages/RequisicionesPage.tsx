@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, Chip, Empty, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, PageHeader, Select, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import type { EstadoRequisicion } from '../lib/types';
@@ -41,7 +41,7 @@ export function RequisicionesPage() {
                   <td className="px-4 py-3 font-medium">{r.titulo}</td>
                   <td className="px-4 py-3">{r.cargo}</td>
                   <td className="px-4 py-3 text-muted">{r.plantaNombre ?? '—'}</td>
-                  <td className="px-4 py-3"><Chip tone={r.estado === 'publicada' ? 'mint' : r.estado === 'cancelada' ? 'peach' : 'neutral'}>{r.estado}</Chip></td>
+                  <td className="px-4 py-3"><Chip tone={toneEstado(r.estado)}>{r.estado}</Chip></td>
                   <td className="px-4 py-3 text-right"><Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link></td>
                 </tr>
               ))}
