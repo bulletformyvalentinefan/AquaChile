@@ -36,11 +36,11 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
     },
 
     async listar(estado, filtros = {}) {
-      const where = estado ? ' where estado = $1' : '';
+      const where = estado ? ' where p.estado = $1' : '';
       const params: unknown[] = estado ? [estado] : [];
       const limit = `$${params.push(filtros.limit ?? 200)}`;
       const offset = `$${params.push(filtros.offset ?? 0)}`;
-      return consultar<Postulacion>(`${SELECT}${where} order by creado_en asc, id asc limit ${limit} offset ${offset}`, params);
+      return consultar<Postulacion>(`${SELECT}${where} order by p.creado_en asc, p.id asc limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {

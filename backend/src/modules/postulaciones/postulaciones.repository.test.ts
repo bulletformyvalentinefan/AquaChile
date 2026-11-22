@@ -1,0 +1,27 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Consultar } from '../../db.js';
+import { crearRepoPostulaciones } from './postulaciones.repository.js';
+
+describe('repo de postulaciones', () => {
+  it('califica estado y orden con el alias p en el join a requisiciones', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', { limit: 50, offset: 0 });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    expect(sql).toContain('where p.estado = $1');
+    expect(sql).toContain('order by p.creado_en asc, p.id asc');
+    expect(sql).not.toContain('where estado =');
+    expect(sql).not.toContain('order by creado_en');
+  });
+
+  it('también califica el orden cuando no hay filtro de estado', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar(undefined, { limit: 50, offset: 0 });
+
+    expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en asc, p.id asc');
+  });
+});
