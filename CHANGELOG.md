@@ -6,6 +6,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Planner del evaluador y orden de postulaciones] — 2026-11-22
+
+### Changed
+- El evaluador ve Planner con solo sus solicitudes asignadas y puede mover sus tarjetas de `Entrevista Agendada` a `Entrevista Realizada`.
+- Agendar la entrevista de Teams y asignar responsable siguen siendo acciones de admin/analista.
+
+### Fixed
+- La bandeja de postulaciones muestra primero las más recientes y con fecha y hora de recepción.
+
+### Verification
+- Backend: 135 pruebas.
+- Frontend: 102 pruebas.
+
+---
+
+## [Postulación: CV en Word y teléfono flexible] — 2026-11-22
+
+### Changed
+- El formulario público acepta el CV en PDF, DOC o DOCX. Ya no muestra el límite de 5 MB; el servidor lo sigue validando.
+- El CV conserva su extensión y MIME al subirse a `Postulaciones pendientes/AAAA-MM` y al moverse a la carpeta del candidato cuando un admin o analista acepta la postulación.
+- El teléfono acepta celular y fijos chilenos, con o sin `+56` y con separadores; se guarda en formato legible.
+
+### Verification
+- Backend: 132 pruebas.
+- Frontend: 99 pruebas.
+
+---
+
 ## [Panel y alcance por rol] — 2026-11-21
 
 ### Changed

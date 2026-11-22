@@ -2,6 +2,7 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { noEncontrado } from '../../errores.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
 import { guardarWorkspaceSchema } from './m365.model.js';
 import type { ServicioM365 } from './m365.service.js';
 
@@ -39,7 +40,7 @@ export function crearControladorM365(servicio: ServicioM365) {
   };
 
   const tablero: RequestHandler = async (_req, res) => {
-    res.json(await servicio.tablero());
+    res.json(await servicio.tablero(res.locals.usuario as Usuario));
   };
 
   const archivos: RequestHandler = async (req, res) => {

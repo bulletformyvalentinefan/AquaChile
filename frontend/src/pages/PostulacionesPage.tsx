@@ -106,7 +106,7 @@ function Contenido() {
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Antecedentes</th>
                   <th className="px-4 py-3 font-medium hidden md:table-cell">Familia</th>
-                  <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
+                  <th className="px-4 py-3 font-medium hidden sm:table-cell">Recibida</th>
                   <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
@@ -126,7 +126,9 @@ function Contenido() {
                       <p className="whitespace-pre-wrap break-words max-w-sm">{p.mensaje || 'Sin mensaje'}</p>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
-                    <td className="px-4 py-3 hidden sm:table-cell">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</td>
+                    <td className="px-4 py-3 hidden sm:table-cell">
+                      {new Date(p.creadoEn).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex gap-2 justify-end">
                         <Button sm disabled={accion !== null} onClick={() => void ejecutar(p.id, true)}>Aceptar</Button>

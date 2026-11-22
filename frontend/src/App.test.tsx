@@ -48,11 +48,18 @@ describe('App', () => {
   });
 
   it('bloquea rutas y oculta el menú según el rol', async () => {
-    renderApp('/planner', 'evaluador');
+    renderApp('/planner', 'jefatura');
     expect(await screen.findByText('No tienes permisos para ver esta sección.')).toBeInTheDocument();
     expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
     expect(screen.queryAllByRole('link', { name: 'Planner' })).toHaveLength(0);
+    expect(screen.getAllByRole('link', { name: 'Requisiciones' }).length).toBeGreaterThan(0);
+  });
+
+  it('el evaluador ve Planner y Solicitudes, pero no Candidatos', () => {
+    renderApp('/panel', 'evaluador');
+    expect(screen.getAllByRole('link', { name: 'Planner' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Solicitudes' }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
   });
 
   it('muestra un 404 público sin enviar al login', async () => {

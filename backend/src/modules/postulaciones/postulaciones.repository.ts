@@ -45,7 +45,7 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       const params: unknown[] = estado ? [estado] : [];
       const limit = `$${params.push(filtros.limit ?? 200)}`;
       const offset = `$${params.push(filtros.offset ?? 0)}`;
-      return consultar<Postulacion>(`${SELECT}${where} order by p.creado_en asc, p.id asc limit ${limit} offset ${offset}`, params);
+      return consultar<Postulacion>(`${SELECT}${where} order by p.creado_en desc, p.id desc limit ${limit} offset ${offset}`, params);
     },
 
     async obtener(id) {

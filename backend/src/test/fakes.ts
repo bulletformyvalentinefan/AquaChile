@@ -319,7 +319,7 @@ export function reposEnMemoria(
     },
     postulaciones: {
       listar: async (estado, f = {}) => postulacionesDatos.filter((p) => !estado || p.estado === estado)
-        .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id))
+        .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       obtenerCv: async (id) => cvDatos.get(id) ?? null,

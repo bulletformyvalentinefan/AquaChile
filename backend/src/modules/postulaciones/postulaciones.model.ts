@@ -29,17 +29,33 @@ export interface Postulacion {
 
 const nombre = z.string().trim().min(3, { error: 'Ingresa tu nombre completo' }).max(120, { error: 'Máximo 120 caracteres' });
 const correo = z.string().trim().toLowerCase().pipe(z.email({ error: 'Ingresa un correo válido' }));
-const telefono = z.string().trim().regex(/^\+56 9 \d{4} \d{4}$/, { error: 'Usa el formato +56 9 XXXX XXXX' });
+const telefono = z
+  .string()
+  .trim()
+  .regex(/^\+56 (?:9 \d{4} \d{4}|2 \d{4} \d{4}|[3-8]\d \d{3} \d{4})$/, { error: 'Usa un teléfono chileno válido' });
 const cargo = z.string().trim().min(2, { error: 'Selecciona o escribe un cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
 const mensaje = z.string().trim().max(1000, { error: 'Máximo 1000 caracteres' }).default('');
-// El CV viaja como base64 en el mismo JSON; documentos.service valida PDF y tamaño.
+const MIMES_CV: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+// El CV viaja como base64 en el mismo JSON; documentos.service valida formato y tamaño.
 const cv = z
   .object({
     nombre: z.string().trim().min(1, { error: 'Adjunta tu CV' }).max(200, { error: 'Máximo 200 caracteres' }),
     base64: z.base64({ error: 'El archivo del CV no es válido' }),
-  }, { error: 'Adjunta tu CV en PDF' })
-  .transform((v) => ({ nombre: v.nombre, mime: 'application/pdf', contenido: Buffer.from(v.base64, 'base64') }));
+  }, { error: 'Adjunta tu CV en PDF o Word' })
+  .transform((v) => {
+    const ext = v.nombre.slice(v.nombre.lastIndexOf('.')).toLowerCase();
+    return {
+      nombre: v.nombre,
+      mime: MIMES_CV[ext] ?? 'application/octet-stream',
+      contenido: Buffer.from(v.base64, 'base64'),
+    };
+  });
 
 export const crearPostulacionSchema = z.object({
   nombre,

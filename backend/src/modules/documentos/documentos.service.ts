@@ -14,10 +14,28 @@ const CARPETA_CV_PUBLICO = 'Postulaciones pendientes';
 
 // Formatos aceptados por carpeta (se valida también en el navegador).
 const EXTENSIONES: Record<TipoDocumento, string[]> = {
-  cv: ['.pdf'],
+  cv: ['.pdf', '.doc', '.docx'],
   entrevista: ['.doc', '.docx'],
   informe: ['.xls', '.xlsx'],
 };
+
+const MIMES_CV: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+// Firma real de cada formato para no confiar solo en la extensión.
+const FIRMAS_CV: Record<string, Buffer> = {
+  '.pdf': Buffer.from('%PDF-'),
+  '.doc': Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  '.docx': Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+};
+
+function extensionDe(nombre: string): string {
+  const i = nombre.lastIndexOf('.');
+  return i >= 0 ? nombre.slice(i).toLowerCase() : '';
+}
 
 interface Deps {
   documentos: RepoDocumentos;
@@ -42,8 +60,9 @@ function validarArchivo(
 
 // Nombre único para no sobrescribir el CV de otra persona con el mismo nombre de archivo.
 function nombreCvSeguro(nombre: string): string {
-  const base = nombre.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'CV';
-  return `${base} - ${randomUUID().slice(0, 8)}.pdf`;
+  const ext = extensionDe(nombre);
+  const base = nombre.slice(0, nombre.length - ext.length).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'CV';
+  return `${base} - ${randomUUID().slice(0, 8)}${ext}`;
 }
 
 export function crearServicioDocumentos({ documentos, solicitudes, cliente, workspace }: Deps) {
@@ -108,19 +127,22 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
 
     // CV subido desde el portal público: queda en una bandeja hasta que la postulación se acepte.
     async subirCvPublico(archivo: { nombre: string; mime: string; contenido: Buffer }): Promise<CvPublico> {
-      validarArchivo('cv', archivo);
-      if (archivo.contenido.subarray(0, 5).toString() !== '%PDF-') {
-        throw new HttpError(400, 'El CV debe ser un PDF válido');
+      const { nombreOriginal } = validarArchivo('cv', archivo);
+      const ext = extensionDe(nombreOriginal);
+      const firma = FIRMAS_CV[ext];
+      if (!firma || !archivo.contenido.subarray(0, firma.length).equals(firma)) {
+        throw new HttpError(400, 'El archivo del CV no es válido');
       }
       const ws = await workspace.obtener();
       if (!ws) throw new HttpError(503, 'No se pueden recibir postulaciones en este momento');
       const ahora = new Date();
       const periodo = `${ahora.getUTCFullYear()}-${String(ahora.getUTCMonth() + 1).padStart(2, '0')}`;
       const carpeta = await cliente.asegurarRuta(ws, [CARPETA_CV_PUBLICO, periodo]);
-      const nombre = nombreCvSeguro(archivo.nombre);
-      const item = await cliente.subirArchivo(ws, carpeta.id, nombre, archivo.contenido, 'application/pdf');
+      const nombre = nombreCvSeguro(nombreOriginal);
+      const mime = MIMES_CV[ext];
+      const item = await cliente.subirArchivo(ws, carpeta.id, nombre, archivo.contenido, mime);
       if (!item.url) throw new HttpError(502, 'SharePoint no devolvió el enlace del CV');
-      return { nombre, mime: 'application/pdf', bytes: archivo.contenido.length, url: item.url, itemId: item.id };
+      return { nombre, mime, bytes: archivo.contenido.length, url: item.url, itemId: item.id };
     },
 
     // Mueve el CV público a la carpeta del candidato y lo registra como documento.

@@ -60,7 +60,24 @@ describe('postulaciones', () => {
     expect(r.status).toBe(201);
   });
 
-  it('rechaza un CV que no es PDF', async () => {
+  it('acepta un CV en Word y conserva la extensión al aceptar', async () => {
+    const repos = reposEnMemoria();
+    const app = await appConM365(repos);
+    const docx = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    const r = await request(app).post('/api/public/postulaciones')
+      .send({ ...nueva, cv: { nombre: 'cv.docx', base64: docx.toString('base64') } });
+    expect(r.status).toBe(201);
+
+    const p = repos.postulacionesDatos[0];
+    expect(p.cvNombre).toMatch(/^cv - [a-z0-9]{8}\.docx$/);
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    expect(repos.documentosDatos[0]).toMatchObject({
+      nombreOriginal: p.cvNombre,
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+  });
+
+  it('rechaza un CV con contenido que no coincide con el formato', async () => {
     const r = await request(crearApp(reposEnMemoria())).post('/api/public/postulaciones')
       .send({ ...nueva, cv: { nombre: 'cv.pdf', base64: Buffer.from('no soy un pdf').toString('base64') } });
     expect(r.status).toBe(400);

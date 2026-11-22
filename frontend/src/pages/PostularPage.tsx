@@ -181,12 +181,12 @@ export function PostularPage() {
                 {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
               </p>
             )}
-            <Field look="public" label="Currículum (PDF, hasta 5 MB)" htmlFor="cvArchivo" required error={errores.cvArchivo} className="md:col-span-2">
+            <Field look="public" label="Currículum (PDF o Word)" htmlFor="cvArchivo" required error={errores.cvArchivo} className="md:col-span-2">
               <Input
                 look="public"
                 {...aria('cvArchivo')}
                 type="file"
-                accept="application/pdf,.pdf"
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 className="!h-auto !py-2.5 text-[13px]"
                 onChange={(e) => set('cvArchivo', e.target.files?.[0] ?? null)}
               />
