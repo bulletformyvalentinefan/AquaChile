@@ -57,6 +57,16 @@ function clienteFalso(): ClienteM365 {
     async crearCarpeta(_workspace: WorkspaceM365, _nombre: string) {
       return { id: 'folder-1', webUrl: 'https://demo.sharepoint.com/folder-1' };
     },
+    async crearCarpetaEn(_workspace: WorkspaceM365, _parentId: string | null, nombre: string) {
+      return { id: `folder-${nombre}`, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async asegurarRuta(_workspace: WorkspaceM365, segmentos: string[]) {
+      const ultimo = segmentos.at(-1) ?? 'carpeta';
+      return { id: `folder-${ultimo}`, webUrl: `https://demo.sharepoint.com/${segmentos.join('/')}` };
+    },
+    async moverCarpeta(_workspace: WorkspaceM365, id: string, _parentId: string, nombre: string) {
+      return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
     async subirArchivo() {
       return {
         id: 'item-1',
@@ -67,9 +77,10 @@ function clienteFalso(): ClienteM365 {
         modificado: '2026-11-19T00:00:00Z',
       };
     },
-    async listarBuckets() { return []; },
+    async listarBuckets() { return [{ id: 'b1', name: 'Evaluación Recibida' }]; },
     async crearBucket() { return { id: 'b1', name: 'x' }; },
     async crearTareaPlanner() { return { id: 't1' }; },
+    async moverTareaPlanner() {},
     async enviarCorreo() {},
   };
 }
@@ -207,7 +218,7 @@ describe('/api/m365', () => {
     expect(repos.outboxDatos[0]).toMatchObject({
       operation: 'crear_carpeta_sharepoint',
       aggregateId: repos.datos[0].id,
-      payload: { nombre: 'Pedro Ficticio - Operador de planta' },
+      payload: { ruta: ['2026', '10', 'Pedro Ficticio - Operador de planta'] },
     });
     expect(repos.outboxDatos[1]).toMatchObject({
       operation: 'crear_tarea_planner',
@@ -228,5 +239,24 @@ describe('/api/m365', () => {
       .post(`/api/m365/solicitudes/${repos.datos[0].id}/sincronizar`)
       .set(como(JEFATURA));
     expect(r.status).toBe(403);
+  });
+
+  it('devuelve solo tareas de Planner vinculadas a solicitudes', async () => {
+    const repos = reposEnMemoria([solicitud({ plannerTaskId: 't1' })]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+    const r = await request(servidor).get('/api/m365/planner/tablero').set(como(ANALISTA));
+    expect(r.status).toBe(200);
+    expect(r.body.tareas).toHaveLength(1);
+    expect(r.body.tareas[0]).toMatchObject({ id: 't1', solicitudId: repos.datos[0].id });
+  });
+
+  it('enriquece los archivos con la solicitud vinculada', async () => {
+    const repos = reposEnMemoria([solicitud({ sharepointFolderId: 'i1' })]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+    const r = await request(servidor).get('/api/m365/archivos').set(como(ANALISTA));
+    expect(r.status).toBe(200);
+    expect(r.body[0]).toMatchObject({ id: 'i1', solicitud: { id: repos.datos[0].id } });
   });
 });

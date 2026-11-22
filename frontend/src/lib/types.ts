@@ -63,6 +63,9 @@ export interface Solicitud {
   observaciones: string;
   sharepointFolderId: string | null;
   sharepointFolderUrl: string | null;
+  sharepointFolderPath: string | null;
+  plannerTaskId: string | null;
+  informeIaEstado: string;
   syncEstado: string;
   lastSyncAt: string | null;
   creadoEn: string;
@@ -410,6 +413,49 @@ export interface ItemM365 {
   tamano: number | null;
   url: string | null;
   modificado: string | null;
+}
+
+export interface ArchivoM365 extends ItemM365 {
+  solicitud: {
+    id: string;
+    candidatoNombre: string;
+    cargo: string;
+    familia: string;
+    estado: EstadoSolicitud;
+    etapaPlanner: EtapaPlanner;
+    informeIaEstado: string;
+  } | null;
+}
+
+export interface TareaTableroM365 {
+  id: string;
+  titulo: string;
+  bucketId: string;
+  bucketNombre: string;
+  porcentaje: number;
+  inicio: string | null;
+  vencimiento: string | null;
+  creado: string;
+  url: string;
+  solicitudId: string;
+  candidatoNombre: string;
+  cargo: string;
+  familia: string;
+  estado: EstadoSolicitud;
+  etapaPlanner: EtapaPlanner;
+  sharepointFolderUrl: string | null;
+  fechaEntrevista: string | null;
+  horaEntrevista: string | null;
+  joinWebUrl: string | null;
+  transcriptStatus: string;
+  informeIaEstado: string;
+  responsableId: string | null;
+  responsableNombre: string | null;
+}
+
+export interface TableroM365 {
+  buckets: { id: string; nombre: string }[];
+  tareas: TareaTableroM365[];
 }
 
 export interface ReunionM365 {

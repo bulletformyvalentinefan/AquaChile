@@ -6,6 +6,7 @@ import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.j
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
+import type { ServicioM365 } from '../m365/m365.service.js';
 import {
   transicionPermitida,
   type CambiosSolicitud,
@@ -23,9 +24,10 @@ interface Deps {
   evaluaciones: RepoEvaluaciones;
   notificaciones?: ServicioNotificaciones;
   auditoria?: ServicioAuditoria;
+  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner'>;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria, m365 }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -52,6 +54,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       }
       await validarResponsable(datos.responsableId);
       const creada = await solicitudes.crear(datos);
+      await m365?.sincronizarSolicitud(creada.id);
       await auditoria?.registrar({ entidad: 'solicitud', entidadId: creada.id, accion: 'solicitud_creada', datos: { cargo: creada.cargo } });
       const responsable = datos.responsableId ? await usuarios.obtener(datos.responsableId) : null;
       await notificaciones?.encolar({
@@ -134,6 +137,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         }
       }
 
+      // El tablero es la vista de Planner: el cambio de bucket se escribe allá.
+      await m365?.moverTareaPlanner(id, etapa);
       return actualizarPlanner(actual, etapa, fechaEntrevista);
     },
 

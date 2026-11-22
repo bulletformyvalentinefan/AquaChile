@@ -136,14 +136,18 @@ export interface ClienteM365 {
   listarItems(workspace: WorkspaceM365, ruta: string): Promise<ItemDrive[]>;
   listarReuniones(workspace: WorkspaceM365, desde: string, hasta: string): Promise<ReunionTeams[]>;
   crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint>;
+  crearCarpetaEn(workspace: WorkspaceM365, parentId: string | null, nombre: string): Promise<CarpetaSharePoint>;
+  asegurarRuta(workspace: WorkspaceM365, segmentos: string[]): Promise<CarpetaSharePoint>;
+  moverCarpeta(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<CarpetaSharePoint>;
   subirArchivo(workspace: WorkspaceM365, folderId: string, nombre: string, contenido: Uint8Array, mime: string): Promise<ItemDrive>;
-  listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]>;
+  listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string; orderHint?: string }[]>;
   crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;
   crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }>;
+  moverTareaPlanner(workspace: WorkspaceM365, tareaId: string, bucketId: string): Promise<void>;
   enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void>;
   crearReunion(
     workspace: WorkspaceM365,
-    datos: { asunto: string; inicio: string; fin: string; invitados: string[] },
+    datos: { asunto: string; inicio: string; fin: string; invitados: string[]; organizador?: string },
   ): Promise<ReunionCreada>;
   listarTranscripciones(workspace: WorkspaceM365, meetingId: string): Promise<TranscripcionTeams[]>;
   descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string): Promise<string>;

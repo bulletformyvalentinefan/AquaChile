@@ -2,6 +2,7 @@ import { crearApp } from './app.js';
 import { config } from './config.js';
 import { cerrarPool, consultar, verificarBase } from './db.js';
 import { crearRepoConversaciones } from './modules/asistente/conversaciones.repository.js';
+import { crearClienteAsistente } from './modules/asistente/asistente.cliente.js';
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js';
 import { crearRepoDocumentos } from './modules/documentos/documentos.repository.js';
@@ -9,6 +10,7 @@ import { crearRepoEstadisticas } from './modules/estadisticas/estadisticas.repos
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
 import { crearClienteGraph } from './modules/m365/graph.client.js';
 import { crearRepoM365 } from './modules/m365/m365.repository.js';
+import { crearServicioM365 } from './modules/m365/m365.service.js';
 import { crearRepoOutbox } from './modules/m365/outbox.repository.js';
 import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m365/m365.worker.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
@@ -43,17 +45,41 @@ const clienteM365 = crearClienteGraph({
   clientId: config.azureClientId,
   clientSecret: config.azureClientSecret,
 });
+const solicitudes = crearRepoSolicitudes(consultar);
+const candidatos = crearRepoCandidatos(consultar);
+const usuarios = crearRepoUsuarios(consultar);
+const evaluaciones = crearRepoEvaluaciones(consultar);
+const documentos = crearRepoDocumentos(consultar);
+const clienteAsistente = crearClienteAsistente({
+  url: config.asistenteUrl,
+  token: config.asistenteToken,
+  timeoutMs: config.asistenteTimeoutMs,
+  nodeEnv: config.nodeEnv,
+});
+const servicioM365 = crearServicioM365({
+  repo: repoM365,
+  outbox,
+  solicitudes,
+  candidatos,
+  documentos,
+  evaluaciones,
+  cliente: clienteM365,
+  asistente: clienteAsistente,
+  notificaciones,
+  usuarios,
+  credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),
+});
 
 const app = crearApp(
   {
-    solicitudes: crearRepoSolicitudes(consultar),
-    candidatos: crearRepoCandidatos(consultar),
-    usuarios: crearRepoUsuarios(consultar),
-    evaluaciones: crearRepoEvaluaciones(consultar),
+    solicitudes,
+    candidatos,
+    usuarios,
+    evaluaciones,
     dashboard: crearRepoDashboard(consultar),
     estadisticas: crearRepoEstadisticas(consultar),
     postulaciones: crearRepoPostulaciones(consultar),
-    documentos: crearRepoDocumentos(consultar),
+    documentos,
     conversaciones: crearRepoConversaciones(consultar),
     m365: repoM365,
     outbox,
@@ -63,12 +89,12 @@ const app = crearApp(
     expediente,
     portal,
   },
-  { verificarBase, clienteM365, notificaciones },
+  { verificarBase, clienteM365, notificaciones, m365: servicioM365 },
 );
 
 // Actualiza solo los campos de espejo de una solicitud, con columnas fijas.
 async function guardarResultado(aggregateId: string, cambios: Record<string, string>) {
-  const columnas = ['sharepoint_folder_id', 'sharepoint_folder_url', 'sync_estado', 'last_sync_at'];
+  const columnas = ['sharepoint_folder_id', 'sharepoint_folder_url', 'sharepoint_folder_path', 'planner_task_id', 'planner_etag', 'sync_estado', 'last_sync_at'];
   const sets: string[] = [];
   const valores: unknown[] = [aggregateId];
   for (const columna of columnas) {
@@ -135,6 +161,15 @@ const intervaloSync = setInterval(() => {
     .catch((error) => console.error('Sync SharePoint:', error instanceof Error ? error.message : error));
 }, 60_000);
 intervaloSync.unref();
+
+// Transcripción + IA y reconciliación de carpetas/tareas: sin botones.
+const intervaloEntrevistas = setInterval(() => {
+  void servicioM365.procesarPendientes()
+    .catch((error) => console.error('Worker entrevistas:', error instanceof Error ? error.message : error));
+  void servicioM365.reconciliar()
+    .catch((error) => console.error('Reconciliación M365:', error instanceof Error ? error.message : error));
+}, 5 * 60_000);
+intervaloEntrevistas.unref();
 
 let cerrando = false;
 

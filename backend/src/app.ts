@@ -28,6 +28,7 @@ import type { RepoM365 } from './modules/m365/m365.repository.js';
 import type { RepoOutbox } from './modules/m365/outbox.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
+import type { ServicioM365 } from './modules/m365/m365.service.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
 import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.js';
@@ -79,6 +80,7 @@ export interface OpcionesApp {
   asistente?: ClienteAsistente;
   clienteM365?: ClienteM365;
   notificaciones?: ServicioNotificaciones;
+  m365?: ServicioM365;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -166,7 +168,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const expediente = crearServicioExpediente(repos.expediente, auditoria);
   const portal = crearServicioPortal(repos.portal);
 
-  const servicioM365 = crearServicioM365({
+  const servicioM365 = opciones.m365 ?? crearServicioM365({
     repo: repos.m365,
     outbox: repos.outbox,
     solicitudes: repos.solicitudes,
@@ -194,7 +196,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     workspace: repos.m365,
   });
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
-  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria })));
+  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria, m365: servicioM365 })));
   app.use('/api/public/empleos', limitadorPublico, rutasPublicasEmpleos(s1));
   app.use('/api/public/mi-postulacion', limitadorPublico, rutasPortalPublicas(portal));
   app.use('/api', rutasDocumentos(servicioDocumentos));
@@ -203,11 +205,11 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/candidatos', exigirSesion, rutasExpediente(expediente));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
-  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria })));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria, m365: servicioM365 })));
   app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones({ ...repos, notificaciones, auditoria })));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
-  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria })));
+  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria, m365: servicioM365 })));
   app.use('/api/notificaciones', exigirSesion, rutasNotificaciones(notificaciones));
   app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
