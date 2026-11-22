@@ -1,9 +1,16 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
+import { ANALISTA, EVALUADORA, clienteM365Falso, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
 
-const nueva = { nombre: 'Camila Rojas', correo: 'camila@correo.test', telefono: '+56 9 7777 7777', cargo: 'Operador/a de planta', familia: 'Operativo', mensaje: 'Quiero postular', consentimiento: true };
+const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
+const cv = { nombre: 'cv.pdf', base64: pdf.toString('base64') };
+const nueva = { nombre: 'Camila Rojas', correo: 'camila@correo.test', telefono: '+56 9 7777 7777', cargo: 'Operador/a de planta', familia: 'Operativo', mensaje: 'Quiero postular', cv, consentimiento: true };
+
+async function appConM365(repos: ReturnType<typeof reposEnMemoria>, registro: string[] = []) {
+  await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+  return crearApp(repos, { clienteM365: clienteM365Falso(registro) });
+}
 
 describe('postulaciones', () => {
   it('permite editar una solicitud aceptada con mensaje y CV', async () => {
@@ -19,13 +26,44 @@ describe('postulaciones', () => {
     expect((await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones })).status).toBe(200);
   });
 
-  it('crea una postulación pública y devuelve un código', async () => {
+  it('crea una postulación pública con CV y devuelve un código', async () => {
     const repos = reposEnMemoria();
-    const r = await request(crearApp(repos)).post('/api/public/postulaciones').send(nueva);
+    const registro: string[] = [];
+    const r = await request(await appConM365(repos, registro)).post('/api/public/postulaciones').send(nueva);
     expect(r.status).toBe(201);
     expect(r.body.codigo).toHaveLength(8);
     expect(repos.postulacionesDatos[0]).toMatchObject({ nombre: nueva.nombre, estado: 'Pendiente' });
+    expect(repos.postulacionesDatos[0].cvNombre).toMatch(/^cv - [a-z0-9]{8}\.pdf$/);
+    expect(registro.some((l) => l.startsWith('asegurarRuta:Postulaciones pendientes/'))).toBe(true);
+    expect(registro.some((l) => l.startsWith('subirArchivo:'))).toBe(true);
     expect(repos.mensajesCola[0]).toMatchObject({ plantilla: 'postulacion_recibida', destinatario: nueva.correo });
+  });
+
+  it('mueve el CV a la carpeta del candidato al aceptar', async () => {
+    const repos = reposEnMemoria();
+    const registro: string[] = [];
+    const app = await appConM365(repos, registro);
+    const r = await request(app).post('/api/public/postulaciones').send(nueva);
+    expect(r.status).toBe(201);
+
+    const p = repos.postulacionesDatos[0];
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    expect(repos.documentosDatos[0]).toMatchObject({ tipo: 'cv', proveedor: 'sharepoint', nombreOriginal: p.cvNombre });
+    expect(registro.some((l) => l.startsWith('moverArchivo:'))).toBe(true);
+  });
+
+  it('acepta un CV más grande que el límite JSON general', async () => {
+    const repos = reposEnMemoria();
+    const grande = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200_000, 'x'), Buffer.from('\n%%EOF')]);
+    const r = await request(await appConM365(repos)).post('/api/public/postulaciones')
+      .send({ ...nueva, cv: { nombre: 'cv.pdf', base64: grande.toString('base64') } });
+    expect(r.status).toBe(201);
+  });
+
+  it('rechaza un CV que no es PDF', async () => {
+    const r = await request(crearApp(reposEnMemoria())).post('/api/public/postulaciones')
+      .send({ ...nueva, cv: { nombre: 'cv.pdf', base64: Buffer.from('no soy un pdf').toString('base64') } });
+    expect(r.status).toBe(400);
   });
 
   it('rechaza datos inválidos o sin consentimiento', async () => {
@@ -35,10 +73,12 @@ describe('postulaciones', () => {
     expect(r.body.campos.consentimiento).toBeDefined();
   });
 
-  it('ignora el honeypot sin guardar', async () => {
+  it('ignora el honeypot sin guardar ni subir el CV', async () => {
     const repos = reposEnMemoria();
-    expect((await request(crearApp(repos)).post('/api/public/postulaciones').send({ ...nueva, website: 'spam' })).status).toBe(201);
+    const registro: string[] = [];
+    expect((await request(await appConM365(repos, registro)).post('/api/public/postulaciones').send({ ...nueva, website: 'spam' })).status).toBe(201);
     expect(repos.postulacionesDatos).toHaveLength(0);
+    expect(registro).toHaveLength(0);
   });
 
   it('acepta y rechaza solo con rol autorizado', async () => {

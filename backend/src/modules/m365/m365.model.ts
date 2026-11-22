@@ -139,6 +139,7 @@ export interface ClienteM365 {
   crearCarpetaEn(workspace: WorkspaceM365, parentId: string | null, nombre: string): Promise<CarpetaSharePoint>;
   asegurarRuta(workspace: WorkspaceM365, segmentos: string[]): Promise<CarpetaSharePoint>;
   moverCarpeta(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<CarpetaSharePoint>;
+  moverArchivo(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<ItemDrive>;
   subirArchivo(workspace: WorkspaceM365, folderId: string, nombre: string, contenido: Uint8Array, mime: string): Promise<ItemDrive>;
   listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string; orderHint?: string }[]>;
   crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;

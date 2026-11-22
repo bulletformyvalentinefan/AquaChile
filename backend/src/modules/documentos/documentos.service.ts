@@ -1,14 +1,16 @@
 // Documentos: valida, extrae texto y sube el binario a SharePoint. Postgres
 // guarda solo metadatos y el enlace.
+import { randomUUID } from 'node:crypto';
 import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { ClienteM365 } from '../m365/m365.model.js';
 import type { RepoM365 } from '../m365/m365.repository.js';
 import { extraerTexto } from './documentos.extraer.js';
-import type { Documento, TipoDocumento } from './documentos.model.js';
+import type { CvPublico, Documento, TipoDocumento } from './documentos.model.js';
 import type { RepoDocumentos } from './documentos.repository.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const CARPETA_CV_PUBLICO = 'Postulaciones pendientes';
 
 // Formatos aceptados por carpeta (se valida también en el navegador).
 const EXTENSIONES: Record<TipoDocumento, string[]> = {
@@ -22,6 +24,26 @@ interface Deps {
   solicitudes: RepoSolicitudes;
   cliente: ClienteM365;
   workspace: RepoM365;
+}
+
+function validarArchivo(
+  tipo: TipoDocumento,
+  archivo: { nombre: string; mime: string; contenido: Buffer },
+): { nombreOriginal: string; mime: string } {
+  if (!archivo.contenido.length) throw new HttpError(400, 'El archivo está vacío');
+  if (archivo.contenido.length > MAX_BYTES) throw new HttpError(413, 'El archivo supera los 5 MB');
+  const nombreOriginal = archivo.nombre.trim().slice(0, 200);
+  if (!nombreOriginal) throw new HttpError(400, 'Falta el nombre del archivo');
+  if (!EXTENSIONES[tipo].some((ext) => nombreOriginal.toLowerCase().endsWith(ext))) {
+    throw new HttpError(400, `Formato no permitido. Usa ${EXTENSIONES[tipo].join(', ')}`);
+  }
+  return { nombreOriginal, mime: archivo.mime.trim() || 'application/octet-stream' };
+}
+
+// Nombre único para no sobrescribir el CV de otra persona con el mismo nombre de archivo.
+function nombreCvSeguro(nombre: string): string {
+  const base = nombre.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'CV';
+  return `${base} - ${randomUUID().slice(0, 8)}.pdf`;
 }
 
 export function crearServicioDocumentos({ documentos, solicitudes, cliente, workspace }: Deps) {
@@ -63,14 +85,7 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       creadoPor: string,
     ): Promise<Documento> {
       await exigirSolicitud(solicitudId);
-      if (!archivo.contenido.length) throw new HttpError(400, 'El archivo está vacío');
-      if (archivo.contenido.length > MAX_BYTES) throw new HttpError(413, 'El archivo supera los 5 MB');
-      const nombreOriginal = archivo.nombre.trim().slice(0, 200);
-      if (!nombreOriginal) throw new HttpError(400, 'Falta el nombre del archivo');
-      if (!EXTENSIONES[tipo].some((ext) => nombreOriginal.toLowerCase().endsWith(ext))) {
-        throw new HttpError(400, `Formato no permitido. Usa ${EXTENSIONES[tipo].join(', ')}`);
-      }
-      const mime = archivo.mime.trim() || 'application/octet-stream';
+      const { nombreOriginal, mime } = validarArchivo(tipo, archivo);
       const textoExtraido = await extraerTexto(archivo.contenido, nombreOriginal, mime);
 
       const folderId = await carpetaDe(solicitudId);
@@ -91,7 +106,54 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       });
     },
 
-    // Enlace recibido en la postulación pública (por ejemplo, el CV).
+    // CV subido desde el portal público: queda en una bandeja hasta que la postulación se acepte.
+    async subirCvPublico(archivo: { nombre: string; mime: string; contenido: Buffer }): Promise<CvPublico> {
+      validarArchivo('cv', archivo);
+      if (archivo.contenido.subarray(0, 5).toString() !== '%PDF-') {
+        throw new HttpError(400, 'El CV debe ser un PDF válido');
+      }
+      const ws = await workspace.obtener();
+      if (!ws) throw new HttpError(503, 'No se pueden recibir postulaciones en este momento');
+      const ahora = new Date();
+      const periodo = `${ahora.getUTCFullYear()}-${String(ahora.getUTCMonth() + 1).padStart(2, '0')}`;
+      const carpeta = await cliente.asegurarRuta(ws, [CARPETA_CV_PUBLICO, periodo]);
+      const nombre = nombreCvSeguro(archivo.nombre);
+      const item = await cliente.subirArchivo(ws, carpeta.id, nombre, archivo.contenido, 'application/pdf');
+      if (!item.url) throw new HttpError(502, 'SharePoint no devolvió el enlace del CV');
+      return { nombre, mime: 'application/pdf', bytes: archivo.contenido.length, url: item.url, itemId: item.id };
+    },
+
+    // Mueve el CV público a la carpeta del candidato y lo registra como documento.
+    async adjuntarCv(solicitudId: string, cv: CvPublico): Promise<Documento> {
+      await exigirSolicitud(solicitudId);
+      let url = cv.url;
+      if (cv.itemId) {
+        try {
+          const ws = await workspace.obtener();
+          if (!ws) throw new HttpError(503, 'Microsoft 365 no está configurado');
+          const folderId = await carpetaDe(solicitudId);
+          const item = await cliente.moverArchivo(ws, cv.itemId, folderId, cv.nombre);
+          url = item.url ?? url;
+        } catch (error) {
+          // shortcut: sin reintento automático; agregar outbox si el movimiento falla seguido.
+          console.warn('No se pudo mover el CV a la carpeta de la solicitud:', error instanceof Error ? error.message : error);
+        }
+      }
+      return documentos.guardar({
+        solicitudId,
+        tipo: 'cv',
+        nombreOriginal: cv.nombre,
+        mime: cv.mime,
+        bytes: cv.bytes,
+        url,
+        proveedor: 'sharepoint',
+        itemId: cv.itemId,
+        textoExtraido: null,
+        creadoPor: null,
+      });
+    },
+
+    // Enlace recibido en una postulación antigua (solo URL, sin archivo).
     async registrarEnlace(
       solicitudId: string,
       tipo: TipoDocumento,

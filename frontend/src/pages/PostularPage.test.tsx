@@ -19,6 +19,7 @@ async function completar() {
   await u.type(screen.getByLabelText(/Correo/), 'camila@correo.test');
   await u.type(screen.getByLabelText(/Teléfono/), '+56900000000');
   await u.selectOptions(screen.getByLabelText(/Vacante de interés/), 'Técnico Mantenimiento Proceso');
+  await u.upload(screen.getByLabelText(/Currículum/), new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' }));
   await u.click(screen.getByRole('checkbox'));
   return u;
 }
@@ -28,6 +29,7 @@ describe('PostularPage', () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
     await userEvent.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
+    expect(screen.getByText('Adjunta tu CV en PDF')).toBeInTheDocument();
     expect(screen.getByText('Debes aceptar el tratamiento de tus datos')).toBeInTheDocument();
   });
 

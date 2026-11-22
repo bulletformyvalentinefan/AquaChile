@@ -55,7 +55,7 @@ export function crearRepoPortal(consultar: Consultar): RepoPortal {
         `select p.id, p.nombre, p.correo, p.telefono, p.cargo, p.familia,
                 p.requisicion_id as "requisicionId", r.titulo as "requisicionTitulo",
                 p.fuente, p.consentimiento_version as "consentimientoVersion",
-                p.motivo_rechazo as "motivoRechazo", p.mensaje, p.cv_url as "cvUrl",
+                p.motivo_rechazo as "motivoRechazo", p.mensaje, p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
                 p.estado, p.consentimiento_en as "consentimientoEn",
                 p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
            from public.postulaciones p
