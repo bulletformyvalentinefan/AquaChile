@@ -63,7 +63,8 @@ function siguienteDia(fecha: string): string {
 function rutaCarpeta(solicitud: { candidatoNombre: string; cargo: string; fechaSolicitud: string | null }): string[] {
   const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
   const [anio, mes] = fecha.split('-');
-  return [anio, mes, `${solicitud.candidatoNombre} - ${solicitud.cargo}`];
+  const nombre = `${solicitud.candidatoNombre} - ${solicitud.cargo}`.replace(/[\\/]/g, '-');
+  return [anio, mes, nombre];
 }
 
 export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
@@ -81,10 +82,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     if (!solicitud) throw noEncontrado('Solicitud');
     if (solicitud.sharepointFolderId) return { workspace, folderId: solicitud.sharepointFolderId };
 
-    const carpeta = await cliente.crearCarpeta(workspace, `${solicitud.candidatoNombre} - ${solicitud.cargo}`);
+    const carpeta = await cliente.asegurarRuta(workspace, rutaCarpeta(solicitud));
     await solicitudes.marcarSync(solicitudId, {
       sharepointFolderId: carpeta.id,
       sharepointFolderUrl: carpeta.webUrl,
+      sharepointFolderPath: rutaCarpeta(solicitud).join('/'),
     });
     return { workspace, folderId: carpeta.id };
   }
@@ -278,13 +280,21 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
       const workspace = await exigirWorkspace();
       const fin = finEntrevista(fecha, hora);
-      const reunion = await cliente.crearReunion(workspace, {
+      const datosReunion = {
         asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
         inicio: `${fecha}T${hora}:00`,
         fin: `${fin.fecha}T${fin.hora}:00`,
         invitados: [candidato.correo],
-        organizador,
-      });
+      };
+      let reunion;
+      try {
+        reunion = await cliente.crearReunion(workspace, { ...datosReunion, organizador });
+      } catch (error) {
+        // Si el buzón del usuario que movió la tarjeta no está habilitado en Graph,
+        // se usa el organizador configurado para no bloquear la entrevista.
+        if (!organizador) throw error;
+        reunion = await cliente.crearReunion(workspace, datosReunion);
+      }
 
       await solicitudes.marcarReunion(id, {
         fechaEntrevista: fecha,

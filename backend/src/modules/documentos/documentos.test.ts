@@ -14,12 +14,22 @@ function clienteM365Falso(): ClienteM365 {
     async crearCarpeta(_ws: WorkspaceM365, nombre: string) {
       return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${nombre}` };
     },
+    async crearCarpetaEn(_ws: WorkspaceM365, _parentId: string | null, nombre: string) {
+      return { id: `f-${nombre}`, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
+    async asegurarRuta(_ws: WorkspaceM365, segmentos: string[]) {
+      return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${segmentos.join('/')}` };
+    },
+    async moverCarpeta(_ws: WorkspaceM365, id: string, _parentId: string, nombre: string) {
+      return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
+    },
     async subirArchivo(_ws: WorkspaceM365, _folder: string, nombre: string) {
       return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/f-1/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
     },
     async listarBuckets() { return []; },
     async crearBucket() { return { id: 'b1', name: 'x' }; },
     async crearTareaPlanner() { return { id: 't1' }; },
+    async moverTareaPlanner() {},
     async enviarCorreo() {},
   };
 }
