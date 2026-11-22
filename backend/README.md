@@ -188,6 +188,8 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PUT | `/api/m365/workspace` | Admin | Guarda los IDs de SharePoint y Planner. |
 | POST | `/api/m365/probar` | Admin | Prueba token, sitio, biblioteca, Planner y calendario. |
 | GET | `/api/m365/planner/tareas` | Admin, analista, evaluador | Tareas del plan de Planner. |
+| GET | `/api/m365/planner/tablero` | Admin, analista, evaluador | Buckets y tareas vinculadas a solicitudes. |
+| GET | `/api/m365/archivos?ruta=` | Admin, analista, evaluador | Biblioteca real de SharePoint enriquecida con la solicitud. |
 | GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista, evaluador | Ítems de la biblioteca de SharePoint. |
 | GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista, evaluador | Reuniones de Teams del organizador. |
 | POST | `/api/m365/solicitudes/:id/sincronizar` | Admin, analista, evaluador | Encola carpeta de SharePoint y tarea de Planner (202). |
@@ -209,10 +211,11 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 
 ### Worker y sincronización M365
 
-- **Outbox:** cada 15 s procesa `crear_carpeta_sharepoint`, `crear_tarea_planner` y `enviar_correo` con reintentos y backoff.
-- **Sync:** cada 60 s refleja en la app los cambios de bucket de Planner y avanza el cursor delta de SharePoint.
-- **Límite:** el worker corre dentro del proceso de la API; si el volumen crece, se extrae a un pod separado.
-- La transcripción y los informes se ejecutan en el request; el outbox aún no los procesa de forma asíncrona.
+- **Outbox:** cada 15 s crea carpetas `Año/Mes/Nombre - Cargo` y tareas de Planner automáticamente.
+- **Sync:** cada 60 s refleja buckets de Planner y avanza el delta de SharePoint.
+- **Entrevistas:** cada 5 min busca transcripciones nuevas, las procesa con Salmi y escribe `Informe - Nombre.xlsx` en la carpeta.
+- **Reconciliación:** cada 5 min crea carpetas/tareas faltantes y mueve carpetas antiguas a la estructura `Año/Mes`.
+- **Límite:** los workers corren dentro del proceso de la API; si el volumen crece, se extraen a un pod separado.
 
 ## Pruebas
 
@@ -220,7 +223,7 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-20: **23 archivos y 110 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-21: **23 archivos y 112 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 

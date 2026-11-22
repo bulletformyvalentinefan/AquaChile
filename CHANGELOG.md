@@ -6,6 +6,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [SharePoint y Planner como fuente visible] — 2026-11-21
+
+### Changed
+- Archivos es un navegador único de la biblioteca real de SharePoint; se elimina el árbol local por responsable/mes.
+- Planner es un tablero único con buckets y tareas reales; se elimina el panel separado “Plan de Microsoft Planner”.
+- Las tarjetas usan `Nombre - Cargo` y muestran SharePoint, Teams, transcripción e informe IA en un detalle lateral.
+- Al aceptar una postulación se crean automáticamente la carpeta `Año/Mes/Nombre - Cargo` y la tarjeta de Planner.
+- Al mover a Entrevista Agendada se pide fecha/hora y se crea la reunión de Teams con el usuario que movió la tarjeta.
+- La transcripción y el informe IA se procesan en segundo plano; el Excel se escribe en la carpeta del entrevistado.
+- Se eliminan los botones manuales de sincronización, correo, informe, carpeta y Salmi de la ficha.
+
+### Added
+- Reconciliación periódica de carpetas/tareas faltantes y migración de carpetas existentes a `Año/Mes/Nombre - Cargo`.
+
+### Verification
+- Backend: 112 pruebas.
+- Frontend: 94 pruebas.
+- Asistente: 35 pruebas.
+
+---
+
 ## [Salmi — tres modos y FAQ] — 2026-11-20
 
 ### Added
