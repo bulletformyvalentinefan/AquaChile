@@ -439,6 +439,7 @@ export interface TareaTableroM365 {
   creado: string;
   url: string;
   solicitudId: string;
+  procesoId: string;
   candidatoNombre: string;
   cargo: string;
   familia: string;
@@ -457,6 +458,36 @@ export interface TareaTableroM365 {
 export interface TableroM365 {
   buckets: { id: string; nombre: string }[];
   tareas: TareaTableroM365[];
+}
+
+export interface ProcesoSharePoint {
+  itemId: string;
+  uuid: string;
+  candidatoId: string;
+  candidatoNombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: string;
+  fechaSolicitud: string | null;
+  estado: EstadoSolicitud;
+  etapaPlanner: EtapaPlanner;
+  fechaEntrevista: string | null;
+  horaEntrevista: string | null;
+  teamsMeetingId: string | null;
+  joinWebUrl: string | null;
+  transcriptStatus: string;
+  responsableId: string | null;
+  responsableNombre: string | null;
+  observaciones: string;
+  sharepointFolderId: string | null;
+  sharepointFolderUrl: string | null;
+  plannerTaskId: string | null;
+  informeIaEstado: string;
+  puntaje: number | null;
+  categoria: ResultadoEvaluacion | null;
+  creadoEn: string | null;
+  actualizadoEn: string | null;
 }
 
 export interface ReunionM365 {

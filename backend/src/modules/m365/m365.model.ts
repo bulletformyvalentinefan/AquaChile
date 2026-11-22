@@ -91,6 +91,38 @@ export interface CarpetaSharePoint {
   webUrl: string;
 }
 
+export interface ProcesoSharePoint {
+  itemId: string;
+  uuid: string;
+  candidatoId: string;
+  candidatoNombre: string;
+  correo: string;
+  telefono: string;
+  cargo: string;
+  familia: string;
+  fechaSolicitud: string | null;
+  estado: string;
+  etapaPlanner: string;
+  fechaEntrevista: string | null;
+  horaEntrevista: string | null;
+  teamsMeetingId: string | null;
+  joinWebUrl: string | null;
+  transcriptStatus: string;
+  responsableId: string | null;
+  responsableNombre: string | null;
+  observaciones: string;
+  sharepointFolderId: string | null;
+  sharepointFolderUrl: string | null;
+  plannerTaskId: string | null;
+  informeIaEstado: string;
+  puntaje: number | null;
+  categoria: string | null;
+  creadoEn: string | null;
+  actualizadoEn: string | null;
+}
+
+export type NuevoProceso = Omit<ProcesoSharePoint, 'itemId' | 'creadoEn' | 'actualizadoEn'>;
+
 export type OperacionOutbox =
   | 'crear_carpeta_sharepoint'
   | 'crear_tarea_planner'
@@ -160,6 +192,10 @@ export interface ClienteM365 {
     valores: unknown[][],
   ): Promise<void>;
   deltaDrive(workspace: WorkspaceM365, deltaLink?: string | null): Promise<{ items: ItemDrive[]; deltaLink: string | null }>;
+  asegurarListaProcesos(workspace: WorkspaceM365): Promise<{ id: string; nombre: string }>;
+  listarProcesos(workspace: WorkspaceM365): Promise<ProcesoSharePoint[]>;
+  crearProceso(workspace: WorkspaceM365, datos: NuevoProceso): Promise<ProcesoSharePoint>;
+  actualizarProceso(workspace: WorkspaceM365, itemId: string, datos: Partial<NuevoProceso>): Promise<void>;
 }
 
 // Evita que una ruta del usuario salga del drive configurado.

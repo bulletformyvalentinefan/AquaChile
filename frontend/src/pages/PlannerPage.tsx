@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiM365 } from '../api/m365';
+import { apiProcesos } from '../api/procesos';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
@@ -215,7 +216,7 @@ function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => voi
 }
 
 function DetalleDrawer({ tarea, cerrar }: { tarea: TareaTableroM365; cerrar: () => void }) {
-  const { datos: solicitud } = useCarga(() => apiSolicitudes.obtener(tarea.solicitudId), [tarea.solicitudId]);
+  const { datos: solicitud } = useCarga(() => apiProcesos.obtener(tarea.procesoId), [tarea.procesoId]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(tarea.solicitudId), [tarea.solicitudId]);
 
   return (
@@ -270,7 +271,7 @@ function DetalleDrawer({ tarea, cerrar }: { tarea: TareaTableroM365; cerrar: () 
           <section className="mt-6 border-t border-line pt-4 text-[13px]">
             <h3 className="font-semibold">Solicitud</h3>
             <p className="mt-2 text-muted">{solicitud.observaciones || 'Sin observaciones.'}</p>
-            <Link className="mt-3 inline-block underline" to={`/solicitudes/${solicitud.id}`}>Ver ficha completa</Link>
+            <Link className="mt-3 inline-block underline" to={`/solicitudes/${solicitud.uuid}`}>Ver ficha completa</Link>
           </section>
         )}
       </aside>

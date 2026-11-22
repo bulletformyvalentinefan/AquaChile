@@ -45,6 +45,8 @@ import { rutasExpediente } from './modules/expediente/expediente.routes.js';
 import type { RepoPortal } from './modules/portal/portal.repository.js';
 import { crearServicioPortal } from './modules/portal/portal.service.js';
 import { rutasPortalPrivadas, rutasPortalPublicas } from './modules/portal/portal.routes.js';
+import { crearServicioProcesos } from './modules/procesos/procesos.service.js';
+import { rutasProcesos } from './modules/procesos/procesos.routes.js';
 import { rutasEvaluaciones } from './modules/evaluaciones/evaluaciones.routes.js';
 import { crearServicioEvaluaciones } from './modules/evaluaciones/evaluaciones.service.js';
 import type { RepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
@@ -205,6 +207,12 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api', rutasS1(s1));
   app.use('/api', rutasPortalPrivadas(portal));
+  app.use('/api/procesos', exigirSesion, rutasProcesos(crearServicioProcesos({
+    cliente: clienteM365,
+    workspace: repos.m365,
+    solicitudes: repos.solicitudes,
+    candidatos: repos.candidatos,
+  })));
   app.use('/api/candidatos', exigirSesion, rutasExpediente(expediente));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));

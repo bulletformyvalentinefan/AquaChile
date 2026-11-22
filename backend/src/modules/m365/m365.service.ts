@@ -7,6 +7,7 @@ import {
   type ClienteM365,
   type DatosWorkspaceM365,
   type ItemDrive,
+  type NuevoProceso,
   type WorkspaceM365,
 } from './m365.model.js';
 import { PREGUNTAS_POR_FAMILIA } from './familias-preguntas.js';
@@ -99,6 +100,61 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     return { workspace, folderId: carpeta.id };
   }
 
+  // Copia una solicitud local a la lista Procesos de SharePoint si aún no existe.
+  async function asegurarProceso(solicitudId: string): Promise<void> {
+    const workspace = await repo.obtener();
+    if (!workspace) return;
+    try {
+      const existentes = await cliente.listarProcesos(workspace);
+      if (existentes.some((p) => p.uuid === solicitudId)) return;
+      const solicitud = await solicitudes.obtener(solicitudId);
+      if (!solicitud) return;
+      const candidato = await candidatos.obtener(solicitud.candidatoId);
+      if (!candidato) return;
+      const datos: NuevoProceso = {
+        uuid: solicitud.id,
+        candidatoId: solicitud.candidatoId,
+        candidatoNombre: solicitud.candidatoNombre,
+        correo: candidato.correo,
+        telefono: candidato.telefono,
+        cargo: solicitud.cargo,
+        familia: solicitud.familia,
+        fechaSolicitud: solicitud.fechaSolicitud,
+        estado: solicitud.estado,
+        etapaPlanner: solicitud.etapaPlanner,
+        fechaEntrevista: solicitud.fechaEntrevista,
+        horaEntrevista: solicitud.horaEntrevista,
+        teamsMeetingId: solicitud.teamsMeetingId,
+        joinWebUrl: solicitud.joinWebUrl,
+        transcriptStatus: solicitud.transcriptStatus,
+        responsableId: solicitud.responsableId,
+        responsableNombre: solicitud.responsableNombre,
+        observaciones: solicitud.observaciones,
+        sharepointFolderId: solicitud.sharepointFolderId,
+        sharepointFolderUrl: solicitud.sharepointFolderUrl,
+        plannerTaskId: solicitud.plannerTaskId,
+        informeIaEstado: solicitud.informeIaEstado,
+        puntaje: null,
+        categoria: solicitud.categoria,
+      };
+      await cliente.crearProceso(workspace, datos);
+    } catch (error) {
+      console.error('Proceso SharePoint:', error instanceof Error ? error.message : error);
+    }
+  }
+
+  async function actualizarProceso(solicitudId: string, datos: Partial<NuevoProceso>): Promise<void> {
+    const workspace = await repo.obtener();
+    if (!workspace) return;
+    try {
+      const existentes = await cliente.listarProcesos(workspace);
+      const proceso = existentes.find((p) => p.uuid === solicitudId);
+      if (proceso) await cliente.actualizarProceso(workspace, proceso.itemId, datos);
+    } catch (error) {
+      console.error('Proceso SharePoint:', error instanceof Error ? error.message : error);
+    }
+  }
+
   return {
     async estado() {
       return {
@@ -148,6 +204,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const tarea = solicitud.plannerTaskId
         ? null
         : await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
+      await asegurarProceso(id);
       return { carpeta, tarea };
     },
 
@@ -181,21 +238,23 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         if (!solicitud.sharepointFolderId || !solicitud.plannerTaskId) {
           await this.sincronizarSolicitud(solicitud.id);
           cambios += 1;
+        } else {
+          await asegurarProceso(solicitud.id);
         }
       }
       return cambios;
     },
 
-    // Tablero real de Planner: buckets + tareas vinculadas a solicitudes.
+    // Tablero real de Planner: buckets + tareas vinculadas a la lista de procesos.
     async tablero() {
       const workspace = await exigirWorkspace();
       if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
-      const [buckets, tareas, solicitudesLocales] = await Promise.all([
+      const [buckets, tareas, procesos] = await Promise.all([
         cliente.listarBuckets(workspace),
         cliente.listarTareas(workspace),
-        solicitudes.listar({ limit: 500 }),
+        cliente.listarProcesos(workspace),
       ]);
-      const porTarea = new Map(solicitudesLocales.filter((s) => s.plannerTaskId).map((s) => [s.plannerTaskId!, s]));
+      const porTarea = new Map(procesos.filter((p) => p.plannerTaskId).map((p) => [p.plannerTaskId!, p]));
       const porNombre = new Map(buckets.map((b) => [b.name, b]));
       const columnas = ETAPAS_TABLERO.map((nombre) => ({
         id: porNombre.get(nombre)?.id ?? nombre,
@@ -205,8 +264,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const vinculadas = tareas
         .filter((tarea) => porTarea.has(tarea.id))
         .map((tarea) => {
-          const solicitud = porTarea.get(tarea.id)!;
-          // La etapa final antigua se muestra dentro de Entrevista Realizada.
+          const proceso = porTarea.get(tarea.id)!;
           const nombre = tarea.bucketNombre === 'Informe enviado' ? 'Entrevista Realizada' : tarea.bucketNombre;
           if (!esEtapaTablero(nombre)) return null;
           return {
@@ -214,49 +272,50 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             bucketId: idColumna.get(nombre) ?? nombre,
             bucketNombre: nombre,
             url: urlTarea(workspace, tarea.id),
-            solicitudId: solicitud.id,
-            candidatoNombre: solicitud.candidatoNombre,
-            cargo: solicitud.cargo,
-            familia: solicitud.familia,
-            estado: solicitud.estado,
+            solicitudId: proceso.uuid,
+            procesoId: proceso.itemId,
+            candidatoNombre: proceso.candidatoNombre,
+            cargo: proceso.cargo,
+            familia: proceso.familia,
+            estado: proceso.estado,
             etapaPlanner: nombre,
-            sharepointFolderUrl: solicitud.sharepointFolderUrl,
-            fechaEntrevista: solicitud.fechaEntrevista,
-            horaEntrevista: solicitud.horaEntrevista,
-            joinWebUrl: solicitud.joinWebUrl,
-            transcriptStatus: solicitud.transcriptStatus,
-            informeIaEstado: solicitud.informeIaEstado,
-            responsableId: solicitud.responsableId,
-            responsableNombre: solicitud.responsableNombre,
+            sharepointFolderUrl: proceso.sharepointFolderUrl,
+            fechaEntrevista: proceso.fechaEntrevista,
+            horaEntrevista: proceso.horaEntrevista,
+            joinWebUrl: proceso.joinWebUrl,
+            transcriptStatus: proceso.transcriptStatus,
+            informeIaEstado: proceso.informeIaEstado,
+            responsableId: proceso.responsableId,
+            responsableNombre: proceso.responsableNombre,
           };
         })
         .filter((tarea): tarea is NonNullable<typeof tarea> => tarea !== null);
       return { buckets: columnas, tareas: vinculadas };
     },
 
-    // Archivos reales de SharePoint, enriquecidos con la solicitud vinculada.
+    // Archivos reales de SharePoint, enriquecidos con la lista de procesos.
     async archivos(ruta: string) {
       const workspace = await exigirWorkspace();
-      const [items, solicitudesLocales] = await Promise.all([
+      const [items, procesos] = await Promise.all([
         cliente.listarItems(workspace, normalizarRuta(ruta)),
-        solicitudes.listar({ limit: 500 }),
+        cliente.listarProcesos(workspace),
       ]);
       const porCarpeta = new Map(
-        solicitudesLocales.filter((s) => s.sharepointFolderId).map((s) => [s.sharepointFolderId!, s]),
+        procesos.filter((p) => p.sharepointFolderId).map((p) => [p.sharepointFolderId!, p]),
       );
       return items.map((item: ItemDrive) => {
-        const solicitud = porCarpeta.get(item.id);
+        const proceso = porCarpeta.get(item.id);
         return {
           ...item,
-          solicitud: solicitud
+          solicitud: proceso
             ? {
-                id: solicitud.id,
-                candidatoNombre: solicitud.candidatoNombre,
-                cargo: solicitud.cargo,
-                familia: solicitud.familia,
-                estado: solicitud.estado,
-                etapaPlanner: solicitud.etapaPlanner,
-                informeIaEstado: solicitud.informeIaEstado,
+                id: proceso.uuid,
+                candidatoNombre: proceso.candidatoNombre,
+                cargo: proceso.cargo,
+                familia: proceso.familia,
+                estado: proceso.estado,
+                etapaPlanner: proceso.etapaPlanner,
+                informeIaEstado: proceso.informeIaEstado,
               }
             : null,
         };
@@ -271,6 +330,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       let bucket = buckets.find((b) => b.name === etapa);
       if (!bucket) bucket = await cliente.crearBucket(workspace, etapa);
       await cliente.moverTareaPlanner(workspace, solicitud.plannerTaskId, bucket.id);
+      const estado = etapa === 'Informe enviado' ? 'Finalizada' : etapa === 'Evaluación Recibida' ? 'Pendiente' : 'En proceso';
+      await actualizarProceso(id, { etapaPlanner: etapa, estado });
       return true;
     },
 
@@ -314,6 +375,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       }
 
       await solicitudes.marcarReunion(id, {
+        fechaEntrevista: fecha,
+        horaEntrevista: hora,
+        teamsMeetingId: reunion.id,
+        joinWebUrl: reunion.joinUrl,
+      });
+      await actualizarProceso(id, {
+        etapaPlanner: 'Entrevista Agendada',
+        estado: 'En proceso',
         fechaEntrevista: fecha,
         horaEntrevista: hora,
         teamsMeetingId: reunion.id,
@@ -450,6 +519,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const { folderId } = await carpetaDe(id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });
+      await actualizarProceso(id, { transcriptStatus: 'disponible' });
       return { estado: 'disponible' as const, url: item.url };
     },
 
@@ -535,6 +605,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
       await solicitudes.marcarInformeIa(id, 'listo');
+      await actualizarProceso(id, { informeIaEstado: 'listo', categoria: datos.categoria_sugerida ?? null });
 
       return documentos.guardar({
         solicitudId: id,

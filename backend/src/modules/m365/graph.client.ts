@@ -6,6 +6,8 @@ import type {
   ClienteM365,
   Comprobacion,
   ItemDrive,
+  NuevoProceso,
+  ProcesoSharePoint,
   ResultadoConexion,
   ReunionCreada,
   ReunionTeams,
@@ -62,6 +64,23 @@ interface GraphDriveItem {
   size?: number;
   webUrl?: string;
   lastModifiedDateTime?: string;
+}
+
+interface GraphLista {
+  id: string;
+  name?: string;
+  displayName?: string;
+}
+
+interface GraphListItem {
+  id: string;
+  fields?: Record<string, unknown>;
+  createdDateTime?: string;
+  lastModifiedDateTime?: string;
+}
+
+interface GraphColumna {
+  name: string;
 }
 
 interface GraphEvento {
@@ -273,6 +292,142 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
       siguiente = datos['@odata.nextLink'];
     }
     return items;
+  }
+
+  const CAMPOS_PROCESO: Record<keyof NuevoProceso, string> = {
+    uuid: 'Uuid',
+    candidatoId: 'CandidatoUuid',
+    candidatoNombre: 'CandidatoNombre',
+    correo: 'Correo',
+    telefono: 'Telefono',
+    cargo: 'Cargo',
+    familia: 'Familia',
+    fechaSolicitud: 'FechaSolicitud',
+    estado: 'Estado',
+    etapaPlanner: 'EtapaPlanner',
+    fechaEntrevista: 'FechaEntrevista',
+    horaEntrevista: 'HoraEntrevista',
+    teamsMeetingId: 'TeamsMeetingId',
+    joinWebUrl: 'JoinWebUrl',
+    transcriptStatus: 'TranscriptStatus',
+    responsableId: 'ResponsableId',
+    responsableNombre: 'ResponsableNombre',
+    observaciones: 'Observaciones',
+    sharepointFolderId: 'SharepointFolderId',
+    sharepointFolderUrl: 'SharepointFolderUrl',
+    plannerTaskId: 'PlannerTaskId',
+    informeIaEstado: 'InformeIaEstado',
+    puntaje: 'Puntaje',
+    categoria: 'Categoria',
+  };
+  const FECHAS_PROCESO = new Set<keyof NuevoProceso>(['fechaSolicitud', 'fechaEntrevista']);
+  const NUMEROS_PROCESO = new Set<keyof NuevoProceso>(['puntaje']);
+  const COLUMNAS_PROCESO: Array<[string, 'text' | 'date' | 'number']> = Object.entries(CAMPOS_PROCESO)
+    .map(([, nombre]) => {
+      const campo = Object.entries(CAMPOS_PROCESO).find(([, n]) => n === nombre)?.[0] as keyof NuevoProceso;
+      const tipo = FECHAS_PROCESO.has(campo) ? 'date' : NUMEROS_PROCESO.has(campo) ? 'number' : 'text';
+      return [nombre, tipo] as [string, 'text' | 'date' | 'number'];
+    });
+
+  function camposProceso(datos: Partial<NuevoProceso>): Record<string, unknown> {
+    const campos: Record<string, unknown> = {};
+    for (const [campo, nombre] of Object.entries(CAMPOS_PROCESO) as Array<[keyof NuevoProceso, string]>) {
+      const valor = datos[campo];
+      if (valor === undefined || valor === null || valor === '') continue;
+      campos[nombre] = valor;
+    }
+    return campos;
+  }
+
+  function procesoDesdeItem(item: GraphListItem): ProcesoSharePoint {
+    const f = item.fields ?? {};
+    const texto = (nombre: string): string => (f[nombre] == null ? '' : String(f[nombre]));
+    const opcional = (nombre: string): string | null => (f[nombre] == null || f[nombre] === '' ? null : String(f[nombre]));
+    const numero = f.Puntaje == null || f.Puntaje === '' ? null : Number(f.Puntaje);
+    return {
+      itemId: item.id,
+      uuid: texto('Uuid'),
+      candidatoId: texto('CandidatoUuid'),
+      candidatoNombre: texto('CandidatoNombre'),
+      correo: texto('Correo'),
+      telefono: texto('Telefono'),
+      cargo: texto('Cargo'),
+      familia: texto('Familia'),
+      fechaSolicitud: opcional('FechaSolicitud'),
+      estado: texto('Estado') || 'Pendiente',
+      etapaPlanner: texto('EtapaPlanner') || 'Evaluación Recibida',
+      fechaEntrevista: opcional('FechaEntrevista'),
+      horaEntrevista: opcional('HoraEntrevista'),
+      teamsMeetingId: opcional('TeamsMeetingId'),
+      joinWebUrl: opcional('JoinWebUrl'),
+      transcriptStatus: texto('TranscriptStatus') || 'pendiente',
+      responsableId: opcional('ResponsableId'),
+      responsableNombre: opcional('ResponsableNombre'),
+      observaciones: texto('Observaciones'),
+      sharepointFolderId: opcional('SharepointFolderId'),
+      sharepointFolderUrl: opcional('SharepointFolderUrl'),
+      plannerTaskId: opcional('PlannerTaskId'),
+      informeIaEstado: texto('InformeIaEstado') || 'pendiente',
+      puntaje: Number.isFinite(numero) ? numero : null,
+      categoria: opcional('Categoria'),
+      creadoEn: item.createdDateTime ?? null,
+      actualizadoEn: item.lastModifiedDateTime ?? null,
+    };
+  }
+
+  async function asegurarListaProcesos(workspace: WorkspaceM365): Promise<{ id: string; nombre: string }> {
+    const listas = await graphGetAll<GraphLista>(`/sites/${codificar(workspace.siteId)}/lists?$select=id,name,displayName`);
+    let lista = listas.find((l) => l.name === 'Procesos' || l.displayName === 'Procesos');
+    if (!lista) {
+      lista = await graphEscribir<GraphLista>(`/sites/${codificar(workspace.siteId)}/lists`, {
+        displayName: 'Procesos',
+        list: { template: 'genericList' },
+      });
+    }
+    const columnas = await graphGetAll<GraphColumna>(`/sites/${codificar(workspace.siteId)}/lists/${codificar(lista.id)}/columns?$select=name`);
+    const existentes = new Set(columnas.map((c) => c.name));
+    for (const [nombre, tipo] of COLUMNAS_PROCESO) {
+      if (existentes.has(nombre)) continue;
+      const definicion = tipo === 'date'
+        ? { name: nombre, dateTime: { format: 'dateOnly' } }
+        : tipo === 'number'
+          ? { name: nombre, number: {} }
+          : { name: nombre, text: {} };
+      await graphEscribir(`/sites/${codificar(workspace.siteId)}/lists/${codificar(lista.id)}/columns`, definicion);
+    }
+    return { id: lista.id, nombre: 'Procesos' };
+  }
+
+  async function listarProcesos(workspace: WorkspaceM365): Promise<ProcesoSharePoint[]> {
+    const lista = await asegurarListaProcesos(workspace);
+    const items = await graphGetAll<GraphListItem>(
+      `/sites/${codificar(workspace.siteId)}/lists/${codificar(lista.id)}/items?$expand=fields&$top=200`,
+      undefined,
+      10,
+    );
+    return items.map(procesoDesdeItem);
+  }
+
+  async function crearProceso(workspace: WorkspaceM365, datos: NuevoProceso): Promise<ProcesoSharePoint> {
+    const lista = await asegurarListaProcesos(workspace);
+    const item = await graphEscribir<GraphListItem>(
+      `/sites/${codificar(workspace.siteId)}/lists/${codificar(lista.id)}/items`,
+      { fields: camposProceso(datos) },
+    );
+    return procesoDesdeItem({ ...item, fields: { ...(item.fields ?? {}), ...camposProceso(datos) } });
+  }
+
+  async function actualizarProceso(workspace: WorkspaceM365, itemId: string, datos: Partial<NuevoProceso>): Promise<void> {
+    const lista = await asegurarListaProcesos(workspace);
+    const respuesta = await graphFetch(
+      `/sites/${codificar(workspace.siteId)}/lists/${codificar(lista.id)}/items/${codificar(itemId)}/fields`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(camposProceso(datos)),
+      },
+    );
+    if (!respuesta.ok) throw new HttpError(502, 'No se pudo actualizar el proceso en SharePoint');
   }
 
   async function probar(workspace: WorkspaceM365): Promise<ResultadoConexion> {
@@ -628,5 +783,6 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, moverArchivo, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
+    asegurarListaProcesos, listarProcesos, crearProceso, actualizarProceso,
   };
 }
