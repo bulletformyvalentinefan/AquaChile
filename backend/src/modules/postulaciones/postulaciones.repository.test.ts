@@ -11,7 +11,7 @@ describe('repo de postulaciones', () => {
 
     const sql = consultar.mock.calls[0][0] as string;
     expect(sql).toContain('where p.estado = $1');
-    expect(sql).toContain('order by p.creado_en asc, p.id asc');
+    expect(sql).toContain('order by p.creado_en desc, p.id desc');
     expect(sql).not.toContain('where estado =');
     expect(sql).not.toContain('order by creado_en');
   });
@@ -22,6 +22,6 @@ describe('repo de postulaciones', () => {
 
     await repo.listar(undefined, { limit: 50, offset: 0 });
 
-    expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en asc, p.id asc');
+    expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en desc, p.id desc');
   });
 });

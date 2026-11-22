@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Planner del evaluador y orden de postulaciones] — 2026-11-22
+
+### Changed
+- El evaluador ve Planner con solo sus solicitudes asignadas y puede mover sus tarjetas de `Entrevista Agendada` a `Entrevista Realizada`.
+- Agendar la entrevista de Teams y asignar responsable siguen siendo acciones de admin/analista.
+
+### Fixed
+- La bandeja de postulaciones muestra primero las más recientes y con fecha y hora de recepción.
+
+### Verification
+- Backend: 135 pruebas.
+- Frontend: 102 pruebas.
+
+---
+
 ## [Postulación: CV en Word y teléfono flexible] — 2026-11-22
 
 ### Changed

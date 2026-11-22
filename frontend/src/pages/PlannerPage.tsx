@@ -9,12 +9,17 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { puede, useSesion } from '../context/SesionContext';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 const COLUMNAS: EtapaPlanner[] = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'];
 
 export function PlannerPage() {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const puedeAsignar = puede(rol, 'editarSolicitud');
+  const puedeAgendar = puede(rol, 'agendarEntrevista');
   const { datos, cargando, error, recargar } = useCarga(() => apiM365.tablero(), []);
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
@@ -28,7 +33,10 @@ export function PlannerPage() {
   const [responsableId, setResponsableId] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorAccion, setErrorAccion] = useState('');
-  const { datos: evaluadores } = useCarga(() => apiUsuarios.listar('evaluador'), []);
+  const { datos: evaluadores } = useCarga(
+    () => (puedeAsignar ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
+    [puedeAsignar],
+  );
 
   const tareas = datos?.tareas ?? [];
   const visibles = tareas.filter((t) =>
@@ -48,10 +56,18 @@ export function PlannerPage() {
     }
     const destino = etapa as EtapaPlanner;
     if (!tarea.responsableId) {
+      if (!puedeAsignar) {
+        setErrorAccion('Solo un analista puede asignar un responsable.');
+        return;
+      }
       setAsignar({ tarea, etapa: destino });
       return;
     }
     if (destino === 'Entrevista Agendada') {
+      if (!puedeAgendar) {
+        setErrorAccion('Solo un analista puede agendar la entrevista.');
+        return;
+      }
       setEntrevista({ tarea, etapa: destino });
       setFecha(tarea.fechaEntrevista ?? new Date().toISOString().slice(0, 10));
       setHora(tarea.horaEntrevista ?? '10:00');

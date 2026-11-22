@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 const mover = (app: ReturnType<typeof crearApp>, id: string, body: object, usuario = ADMIN) =>
   request(app).patch(`/api/solicitudes/${id}/planner`).set(como(usuario)).send(body);
@@ -56,6 +56,29 @@ describe('Planner', () => {
     const r = await mover(app, repos.datos[0].id, { etapa: 'Evaluación Recibida' });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ etapaPlanner: 'Evaluación Recibida', estado: 'Pendiente' });
+  });
+
+  it('el evaluador no puede agendar la entrevista', async () => {
+    const repos = reposEnMemoria([solicitud({ responsableId: EVALUADORA.id })]);
+    const r = await mover(crearApp(repos), repos.datos[0].id, {
+      etapa: 'Entrevista Agendada',
+      fechaEntrevista: '2026-10-10',
+    }, EVALUADORA);
+    expect(r.status).toBe(409);
+    expect(r.body.error).toContain('Solo un analista');
+    expect(repos.datos[0].etapaPlanner).toBe('Evaluación Recibida');
+  });
+
+  it('el evaluador mueve su entrevista agendada a realizada', async () => {
+    const repos = reposEnMemoria([solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2026-10-10',
+      responsableId: EVALUADORA.id,
+    })]);
+    const r = await mover(crearApp(repos), repos.datos[0].id, { etapa: 'Entrevista Realizada' }, EVALUADORA);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ etapaPlanner: 'Entrevista Realizada', estado: 'En proceso' });
   });
 
   it('exige sesión', async () => {

@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
-import type { ClienteM365, WorkspaceM365 } from './m365.model.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import type { ClienteM365, TareaPlanner, WorkspaceM365 } from './m365.model.js';
 
 const WORKSPACE = {
   nombre: 'AquaChile demo',
@@ -14,7 +14,18 @@ const WORKSPACE = {
   organizerId: 'reclutamiento@demo.cl',
 };
 
-function clienteFalso(): ClienteM365 {
+const TAREA: TareaPlanner = {
+  id: 't1',
+  titulo: 'Entrevista',
+  bucketId: 'b1',
+  bucketNombre: 'Entrevista Agendada',
+  porcentaje: 50,
+  inicio: null,
+  vencimiento: null,
+  creado: '2026-11-19T00:00:00Z',
+};
+
+function clienteFalso(tareas: TareaPlanner[] = [TAREA]): ClienteM365 {
   return {
     async probar() {
       return {
@@ -23,16 +34,7 @@ function clienteFalso(): ClienteM365 {
       };
     },
     async listarTareas(_workspace: WorkspaceM365) {
-      return [{
-        id: 't1',
-        titulo: 'Entrevista',
-        bucketId: 'b1',
-        bucketNombre: 'Entrevista Agendada',
-        porcentaje: 50,
-        inicio: null,
-        vencimiento: null,
-        creado: '2026-11-19T00:00:00Z',
-      }];
+      return tareas;
     },
     async listarItems() {
       return [{
@@ -250,6 +252,21 @@ describe('/api/m365', () => {
     expect(r.body.buckets).toHaveLength(3);
     expect(r.body.tareas).toHaveLength(1);
     expect(r.body.tareas[0]).toMatchObject({ id: 't1', solicitudId: repos.datos[0].id });
+  });
+
+  it('el evaluador solo ve sus tarjetas en el tablero', async () => {
+    const repos = reposEnMemoria([
+      solicitud({ id: '20000000-0000-4000-8000-000000000001', plannerTaskId: 't1', responsableId: EVALUADORA.id }),
+      solicitud({ id: '20000000-0000-4000-8000-000000000002', plannerTaskId: 't2', responsableId: '00000000-0000-4000-8000-000000000099' }),
+    ]);
+    const servidor = crearApp(repos, {
+      clienteM365: clienteFalso([TAREA, { ...TAREA, id: 't2' }]),
+    });
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+
+    const r = await request(servidor).get('/api/m365/planner/tablero').set(como(EVALUADORA));
+    expect(r.status).toBe(200);
+    expect(r.body.tareas.map((t: { id: string }) => t.id)).toEqual(['t1']);
   });
 
   it('enriquece los archivos con la solicitud vinculada', async () => {

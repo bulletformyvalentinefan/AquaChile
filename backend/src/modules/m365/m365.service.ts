@@ -17,7 +17,7 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
-import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
+import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 
 interface Deps {
@@ -187,13 +187,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     },
 
     // Tablero real de Planner: buckets + tareas vinculadas a solicitudes.
-    async tablero() {
+    // El evaluador solo ve las solicitudes que tiene asignadas.
+    async tablero(usuario?: Usuario) {
       const workspace = await exigirWorkspace();
       if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
       const [buckets, tareas, solicitudesLocales] = await Promise.all([
         cliente.listarBuckets(workspace),
         cliente.listarTareas(workspace),
-        solicitudes.listar({ limit: 500 }),
+        solicitudes.listar(usuario?.rol === 'evaluador' ? { responsableId: usuario.id, limit: 500 } : { limit: 500 }),
       ]);
       const porTarea = new Map(solicitudesLocales.filter((s) => s.plannerTaskId).map((s) => [s.plannerTaskId!, s]));
       const porNombre = new Map(buckets.map((b) => [b.name, b]));

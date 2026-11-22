@@ -103,4 +103,32 @@ describe('PlannerPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Crear reunión de Teams' }));
     await waitFor(() => expect(m365.agendar).toHaveBeenCalledWith('s1', '2026-11-25', '10:00'));
   });
+
+  it('el evaluador no puede agendar ni asignar', async () => {
+    renderEn(<PlannerPage />, { ruta: '/planner', rol: 'evaluador' });
+    const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;
+    fireEvent.dragStart(tarjeta, { dataTransfer: { setData: vi.fn(), effectAllowed: '' } });
+    fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!, { dataTransfer: { getData: () => 't1' } });
+
+    expect(await screen.findByText('Solo un analista puede agendar la entrevista.')).toBeInTheDocument();
+    expect(m365.agendar).not.toHaveBeenCalled();
+    expect(usuarios.listar).not.toHaveBeenCalled();
+  });
+
+  it('el evaluador mueve su entrevista agendada a realizada', async () => {
+    m365.tablero.mockResolvedValue({
+      buckets: [
+        { id: 'b1', nombre: 'Evaluación Recibida' },
+        { id: 'b2', nombre: 'Entrevista Agendada' },
+        { id: 'b3', nombre: 'Entrevista Realizada' },
+      ],
+      tareas: [{ ...tarea, bucketNombre: 'Entrevista Agendada', etapaPlanner: 'Entrevista Agendada', fechaEntrevista: '2026-11-20' }],
+    });
+    renderEn(<PlannerPage />, { ruta: '/planner', rol: 'evaluador' });
+    const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;
+    fireEvent.dragStart(tarjeta, { dataTransfer: { setData: vi.fn(), effectAllowed: '' } });
+    fireEvent.drop(screen.getByText('Entrevista Realizada').parentElement!, { dataTransfer: { getData: () => 't1' } });
+
+    await waitFor(() => expect(solicitudes.moverPlanner).toHaveBeenCalledWith('s1', 'Entrevista Realizada', '2026-11-20'));
+  });
 });

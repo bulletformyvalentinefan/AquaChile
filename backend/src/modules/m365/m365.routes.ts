@@ -10,7 +10,7 @@ export function rutasM365(servicio: ServicioM365): Router {
 
   r.get('/estado', exigirRol('admin', 'analista'), c.estado);
   r.get('/planner/tareas', exigirRol('admin', 'analista'), c.tareas);
-  r.get('/planner/tablero', exigirRol('admin', 'analista'), c.tablero);
+  r.get('/planner/tablero', exigirRol('admin', 'analista', 'evaluador'), c.tablero);
   r.get('/archivos', exigirRol('admin', 'analista'), c.archivos);
   r.get('/sharepoint/items', exigirRol('admin', 'analista'), c.items);
   r.get('/reuniones', exigirRol('admin', 'analista'), c.reuniones);
