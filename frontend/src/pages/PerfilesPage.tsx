@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { mensajeError } from '../api/cliente';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, CardTitle, Chip, Empty, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Chip, Empty, Field, Input, PageHeader, Select, Textarea, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
@@ -103,7 +103,7 @@ export function PerfilesPage() {
                       <p className="text-[12px] text-muted">{p.familia}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Chip tone={p.estado === 'aprobado' ? 'mint' : 'neutral'}>{p.estado}</Chip>
+                      <Chip tone={toneEstado(p.estado)}>{p.estado}</Chip>
                       {p.estado === 'borrador' && puedeEditar && (
                         <Button sm variant="ghost" onClick={() => void aprobar(p.id)}>Aprobar</Button>
                       )}

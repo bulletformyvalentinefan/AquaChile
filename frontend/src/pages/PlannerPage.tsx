@@ -18,6 +18,7 @@ export function PlannerPage() {
   const { datos, cargando, error, recargar } = useCarga(() => apiM365.tablero(), []);
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
+  const [limites, setLimites] = useState<Record<string, number>>({});
   const [dragId, setDragId] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<TareaTableroM365 | null>(null);
   const [entrevista, setEntrevista] = useState<{ tarea: TareaTableroM365; etapa: EtapaPlanner } | null>(null);
@@ -116,8 +117,8 @@ export function PlannerPage() {
       <AgendaTeamsM365 />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Input aria-label="Buscar" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar candidato o cargo" className="!h-9 !w-auto" />
-        <Select aria-label="Filtrar por familia" value={familia} onChange={(e) => setFamilia(e.target.value)} className="!h-9 !w-auto">
+        <Input aria-label="Buscar" value={q} onChange={(e) => { setQ(e.target.value); setLimites({}); }} placeholder="Buscar candidato o cargo" className="!h-9 !w-auto" />
+        <Select aria-label="Filtrar por familia" value={familia} onChange={(e) => { setFamilia(e.target.value); setLimites({}); }} className="!h-9 !w-auto">
           <option value="">Todas las familias</option>
           {familias.map((f) => <option key={f}>{f}</option>)}
         </Select>
@@ -127,6 +128,8 @@ export function PlannerPage() {
         <div className="grid items-start gap-4 lg:grid-cols-3">
           {COLUMNAS.map((nombre) => {
             const items = visibles.filter((t) => t.bucketNombre === nombre);
+            const limite = limites[nombre] ?? 10;
+            const mostradas = items.slice(0, limite);
             return (
               <section
                 key={nombre}
@@ -143,7 +146,7 @@ export function PlannerPage() {
                 </div>
                 <div className="max-h-[calc(100vh-330px)] space-y-2 overflow-y-auto pr-1">
                   {items.length === 0 && <Empty>Sin tarjetas</Empty>}
-                  {items.map((t) => (
+                  {mostradas.map((t) => (
                     <article
                       key={t.id}
                       draggable
@@ -159,12 +162,17 @@ export function PlannerPage() {
                       <p className="mt-1 text-[12px] text-muted">{t.familia}</p>
                       {t.fechaEntrevista && <p className="mt-1 text-[12px] tabular-nums text-muted">{t.fechaEntrevista} {t.horaEntrevista ?? ''}</p>}
                       <div className="mt-2 flex gap-1">
-                        <Chip tone={t.informeIaEstado === 'listo' ? 'mint' : 'neutral'} className="!h-6 !text-[11px]">
+                        <Chip tone={t.informeIaEstado === 'listo' ? 'exito' : 'neutral'} className="!h-6 !text-[11px]">
                           {t.informeIaEstado === 'listo' ? 'Informe IA' : t.transcriptStatus}
                         </Chip>
                       </div>
                     </article>
                   ))}
+                  {items.length > limite && (
+                    <Button sm variant="ghost" className="w-full" onClick={() => setLimites((l) => ({ ...l, [nombre]: limite + 10 }))}>
+                      Ver 10 más ({items.length - limite} restantes)
+                    </Button>
+                  )}
                 </div>
               </section>
             );

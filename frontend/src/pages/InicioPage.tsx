@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiSolicitudes } from '../api/solicitudes';
-import { Avatar, Alert, Button, Card, Chip, Empty, EstadoChip, Kpi, PageHeader } from '../components/ui';
+import { Avatar, Alert, Button, Card, Chip, Empty, EstadoChip, Kpi, PageHeader, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { fechaCorta } from '../lib/fechas';
 import type { PanelDashboard, Rol } from '../lib/types';
@@ -54,6 +54,7 @@ export function InicioPage() {
     [alcance],
   );
   const ultimas = solicitudes?.slice(0, 5) ?? [];
+  const tarjetasPanel = tarjetas(panel, usuario?.rol ?? 'analista');
   const sinDatos = Boolean(error) || !panel;
   const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
 
@@ -97,8 +98,8 @@ export function InicioPage() {
         aria-busy={cargando || cargandoSolicitudes}
         className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
       >
-        <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-4">
-          {tarjetas(panel, usuario?.rol ?? 'analista').map((k) => (
+        <div className={`grid gap-px sm:grid-cols-2 ${tarjetasPanel.length % 3 === 0 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
+          {tarjetasPanel.map((k) => (
             <Kpi key={k.label} label={k.label} icon={k.icon} cargando={cargando} value={valor(k.value)} />
           ))}
         </div>
@@ -218,7 +219,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
                   <td className="px-4 py-3 font-medium">{r.titulo}</td>
                   <td className="px-4 py-3 text-muted hidden sm:table-cell">{r.cargo}</td>
                   <td className="px-4 py-3">
-                    <Chip tone={r.estado === 'publicada' ? 'mint' : r.estado === 'cancelada' ? 'peach' : 'neutral'}>{r.estado}</Chip>
+                    <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link>

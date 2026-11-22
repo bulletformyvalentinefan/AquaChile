@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { apiExpediente } from '../api/expediente';
-import { Alert, Card, CardTitle, Chip, Dato, Empty, PageHeader } from '../components/ui';
+import { Alert, Card, CardTitle, Chip, Dato, Empty, PageHeader, toneEstado } from '../components/ui';
 import { useCarga } from '../lib/useCarga';
 
 function fecha(valor: string | null | undefined) {
@@ -25,7 +25,7 @@ export function ExpedientePage() {
       <Card className="mb-4">
         <CardTitle title="Próxima acción" description="Resumen del proceso más reciente." />
         <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="mint">{e.proximaAccion}</Chip>
+          <Chip tone="exito">{e.proximaAccion}</Chip>
           <span className="text-[13px] text-muted">{e.solicitudes.length} procesos · {e.documentos.length} documentos</span>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -44,7 +44,7 @@ export function ExpedientePage() {
                 <div key={s.id} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link to={`/solicitudes/${s.id}`} className="font-medium underline">{s.cargo}</Link>
-                    <Chip tone={s.estado === 'Finalizada' ? 'mint' : s.estado === 'Pendiente' ? 'peach' : 'neutral'}>{s.estado}</Chip>
+                    <Chip tone={toneEstado(s.estado)}>{s.estado}</Chip>
                   </div>
                   <p className="mt-1 text-[12px] text-muted">{s.etapaPlanner} · Responsable: {s.responsableNombre ?? 'Sin asignar'} · Entrevista: {s.fechaEntrevista ?? 'Por agendar'}</p>
                 </div>
@@ -61,7 +61,7 @@ export function ExpedientePage() {
                 <div key={p.id} className="rounded-lg border border-line p-3 text-[13px]">
                   <div className="flex items-center justify-between gap-2">
                     <span>{p.requisicionTitulo ?? p.cargo}</span>
-                    <Chip tone={p.estado === 'Aceptada' ? 'mint' : p.estado === 'Rechazada' ? 'peach' : 'neutral'}>{p.estado}</Chip>
+                    <Chip tone={toneEstado(p.estado)}>{p.estado}</Chip>
                   </div>
                   <p className="mt-1 text-[12px] text-muted">{fecha(p.creadoEn)} · {p.fuente}</p>
                 </div>
@@ -106,7 +106,7 @@ export function ExpedientePage() {
                 <div key={m.id} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{m.asunto}</span>
-                    <Chip tone={m.estado === 'enviado' ? 'mint' : m.estado === 'error' ? 'peach' : 'neutral'}>{m.estado}</Chip>
+                    <Chip tone={toneEstado(m.estado)}>{m.estado}</Chip>
                   </div>
                   <p className="text-[12px] text-muted">{m.destinatario} · {fecha(m.creadoEn)}</p>
                 </div>

@@ -5,7 +5,7 @@ import type { EstadoSolicitud } from '../lib/types';
 
 type Look = 'public' | 'panel';
 type BtnVariant = 'solid' | 'ghost';
-type ChipTone = 'neutral' | 'mint' | 'peach';
+type ChipTone = 'neutral' | 'pendiente' | 'proceso' | 'exito' | 'rechazo';
 
 const BTN_BASE: Record<Look, string> = {
   panel: 'rounded-[10px] font-medium',
@@ -55,9 +55,21 @@ export function CardTitle({ title, description, actions }: { title: string; desc
 
 const CHIP_TONE: Record<ChipTone, string> = {
   neutral: 'bg-surface text-muted border-line',
-  mint: 'bg-mint text-ink border-mint',
-  peach: 'bg-peach text-ink border-peach',
+  pendiente: 'bg-pendiente text-ink border-pendiente',
+  proceso: 'bg-proceso text-ink border-proceso',
+  exito: 'bg-exito text-ink border-exito',
+  rechazo: 'bg-rechazo text-ink border-rechazo',
 };
+
+// Mismo estado, mismo color en toda la consola.
+export function toneEstado(estado: string): ChipTone {
+  const clave = estado.trim().toLowerCase();
+  if (clave === 'pendiente') return 'pendiente';
+  if (clave === 'en proceso' || clave === 'procesando') return 'proceso';
+  if (['finalizada', 'aceptada', 'aprobada', 'aprobado', 'publicada', 'completada', 'listo', 'enviado'].includes(clave)) return 'exito';
+  if (['rechazada', 'cancelada', 'error'].includes(clave)) return 'rechazo';
+  return 'neutral';
+}
 
 export function Chip({
   solid = false,
@@ -81,11 +93,9 @@ export function Chip({
   return <span className={`${cierre} ${t} ${className}`}>{children}</span>;
 }
 
-// Solo el último estado se destaca en sólido; los demás usan color semántico suave.
 export function EstadoChip({ estado, look = 'panel' }: { estado: EstadoSolicitud; look?: Look }) {
-  const tone: ChipTone = estado === 'Pendiente' ? 'peach' : 'mint';
   return (
-    <Chip look={look} solid={estado === 'Finalizada'} tone={tone}>
+    <Chip look={look} tone={toneEstado(estado)}>
       {estado}
     </Chip>
   );

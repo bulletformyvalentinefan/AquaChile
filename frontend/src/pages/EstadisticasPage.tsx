@@ -24,8 +24,10 @@ const C = {
   bark: '#6a6965',
   line: '#e4e1da',
   paper: '#fcf9ee',
-  mint: '#d6f0e0',
-  peach: '#f5dcc8',
+  pendiente: 'var(--color-pendiente)',
+  proceso: 'var(--color-proceso)',
+  exito: 'var(--color-exito)',
+  rechazo: 'var(--color-rechazo)',
 };
 
 const TOOLTIP = {
@@ -45,15 +47,15 @@ const TOOLTIP = {
 };
 
 const COLOR_ESTADO: Record<string, string> = {
-  Pendiente: C.peach,
-  Aceptada: C.mint,
-  Rechazada: C.ink,
+  Pendiente: C.pendiente,
+  Aceptada: C.exito,
+  Rechazada: C.rechazo,
 };
 
 const COLOR_RESULTADO: Record<string, string> = {
-  Recomendado: C.mint,
-  'Recomendado con observaciones': C.peach,
-  'No recomendado': C.ink,
+  Recomendado: C.exito,
+  'Recomendado con observaciones': C.pendiente,
+  'No recomendado': C.rechazo,
 };
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -260,15 +262,15 @@ export function EstadisticasPage() {
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: C.bark }} tickLine={false} axisLine={false} />
                   <YAxis type="category" dataKey="nombre" width={120} tick={{ fontSize: 11, fill: C.bark }} tickLine={false} axisLine={false} />
                   <Tooltip {...TOOLTIP} />
-                  <Bar dataKey="pendientes" stackId="carga" name="Pendientes" fill={C.peach} barSize={18} isAnimationActive={false} />
-                  <Bar dataKey="enProceso" stackId="carga" name="En proceso" fill={C.mint} barSize={18} isAnimationActive={false} />
+                  <Bar dataKey="pendientes" stackId="carga" name="Pendientes" fill={C.pendiente} barSize={18} isAnimationActive={false} />
+                  <Bar dataKey="enProceso" stackId="carga" name="En proceso" fill={C.proceso} barSize={18} isAnimationActive={false} />
                   <Bar dataKey="finalizadas" stackId="carga" name="Finalizadas" fill={C.ink} radius={[0, 6, 6, 0]} barSize={18} isAnimationActive={false} />
                 </BarChart>
               </Grafico>
               <Leyenda
                 items={[
-                  { color: C.peach, label: 'Pendientes' },
-                  { color: C.mint, label: 'En proceso' },
+                  { color: C.pendiente, label: 'Pendientes' },
+                  { color: C.proceso, label: 'En proceso' },
                   { color: C.ink, label: 'Finalizadas' },
                 ]}
               />

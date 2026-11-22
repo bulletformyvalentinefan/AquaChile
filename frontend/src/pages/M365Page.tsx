@@ -152,7 +152,7 @@ function ListaComprobaciones({ resultado }: { resultado: ResultadoConexionM365 }
   return (
     <div className="mt-4 border-t border-line pt-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Chip tone={resultado.ok ? 'mint' : 'peach'}>
+        <Chip tone={resultado.ok ? 'exito' : 'rechazo'}>
           {resultado.ok ? 'Conexión OK' : 'Revisar conexión'}
         </Chip>
         <span className="text-[11px] text-muted">Microsoft Graph</span>
@@ -205,7 +205,7 @@ export function M365Page() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Chip tone={credenciales ? 'mint' : credenciales === false ? 'peach' : 'neutral'}>
+        <Chip tone={credenciales ? 'exito' : credenciales === false ? 'rechazo' : 'neutral'}>
           {credenciales ? 'Graph conectado' : credenciales === false ? 'Sin credenciales' : 'Cargando…'}
         </Chip>
       </div>
