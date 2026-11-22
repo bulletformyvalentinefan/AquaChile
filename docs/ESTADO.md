@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Panel
 > **Dueño:** Equipo
-> **Última revisión:** 2026-11-20
+> **Última revisión:** 2026-11-21
 > **Implementado en:** —
 > **Reemplaza / Reemplazado por:** —
 
@@ -96,8 +96,8 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | [`frontend/ERS.md`](frontend/ERS.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
 | [`estudio-mercado.md`](estudio-mercado.md) | Histórico | 2026-11-01 | Solo si se actualiza el mercado |
 | [`arquitectura/FLUJO.md`](arquitectura/FLUJO.md) | Hoja de ruta | 2026-11-05 | Solo si cambia el flujo objetivo; la implementación vigente está en ARQUITECTURA |
-| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Vigente | 2026-11-20 | Si cambia el storage o la retención |
-| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Vigente | 2026-11-20 | Si cambian permisos, plantillas o sync |
+| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Vigente | 2026-11-21 | Si cambia el storage o la retención |
+| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Vigente | 2026-11-21 | Si cambian permisos, plantillas o sync |
 | [`asistente/*`](asistente/ARQUITECTURA.md) | Vigente | 2026-11-05 | Si cambian modelos o guardrails |
 
 **Regla:** un documento vigente se revisa cada 90 días; uno de hoja de ruta, cada 30 días mientras esté activo.
@@ -113,8 +113,9 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | 2026-11-10 | 2 · Especificación de evolución | Features, pantallas, roles, datos, M365, IA y roadmap |
 | 2026-11-19 | M365 Fase 1 | Lectura de Planner, SharePoint y Teams en Express |
 | 2026-11-19 | M365 Fases 2–3 | Escritura con outbox/worker, Teams, transcripción, informes Excel e IA |
-| 2026-11-20 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
-| 2026-11-20 | S1/S2 inicial | Requisiciones, perfiles, portal, expediente, auditoría y notificaciones |
+| 2026-11-21 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
+| 2026-11-21 | S1/S2 inicial | Requisiciones, perfiles, portal, expediente, auditoría y notificaciones |
+| 2026-11-21 | SharePoint/Planner únicos | Archivos y Planner leen Graph; carpetas y tarjetas automáticas |
 | — | 3 · Implementación S0 | Pendiente |
 
 ---

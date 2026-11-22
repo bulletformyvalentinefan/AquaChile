@@ -59,6 +59,11 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     observaciones: '',
     sharepointFolderId: null,
     sharepointFolderUrl: null,
+    sharepointFolderPath: null,
+    plannerTaskId: null,
+    plannerEtag: null,
+    informeIaEstado: 'pendiente',
+    informeIaEn: null,
     syncEstado: 'PENDIENTE_SYNC',
     lastSyncAt: null,
     creadoEn: '2026-10-01T00:00:00Z',
@@ -727,6 +732,7 @@ export function reposEnMemoria(
           ...datos[i],
           ...(cambios.sharepointFolderId !== undefined ? { sharepointFolderId: cambios.sharepointFolderId } : {}),
           ...(cambios.sharepointFolderUrl !== undefined ? { sharepointFolderUrl: cambios.sharepointFolderUrl } : {}),
+          ...(cambios.sharepointFolderPath !== undefined ? { sharepointFolderPath: cambios.sharepointFolderPath } : {}),
           lastSyncAt: '2026-11-19T00:00:00Z',
         };
       },
@@ -770,6 +776,11 @@ export function reposEnMemoria(
           transcriptStatus: transcripcion.status,
           ...(transcripcion.texto !== undefined ? { transcriptText: transcripcion.texto } : {}),
         };
+      },
+      async marcarInformeIa(id, estado) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = { ...datos[i], informeIaEstado: estado, informeIaEn: estado === 'listo' ? '2026-11-21T00:00:00Z' : datos[i].informeIaEn };
       },
     },
   };

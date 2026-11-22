@@ -6,6 +6,7 @@ import {
   rangoReuniones,
   type ClienteM365,
   type DatosWorkspaceM365,
+  type ItemDrive,
   type WorkspaceM365,
 } from './m365.model.js';
 import { PREGUNTAS_POR_FAMILIA } from './familias-preguntas.js';
@@ -58,6 +59,14 @@ function siguienteDia(fecha: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+// Año / Mes / Nombre - Cargo. La fecha de la solicitud manda; si falta, hoy.
+function rutaCarpeta(solicitud: { candidatoNombre: string; cargo: string; fechaSolicitud: string | null }): string[] {
+  const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
+  const [anio, mes] = fecha.split('-');
+  const nombre = `${solicitud.candidatoNombre} - ${solicitud.cargo}`.replace(/[\\/]/g, '-');
+  return [anio, mes, nombre];
+}
+
 export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
@@ -73,10 +82,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     if (!solicitud) throw noEncontrado('Solicitud');
     if (solicitud.sharepointFolderId) return { workspace, folderId: solicitud.sharepointFolderId };
 
-    const carpeta = await cliente.crearCarpeta(workspace, `${solicitud.candidatoNombre} - ${solicitud.cargo}`);
+    const carpeta = await cliente.asegurarRuta(workspace, rutaCarpeta(solicitud));
     await solicitudes.marcarSync(solicitudId, {
       sharepointFolderId: carpeta.id,
       sharepointFolderUrl: carpeta.webUrl,
+      sharepointFolderPath: rutaCarpeta(solicitud).join('/'),
     });
     return { workspace, folderId: carpeta.id };
   }
@@ -118,15 +128,133 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       return cliente.listarReuniones(workspace, rango.desde, rango.hasta);
     },
 
-    // Encuela la carpeta de SharePoint y la tarea de Planner para una solicitud.
-    // El worker las crea después, sin bloquear el request.
+    // Encuela la carpeta y la tarea solo si aún no existen.
     async sincronizarSolicitud(id: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
       const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
-      const carpeta = await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
-      const tarea = await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
+      const ruta = rutaCarpeta(solicitud);
+      const carpeta = solicitud.sharepointFolderId
+        ? null
+        : await outbox.encolar(id, 'crear_carpeta_sharepoint', { ruta, nombre: ruta.at(-1) });
+      const tarea = solicitud.plannerTaskId
+        ? null
+        : await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
       return { carpeta, tarea };
+    },
+
+    async reconciliar() {
+      const workspace = await repo.obtener();
+      if (!workspace) return 0;
+      const pendientes = await solicitudes.listar({ limit: 500 });
+      let cambios = 0;
+      for (const solicitud of pendientes) {
+        const ruta = rutaCarpeta(solicitud);
+        const rutaTexto = ruta.join('/');
+        if (solicitud.sharepointFolderId && solicitud.sharepointFolderPath !== rutaTexto) {
+          try {
+            const padre = await cliente.asegurarRuta(workspace, ruta.slice(0, -1));
+            const carpeta = await cliente.moverCarpeta(
+              workspace,
+              solicitud.sharepointFolderId,
+              padre.id,
+              ruta.at(-1) ?? solicitud.candidatoNombre,
+            );
+            await solicitudes.marcarSync(solicitud.id, {
+              sharepointFolderId: carpeta.id,
+              sharepointFolderUrl: carpeta.webUrl,
+              sharepointFolderPath: rutaTexto,
+            });
+            cambios += 1;
+          } catch (error) {
+            console.error('Reconciliación carpeta:', error instanceof Error ? error.message : error);
+          }
+        }
+        if (!solicitud.sharepointFolderId || !solicitud.plannerTaskId) {
+          await this.sincronizarSolicitud(solicitud.id);
+          cambios += 1;
+        }
+      }
+      return cambios;
+    },
+
+    // Tablero real de Planner: buckets + tareas vinculadas a solicitudes.
+    async tablero() {
+      const workspace = await exigirWorkspace();
+      if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+      const [buckets, tareas, solicitudesLocales] = await Promise.all([
+        cliente.listarBuckets(workspace),
+        cliente.listarTareas(workspace),
+        solicitudes.listar({ limit: 500 }),
+      ]);
+      const porTarea = new Map(solicitudesLocales.filter((s) => s.plannerTaskId).map((s) => [s.plannerTaskId!, s]));
+      const vinculadas = tareas
+        .filter((tarea) => porTarea.has(tarea.id))
+        .map((tarea) => {
+          const solicitud = porTarea.get(tarea.id)!;
+          return {
+            ...tarea,
+            url: urlTarea(workspace, tarea.id),
+            solicitudId: solicitud.id,
+            candidatoNombre: solicitud.candidatoNombre,
+            cargo: solicitud.cargo,
+            familia: solicitud.familia,
+            estado: solicitud.estado,
+            etapaPlanner: solicitud.etapaPlanner,
+            sharepointFolderUrl: solicitud.sharepointFolderUrl,
+            fechaEntrevista: solicitud.fechaEntrevista,
+            horaEntrevista: solicitud.horaEntrevista,
+            joinWebUrl: solicitud.joinWebUrl,
+            transcriptStatus: solicitud.transcriptStatus,
+            informeIaEstado: solicitud.informeIaEstado,
+            responsableId: solicitud.responsableId,
+            responsableNombre: solicitud.responsableNombre,
+          };
+        });
+      return {
+        buckets: buckets.map((b) => ({ id: b.id, nombre: b.name })),
+        tareas: vinculadas,
+      };
+    },
+
+    // Archivos reales de SharePoint, enriquecidos con la solicitud vinculada.
+    async archivos(ruta: string) {
+      const workspace = await exigirWorkspace();
+      const [items, solicitudesLocales] = await Promise.all([
+        cliente.listarItems(workspace, normalizarRuta(ruta)),
+        solicitudes.listar({ limit: 500 }),
+      ]);
+      const porCarpeta = new Map(
+        solicitudesLocales.filter((s) => s.sharepointFolderId).map((s) => [s.sharepointFolderId!, s]),
+      );
+      return items.map((item: ItemDrive) => {
+        const solicitud = porCarpeta.get(item.id);
+        return {
+          ...item,
+          solicitud: solicitud
+            ? {
+                id: solicitud.id,
+                candidatoNombre: solicitud.candidatoNombre,
+                cargo: solicitud.cargo,
+                familia: solicitud.familia,
+                estado: solicitud.estado,
+                etapaPlanner: solicitud.etapaPlanner,
+                informeIaEstado: solicitud.informeIaEstado,
+              }
+            : null,
+        };
+      });
+    },
+
+    async moverTareaPlanner(id: string, etapa: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud?.plannerTaskId) return false;
+      const workspace = await exigirWorkspace();
+      const buckets = await cliente.listarBuckets(workspace);
+      let bucket = buckets.find((b) => b.name === etapa);
+      if (!bucket) bucket = await cliente.crearBucket(workspace, etapa);
+      await cliente.moverTareaPlanner(workspace, solicitud.plannerTaskId, bucket.id);
+      return true;
     },
 
     // Encuela el envío del informe al correo del candidato.
@@ -144,7 +272,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
     // Agenda la entrevista: crea el evento de Teams, guarda el enlace y encola
     // la carpeta de SharePoint y la tarea de Planner.
-    async agendar(id: string, fecha: string, hora: string) {
+    async agendar(id: string, fecha: string, hora: string, organizador?: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
       const candidato = await candidatos.obtener(solicitud.candidatoId);
@@ -152,12 +280,21 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
       const workspace = await exigirWorkspace();
       const fin = finEntrevista(fecha, hora);
-      const reunion = await cliente.crearReunion(workspace, {
+      const datosReunion = {
         asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
         inicio: `${fecha}T${hora}:00`,
         fin: `${fin.fecha}T${fin.hora}:00`,
         invitados: [candidato.correo],
-      });
+      };
+      let reunion;
+      try {
+        reunion = await cliente.crearReunion(workspace, { ...datosReunion, organizador });
+      } catch (error) {
+        // Si el buzón del usuario que movió la tarjeta no está habilitado en Graph,
+        // se usa el organizador configurado para no bloquear la entrevista.
+        if (!organizador) throw error;
+        reunion = await cliente.crearReunion(workspace, datosReunion);
+      }
 
       await solicitudes.marcarReunion(id, {
         fechaEntrevista: fecha,
@@ -165,10 +302,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         teamsMeetingId: reunion.id,
         joinWebUrl: reunion.joinUrl,
       });
-
-      const titulo = `${solicitud.candidatoNombre} - ${solicitud.cargo}`;
-      await outbox.encolar(id, 'crear_carpeta_sharepoint', { nombre: titulo });
-      await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: 'Entrevista Agendada' });
+      await this.moverTareaPlanner(id, 'Entrevista Agendada');
+      await this.sincronizarSolicitud(id);
 
       const actualizada = await solicitudes.obtener(id);
       if (actualizada && notificaciones) {
@@ -208,6 +343,34 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       }
 
       return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
+    },
+
+    // Worker automático: busca transcripciones nuevas y genera el informe IA.
+    async procesarPendientes() {
+      const lista = await solicitudes.listar({ limit: 500 });
+      let procesadas = 0;
+      for (const solicitud of lista) {
+        if (!solicitud.teamsMeetingId) continue;
+        if (solicitud.transcriptStatus === 'pendiente') {
+          try {
+            const resultado = await this.procesarTranscripcion(solicitud.id);
+            if (resultado.estado === 'pendiente') continue;
+          } catch (error) {
+            console.error('Transcripción M365:', error instanceof Error ? error.message : error);
+            continue;
+          }
+        }
+        const actual = await solicitudes.obtener(solicitud.id);
+        if (!actual?.transcriptText || actual.informeIaEstado === 'listo') continue;
+        try {
+          await this.generarInformeIA(solicitud.id);
+          procesadas += 1;
+        } catch (error) {
+          await solicitudes.marcarInformeIa(solicitud.id, 'error');
+          console.error('Informe IA:', error instanceof Error ? error.message : error);
+        }
+      }
+      return procesadas;
     },
 
     // Genera el informe Excel con los datos de la evaluación y las preguntas
@@ -279,6 +442,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
       if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
+      await solicitudes.marcarInformeIa(id, 'procesando');
 
       const respuesta = await asistente.chat({
         modo: 'interno',
@@ -288,6 +452,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           '{"sintesis":"3-4 frases","fortalezas":[{"texto":"...","cita":"00:00:00 --> 00:00:00"}],',
           '"brechas":[{"texto":"...","cita":"..."}],',
           '"competencias":[{"nombre":"...","escala_1_5":4,"justificacion":"...","cita":"..."}],',
+          '"preguntas":[{"pregunta":"...","respuesta":"...","cita":"..."}],',
           '"ajuste_cargo":"ALTO|MEDIO|BAJO","categoria_sugerida":"Recomendado|Recomendado con observaciones|No recomendado",',
           '"evidencia_insuficiente":["..."]}',
           'Si no hay evidencia para una afirmación, no la inventes: agrégala a evidencia_insuficiente.',
@@ -306,6 +471,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
         brechas?: Array<{ texto?: string; cita?: string }>;
         competencias?: Array<{ nombre?: string; escala_1_5?: number; justificacion?: string; cita?: string }>;
+        preguntas?: Array<{ pregunta?: string; respuesta?: string; cita?: string }>;
         ajuste_cargo?: string; categoria_sugerida?: string; evidencia_insuficiente?: string[];
       };
       try {
@@ -315,8 +481,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       }
 
       const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
-      const filas: (string | number)[][] = [
-        ['Informe de evaluación psicolaboral (IA)'],
+      const libro = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+        ['Informe de evaluación psicolaboral'],
         ['Candidato', solicitud.candidatoNombre],
         ['Cargo', solicitud.cargo],
         ['Familia', solicitud.familia],
@@ -325,30 +492,32 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         ['Ajuste al cargo', datos.ajuste_cargo ?? ''],
         ['Categoría sugerida', datos.categoria_sugerida ?? ''],
         [],
-        ['Fortalezas', 'Cita'],
+        ['Fortalezas'],
         ...(datos.fortalezas ?? []).map((f) => [f.texto ?? '', f.cita ?? '']),
         [],
-        ['Brechas', 'Cita'],
+        ['Brechas'],
         ...(datos.brechas ?? []).map((b) => [b.texto ?? '', b.cita ?? '']),
-        [],
-        ['Competencia', 'Escala 1-5', 'Justificación', 'Cita'],
-        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.escala_1_5 ?? '', c.justificacion ?? '', c.cita ?? '']),
         [],
         ['Evidencia insuficiente'],
         ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
+      ]), 'Resumen');
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+        ['Competencia', 'Escala 1-5', 'Justificación', 'Cita'],
+        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.escala_1_5 ?? '', c.justificacion ?? '', c.cita ?? '']),
+      ]), 'Puntajes');
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+        ['Pregunta', 'Respuesta', 'Cita'],
+        ...(datos.preguntas ?? []).map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
         [],
-        ['Preguntas de entrevista', 'Notas'],
-        ...preguntas.map((pregunta) => [pregunta, '']),
-      ];
-
-      const libro = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), 'Informe');
+        ...preguntas.map((pregunta) => [pregunta, '', '']),
+      ]), 'Preguntas y respuestas');
       const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
       const { workspace, folderId } = await carpetaDe(id);
-      const nombre = `Informe IA - ${solicitud.candidatoNombre}.xlsx`;
+      const nombre = `Informe - ${solicitud.candidatoNombre}.xlsx`;
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
+      await solicitudes.marcarInformeIa(id, 'listo');
 
       return documentos.guardar({
         solicitudId: id,

@@ -14,11 +14,12 @@ Este documento describe cómo se guardan y consultan los documentos después de 
 | Funcionalidad | Estado |
 |---|---|
 | Subir CV, entrevista e informe desde la consola interna | Implementado. |
-| Crear la carpeta de la solicitud en SharePoint | Implementado; se crea al subir o sincronizar. |
+| Crear la carpeta de la solicitud en SharePoint | Implementado; se crea automáticamente al aceptar la postulación. |
 | Guardar solo metadatos en PostgreSQL | Implementado. |
 | Extraer texto de PDF, Word y Excel | Implementado. |
 | Descarga con sesión que redirige al enlace de SharePoint | Implementado. |
-| Carpeta por candidato y cargo, visible en `/archivos` | Implementado. |
+| Carpeta `Año/Mes/Nombre - Cargo`, visible en `/archivos` | Implementado. |
+| Navegador único de la biblioteca real de SharePoint | Implementado. |
 | Enlace de CV en la postulación pública | Implementado como `cv_url`; no sube archivo. |
 | Informes Excel manuales y asistidos por IA | Implementado; se generan y suben a SharePoint. |
 | Retención, anonimización y auditoría de accesos | Pendiente. |
@@ -28,11 +29,11 @@ Este documento describe cómo se guardan y consultan los documentos después de 
 1. El usuario abre `/archivos` o `/archivos/:solicitudId`.
 2. Sube un archivo por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
 3. El backend valida extensión, MIME y tamaño máximo de 5 MB.
-4. Crea la carpeta de SharePoint si no existe y sube el archivo con Microsoft Graph.
+4. Crea la ruta `Año/Mes/Nombre - Cargo` si no existe y sube el archivo con Microsoft Graph.
 5. Extrae el texto cuando el formato lo permite y guarda los metadatos en `documentos`.
 6. La descarga exige sesión y redirige al enlace de SharePoint.
 
-La carpeta se guarda en `solicitudes.sharepoint_folder_id` y `sharepoint_folder_url`; el documento guarda `url`, `proveedor = 'sharepoint'` e `item_id` de Graph.
+La carpeta se guarda en `solicitudes.sharepoint_folder_id`, `sharepoint_folder_url` y `sharepoint_folder_path`; el documento guarda `url`, `proveedor = 'sharepoint'` e `item_id` de Graph.
 
 ```sql
 -- Resumen del modelo vigente

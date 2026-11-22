@@ -52,6 +52,7 @@ interface GraphPlannerTask {
 interface GraphPlannerBucket {
   id: string;
   name: string;
+  orderHint?: string;
 }
 
 interface GraphDriveItem {
@@ -424,10 +425,51 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   }
 
   async function crearCarpeta(workspace: WorkspaceM365, nombre: string): Promise<CarpetaSharePoint> {
-    return graphEscribir<CarpetaSharePoint>(
-      `/drives/${codificar(workspace.driveId)}/root/children`,
-      { name: nombre, folder: {}, '@microsoft.graph.conflictBehavior': 'rename' },
-    );
+    return crearCarpetaEn(workspace, null, nombre);
+  }
+
+  async function crearCarpetaEn(workspace: WorkspaceM365, parentId: string | null, nombre: string): Promise<CarpetaSharePoint> {
+    const base = parentId
+      ? `/drives/${codificar(workspace.driveId)}/items/${codificar(parentId)}/children`
+      : `/drives/${codificar(workspace.driveId)}/root/children`;
+    return graphEscribir<CarpetaSharePoint>(base, {
+      name: nombre,
+      folder: {},
+      '@microsoft.graph.conflictBehavior': 'fail',
+    });
+  }
+
+  // Mueve una carpeta existente bajo un padre y la renombra.
+  async function moverCarpeta(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<CarpetaSharePoint> {
+    const respuesta = await graphFetch(`/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nombre, parentReference: { id: parentId } }),
+    });
+    const item = (await respuesta.json()) as GraphDriveItem;
+    return { id: item.id, webUrl: item.webUrl ?? '' };
+  }
+
+  // Crea (o reutiliza) una ruta de carpetas, por ejemplo 2026/11/Nombre - Cargo.
+  async function asegurarRuta(workspace: WorkspaceM365, segmentos: string[]): Promise<CarpetaSharePoint> {
+    let parentId: string | null = null;
+    let ruta = '';
+    let url = '';
+    for (const segmento of segmentos) {
+      const items = await listarItems(workspace, ruta);
+      const existente = items.find((item) => item.esCarpeta && item.nombre.toLowerCase() === segmento.toLowerCase());
+      if (existente) {
+        parentId = existente.id;
+        url = existente.url ?? url;
+      } else {
+        const carpeta = await crearCarpetaEn(workspace, parentId, segmento);
+        parentId = carpeta.id;
+        url = carpeta.webUrl;
+      }
+      ruta = ruta ? `${ruta}/${segmento}` : segmento;
+    }
+    if (!parentId) throw new HttpError(400, 'La ruta de SharePoint está vacía');
+    return { id: parentId, webUrl: url };
   }
 
   async function subirArchivo(
@@ -456,9 +498,9 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
-  async function listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string }[]> {
+  async function listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string; orderHint?: string }[]> {
     if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
-    return graphGetAll<GraphPlannerBucket>(`/planner/plans/${codificar(workspace.plannerPlanId)}/buckets?$select=id,name`);
+    return graphGetAll<GraphPlannerBucket>(`/planner/plans/${codificar(workspace.plannerPlanId)}/buckets?$select=id,name,orderHint`);
   }
 
   async function crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }> {
@@ -470,6 +512,17 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   async function crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }> {
     if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
     return graphEscribir('/planner/tasks', { planId: workspace.plannerPlanId, bucketId, title: titulo });
+  }
+
+  async function moverTareaPlanner(workspace: WorkspaceM365, tareaId: string, bucketId: string): Promise<void> {
+    if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
+    const tarea = await graphJson<{ '@odata.etag'?: string }>(`/planner/tasks/${codificar(tareaId)}`);
+    if (!tarea['@odata.etag']) throw new HttpError(502, 'Planner no devolvió el ETag de la tarea');
+    await graphFetch(`/planner/tasks/${codificar(tareaId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'If-Match': tarea['@odata.etag'] },
+      body: JSON.stringify({ bucketId }),
+    });
   }
 
   async function enviarCorreo(workspace: WorkspaceM365, para: string, asunto: string, cuerpo: string): Promise<void> {
@@ -486,11 +539,12 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
 
   async function crearReunion(
     workspace: WorkspaceM365,
-    datos: { asunto: string; inicio: string; fin: string; invitados: string[] },
+    datos: { asunto: string; inicio: string; fin: string; invitados: string[]; organizador?: string },
   ): Promise<ReunionCreada> {
-    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+    const organizador = datos.organizador || workspace.organizerId;
+    if (!organizador) throw new HttpError(409, 'Configura el organizador de Teams');
     const evento = await graphEscribir<{ id: string; onlineMeeting?: { joinUrl?: string } | null }>(
-      `/users/${codificar(workspace.organizerId)}/events`,
+      `/users/${codificar(organizador)}/events`,
       {
         subject: datos.asunto,
         start: { dateTime: datos.inicio, timeZone: 'America/Santiago' },
@@ -550,8 +604,8 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   }
 
   return {
-    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, subirArchivo,
-    listarBuckets, crearBucket, crearTareaPlanner, enviarCorreo,
+    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, subirArchivo,
+    listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
   };
 }

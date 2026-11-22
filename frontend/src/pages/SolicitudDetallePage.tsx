@@ -2,12 +2,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { apiM365 } from '../api/m365';
 import { apiNotificaciones } from '../api/notificaciones';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
-import { Alert, Button, Card, CardTitle, Dato, EstadoChip, Empty, Field, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Dato, Empty, Field, PageHeader, Select, Textarea } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD } from '../lib/catalogos';
 import type { EstadoSolicitud, Solicitud } from '../lib/types';
@@ -24,91 +23,8 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
 // Detalle de una solicitud: datos, gestión del responsable y sección de evaluación.
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
-  const { usuario } = useSesion();
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const { datos: mensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
-  const [sincronizando, setSincronizando] = useState(false);
-  const [enviandoCorreo, setEnviandoCorreo] = useState(false);
-  const [generandoInforme, setGenerandoInforme] = useState(false);
-  const [procesandoTranscripcion, setProcesandoTranscripcion] = useState(false);
-  const [generandoInformeIA, setGenerandoInformeIA] = useState(false);
-  const [avisoSync, setAvisoSync] = useState('');
-  const [errorSync, setErrorSync] = useState('');
-
-  async function sincronizar() {
-    setSincronizando(true);
-    setAvisoSync('');
-    setErrorSync('');
-    try {
-      await apiM365.sincronizarSolicitud(id);
-      setAvisoSync('Sincronización en cola. La carpeta de SharePoint se crea en unos segundos.');
-    } catch (e) {
-      setErrorSync(mensajeError(e));
-    } finally {
-      setSincronizando(false);
-    }
-  }
-
-  async function enviarCorreo() {
-    setEnviandoCorreo(true);
-    setAvisoSync('');
-    setErrorSync('');
-    try {
-      await apiM365.enviarCorreoSolicitud(id);
-      setAvisoSync('Correo en cola. Se enviará en unos segundos.');
-    } catch (e) {
-      setErrorSync(mensajeError(e));
-    } finally {
-      setEnviandoCorreo(false);
-    }
-  }
-
-  async function generarInforme() {
-    setGenerandoInforme(true);
-    setAvisoSync('');
-    setErrorSync('');
-    try {
-      const documento = await apiM365.generarInforme(id);
-      setAvisoSync(`Informe generado: ${documento.nombreOriginal}`);
-    } catch (e) {
-      setErrorSync(mensajeError(e));
-    } finally {
-      setGenerandoInforme(false);
-    }
-  }
-
-  async function procesarTranscripcion() {
-    setProcesandoTranscripcion(true);
-    setAvisoSync('');
-    setErrorSync('');
-    try {
-      const resultado = await apiM365.procesarTranscripcion(id);
-      setAvisoSync(
-        resultado.estado === 'disponible'
-          ? 'Transcripción descargada y guardada en SharePoint.'
-          : 'La transcripción aún no está disponible. Intenta más tarde.',
-      );
-    } catch (e) {
-      setErrorSync(mensajeError(e));
-    } finally {
-      setProcesandoTranscripcion(false);
-    }
-  }
-
-  async function generarInformeIA() {
-    setGenerandoInformeIA(true);
-    setAvisoSync('');
-    setErrorSync('');
-    try {
-      const documento = await apiM365.generarInformeIA(id);
-      setAvisoSync(`Informe IA generado: ${documento.nombreOriginal}`);
-      await recargar();
-    } catch (e) {
-      setErrorSync(mensajeError(e));
-    } finally {
-      setGenerandoInformeIA(false);
-    }
-  }
 
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
@@ -121,65 +37,24 @@ export function SolicitudDetallePage() {
       </Alert>
     );
 
-  const puedeVerM365 = usuario ? puede(usuario.rol, 'verM365') : false;
-
   return (
     <>
       <PageHeader
         title={s.candidatoNombre}
         subtitle={`${s.cargo} · ${s.familia}`}
         actions={
-          <div className="flex items-center gap-2">
-            {puedeVerM365 && (
-              <Button variant="ghost" onClick={sincronizar} disabled={sincronizando}>
-                {sincronizando ? 'Sincronizando…' : 'Sincronizar SharePoint'}
-              </Button>
-            )}
-            {puedeVerM365 && (
-              <Button variant="ghost" onClick={enviarCorreo} disabled={enviandoCorreo}>
-                {enviandoCorreo ? 'Enviando…' : 'Enviar correo'}
-              </Button>
-            )}
-            {puedeVerM365 && (
-              <Button variant="ghost" onClick={generarInforme} disabled={generandoInforme}>
-                {generandoInforme ? 'Generando…' : 'Generar informe'}
-              </Button>
-            )}
-            {puedeVerM365 && s.teamsMeetingId && (
-              <Button variant="ghost" onClick={procesarTranscripcion} disabled={procesandoTranscripcion}>
-                {procesandoTranscripcion ? 'Procesando…' : 'Procesar transcripción'}
-              </Button>
-            )}
-            {puedeVerM365 && s.transcriptStatus === 'disponible' && (
-              <Button variant="ghost" onClick={generarInformeIA} disabled={generandoInformeIA}>
-                {generandoInformeIA ? 'Generando IA…' : 'Generar informe IA'}
-              </Button>
-            )}
-            <Link
-              to={`/archivos/${s.id}`}
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
-            >
-              Abrir Carpeta
-            </Link>
-            <Link
-              to={`/asistente?solicitud=${s.id}`}
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
-            >
-              Abrir En Salmi
-            </Link>
-            <EstadoChip estado={s.estado} />
-          </div>
+          <Link to="/planner" className="text-[13px] underline">
+            Volver al Planner
+          </Link>
         }
       />
-      {avisoSync && <p role="status" className="mb-4 text-[13px] text-muted">{avisoSync}</p>}
-      {errorSync && <Alert tone="err">{errorSync}</Alert>}
       {s.sharepointFolderUrl && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
           <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>folder</span>
           <a href={s.sharepointFolderUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
             Abrir carpeta en SharePoint
           </a>
-          <span className="text-[12px] text-muted">Estado de sync: {s.syncEstado}</span>
+          <span className="text-[12px] text-muted">{s.sharepointFolderPath ?? 'Carpeta vinculada'}</span>
         </div>
       )}
       {s.joinWebUrl && (
@@ -191,15 +66,6 @@ export function SolicitudDetallePage() {
           <span className="text-[12px] text-muted">
             {s.fechaEntrevista} {s.horaEntrevista ?? ''} · Transcripción: {s.transcriptStatus}
           </span>
-        </div>
-      )}
-      {s.calendarEventUrl && !s.joinWebUrl && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
-          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>event</span>
-          <a href={s.calendarEventUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-4">
-            Abrir evento en Google Calendar
-          </a>
-          <span className="text-[12px] text-muted">{s.fechaEntrevista} {s.horaEntrevista ?? ''} · {s.calendarioTipo}</span>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">

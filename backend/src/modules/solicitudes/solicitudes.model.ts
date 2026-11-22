@@ -33,6 +33,11 @@ export interface Solicitud {
   observaciones: string;
   sharepointFolderId: string | null;
   sharepointFolderUrl: string | null;
+  sharepointFolderPath: string | null;
+  plannerTaskId: string | null;
+  plannerEtag: string | null;
+  informeIaEstado: 'pendiente' | 'procesando' | 'listo' | 'error';
+  informeIaEn: string | null;
   syncEstado: string;
   lastSyncAt: string | null;
   creadoEn: string;

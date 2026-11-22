@@ -8,7 +8,7 @@ export interface RepoSolicitudes {
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
-  marcarSync(id: string, cambios: { sharepointFolderId?: string; sharepointFolderUrl?: string }): Promise<void>;
+  marcarSync(id: string, cambios: { sharepointFolderId?: string; sharepointFolderUrl?: string; sharepointFolderPath?: string }): Promise<void>;
   marcarReunion(id: string, datos: {
     fechaEntrevista: string;
     horaEntrevista: string;
@@ -23,6 +23,7 @@ export interface RepoSolicitudes {
     googleEventId: string | null;
   }): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
+  marcarInformeIa(id: string, estado: 'pendiente' | 'procesando' | 'listo' | 'error'): Promise<void>;
 }
 
 const SELECT = `
@@ -42,6 +43,11 @@ const SELECT = `
          s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn",
          s.sharepoint_folder_id as "sharepointFolderId",
          s.sharepoint_folder_url as "sharepointFolderUrl",
+         s.sharepoint_folder_path as "sharepointFolderPath",
+         s.planner_task_id as "plannerTaskId",
+         s.planner_etag as "plannerEtag",
+         s.informe_ia_estado as "informeIaEstado",
+         s.informe_ia_en as "informeIaEn",
          s.sync_estado as "syncEstado",
          s.last_sync_at as "lastSyncAt",
          ev.resultado as "categoria"
@@ -137,6 +143,7 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       const sets: string[] = [];
       if (cambios.sharepointFolderId !== undefined) sets.push(`sharepoint_folder_id = ${p(cambios.sharepointFolderId)}`);
       if (cambios.sharepointFolderUrl !== undefined) sets.push(`sharepoint_folder_url = ${p(cambios.sharepointFolderUrl)}`);
+      if (cambios.sharepointFolderPath !== undefined) sets.push(`sharepoint_folder_path = ${p(cambios.sharepointFolderPath)}`);
       if (sets.length === 0) return;
       await consultar(
         `update solicitudes set ${sets.join(', ')}, last_sync_at = now() where id = ${p(id)}`,
@@ -185,6 +192,16 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
             set transcript_status = $2, transcript_url = $3, transcript_text = coalesce($4, transcript_text), actualizado_en = now()
           where id = $1`,
         [id, datos.status, datos.url, datos.texto ?? null],
+      );
+    },
+
+    async marcarInformeIa(id, estado) {
+      await consultar(
+        `update public.solicitudes
+            set informe_ia_estado = $2, informe_ia_en = case when $2 = 'listo' then now() else informe_ia_en end,
+                actualizado_en = now()
+          where id = $1`,
+        [id, estado],
       );
     },
   };

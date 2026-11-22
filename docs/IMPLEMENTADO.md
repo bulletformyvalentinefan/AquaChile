@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Registro
 > **Dueño:** Equipo
-> **Última revisión:** 2026-11-20
+> **Última revisión:** 2026-11-21
 > **Implementado en:** código y migraciones del repositorio
 > **Reemplaza / Reemplazado por:** —
 
@@ -29,10 +29,10 @@ Si una feature no está aquí, puede estar en:
 | Candidatos | Listado, búsqueda, alta y edición | Implementado | `frontend/src/pages/CandidatosPage.tsx`, `CandidatoFormPage.tsx`, `backend/src/modules/candidatos/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Solicitudes | Listado, creación, detalle, filtros, responsable y estados | Implementado | `frontend/src/pages/SolicitudesPage.tsx`, `SolicitudNuevaPage.tsx`, `SolicitudDetallePage.tsx`, `backend/src/modules/solicitudes/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Evaluaciones | Registro de fecha, resultado, observaciones y cierre automático | Implementado | `frontend/src/components/EvaluacionSeccion.tsx`, `backend/src/modules/evaluaciones/`, trigger `20261104150000_trigger_informe_enviado.sql` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
-| Planner | Tablero de 4 etapas, arrastre, fecha de entrevista persistente | Implementado | `frontend/src/pages/PlannerPage.tsx`, migración `20261104120000_planner_documentos.sql`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
-| Documentos | Carga a SharePoint, extracción de texto y descarga con sesión (3 tipos, 5 MB) | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/documentos/`, migración `20261119140000_m365_documentos.sql` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
-| Microsoft 365 · integración | Workspace, Graph app-only, lectura de Planner/SharePoint/Teams y escritura con outbox/worker (carpeta, tarea y correo) | Implementado | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119150000` | [M365](producto-m365/PRODUCTO_M365.md) |
-| Microsoft 365 · flujo | Reunión de Teams, transcripción VTT, informes Excel manuales y asistidos por IA, sync Planner/delta | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/SolicitudDetallePage.tsx`, migraciones `20261119160000`–`20261119170000` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
+| Planner | Tablero único de buckets y tareas reales de Microsoft Planner | Implementado | `frontend/src/pages/PlannerPage.tsx`, `backend/src/modules/m365/m365.service.ts`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| Documentos | Navegador único de SharePoint; el archivo vive en `Año/Mes/Nombre - Cargo` | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/m365/`, migración `20261121120000` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
+| Microsoft 365 · integración | Workspace, Graph app-only, carpetas automáticas y tarjetas de Planner sin botones | Implementado | `backend/src/modules/m365/`, `frontend/src/pages/ArchivosPage.tsx`, migración `20261121120000` | [M365](producto-m365/PRODUCTO_M365.md) |
+| Microsoft 365 · flujo | Tablero único de Planner, reunión de Teams con el usuario que mueve, transcripción e informe IA automático | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/PlannerPage.tsx` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
 | Requisiciones | Catálogos, perfiles versionados, requisiciones con aprobación y publicación, portal de empleo y postulación por vacante | Implementado | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*`, migración `20261120140000` | [S1](evolucion/11-ROADMAP.md) |
 | Expediente | Auditoría, timeline, vista consolidada, comunicaciones y portal tokenizado del candidato | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx`, `MiPostulacionPage.tsx`, migración `20261120160000` | [S2](evolucion/11-ROADMAP.md) |
 | Notificaciones | Cola en Postgres, proveedor HTTP Maddy/smtp2http y hooks de postulación, entrevista, evaluación e informe | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` | [S1](evolucion/11-ROADMAP.md) |
@@ -53,9 +53,9 @@ Si una feature no está aquí, puede estar en:
 | Auth | Sesión por correo, rol en servidor | Contraseña, MFA, recuperación, SSO | Suplantación por UUID |
 | RLS | RLS habilitado en tablas | Políticas por usuario/asignación | Acceso privilegiado del backend |
 | Storage | Documentos en SharePoint, metadatos en Postgres, 5 MB | Retención, auditoría de accesos, antivirus e importación delta | Dependencia de SharePoint |
-| Auditoría | Logs de aplicación | Tabla de eventos, accesos, cambios | No se puede demostrar quién hizo qué |
-| Notificaciones | — | Correo/WhatsApp, plantillas, recordatorios | Dependencia de correo manual |
-| M365 | Lectura de Planner/SharePoint/Teams, escritura con outbox/worker, reunión de Teams, transcripción VTT e informes Excel (manual e IA) | Validar con tenant real, SSO, plantillas/cell mapping e importación delta a Postgres | Escritura y sync parciales |
+| Auditoría | Tabla de eventos y timeline en expediente | Accesos, descargas y export completo | Trazabilidad parcial |
+| Notificaciones | Cola y envío HTTP/SMTP | Entrantes, preferencias y plantillas editables | Dependencia del proveedor |
+| M365 | Carpetas automáticas, tablero de Planner, Teams, transcripción e informe IA | Validar con tenant real, SSO, plantillas/cell mapping e importación delta | Dependencia de Graph |
 | S1 | Requisiciones, perfiles, portal y postulación | Adjuntos públicos, knockout y aprobación finanzas | Flujo base sin antivirus |
 | S2 | Expediente, auditoría y portal del candidato | Retención, export completo y derechos resueltos | Token y permisos sensibles |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |

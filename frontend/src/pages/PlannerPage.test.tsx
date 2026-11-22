@@ -1,85 +1,83 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderEn, solicitud } from '../test/utils';
+import { renderEn } from '../test/utils';
 import { PlannerPage } from './PlannerPage';
 
-const api = vi.hoisted(() => ({ listar: vi.fn(), moverPlanner: vi.fn() }));
-vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
-const apiM365 = vi.hoisted(() => ({ agendar: vi.fn(), tareas: vi.fn(), reuniones: vi.fn() }));
-vi.mock('../api/m365', () => ({ apiM365 }));
-const google = vi.hoisted(() => ({ cargarGoogleCalendar: vi.fn(), crearEventoGoogle: vi.fn() }));
-vi.mock('../api/googleCalendar', () => ({ ...google, GOOGLE_CLIENT_ID: 'test-client-id', ZONA_ENTREVISTA: 'America/Santiago' }));
+const m365 = vi.hoisted(() => ({ tablero: vi.fn(), agendar: vi.fn(), reuniones: vi.fn() }));
+const solicitudes = vi.hoisted(() => ({ moverPlanner: vi.fn(), actualizar: vi.fn() }));
+const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
+vi.mock('../api/m365', () => ({ apiM365: m365 }));
+vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
+vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 
-const pendiente = solicitud({
-  id: 's1',
-  estado: 'Pendiente',
-  etapaPlanner: 'Evaluación Recibida',
-  responsableId: '00000000-0000-4000-8000-000000000003',
-  responsableNombre: 'Elena Evaluadora',
-});
+const tarea = {
+  id: 't1',
+  titulo: 'Pedro Ficticio - Operador',
+  bucketId: 'b1',
+  bucketNombre: 'Evaluación Recibida',
+  porcentaje: 0,
+  inicio: null,
+  vencimiento: null,
+  creado: '2026-11-20T00:00:00Z',
+  url: 'https://planner/t1',
+  solicitudId: 's1',
+  candidatoNombre: 'Pedro Ficticio',
+  cargo: 'Operador',
+  familia: 'Operativo',
+  estado: 'Pendiente' as const,
+  etapaPlanner: 'Evaluación Recibida' as const,
+  sharepointFolderUrl: 'https://sharepoint/pedro',
+  fechaEntrevista: null,
+  horaEntrevista: null,
+  joinWebUrl: null,
+  transcriptStatus: 'pendiente',
+  informeIaEstado: 'pendiente',
+  responsableId: 'u1',
+  responsableNombre: 'Elena',
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.listar.mockResolvedValue([pendiente]);
-  api.moverPlanner.mockResolvedValue(pendiente);
-  apiM365.agendar.mockResolvedValue({ solicitud: pendiente, joinWebUrl: null });
-  apiM365.tareas.mockResolvedValue([]);
-  apiM365.reuniones.mockResolvedValue([]);
-  google.cargarGoogleCalendar.mockResolvedValue(undefined);
-  google.crearEventoGoogle.mockResolvedValue('https://calendar.google.com/calendar/event?eid=123');
+  m365.tablero.mockResolvedValue({
+    buckets: [
+      { id: 'b1', nombre: 'Evaluación Recibida' },
+      { id: 'b2', nombre: 'Entrevista Agendada' },
+    ],
+    tareas: [tarea],
+  });
+  m365.reuniones.mockResolvedValue([]);
+  m365.agendar.mockResolvedValue({ solicitud: {}, joinWebUrl: 'https://teams/join' });
+  solicitudes.moverPlanner.mockResolvedValue({});
+  solicitudes.actualizar.mockResolvedValue({});
+  usuarios.listar.mockResolvedValue([{ id: 'u1', nombre: 'Elena', correo: 'e@demo.cl', rol: 'evaluador' }]);
 });
 
 describe('PlannerPage', () => {
-  it('pide la fecha y persiste el movimiento al soltar en Entrevista Agendada', async () => {
+  it('muestra un solo tablero con las tareas reales de Planner', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
-
-    const nombre = await screen.findByText('Pedro Ficticio');
-    const card = nombre.closest('[draggable="true"]');
-    expect(card).not.toBeNull();
-
-    fireEvent.dragStart(card!);
-    fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!);
-
-    const fecha = await screen.findByLabelText('Fecha de entrevista');
-    fireEvent.change(fecha, { target: { value: '2026-11-10' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-
-    await waitFor(() => expect(apiM365.agendar).toHaveBeenCalledWith('s1', '2026-11-10', '10:00'));
+    expect(await screen.findByText('Pedro Ficticio · Operador')).toBeInTheDocument();
+    expect(screen.getByText('Evaluación Recibida')).toBeInTheDocument();
+    expect(screen.getByText('Entrevista Agendada')).toBeInTheDocument();
+    expect(screen.queryByText('Plan de Microsoft Planner')).not.toBeInTheDocument();
   });
 
-  it('muestra el error del servidor cuando la transición no es válida', async () => {
-    api.moverPlanner.mockRejectedValueOnce(new Error('Solo un administrador puede retroceder una etapa'));
+  it('abre el detalle de la tarjeta con SharePoint y sin botones de sincronización', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
-
-    const nombre = await screen.findByText('Pedro Ficticio');
-    fireEvent.dragStart(nombre.closest('[draggable="true"]')!);
-    fireEvent.drop(screen.getByText('Informe enviado').parentElement!);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Solo un administrador puede retroceder una etapa');
+    await userEvent.click(await screen.findByText('Pedro Ficticio · Operador'));
+    expect(screen.getByText(/SharePoint:/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir carpeta' })).toHaveAttribute('href', 'https://sharepoint/pedro');
+    expect(screen.queryByRole('button', { name: 'Sincronizar SharePoint' })).not.toBeInTheDocument();
   });
 
-  it('guarda la entrevista antes de pedir acceso a Google y permite reintentar sin volver a guardar', async () => {
-    google.crearEventoGoogle.mockRejectedValueOnce(new Error('Acceso cancelado'));
+  it('pide fecha y hora al mover a Entrevista Agendada y crea la reunión de Teams', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
-
-    fireEvent.dragStart((await screen.findByText('Pedro Ficticio')).closest('[draggable="true"]')!);
-    fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!);
-    await userEvent.selectOptions(await screen.findByLabelText('Calendario de entrevista'), 'google');
-    fireEvent.change(screen.getByLabelText('Fecha de entrevista'), { target: { value: '2026-11-10' } });
-    fireEvent.change(screen.getByLabelText('Hora de entrevista'), { target: { value: '14:30' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-
-    const anadir = await screen.findByRole('button', { name: 'Añadir a Google Calendar' });
-    expect(api.moverPlanner).toHaveBeenCalledWith('s1', 'Entrevista Agendada', '2026-11-10');
-    expect(apiM365.agendar).not.toHaveBeenCalled();
-    expect(google.crearEventoGoogle).not.toHaveBeenCalled();
-    await userEvent.click(anadir);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Acceso cancelado');
-    await userEvent.click(anadir);
-
-    expect(await screen.findByRole('link', { name: 'Ver en Google Calendar' })).toHaveAttribute('href', 'https://calendar.google.com/calendar/event?eid=123');
-    expect(google.crearEventoGoogle).toHaveBeenLastCalledWith({ id: 's1', fecha: '2026-11-10', hora: '14:30' });
-    expect(api.moverPlanner).toHaveBeenCalledTimes(1);
+    const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;
+    fireEvent.dragStart(tarjeta, { dataTransfer: { setData: vi.fn(), effectAllowed: '' } });
+    fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!, { dataTransfer: { getData: () => 't1' } });
+    fireEvent.change(await screen.findByLabelText('Fecha de entrevista'), { target: { value: '2026-11-25' } });
+    fireEvent.change(screen.getByLabelText('Hora de entrevista'), { target: { value: '10:00' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Crear reunión de Teams' }));
+    await waitFor(() => expect(m365.agendar).toHaveBeenCalledWith('s1', '2026-11-25', '10:00'));
   });
 });

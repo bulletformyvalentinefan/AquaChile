@@ -38,10 +38,14 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
     if (!solicitud) throw noEncontrado('Solicitud');
     if (solicitud.sharepointFolderId) return solicitud.sharepointFolderId;
 
-    const carpeta = await cliente.crearCarpeta(ws, `${solicitud.candidatoNombre} - ${solicitud.cargo}`);
+    const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
+    const [anio, mes] = fecha.split('-');
+    const ruta = [anio, mes, `${solicitud.candidatoNombre} - ${solicitud.cargo}`.replace(/[\\/]/g, '-')];
+    const carpeta = await cliente.asegurarRuta(ws, ruta);
     await solicitudes.marcarSync(solicitudId, {
       sharepointFolderId: carpeta.id,
       sharepointFolderUrl: carpeta.webUrl,
+      sharepointFolderPath: ruta.join('/'),
     });
     return carpeta.id;
   }

@@ -20,8 +20,8 @@ La aplicación cubre el flujo completo de reclutamiento y evaluación psicolabor
 - Revisión y triaje de postulaciones.
 - Gestión de candidatos y solicitudes.
 - Evaluaciones psicolaborales.
-- Planner de cuatro etapas y carpetas de documentos.
-- Paneles de Planner, SharePoint y Teams integrados en Planner, Archivos y la ficha de solicitud.
+- Planner con un tablero único de Microsoft Planner.
+- Archivos con un navegador único sobre SharePoint.
 - Asistente Salmi.
 
 Todos los datos son ficticios. La aplicación no es un portal oficial de AquaChile ni debe usarse con información personal real.
@@ -88,7 +88,7 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 
 Las rutas internas están protegidas por `RutaPrivada`; la UI además oculta acciones según `puede()` en `context/SesionContext.tsx`.
 
-La ficha de solicitud permite sincronizar con SharePoint/Planner, agendar en Teams, enviar correo, procesar la transcripción y generar informes Excel. Los paneles de solo lectura se reutilizan en Planner y Archivos.
+La ficha permite mover la tarjeta, crear la reunión de Teams y revisar SharePoint, transcripción e informe IA. La sincronización con Graph y el procesamiento de la entrevista ocurren en segundo plano, sin botones manuales.
 
 El expediente consolida procesos, postulaciones, documentos, comunicaciones y timeline. El portal tokenizado permite al candidato consultar su estado y pedir derechos sin sesión interna.
 
@@ -116,15 +116,6 @@ Cuentas de demostración (sin contraseña):
 | `evaluador5@demo.cl` | Evaluador |
 | `jefatura@demo.cl` | Jefatura |
 
-## Google Calendar
-
-1. En Google Cloud, habilita **Google Calendar API** y configura la pantalla de consentimiento OAuth. Añade el permiso `https://www.googleapis.com/auth/calendar.events.owned`. Si el consentimiento está en modo de prueba, añade las cuentas de prueba autorizadas.
-2. Crea un **ID de cliente OAuth de aplicación web**. Registra `http://localhost:5173` y el origen HTTPS de tu despliegue en **Orígenes autorizados de JavaScript**. No se usa un URI de redirección: el consentimiento se abre en una ventana emergente.
-3. Define `VITE_GOOGLE_CALENDAR_CLIENT_ID` con el **ID público** del cliente en `frontend/.env.local` y reinicia Vite. Para Docker, pásalo como `--build-arg VITE_GOOGLE_CALENDAR_CLIENT_ID=...`; para la publicación de GitHub Actions, define la variable de repositorio del mismo nombre y genera una nueva imagen. No se requiere un secreto de cliente. Sin el ID, la opción no aparece.
-4. En **Planner**, mueve una solicitud con responsable a **Entrevista Agendada**, elige **Google Calendar**, guarda y pulsa **Añadir a Google Calendar**. También puedes abrir el flujo desde una tarjeta ya agendada. Autoriza una cuenta de prueba y comprueba el evento con **Ver en Google Calendar**.
-
-El evento dura 30 minutos en la zona `America/Santiago`, se crea en el calendario principal de la cuenta seleccionada y no incluye nombres de postulantes, invitados ni notificaciones. La autorización se usa en el navegador para crear el evento; el token no se guarda ni se envía al backend. El Planner conserva la fecha aunque Google falle. Puedes reintentar con la misma fecha y hora; los cambios de fecha, hora o cancelación se gestionan manualmente en Google Calendar.
-
 ## Pruebas y build
 
 ```bash
@@ -134,7 +125,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter frontend build
 ```
 
-Al 2026-11-20: **24 archivos y 96 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
+Al 2026-11-21: **24 archivos y 94 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
 El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
 

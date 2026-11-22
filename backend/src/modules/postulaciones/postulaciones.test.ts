@@ -15,6 +15,7 @@ describe('postulaciones', () => {
     const s = repos.datos[0];
     expect(s.observaciones).toBe(`Postulación recibida desde el portal público.\nCV: ${p.cvUrl}\nMensaje: ${p.mensaje}`);
     expect(repos.documentosDatos[0]).toMatchObject({ solicitudId: s.id, tipo: 'cv', url: p.cvUrl });
+    expect(repos.outboxDatos.map((o) => o.operation)).toEqual(['crear_carpeta_sharepoint', 'crear_tarea_planner']);
     expect((await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones })).status).toBe(200);
   });
 

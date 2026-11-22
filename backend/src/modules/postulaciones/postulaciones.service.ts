@@ -8,6 +8,7 @@ import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoS1 } from '../s1/s1.repository.js';
+import type { ServicioM365 } from '../m365/m365.service.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
 
@@ -19,6 +20,7 @@ interface Deps {
   notificaciones?: ServicioNotificaciones;
   s1?: RepoS1;
   auditoria?: ServicioAuditoria;
+  m365?: Pick<ServicioM365, 'sincronizarSolicitud'>;
 }
 
 function codigo(id: string): string {
@@ -34,7 +36,7 @@ function nombreCv(url: string, nombre: string): string {
   }
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria }: Deps) {
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365 }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -106,6 +108,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       if (postulacion.cvUrl) {
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
+      // Provisiona carpeta y tarjeta sin intervención manual.
+      await m365?.sincronizarSolicitud(solicitud.id);
 
       const actualizada = await actualizar(id, 'Aceptada');
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_aceptada', datos: { solicitudId: solicitud.id } });

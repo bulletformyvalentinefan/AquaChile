@@ -38,6 +38,15 @@ export function crearControladorM365(servicio: ServicioM365) {
     res.json(await servicio.tareas());
   };
 
+  const tablero: RequestHandler = async (_req, res) => {
+    res.json(await servicio.tablero());
+  };
+
+  const archivos: RequestHandler = async (req, res) => {
+    const { ruta } = filtrosItemsSchema.parse(req.query);
+    res.json(await servicio.archivos(ruta));
+  };
+
   const items: RequestHandler = async (req, res) => {
     const { ruta } = filtrosItemsSchema.parse(req.query);
     res.json(await servicio.items(ruta));
@@ -64,7 +73,8 @@ export function crearControladorM365(servicio: ServicioM365) {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
     const { fecha, hora } = agendarSchema.parse(req.body);
-    res.json(await servicio.agendar(id.data, fecha, hora));
+    const usuario = res.locals.usuario as { correo?: string } | undefined;
+    res.json(await servicio.agendar(id.data, fecha, hora, usuario?.correo));
   };
 
   const generarInforme: RequestHandler = async (req, res) => {
@@ -86,7 +96,7 @@ export function crearControladorM365(servicio: ServicioM365) {
   };
 
   return {
-    estado, guardar, probar, tareas, items, reuniones, sincronizar,
+    estado, guardar, probar, tareas, tablero, archivos, items, reuniones, sincronizar,
     enviarCorreo, agendar, generarInforme, procesarTranscripcion, generarInformeIA,
   };
 }

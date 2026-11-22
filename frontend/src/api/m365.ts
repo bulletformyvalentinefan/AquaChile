@@ -1,11 +1,13 @@
 // Llamadas al backend para la integración Microsoft 365.
 import type {
+  ArchivoM365,
   DatosWorkspaceM365,
   EstadoM365,
   ItemM365,
   ReunionM365,
   ResultadoConexionM365,
   Solicitud,
+  TableroM365,
   TareaM365,
   WorkspaceM365,
 } from '../lib/types';
@@ -23,6 +25,10 @@ export const apiM365 = {
   probar: () => pedir<ResultadoConexionM365>('/api/m365/probar', { method: 'POST' }),
 
   tareas: () => pedir<TareaM365[]>('/api/m365/planner/tareas'),
+
+  tablero: () => pedir<TableroM365>('/api/m365/planner/tablero'),
+
+  archivos: (ruta: string) => pedir<ArchivoM365[]>(`/api/m365/archivos${query({ ruta })}`),
 
   items: (ruta: string) => pedir<ItemM365[]>(`/api/m365/sharepoint/items${query({ ruta })}`),
 

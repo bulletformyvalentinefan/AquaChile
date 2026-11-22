@@ -1,6 +1,6 @@
 # Cobertura de testing — AquaChile
 
-**Última verificación:** 2026-11-20.
+**Última verificación:** 2026-11-21.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
 **Resultado:** 54 archivos y 241 pruebas en verde.
 
@@ -10,8 +10,8 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 24 | 96 |
-| Backend | Vitest, Supertest, repositorios en memoria | 23 | 110 |
+| Frontend | Vitest, Testing Library, jsdom | 24 | 94 |
+| Backend | Vitest, Supertest, repositorios en memoria | 23 | 112 |
 | Asistente | Vitest, Supertest | 7 | 35 |
 | **Total** | | **54** | **241** |
 

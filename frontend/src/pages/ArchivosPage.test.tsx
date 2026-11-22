@@ -1,86 +1,55 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderEn, solicitud } from '../test/utils';
 import { ArchivosPage } from './ArchivosPage';
 
-const solicitudes = vi.hoisted(() => ({ listar: vi.fn(), obtener: vi.fn() }));
-const documentos = vi.hoisted(() => ({ listar: vi.fn(), subir: vi.fn(), descargar: vi.fn() }));
-const m365 = vi.hoisted(() => ({ items: vi.fn() }));
-vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
-vi.mock('../api/documentos', () => ({ apiDocumentos: documentos }));
+const m365 = vi.hoisted(() => ({ archivos: vi.fn() }));
+const solicitudes = vi.hoisted(() => ({ obtener: vi.fn() }));
 vi.mock('../api/m365', () => ({ apiM365: m365 }));
+vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 
-const pedro = solicitud({
-  id: 's1',
-  candidatoNombre: 'Pedro Ficticio',
-  responsableNombre: 'Elena Evaluadora',
-  fechaSolicitud: '2026-10-01',
-});
+const carpeta = {
+  id: 'f1',
+  nombre: '2026',
+  esCarpeta: true,
+  tamano: null,
+  url: 'https://sharepoint/2026',
+  modificado: null,
+  solicitud: null,
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  solicitudes.listar.mockResolvedValue([pedro]);
-  solicitudes.obtener.mockResolvedValue(pedro);
-  documentos.listar.mockResolvedValue([]);
-  m365.items.mockResolvedValue([]);
+  m365.archivos.mockResolvedValue([carpeta]);
+  solicitudes.obtener.mockResolvedValue(solicitud());
 });
 
 describe('ArchivosPage', () => {
-  it('abre directamente la carpeta del postulante desde /archivos/:solicitudId', async () => {
-    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
-
-    expect(await screen.findByText('Octubre 2026')).toBeInTheDocument();
-    await waitFor(() => expect(documentos.listar).toHaveBeenCalledWith('s1'));
-  });
-
-  it('carga la solicitud por id aunque no esté en el listado', async () => {
-    solicitudes.listar.mockResolvedValue([]);
-    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
-
-    expect(await screen.findByText('Octubre 2026')).toBeInTheDocument();
-    expect(solicitudes.obtener).toHaveBeenCalledWith('s1');
-  });
-
-  it('filtra postulantes cuando el mes tiene muchos', async () => {
-    const muchas = Array.from({ length: 6 }, (_, i) =>
-      solicitud({
-        id: `s${i + 1}`,
-        candidatoNombre: i === 0 ? 'Camila Rojas' : `Postulante ${i + 1}`,
-        responsableNombre: 'Elena Evaluadora',
-        fechaSolicitud: '2026-10-01',
-      }),
-    );
-    solicitudes.listar.mockResolvedValue(muchas);
-    solicitudes.obtener.mockResolvedValue(muchas[0]);
-    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
-
-    await userEvent.type(await screen.findByLabelText('Buscar postulante'), 'camila');
-
-    expect(screen.getByRole('button', { name: /Camila Rojas/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Postulante 2/ })).not.toBeInTheDocument();
-    expect(screen.getByText('1 de 6')).toBeInTheDocument();
-  });
-
-  it('sube un archivo desde el diálogo de carga', async () => {
-    documentos.subir.mockResolvedValue({});
-    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Subir Archivo' }));
-    const dialogo = screen.getByRole('dialog', { name: 'Subir Archivo' });
-    const archivo = new File(['contenido'], 'cv.pdf', { type: 'application/pdf' });
-    fireEvent.change(dialogo.querySelector('input[type="file"]')!, { target: { files: [archivo] } });
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Subir Archivo' }));
-
-    await waitFor(() => expect(documentos.subir).toHaveBeenCalledWith('s1', 'cv', archivo));
-  });
-
-  it('abre la biblioteca real de SharePoint desde el navegador de archivos', async () => {
+  it('navega las carpetas reales de SharePoint', async () => {
     renderEn(<ArchivosPage />, { ruta: '/archivos' });
+    await userEvent.click(await screen.findByRole('button', { name: '2026' }));
+    expect(m365.archivos).toHaveBeenLastCalledWith('2026');
+  });
 
-    await userEvent.click(await screen.findByRole('button', { name: /SharePoint/ }));
+  it('abre la carpeta vinculada de una solicitud', async () => {
+    solicitudes.obtener.mockResolvedValue(solicitud({
+      sharepointFolderPath: '2026/11/Pedro Ficticio - Operador',
+    }));
+    renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
+    expect(await screen.findByText('2026')).toBeInTheDocument();
+    await waitFor(() => expect(m365.archivos).toHaveBeenCalledWith('2026/11/Pedro Ficticio - Operador'));
+  });
 
-    expect(await screen.findByText('Biblioteca de SharePoint')).toBeInTheDocument();
-    await waitFor(() => expect(m365.items).toHaveBeenCalledWith(''));
+  it('muestra los archivos de la carpeta', async () => {
+    m365.archivos.mockResolvedValue([{
+      ...carpeta,
+      id: 'f2',
+      nombre: 'Informe.pdf',
+      esCarpeta: false,
+      url: 'https://sharepoint/informe.pdf',
+    }]);
+    renderEn(<ArchivosPage />, { ruta: '/archivos' });
+    expect(await screen.findByRole('link', { name: 'Informe.pdf' })).toHaveAttribute('href', 'https://sharepoint/informe.pdf');
   });
 });

@@ -35,12 +35,18 @@ async function procesarEntrada(
   entrada: EntradaOutbox,
 ): Promise<void> {
   if (entrada.operation === 'crear_carpeta_sharepoint') {
+    const ruta = Array.isArray(entrada.payload.ruta)
+      ? (entrada.payload.ruta as string[]).map((x) => String(x).trim()).filter(Boolean)
+      : [];
     const nombre = String(entrada.payload.nombre ?? '').trim();
-    if (!nombre) throw new Error('Falta el nombre de la carpeta en la operación');
-    const carpeta = await cliente.crearCarpeta(workspace, nombre);
+    if (ruta.length === 0 && !nombre) throw new Error('Falta la ruta de la carpeta en la operación');
+    const carpeta = ruta.length > 0
+      ? await cliente.asegurarRuta(workspace, ruta)
+      : await cliente.crearCarpeta(workspace, nombre);
     await guardar(entrada.aggregateId, {
       sharepoint_folder_id: carpeta.id,
       sharepoint_folder_url: carpeta.webUrl,
+      sharepoint_folder_path: ruta.join('/'),
       sync_estado: 'SINCRONIZADO',
       last_sync_at: new Date().toISOString(),
     });
