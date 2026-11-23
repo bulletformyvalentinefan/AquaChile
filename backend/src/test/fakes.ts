@@ -740,6 +740,8 @@ export function reposEnMemoria(
         .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
       obtener: async (id) => datos.find((s) => s.id === id) ?? null,
+      obtenerPorMeetingId: async (teamsMeetingId: string) =>
+        datos.find((s) => s.teamsMeetingId === teamsMeetingId) ?? null,
       obtenerUltimaPorCandidato: async (candidatoId) =>
         [...datos]
           .filter((s) => s.candidatoId === candidatoId)
@@ -853,6 +855,24 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async moverArchivo(_ws: WorkspaceM365, id: string, parentId: string, nombre: string) {
       registro.push(`moverArchivo:${id}->${parentId}`);
       return { id, nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/${parentId}/${nombre}`, modificado: null };
+    },
+    async obtenerOnlineMeetingId(_ws: WorkspaceM365, joinWebUrl: string) {
+      registro.push(`obtenerOnlineMeetingId:${joinWebUrl}`);
+      return 'online-1';
+    },
+    async actualizarReunionOnline(_ws: WorkspaceM365, meetingId: string) {
+      registro.push(`actualizarReunionOnline:${meetingId}`);
+    },
+    async crearSuscripcion(datos: { expirationDateTime: string }) {
+      registro.push('crearSuscripcion');
+      return { id: 'sub-1', expirationDateTime: datos.expirationDateTime };
+    },
+    async renovarSuscripcion(id: string, expirationDateTime: string) {
+      registro.push(`renovarSuscripcion:${id}`);
+      return { id, expirationDateTime };
+    },
+    async eliminarSuscripcion(id: string) {
+      registro.push(`eliminarSuscripcion:${id}`);
     },
     async subirArchivo(_ws: WorkspaceM365, folderId: string, nombre: string) {
       registro.push(`subirArchivo:${folderId}/${nombre}`);

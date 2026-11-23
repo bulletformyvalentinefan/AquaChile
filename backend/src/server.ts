@@ -12,6 +12,8 @@ import { crearClienteGraph } from './modules/m365/graph.client.js';
 import { crearRepoM365 } from './modules/m365/m365.repository.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
 import { crearRepoOutbox } from './modules/m365/outbox.repository.js';
+import { crearRepoSuscripcionesGraph } from './modules/m365/suscripciones.repository.js';
+import { crearServicioSuscripcionesGraph } from './modules/m365/suscripciones.service.js';
 import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m365/m365.worker.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import { crearRepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
@@ -69,6 +71,13 @@ const servicioM365 = crearServicioM365({
   usuarios,
   credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),
 });
+const suscripciones = crearServicioSuscripcionesGraph({
+  repo: crearRepoSuscripcionesGraph(consultar),
+  cliente: clienteM365,
+  outbox,
+  notificationUrl: config.graphWebhookUrl,
+  clientState: config.graphWebhookClientState,
+});
 
 const app = crearApp(
   {
@@ -89,7 +98,7 @@ const app = crearApp(
     expediente,
     portal,
   },
-  { verificarBase, clienteM365, notificaciones, m365: servicioM365 },
+  { verificarBase, clienteM365, notificaciones, m365: servicioM365, suscripciones },
 );
 
 // Actualiza solo los campos de espejo de una solicitud, con columnas fijas.
@@ -114,6 +123,15 @@ const server = app.listen(config.port, '0.0.0.0', () => {
   }
 });
 
+// Suscripción Graph a transcripciones: se crea al arrancar y se renueva cada 30 min.
+function renovarSuscripcionGraph() {
+  void suscripciones.asegurar()
+    .catch((error) => console.error('Suscripción Graph:', error instanceof Error ? error.message : error));
+}
+void renovarSuscripcionGraph();
+const intervaloSuscripciones = setInterval(renovarSuscripcionGraph, 30 * 60_000);
+intervaloSuscripciones.unref();
+
 // Worker M365: procesa el outbox cada 5 s, fuera del request HTTP.
 // shortcut: worker in-process; extraer a un proceso/pod separado si el volumen crece.
 const intervaloWorker = setInterval(() => {
@@ -126,6 +144,8 @@ const intervaloWorker = setInterval(() => {
     agendarEntrevista: async (id, fecha, hora, organizador) => {
       await servicioM365.crearReunionEntrevista(id, fecha, hora, organizador);
     },
+    procesarTranscripcion: (meetingId, transcriptId) =>
+      servicioM365.procesarTranscripcionNotificada(meetingId, transcriptId),
   }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 5_000);
 intervaloWorker.unref();

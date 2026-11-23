@@ -6,6 +6,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Transcripciones automáticas de Teams] — 2026-11-23
+
+### Added
+- Suscripción tenant-wide a `communications/onlineMeetings/getAllTranscripts` con renovación automática cada 30 minutos.
+- Webhook público `/api/webhooks/graph` con validación, `clientState` e idempotencia en `graph_eventos`.
+- Worker que descarga el VTT, lo guarda en SharePoint y actualiza la solicitud.
+- Grabación y transcripción automáticas al agendar (`recordAutomatically`, `allowRecording`, `allowTranscription`).
+- Las reuniones sin transcripción pasan a `sin_transcripcion` en vez de quedar pendientes para siempre.
+
+### Verification
+- Backend: 147 pruebas.
+
+---
+
+## [Detalle de solicitud por pestañas] — 2026-11-22
+
+### Changed
+- La solicitud se divide en Resumen, Evaluación y Comunicaciones.
+- Se eliminan datos duplicados y los accesos a SharePoint/Teams quedan compactos.
+- Comunicaciones muestra solo los últimos correos y resume los errores.
+
+### Verification
+- Frontend: 103 pruebas.
+
+---
+
 ## [Navegación y panel más claros] — 2026-11-22
 
 ### Changed

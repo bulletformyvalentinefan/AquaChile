@@ -5,6 +5,7 @@ import type { CambiosPersistidos, FiltrosSolicitud, NuevaSolicitud, Solicitud } 
 export interface RepoSolicitudes {
   listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
   obtener(id: string): Promise<Solicitud | null>;
+  obtenerPorMeetingId(teamsMeetingId: string): Promise<Solicitud | null>;
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
@@ -102,6 +103,14 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
 
     async obtener(id) {
       const [fila] = await consultar<Solicitud>(`${SELECT} where s.id = $1`, [id]);
+      return fila ?? null;
+    },
+
+    async obtenerPorMeetingId(teamsMeetingId) {
+      const [fila] = await consultar<Solicitud>(
+        `${SELECT} where s.teams_meeting_id = $1 limit 1`,
+        [teamsMeetingId],
+      );
       return fila ?? null;
     },
 

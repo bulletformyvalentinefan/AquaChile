@@ -12,6 +12,7 @@ export interface DepsWorker {
   guardarResultado: (aggregateId: string, cambios: Record<string, string>) => Promise<void>;
   moverCv?: (solicitudId: string, cv: CvPublico) => Promise<void>;
   agendarEntrevista?: (solicitudId: string, fecha: string, hora: string, organizador?: string) => Promise<void>;
+  procesarTranscripcion?: (onlineMeetingId: string, transcriptId: string) => Promise<void>;
   limite?: number;
 }
 
@@ -22,7 +23,15 @@ export async function procesarLote(deps: DepsWorker): Promise<number> {
   const pendientes = await deps.outbox.reclamar(deps.limite ?? 10);
   for (const entrada of pendientes) {
     try {
-      await procesarEntrada(deps.cliente, workspace, deps.guardarResultado, deps.moverCv, deps.agendarEntrevista, entrada);
+      await procesarEntrada(
+        deps.cliente,
+        workspace,
+        deps.guardarResultado,
+        deps.moverCv,
+        deps.agendarEntrevista,
+        deps.procesarTranscripcion,
+        entrada,
+      );
       await deps.outbox.marcarOk(entrada.id);
     } catch (error) {
       await deps.outbox.marcarError(entrada.id, error instanceof Error ? error.message : 'Error desconocido');
@@ -37,6 +46,7 @@ async function procesarEntrada(
   guardar: (aggregateId: string, cambios: Record<string, string>) => Promise<void>,
   moverCv: DepsWorker['moverCv'],
   agendarEntrevista: DepsWorker['agendarEntrevista'],
+  procesarTranscripcion: DepsWorker['procesarTranscripcion'],
   entrada: EntradaOutbox,
 ): Promise<void> {
   if (entrada.operation === 'crear_carpeta_sharepoint') {
@@ -91,6 +101,15 @@ async function procesarEntrada(
     if (!fecha || !hora) throw new Error('Falta la fecha u hora de la entrevista');
     if (!agendarEntrevista) throw new Error('Falta el manejador para agendar la entrevista');
     await agendarEntrevista(entrada.aggregateId, fecha, hora, organizador);
+    return;
+  }
+
+  if (entrada.operation === 'procesar_transcripcion') {
+    const onlineMeetingId = String(entrada.payload.onlineMeetingId ?? '');
+    const transcriptId = String(entrada.payload.transcriptId ?? '');
+    if (!onlineMeetingId || !transcriptId) throw new Error('Falta la reunión o la transcripción');
+    if (!procesarTranscripcion) throw new Error('Falta el manejador de transcripciones');
+    await procesarTranscripcion(onlineMeetingId, transcriptId);
     return;
   }
 

@@ -2,6 +2,7 @@
 // falta o tiene un formato inválido, el proceso falla con un mensaje claro en
 // vez de arrancar a medias.
 import 'dotenv/config';
+import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 import { z } from 'zod';
 
@@ -45,6 +46,11 @@ const esquema = z.object({
   MAIL_API_TOKEN: z.string().trim().default(''),
   MAIL_FROM: z.string().trim().default('no-responder@aquachile.local'),
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
+  GRAPH_WEBHOOK_URL: z.preprocess(
+    (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
+    z.string().trim().url({ error: 'GRAPH_WEBHOOK_URL debe ser una URL' }).optional(),
+  ),
+  GRAPH_WEBHOOK_CLIENT_STATE: z.string().trim().default(''),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -99,12 +105,20 @@ function leerOrigenes(valor: string): string[] {
   return origenes;
 }
 
+const corsOrigenes = leerOrigenes(entorno.CORS_ORIGIN);
+const graphWebhookUrl = entorno.GRAPH_WEBHOOK_URL
+  ?? (corsOrigenes[0] ? `${corsOrigenes[0]}/api/webhooks/graph` : '');
+const graphWebhookClientState = entorno.GRAPH_WEBHOOK_CLIENT_STATE
+  || (entorno.AZURE_CLIENT_SECRET
+    ? createHash('sha256').update(`${entorno.AZURE_TENANT_ID}:${entorno.AZURE_CLIENT_SECRET}`).digest('hex')
+    : '');
+
 export const config = {
   nodeEnv: entorno.NODE_ENV,
   esProduccion,
   port: entorno.PORT,
   databaseUrl: entorno.DATABASE_URL ?? '',
-  corsOrigenes: leerOrigenes(entorno.CORS_ORIGIN),
+  corsOrigenes,
   trustProxy: entorno.TRUST_PROXY,
   asistenteUrl: entorno.ASISTENTE_URL ?? '',
   asistenteToken: entorno.ASISTENTE_INTERNAL_TOKEN,
@@ -112,6 +126,8 @@ export const config = {
   azureTenantId: entorno.AZURE_TENANT_ID,
   azureClientId: entorno.AZURE_CLIENT_ID,
   azureClientSecret: entorno.AZURE_CLIENT_SECRET,
+  graphWebhookUrl,
+  graphWebhookClientState,
   mailApiUrl: entorno.MAIL_API_URL ?? '',
   mailApiToken: entorno.MAIL_API_TOKEN,
   mailFrom: entorno.MAIL_FROM,
