@@ -6,6 +6,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Transcripciones de Teams] — 2026-11-22
+
+### Fixed
+- La transcripción resuelve el id de la reunión online y el organizador (GUID) desde el enlace de Teams, en vez de usar el id del evento de calendario y el correo del organizador.
+
+### Verification
+- Backend: 140 pruebas.
+
+---
+
 ## [Aceptación y agenda rápidas] — 2026-11-22
 
 ### Changed

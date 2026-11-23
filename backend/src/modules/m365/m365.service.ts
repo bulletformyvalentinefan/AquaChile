@@ -451,7 +451,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const lista = await solicitudes.listar({ limit: 500 });
       let procesadas = 0;
       for (const solicitud of lista) {
-        if (!solicitud.teamsMeetingId) continue;
+        if (!solicitud.teamsMeetingId && !solicitud.joinWebUrl) continue;
         if (solicitud.transcriptStatus === 'pendiente') {
           try {
             const resultado = await this.procesarTranscripcion(solicitud.id);
@@ -524,13 +524,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     async procesarTranscripcion(id: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
-      if (!solicitud.teamsMeetingId) throw new HttpError(409, 'La solicitud no tiene reunión de Teams');
+      if (!solicitud.teamsMeetingId && !solicitud.joinWebUrl) throw new HttpError(409, 'La solicitud no tiene reunión de Teams');
       const workspace = await exigirWorkspace();
 
-      const transcripciones = await cliente.listarTranscripciones(workspace, solicitud.teamsMeetingId);
+      const reunionId = solicitud.teamsMeetingId ?? '';
+      const transcripciones = await cliente.listarTranscripciones(workspace, reunionId, solicitud.joinWebUrl);
       if (transcripciones.length === 0) return { estado: 'pendiente' as const, url: null };
 
-      const vtt = await cliente.descargarTranscripcion(workspace, solicitud.teamsMeetingId, transcripciones[0].id);
+      const vtt = await cliente.descargarTranscripcion(workspace, reunionId, transcripciones[0].id, solicitud.joinWebUrl);
       const { folderId } = await carpetaDe(id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });

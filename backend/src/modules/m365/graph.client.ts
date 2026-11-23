@@ -582,18 +582,52 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return { id: evento.id, joinUrl: evento.onlineMeeting?.joinUrl ?? null };
   }
 
-  async function listarTranscripciones(workspace: WorkspaceM365, meetingId: string): Promise<TranscripcionTeams[]> {
-    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+  // El joinUrl trae el Oid del organizador en su contexto.
+  function idDesdeJoinUrl(joinWebUrl?: string | null): string | null {
+    if (!joinWebUrl) return null;
+    try {
+      const contexto = new URL(joinWebUrl).searchParams.get('context');
+      if (!contexto) return null;
+      const datos = JSON.parse(contexto) as { Oid?: string };
+      return datos.Oid ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function idOrganizador(workspace: WorkspaceM365): Promise<string> {
+    const organizador = workspace.organizerId;
+    if (!organizador) throw new HttpError(409, 'Configura el organizador de Teams');
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizador)) return organizador;
+    const usuario = await graphJson<{ id: string }>(`/users/${codificar(organizador)}?$select=id`);
+    return usuario.id;
+  }
+
+  // Teams guarda la reunión con un id distinto al id del evento de calendario.
+  async function idReunionOnline(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<string> {
+    if (!joinWebUrl) return meetingId;
+    const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
+    const filtro = encodeURIComponent(`JoinWebUrl eq '${joinWebUrl.replace(/'/g, "''")}'`);
+    const datos = await graphJson<{ value?: Array<{ id: string }> }>(
+      `/users/${codificar(userId)}/onlineMeetings?$filter=${filtro}`,
+    );
+    return datos.value?.[0]?.id ?? meetingId;
+  }
+
+  async function listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]> {
+    const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
+    const onlineId = await idReunionOnline(workspace, meetingId, joinWebUrl);
     const datos = await graphJson<{ value?: Array<{ id: string; createdDateTime?: string }> }>(
-      `/users/${codificar(workspace.organizerId)}/onlineMeetings/${codificar(meetingId)}/transcripts`,
+      `/users/${codificar(userId)}/onlineMeetings/${codificar(onlineId)}/transcripts`,
     );
     return (datos.value ?? []).map((t) => ({ id: t.id, creadaEn: t.createdDateTime ?? null }));
   }
 
-  async function descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string): Promise<string> {
-    if (!workspace.organizerId) throw new HttpError(409, 'Configura el organizador de Teams');
+  async function descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string, joinWebUrl?: string | null): Promise<string> {
+    const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
+    const onlineId = await idReunionOnline(workspace, meetingId, joinWebUrl);
     const respuesta = await graphFetch(
-      `/users/${codificar(workspace.organizerId)}/onlineMeetings/${codificar(meetingId)}/transcripts/${codificar(transcriptId)}/content`,
+      `/users/${codificar(userId)}/onlineMeetings/${codificar(onlineId)}/transcripts/${codificar(transcriptId)}/content`,
       { headers: { Accept: 'text/vtt' } },
     );
     return respuesta.text();
