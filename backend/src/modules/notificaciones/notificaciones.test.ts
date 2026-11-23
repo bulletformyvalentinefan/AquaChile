@@ -24,7 +24,7 @@ describe('notificaciones', () => {
 
   it('encola y marca enviado cuando el proveedor responde', async () => {
     const r = repos();
-    const enviar = vi.fn(async (_mensaje: Mensaje) => {});
+    const enviar = vi.fn(async (_mensaje: Mensaje) => ({}));
     const servicio = crearServicioNotificaciones({ repo: r.mensajes, proveedor: { enviar } });
 
     await servicio.encolar({

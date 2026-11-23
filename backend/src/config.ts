@@ -47,6 +47,12 @@ const esquema = z.object({
     .default('aquachile.plop.blog')
     .refine((valor) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(valor), { error: 'BREVO_DOMINIO debe ser un dominio' }),
   MAIL_REPLY_TO: z.string().trim().default(''),
+  // Buzón real que figura como ORGANIZER del .ics (recibe los RSVP).
+  MAIL_ORGANIZADOR: z.string().trim().default(''),
+  // Tope diario por debajo de los 300 créditos del plan free de Brevo.
+  MAIL_MAX_DIARIO: z.coerce.number().int().positive().max(300).default(280),
+  // Token del webhook de eventos de Brevo (va en la URL).
+  BREVO_WEBHOOK_TOKEN: z.string().trim().default(''),
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
   GRAPH_WEBHOOK_URL: z.preprocess(
     (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
@@ -133,5 +139,9 @@ export const config = {
   mailApiKey: entorno.BREVO_API_KEY,
   mailDominio: entorno.BREVO_DOMINIO,
   mailReplyTo: entorno.MAIL_REPLY_TO,
+  mailOrganizador: entorno.MAIL_ORGANIZADOR || entorno.MAIL_REPLY_TO,
+  mailMaxDiario: entorno.MAIL_MAX_DIARIO,
+  brevoWebhookToken: entorno.BREVO_WEBHOOK_TOKEN,
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
+  appUrl: corsOrigenes[0] ?? '',
 };

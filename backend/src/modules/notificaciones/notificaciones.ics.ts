@@ -74,6 +74,8 @@ export interface EntrevistaIcs {
   descripcion: string;
   asistente: string;
   ubicacion?: string | null;
+  // Buzón real que recibe los RSVP; por defecto el alias del dominio.
+  organizador?: string;
   metodo?: MetodoIcs;
   ahora?: Date;
 }
@@ -97,7 +99,7 @@ export function construirICS(datos: EntrevistaIcs): string {
     `SUMMARY:${escapar(datos.resumen)}`,
     `DESCRIPTION:${escapar(datos.descripcion)}`,
     ...(datos.ubicacion ? [`LOCATION:${escapar(datos.ubicacion)}`] : []),
-    `ORGANIZER;CN=Reclutamiento AquaChile:mailto:${ORGANIZADOR}`,
+    `ORGANIZER;CN=Reclutamiento AquaChile:mailto:${datos.organizador || ORGANIZADOR}`,
     `ATTENDEE;RSVP=TRUE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION:mailto:${datos.asistente}`,
     `STATUS:${metodo === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'}`,
     ...(metodo === 'CANCEL'

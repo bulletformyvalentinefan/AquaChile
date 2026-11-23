@@ -1,12 +1,69 @@
-// Endpoints internos de la cola de correos.
+// Endpoints internos de la cola de correos y webhook de Brevo.
+import { timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { exigirRol } from '../../middleware/sesion.js';
 import { filtrosMensajeSchema } from './notificaciones.model.js';
+import type { RepoMensajes } from './notificaciones.repository.js';
 import type { ServicioNotificaciones } from './notificaciones.service.js';
 
 const idSchema = z.uuid();
+
+const EVENTOS: Record<string, string> = {
+  delivered: 'entregado',
+  opened: 'abierto',
+  click: 'abierto',
+  hard_bounce: 'rebotado',
+  soft_bounce: 'reintento',
+  blocked: 'bloqueado',
+  spam: 'queja',
+  invalid_email: 'invalido',
+  error: 'error',
+};
+
+function tokenValido(recibido: unknown, esperado: string): boolean {
+  if (!esperado || typeof recibido !== 'string') return false;
+  const a = Buffer.from(recibido);
+  const b = Buffer.from(esperado);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Brevo envía aquí los eventos de entrega. Sin token configurado responde 503
+// para no aceptar actualizaciones anónimas.
+export function rutasWebhookBrevo({ repo, token }: { repo: RepoMensajes; token: string }): Router {
+  const r = Router();
+  r.post('/', async (req, res) => {
+    if (!token) {
+      res.status(503).json({ error: 'Webhook no configurado' });
+      return;
+    }
+    if (!tokenValido(req.query.token, token)) {
+      res.status(401).json({ error: 'Token inválido' });
+      return;
+    }
+    const eventos = (Array.isArray(req.body) ? req.body : [req.body]) as Record<string, unknown>[];
+    for (const evento of eventos) {
+      const tipo = String(evento.event ?? '');
+      const correo = String(evento.email ?? '').trim().toLowerCase();
+      const proveedorId = String(evento['message-id'] ?? '');
+      if (['hard_bounce', 'invalid_email', 'spam'].includes(tipo) && correo) {
+        await repo.bloquear(correo, `${tipo}: ${String(evento.reason ?? '')}`.slice(0, 300));
+      }
+      const estado = EVENTOS[tipo];
+      if (proveedorId && estado) {
+        await repo.registrarEntrega(proveedorId, estado, {
+          event: tipo,
+          email: correo,
+          reason: evento.reason ?? null,
+          ts: evento.ts ?? null,
+        });
+      }
+    }
+    res.status(202).json({ ok: true });
+  });
+  return r;
+}
 
 const soporteSchema = z.object({
   nombre: z.string().trim().min(2, { error: 'Ingresa tu nombre' }).max(120),
@@ -36,6 +93,11 @@ export function rutasSoportePublico({ servicio, destinatario }: { servicio: Serv
       datos: { nombre: datos.nombre, correo: datos.correo, asunto: datos.asunto, mensaje: datos.mensaje },
       metadata: { replyTo: datos.correo },
     });
+    await servicio.encolar({
+      plantilla: 'soporte_recibido',
+      destinatario: datos.correo,
+      datos: { nombre: datos.nombre, asunto: datos.asunto },
+    });
     res.status(202).json({ ok: true });
   });
   return r;
@@ -54,9 +116,13 @@ export function rutasNotificaciones(servicio: ServicioNotificaciones): Router {
     await servicio.reintentar(id.data);
     res.status(202).json({ ok: true });
   };
+  const resumen: RequestHandler = async (_req, res) => {
+    res.json(await servicio.resumen());
+  };
 
   const r = Router();
   r.get('/', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), listar);
+  r.get('/resumen', exigirRol('admin', 'analista', 'jefatura'), resumen);
   r.post('/:id/reenviar', exigirRol('admin', 'analista'), reintentar);
   return r;
 }

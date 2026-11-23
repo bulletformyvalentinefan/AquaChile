@@ -1,14 +1,19 @@
 // Persistencia de la cola de mensajes. El worker reclama con FOR UPDATE SKIP LOCKED.
 import type { Consultar } from '../../db.js';
-import type { FiltrosMensaje, Mensaje, NuevoMensaje } from './notificaciones.model.js';
+import type { FiltrosMensaje, Mensaje, NuevoMensaje, ResumenMensajes } from './notificaciones.model.js';
 
 export interface RepoMensajes {
-  crear(datos: NuevoMensaje): Promise<Mensaje>;
+  crear(datos: NuevoMensaje): Promise<Mensaje | null>;
   listar(filtros: FiltrosMensaje): Promise<Mensaje[]>;
   reclamar(limite: number): Promise<Mensaje[]>;
-  marcarEnviado(id: string): Promise<void>;
+  marcarEnviado(id: string, proveedorId: string | null): Promise<void>;
   marcarError(id: string, error: string): Promise<void>;
   reintentar(id: string): Promise<void>;
+  enviadosHoy(): Promise<number>;
+  bloqueado(correo: string): Promise<boolean>;
+  bloquear(correo: string, motivo: string): Promise<void>;
+  registrarEntrega(proveedorId: string, estado: string, evento: Record<string, unknown>): Promise<void>;
+  resumen(): Promise<ResumenMensajes>;
 }
 
 const COLUMNAS = `
@@ -25,6 +30,11 @@ const COLUMNAS = `
   proximo_intento as "proximoIntento",
   ultimo_error    as "ultimoError",
   metadata,
+  proveedor_id    as "proveedorId",
+  entrega_estado  as "entregaEstado",
+  entrega_en      as "entregaEn",
+  eventos,
+  clave,
   creado_en       as "creadoEn",
   enviado_en      as "enviadoEn"
 `;
@@ -34,8 +44,9 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
     async crear(d) {
       const [fila] = await consultar<Mensaje>(
         `insert into public.mensajes
-           (candidato_id, solicitud_id, postulacion_id, destinatario, plantilla, asunto, cuerpo, metadata)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)
+           (candidato_id, solicitud_id, postulacion_id, destinatario, plantilla, asunto, cuerpo, metadata, clave)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         on conflict (clave) where clave is not null do nothing
          returning ${COLUMNAS}`,
         [
           d.candidatoId ?? null,
@@ -46,9 +57,10 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
           d.asunto,
           d.cuerpo,
           JSON.stringify(d.metadata ?? {}),
+          d.clave ?? null,
         ],
       );
-      return fila;
+      return fila ?? null;
     },
 
     async listar(f) {
@@ -82,7 +94,12 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
           where id in (
             select id from public.mensajes
              where estado = 'pendiente' and proximo_intento <= now()
-             order by creado_en
+             order by case
+               when plantilla in ('entrevista_agendada', 'entrevista_reagendada', 'entrevista_cancelada',
+                                  'recordatorio_entrevista', 'soporte_solicitud') then 0
+               when plantilla = 'informacion_adicional' then 1
+               else 2
+             end, creado_en
              limit $1
              for update skip locked
           )
@@ -91,13 +108,63 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
       );
     },
 
-    async marcarEnviado(id) {
+    async marcarEnviado(id, proveedorId) {
       await consultar(
         `update public.mensajes
-            set estado = 'enviado', enviado_en = now(), ultimo_error = null
+            set estado = 'enviado', enviado_en = now(), ultimo_error = null,
+                proveedor_id = coalesce($2, proveedor_id)
           where id = $1`,
-        [id],
+        [id, proveedorId],
       );
+    },
+
+    async enviadosHoy() {
+      const [fila] = await consultar<{ total: number }>(
+        `select count(*)::int as total
+           from public.mensajes
+          where enviado_en >= date_trunc('day', now() at time zone 'America/Santiago') at time zone 'America/Santiago'`,
+      );
+      return fila?.total ?? 0;
+    },
+
+    async bloqueado(correo) {
+      const [fila] = await consultar<{ existe: boolean }>(
+        `select exists(select 1 from public.correos_bloqueados where correo = $1) as existe`,
+        [correo],
+      );
+      return fila?.existe ?? false;
+    },
+
+    async bloquear(correo, motivo) {
+      await consultar(
+        `insert into public.correos_bloqueados (correo, motivo) values ($1, $2)
+         on conflict (correo) do update set motivo = excluded.motivo`,
+        [correo.toLowerCase(), motivo],
+      );
+    },
+
+    async registrarEntrega(proveedorId, estado, evento) {
+      await consultar(
+        `update public.mensajes
+            set entrega_estado = $2, entrega_en = now(),
+                eventos = eventos || $3::jsonb
+          where proveedor_id = $1`,
+        [proveedorId, estado, JSON.stringify([evento])],
+      );
+    },
+
+    async resumen() {
+      const [fila] = await consultar<ResumenMensajes>(
+        `select
+           count(*) filter (where estado = 'pendiente')::int as pendientes,
+           count(*) filter (where estado = 'enviado')::int as enviados,
+           count(*) filter (where entrega_estado = 'entregado')::int as entregados,
+           count(*) filter (where entrega_estado in ('rebotado', 'invalido', 'queja', 'bloqueado'))::int as rebotados,
+           count(*) filter (where estado = 'error')::int as errores
+         from public.mensajes
+        where creado_en >= now() - interval '30 days'`,
+      );
+      return fila ?? { pendientes: 0, enviados: 0, entregados: 0, rebotados: 0, errores: 0 };
     },
 
     // Reintenta hasta 5 veces; después queda visible como error.

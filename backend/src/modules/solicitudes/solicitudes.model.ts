@@ -27,6 +27,7 @@ export interface Solicitud {
   googleEventId: string | null;
   icsSequence: number;
   recordatorioEnviado: boolean;
+  confirmacion: 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
   transcriptStatus: string;
   transcriptText: string | null;
   categoria: string | null; // resultado de la evaluación completada
@@ -70,6 +71,10 @@ export type CambiosSolicitud = z.infer<typeof actualizarSolicitudSchema>;
 
 export const cambiarEstadoSchema = z.object({
   estado: z.enum(ESTADOS_SOLICITUD, { error: 'Estado inválido' }),
+});
+
+export const confirmacionSchema = z.object({
+  confirmacion: z.enum(['pendiente', 'confirmada', 'rechazada', 'reagendar'], { error: 'Confirmación inválida' }),
 });
 
 export const solicitarInformacionSchema = z.object({

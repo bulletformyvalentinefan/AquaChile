@@ -173,6 +173,8 @@ export interface ClienteM365 {
     workspace: WorkspaceM365,
     datos: { asunto: string; inicio: string; fin: string; invitados: string[]; organizador?: string },
   ): Promise<ReunionCreada>;
+  moverReunion(workspace: WorkspaceM365, eventoId: string, datos: { inicio: string; fin: string }): Promise<void>;
+  eliminarReunion(workspace: WorkspaceM365, eventoId: string): Promise<void>;
   listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]>;
   descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string, joinWebUrl?: string | null): Promise<string>;
   obtenerOnlineMeetingId(workspace: WorkspaceM365, joinWebUrl: string): Promise<string>;

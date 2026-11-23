@@ -6,6 +6,7 @@ import type { Usuario } from '../usuarios/usuarios.repository.js';
 import {
   actualizarSolicitudSchema,
   cambiarEstadoSchema,
+  confirmacionSchema,
   crearSolicitudSchema,
   filtrosSchema,
   moverPlannerSchema,
@@ -74,5 +75,11 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     await exigirAsignada(id, res.locals.usuario as Usuario);
     res.status(202).json(await servicio.solicitarInformacion(id, solicitarInformacionSchema.parse(req.body)));
   };
-  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion };
+  const marcarConfirmacion: RequestHandler = async (req, res) => {
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    const { confirmacion } = confirmacionSchema.parse(req.body);
+    res.json(await servicio.marcarConfirmacion(id, confirmacion));
+  };
+  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
 }

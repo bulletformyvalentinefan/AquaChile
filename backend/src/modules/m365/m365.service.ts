@@ -35,6 +35,7 @@ interface Deps {
   notificaciones?: ServicioNotificaciones;
   usuarios?: RepoUsuarios;
   credencialesConfiguradas: boolean;
+  organizadorCorreo?: string;
 }
 
 function urlTarea(workspace: WorkspaceM365, tareaId: string): string {
@@ -75,7 +76,7 @@ function esEtapaTablero(valor: string): valor is EtapaTablero {
   return (ETAPAS_TABLERO as readonly string[]).includes(valor);
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas, organizadorCorreo }: Deps) {
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -447,6 +448,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             responsable: responsable?.nombre,
           },
           metadata: {
+            clave: `v${actualizada.icsSequence}`,
             ics: construirICS({
               solicitudId: id,
               secuencia: actualizada.icsSequence,
@@ -456,6 +458,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
               descripcion: `Entrevista para el cargo ${solicitud.cargo}.${reunion.joinUrl ? `\nEnlace: ${reunion.joinUrl}` : ''}`,
               ubicacion: reunion.joinUrl,
               asistente: candidato.correo,
+              organizador: organizadorCorreo,
             }),
           },
         });
@@ -478,6 +481,26 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       }
 
       return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
+    },
+
+    // Mueve el evento de Teams cuando el analista cambia la fecha en Planner.
+    async moverReunionEntrevista(id: string, fecha: string, hora: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud?.teamsMeetingId || solicitud.calendarioTipo !== 'teams') return;
+      const workspace = await exigirWorkspace();
+      const fin = finEntrevista(fecha, hora);
+      await cliente.moverReunion(workspace, solicitud.teamsMeetingId, {
+        inicio: `${fecha}T${hora}:00`,
+        fin: `${fin.fecha}T${fin.hora}:00`,
+      });
+    },
+
+    // Cancela el evento de Teams al anular la entrevista.
+    async cancelarReunionEntrevista(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud?.teamsMeetingId) return;
+      const workspace = await exigirWorkspace();
+      await cliente.eliminarReunion(workspace, solicitud.teamsMeetingId);
     },
 
     // Worker automático: busca transcripciones nuevas y genera el informe IA.

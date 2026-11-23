@@ -33,7 +33,7 @@ import { rutasWebhooksGraph } from './modules/m365/webhooks.routes.js';
 import type { ServicioSuscripcionesGraph } from './modules/m365/suscripciones.service.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
-import { rutasNotificaciones, rutasSoportePublico } from './modules/notificaciones/notificaciones.routes.js';
+import { rutasNotificaciones, rutasSoportePublico, rutasWebhookBrevo } from './modules/notificaciones/notificaciones.routes.js';
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import type { ServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { crearServicioS1 } from './modules/s1/s1.service.js';
@@ -119,6 +119,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   if (opciones.suscripciones) {
     app.use('/api/webhooks/graph', rutasWebhooksGraph(opciones.suscripciones));
   }
+  // Brevo firma con token en la URL: no hay sesión de usuario.
+  app.use('/api/webhooks/brevo', rutasWebhookBrevo({ repo: repos.mensajes, token: config.brevoWebhookToken }));
 
   // Log mínimo para `kubectl logs`. Se omiten los health checks para no llenar
   // el log con las probes de Kubernetes.
@@ -173,6 +175,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       replyTo: config.mailReplyTo,
       timeoutMs: config.mailTimeoutMs,
     }),
+    maxDiario: config.mailMaxDiario,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
   const s1 = crearServicioS1(repos.s1, auditoria);
@@ -193,6 +196,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,
     ),
+    organizadorCorreo: config.mailOrganizador,
   });
 
   app.use(
@@ -217,7 +221,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/candidatos', exigirRol('admin', 'analista'), rutasExpediente(expediente));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
-  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria, m365: servicioM365 })));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria, m365: servicioM365, organizadorCorreo: config.mailOrganizador })));
   app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones({ ...repos, notificaciones, auditoria })));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));

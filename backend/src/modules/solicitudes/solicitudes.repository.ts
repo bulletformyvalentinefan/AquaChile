@@ -36,6 +36,8 @@ export interface RepoSolicitudes {
     googleEventId: string | null;
   }): Promise<void>;
   cancelarEntrevista(id: string): Promise<void>;
+  reagendar(id: string, fecha: string, hora: string): Promise<void>;
+  marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']): Promise<void>;
   marcarRecordatorioEnviado(id: string): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
   marcarInformeIa(id: string, estado: 'pendiente' | 'procesando' | 'listo' | 'error'): Promise<void>;
@@ -54,6 +56,7 @@ const SELECT = `
          s.google_event_id as "googleEventId",
          s.ics_sequence as "icsSequence",
          s.recordatorio_enviado as "recordatorioEnviado",
+         s.confirmacion,
          s.transcript_status as "transcriptStatus",
          s.transcript_text as "transcriptText",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
@@ -229,6 +232,26 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 actualizado_en = now()
           where id = $1`,
         [id],
+      );
+    },
+
+    async reagendar(id, fecha, hora) {
+      await consultar(
+        `update public.solicitudes
+            set fecha_entrevista = $2,
+                hora_entrevista = $3,
+                ics_sequence = ics_sequence + 1,
+                recordatorio_enviado = false,
+                actualizado_en = now()
+          where id = $1`,
+        [id, fecha, hora],
+      );
+    },
+
+    async marcarConfirmacion(id, confirmacion) {
+      await consultar(
+        `update public.solicitudes set confirmacion = $2, actualizado_en = now() where id = $1`,
+        [id, confirmacion],
       );
     },
 

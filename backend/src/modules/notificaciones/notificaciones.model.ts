@@ -14,6 +14,8 @@ export const PLANTILLAS = [
   'recordatorio_entrevista',
   'informacion_adicional',
   'soporte_solicitud',
+  'soporte_recibido',
+  'alerta_correos',
   'evaluacion_completada',
   'informe_enviado',
 ] as const;
@@ -35,6 +37,11 @@ export interface Mensaje {
   proximoIntento: string;
   ultimoError: string | null;
   metadata: Record<string, unknown>;
+  proveedorId: string | null;
+  entregaEstado: string | null;
+  entregaEn: string | null;
+  eventos: Record<string, unknown>[];
+  clave: string | null;
   creadoEn: string;
   enviadoEn: string | null;
 }
@@ -48,6 +55,15 @@ export interface NuevoMensaje {
   asunto: string;
   cuerpo: string;
   metadata?: Record<string, unknown>;
+  clave?: string | null;
+}
+
+export interface ResumenMensajes {
+  pendientes: number;
+  enviados: number;
+  entregados: number;
+  rebotados: number;
+  errores: number;
 }
 
 export const filtrosMensajeSchema = z.object({

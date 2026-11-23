@@ -41,6 +41,7 @@ const notificaciones = crearServicioNotificaciones({
     replyTo: config.mailReplyTo,
     timeoutMs: config.mailTimeoutMs,
   }),
+  maxDiario: config.mailMaxDiario,
 });
 const clienteM365 = crearClienteGraph({
   tenantId: config.azureTenantId,
@@ -70,6 +71,7 @@ const servicioM365 = crearServicioM365({
   notificaciones,
   usuarios,
   credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),
+  organizadorCorreo: config.mailOrganizador,
 });
 const suscripciones = crearServicioSuscripcionesGraph({
   repo: crearRepoSuscripcionesGraph(consultar),
@@ -182,10 +184,32 @@ async function recordarEntrevistas() {
         hora: entrevista.hora,
         enlace: entrevista.enlace,
       },
+      metadata: { clave: entrevista.fecha },
     });
     await solicitudes.marcarRecordatorioEnviado(entrevista.id);
   }
   if (pendientes.length) console.info(`Recordatorios de entrevista encolados: ${pendientes.length}`);
+}
+
+// Aviso interno diario si la cola acumuló errores.
+let alertaEnviada = '';
+const intervaloAlerta = setInterval(() => {
+  void alertarErrores().catch((error) => console.error('Worker alertas:', error instanceof Error ? error.message : error));
+}, 60 * 60_000);
+intervaloAlerta.unref();
+
+async function alertarErrores() {
+  const hoy = new Date().toISOString().slice(0, 10);
+  if (alertaEnviada === hoy || !config.mailReplyTo) return;
+  const { errores } = await notificaciones.resumen();
+  if (!errores) return;
+  alertaEnviada = hoy;
+  await notificaciones.encolar({
+    plantilla: 'alerta_correos',
+    destinatario: config.mailReplyTo,
+    datos: { codigo: String(errores), detalle: 'Revisa la cola y reenvía los que correspondan.' },
+    metadata: { clave: hoy },
+  });
 }
 
 async function listarSolicitudesPlanner() {

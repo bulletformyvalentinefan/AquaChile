@@ -159,6 +159,28 @@ export function construirMensaje(
           'Responde a este correo para contactar a la persona.',
         ].filter(Boolean).join('\n'),
       };
+    case 'soporte_recibido':
+      return {
+        asunto: `Recibimos tu mensaje: ${datos.asunto || 'soporte'}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          'Recibimos tu mensaje. El equipo de reclutamiento te responderá a este mismo correo.',
+          '',
+          'Si necesitas agregar algo, responde a este correo.',
+        ].join('\n'),
+      };
+    case 'alerta_correos':
+      return {
+        asunto: `Correos con error: ${datos.codigo ?? 'varios'}`,
+        cuerpo: [
+          `Hay ${datos.codigo ?? 'varios'} mensajes en error en la cola de correo.`,
+          '',
+          datos.detalle ?? '',
+          '',
+          'Revisa /api/notificaciones?estado=error para verlos y reenviarlos.',
+        ].filter(Boolean).join('\n'),
+      };
     case 'evaluacion_completada':
       return {
         asunto: `Evaluación completada para ${cargo}`,

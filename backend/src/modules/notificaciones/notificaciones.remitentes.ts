@@ -12,6 +12,7 @@ export function remitenteDe(plantilla: PlantillaMensaje): string {
     case 'informacion_adicional':
       return 'documentacion';
     case 'soporte_solicitud':
+    case 'soporte_recibido':
       return 'soporte';
     case 'postulacion_recibida':
     case 'postulacion_aceptada':

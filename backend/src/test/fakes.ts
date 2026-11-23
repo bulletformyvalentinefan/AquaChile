@@ -53,6 +53,7 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     googleEventId: null,
     icsSequence: 0,
     recordatorioEnviado: false,
+    confirmacion: 'pendiente',
     transcriptStatus: 'pendiente',
     transcriptText: null,
     categoria: null,
@@ -518,6 +519,7 @@ export function reposEnMemoria(
     },
     mensajes: {
       async crear(d: NuevoMensaje) {
+        if (d.clave && mensajesCola.some((m) => m.clave === d.clave)) return null;
         const mensaje: Mensaje = {
           id: `90000000-0000-4000-8000-${String(mensajesCola.length + 1).padStart(12, '0')}`,
           candidatoId: d.candidatoId ?? null,
@@ -532,6 +534,11 @@ export function reposEnMemoria(
           proximoIntento: '2026-11-20T00:00:00Z',
           ultimoError: null,
           metadata: d.metadata ?? {},
+          proveedorId: null,
+          entregaEstado: null,
+          entregaEn: null,
+          eventos: [],
+          clave: d.clave ?? null,
           creadoEn: '2026-11-20T00:00:00Z',
           enviadoEn: null,
         };
@@ -554,11 +561,12 @@ export function reposEnMemoria(
         }
         return tomados;
       },
-      async marcarEnviado(id: string) {
+      async marcarEnviado(id: string, proveedorId: string | null = null) {
         const mensaje = mensajesCola.find((m) => m.id === id);
         if (mensaje) {
           mensaje.estado = 'enviado';
           mensaje.enviadoEn = '2026-11-20T00:00:00Z';
+          mensaje.proveedorId = proveedorId;
         }
       },
       async marcarError(id: string, error: string) {
@@ -571,6 +579,30 @@ export function reposEnMemoria(
       async reintentar(id: string) {
         const mensaje = mensajesCola.find((m) => m.id === id);
         if (mensaje) mensaje.estado = 'pendiente';
+      },
+      async enviadosHoy() {
+        return mensajesCola.filter((m) => m.estado === 'enviado').length;
+      },
+      async bloqueado() {
+        return false;
+      },
+      async bloquear() {},
+      async registrarEntrega(proveedorId: string, estado: string, evento: Record<string, unknown>) {
+        const mensaje = mensajesCola.find((m) => m.proveedorId === proveedorId);
+        if (mensaje) {
+          mensaje.entregaEstado = estado;
+          mensaje.entregaEn = '2026-11-20T00:00:00Z';
+          mensaje.eventos.push(evento);
+        }
+      },
+      async resumen() {
+        return {
+          pendientes: mensajesCola.filter((m) => m.estado === 'pendiente').length,
+          enviados: mensajesCola.filter((m) => m.estado === 'enviado').length,
+          entregados: mensajesCola.filter((m) => m.entregaEstado === 'entregado').length,
+          rebotados: mensajesCola.filter((m) => m.entregaEstado === 'rebotado').length,
+          errores: mensajesCola.filter((m) => m.estado === 'error').length,
+        };
       },
     },
     s1: {
@@ -838,10 +870,25 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
+      async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i >= 0) datos[i] = { ...datos[i], confirmacion };
+      },
       async marcarRecordatorioEnviado(id) {
         const i = datos.findIndex((s) => s.id === id);
         if (i < 0) return;
         datos[i] = { ...datos[i], recordatorioEnviado: true };
+      },
+      async reagendar(id, fecha, hora) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          fechaEntrevista: fecha,
+          horaEntrevista: hora,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
+        };
       },
       async listarRecordatorios() {
         return datos
@@ -933,6 +980,8 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async moverTareaPlanner() {},
     async enviarCorreo() {},
     async crearReunion() { return { id: 'r1', joinUrl: null }; },
+    async moverReunion() {},
+    async eliminarReunion() {},
     async listarTranscripciones() { return []; },
     async descargarTranscripcion() { return ''; },
     async escribirRangoExcel() {},
