@@ -64,6 +64,12 @@ describe('POST /chat', () => {
     expect(r.body.respuesta).toContain('No puedo emitir recomendaciones');
   });
 
+  it('acepta transcripciones largas en modo interno y mantiene corto el público', async () => {
+    const largo = 'x'.repeat(1500);
+    expect((await request(appCon('ok')).post('/chat').send({ modo: 'interno', mensaje: largo })).status).toBe(200);
+    expect((await request(appCon('ok')).post('/chat').send({ modo: 'publico', mensaje: largo })).status).toBe(400);
+  });
+
   it('exige el token interno configurado', async () => {
     const app = crearApp({ tokenInterno: 'secreto', generarLlm: async () => ({ texto: 'ok', modelo: 'test' }) });
     expect((await request(app).post('/chat').send({ modo: 'publico', mensaje: 'hola' })).status).toBe(401);
