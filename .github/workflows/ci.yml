@@ -9,7 +9,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar enlaces e índice
+        run: node scripts/check-docs.mjs
+
   test:
     name: Test ${{ matrix.label }}
     runs-on: ubuntu-latest

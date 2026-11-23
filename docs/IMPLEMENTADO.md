@@ -35,13 +35,13 @@ Si una feature no está aquí, puede estar en:
 | Microsoft 365 · flujo | Tablero único de Planner, reunión de Teams con el usuario que mueve, transcripción e informe IA automático | Implementado (parcial) | `backend/src/modules/m365/m365.service.ts`, `m365.worker.ts`, `frontend/src/pages/PlannerPage.tsx` | [Motor IA](producto-m365/MOTOR_INFORME_IA.md) |
 | Requisiciones | Catálogos, perfiles versionados, requisiciones con aprobación y publicación, portal de empleo y postulación por vacante | Implementado | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*`, migración `20261120140000` | [S1](evolucion/11-ROADMAP.md) |
 | Expediente | Auditoría, timeline, vista consolidada, comunicaciones y portal tokenizado del candidato | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx`, `MiPostulacionPage.tsx`, migración `20261120160000` | [S2](evolucion/11-ROADMAP.md) |
-| Notificaciones | Cola en Postgres, proveedor HTTP Maddy/smtp2http y hooks de postulación, entrevista, evaluación e informe | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` | [S1](evolucion/11-ROADMAP.md) |
+| Notificaciones | Cola en Postgres, Brevo y hooks de postulación, entrevista, evaluación e informe | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` | [S1](evolucion/11-ROADMAP.md) |
 | Dashboard | KPIs y listas por rol: global, asignado o requisiciones propias | Implementado | `frontend/src/pages/InicioPage.tsx`, `backend/src/modules/dashboard/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Estadísticas | Gráficos de volumen, embudo, familia, responsable, resultados, cargos y documentos | Implementado (sin tests dedicados) | `frontend/src/pages/EstadisticasPage.tsx`, `backend/src/modules/estadisticas/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Asistente | Salmi público, general, con contexto y agente del dashboard: herramientas, propuestas Permitir/Denegar, auditoría e identidad | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/pages/AsistentePage.tsx`, 38 pruebas del pod + 3 del agente | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 54 archivos y 241 pruebas; CI por paquete | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 76 archivos y 404 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---
@@ -54,7 +54,7 @@ Si una feature no está aquí, puede estar en:
 | RLS | RLS habilitado en tablas | Políticas por usuario/asignación | Acceso privilegiado del backend |
 | Storage | Documentos en SharePoint, metadatos en Postgres, 5 MB | Retención, auditoría de accesos, antivirus e importación delta | Dependencia de SharePoint |
 | Auditoría | Tabla de eventos y timeline en expediente | Accesos, descargas y export completo | Trazabilidad parcial |
-| Notificaciones | Cola y envío HTTP/SMTP | Entrantes, preferencias y plantillas editables | Dependencia del proveedor |
+| Notificaciones | Cola y envío HTTP con Brevo | Entrantes, preferencias y plantillas editables | Dependencia del proveedor |
 | M365 | Carpetas automáticas, tablero de Planner, Teams, transcripción e informe IA | Validar con tenant real, SSO, plantillas/cell mapping e importación delta | Dependencia de Graph |
 | S1 | Requisiciones, perfiles, portal y postulación | Adjuntos públicos, knockout y aprobación finanzas | Flujo base sin antivirus |
 | S2 | Expediente, auditoría y portal del candidato | Retención, export completo y derechos resueltos | Token y permisos sensibles |

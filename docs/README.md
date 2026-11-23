@@ -8,7 +8,7 @@
   Índice único de arquitectura, producto, evolución, operación, pruebas y entregables académicos.
 </p>
 
-> **Fase actual:** 2 · Especificación de evolución (2026-11-20) · M365 Fases 1–3 implementadas · [Panel de estado](ESTADO.md) · [Qué está implementado](IMPLEMENTADO.md)
+> **Fase actual:** 2 · Especificación de evolución (2026-11-23) · M365 Fases 1–3 implementadas · [Panel de estado](ESTADO.md) · [Qué está implementado](IMPLEMENTADO.md)
 
 ---
 
@@ -113,6 +113,7 @@
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
 | [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Explicación | Vigente | Vicente | 2026-11-05 | Pod interno, endpoints y flujo |
+| [asistente/UI.md](asistente/UI.md) | Referencia | Vigente | Vicente | 2026-11-23 | Interacción, componentes y estados del asistente |
 | [asistente/POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | Referencia | Vigente | Vicente | 2026-11-05 | PII, prompt injection y límites |
 | [asistente/PROMPT.md](asistente/PROMPT.md) | Referencia | Vigente | Vicente | 2026-11-05 | Prompts de referencia |
 | [asistente/MODELOS.md](asistente/MODELOS.md) | Referencia | Vigente | Vicente | 2026-11-05 | Modelos, fallback y costos |
@@ -123,9 +124,9 @@
 
 | Documento | Tipo | Estado | Dueño | Revisado | Contenido |
 |---|---|---|---|---|---|
-| [despliegue/K3S.md](despliegue/K3S.md) | Guía | Vigente | Vicente | 2026-11-05 | k3s, GHCR, Cloudflare y Flux |
+| [despliegue/K3S.md](despliegue/K3S.md) | Guía | Vigente | Vicente | 2026-11-23 | k3s, GHCR, Cloudflare y Flux |
 | [../clusters/k3s/README.md](../clusters/k3s/README.md) | Guía | Vigente | Vicente | 2026-11-05 | Bootstrap de Flux |
-| [../k8s/asistente/README.md](../k8s/asistente/README.md) | Guía | Vigente | Vicente | 2026-11-05 | Manifiestos y secretos de Salmi |
+| [../k8s/asistente/README.md](../k8s/asistente/README.md) | Guía | Vigente | Vicente | 2026-11-23 | Manifiestos y secretos de Salmi |
 | [../backend/certs/README.md](../backend/certs/README.md) | Guía | Vigente | Nicolás | 2026-11-05 | TLS de Supabase |
 
 ---

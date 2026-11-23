@@ -18,7 +18,7 @@
 | Aprobación humana y transición de estado | Pendiente; el evaluador revisa el Excel fuera de la app. |
 | Procesamiento asíncrono por outbox | Pendiente; transcripción e informe se ejecutan en el request. |
 
-La implementación usa el asistente interno (OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
+La implementación usa el asistente interno (OpenCode Go con respaldo OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
 
 ## 0. Mapeo: proyecto del cliente → nuestra arquitectura
 
@@ -178,7 +178,7 @@ LLM_MODE=cheap   → openrouter mimo-v2.6-flash (~centavos/informe)
 
 - El modelo gratis de OpenCode **puede que solo sea invocable desde OpenCode** y no desde la API Go. Validarlo con una prueba de 15 min cuando haya sandbox:
   - Si funciona desde Go → la demo usa `LLM_MODE=free` directo.
-  - Si no → la demo dispara el análisis desde OpenCode (script) sobre el VTT guardado; el producto usa OpenRouter con el mismo prompt/schema. **El pipeline no cambia**, solo quién invoca.
+  - Si no → la demo dispara el análisis desde OpenCode (script) sobre el VTT guardado; el producto usa el asistente interno (OpenCode Go con respaldo OpenRouter) con el mismo prompt/schema. **El pipeline no cambia**, solo quién invoca.
 - Tiers gratuitos: **solo datos sintéticos**, sin PII real; rate limits → reintento y estado `pendiente`; sin SLA → fallback a `mock` con error visible en UI.
 
 ## 6. Escritura en Excel
