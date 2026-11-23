@@ -78,6 +78,8 @@ describe('InicioPage', () => {
     });
     renderEn(<InicioPage />, { rol: 'jefatura' });
     expect(await screen.findByText('Mis Requisiciones')).toBeInTheDocument();
+    // Los indicadores no repiten el acceso: solo navega la tabla.
+    expect(screen.queryByRole('link', { name: /Total/ })).not.toBeInTheDocument();
     expect(screen.getByText('Operador de planta')).toBeInTheDocument();
     expect(screen.getByText('Resumen General')).toBeInTheDocument();
     expect(solicitudes.listar).not.toHaveBeenCalled();

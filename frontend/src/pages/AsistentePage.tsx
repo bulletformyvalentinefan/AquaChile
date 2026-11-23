@@ -1,12 +1,14 @@
-// Workspace interno de Salmi: dos modos explícitos.
+// Workspace interno de Salmi: un solo historial y el hilo activo manda.
 // - General: dudas sobre la consola y el proceso, sin datos de candidatos.
-// - Con contexto: el CV y los archivos de la carpeta de SharePoint del candidato.
+// - Con contexto: el CV y los archivos de la carpeta del candidato.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
-import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { normalizarBusqueda } from '../lib/busqueda';
+import { horaCorta } from '../lib/fechas';
 import type {
   ContextoConversacion,
   Conversacion,
@@ -32,11 +34,38 @@ const SUGERENCIAS_CONTEXTO = [
   '¿Qué archivos hay?',
 ];
 
-type ModoSalmi = 'general' | 'contexto';
+const CONTEXTO_GENERAL: ContextoConversacion = {
+  tipo: 'general',
+  id: null,
+  etiqueta: 'Sin candidato',
+  detalles: [],
+  archivos: [],
+};
 
-// Formatea una fecha ISO como día y mes abreviado en español.
-function fecha(valor: string): string {
-  return new Date(valor).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
+type FiltroHistorial = 'todas' | 'general' | 'contexto';
+
+// Agrupa el historial sin depender de la zona horaria del servidor.
+function grupoFecha(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Anteriores';
+  const hoy = new Date();
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dias = Math.round((dia(hoy) - dia(d)) / 86_400_000);
+  if (dias <= 0) return 'Hoy';
+  if (dias === 1) return 'Ayer';
+  if (d.getFullYear() === hoy.getFullYear() && d.getMonth() === hoy.getMonth()) return 'Este mes';
+  return 'Anteriores';
+}
+
+// En Hoy/Ayer importa la hora; en el resto, la fecha.
+function fechaLista(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const grupo = grupoFecha(iso);
+  if (grupo === 'Hoy' || grupo === 'Ayer') return horaCorta(iso);
+  const opciones: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' };
+  if (d.getFullYear() !== new Date().getFullYear()) opciones.year = 'numeric';
+  return d.toLocaleDateString('es-CL', opciones);
 }
 
 // Genera un id local para mensajes optimistas antes de que responda la API.
@@ -50,154 +79,138 @@ export function AsistentePage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
-  const [modo, setModo] = useState<ModoSalmi>(() =>
-    params.get('solicitud') || params.get('candidato') || params.get('modo') === 'contexto' ? 'contexto' : 'general',
-  );
   const [detalle, setDetalle] = useState<ConversacionDetalle | null>(null);
   // Contexto sin conversación creada: el hilo nace al enviar el primer mensaje.
   const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
+  // "Nueva conversación" sobre un candidato debe abrir un hilo nuevo, no reusar el último.
+  const [forzarNueva, setForzarNueva] = useState(false);
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [archivandoId, setArchivandoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enfocado, setEnfocado] = useState(false);
+  const [filtro, setFiltro] = useState<FiltroHistorial>('todas');
+  const [busqueda, setBusqueda] = useState('');
   const pedido = useRef(0);
   const finRef = useRef<HTMLDivElement>(null);
 
   const consulta = params.toString();
+  const activaId = params.get('c');
 
-  // Carga el detalle de una conversación, ignorando respuestas viejas.
-  async function seleccionar(id: string) {
-    const actual = ++pedido.current;
-    setError(null);
-    setBorrador(null);
-    try {
-      const datos = await apiAsistente.obtenerConversacion(id);
-      if (actual === pedido.current) setDetalle(datos);
-    } catch (e) {
-      if (actual === pedido.current) setError(mensajeError(e));
-    }
-  }
-
-  // Entrar desde una ficha o carpeta abre el hilo si ya existe. Si no existe,
-  // se muestra el contexto como borrador y la conversación se crea al enviar.
+  // Abre el hilo pedido en la URL, o previsualiza la ficha/carpeta de origen.
   useEffect(() => {
+    const id = params.get('c');
     const solicitudId = params.get('solicitud') ?? undefined;
     const candidatoId = params.get('candidato') ?? undefined;
+
+    if (id) {
+      if (detalle?.conversacion.id === id) return;
+      const actual = ++pedido.current;
+      setError(null);
+      setBorrador(null);
+      setForzarNueva(false);
+      (async () => {
+        try {
+          const datos = await apiAsistente.obtenerConversacion(id);
+          if (actual === pedido.current) setDetalle(datos);
+        } catch (e) {
+          if (actual !== pedido.current) return;
+          setError(mensajeError(e));
+          setDetalle(null);
+          const p = new URLSearchParams(params);
+          p.delete('c');
+          setParams(p, { replace: true });
+        }
+      })();
+      return;
+    }
+
     if (!solicitudId && !candidatoId) return;
 
-    setModo('contexto');
-    let vigente = true;
     const actual = ++pedido.current;
+    setError(null);
+    setDetalle(null);
+    setBorrador(null);
+    setForzarNueva(false);
     (async () => {
       try {
         const preview = await apiAsistente.previsualizarConversacion({ solicitudId, candidatoId });
-        if (!vigente || actual !== pedido.current) return;
-        setDetalle(
-          preview.conversacion
-            ? { conversacion: preview.conversacion, mensajes: preview.mensajes, contexto: preview.contexto }
-            : null,
-        );
-        setBorrador(preview.conversacion ? null : preview.contexto);
-        setParams({ modo: 'contexto' }, { replace: true });
+        if (actual !== pedido.current) return;
+        if (preview.conversacion) {
+          setDetalle({ conversacion: preview.conversacion, mensajes: preview.mensajes, contexto: preview.contexto });
+          // El hilo existente pasa a la URL estable; el contexto queda adentro.
+          setParams({ c: preview.conversacion.id }, { replace: true });
+        } else {
+          setBorrador(preview.contexto);
+        }
       } catch (e) {
-        if (vigente && actual === pedido.current) setError(mensajeError(e));
+        if (actual === pedido.current) setError(mensajeError(e));
       }
     })();
-    return () => {
-      vigente = false;
-    };
-    // `params` se lee por valor; `consulta` evita repetir la apertura.
+    // `consulta` resume los cambios de la URL; el resto se lee por valor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta]);
 
-  // Cada modo tiene su propio historial.
-  const historialModo = useMemo(
-    () =>
-      (lista ?? []).filter((c) =>
-        modo === 'general' ? c.contextoTipo === 'general' : c.contextoTipo !== 'general',
-      ),
-    [lista, modo],
-  );
-
-  // Sin selección explícita, retoma el hilo más reciente del modo activo.
+  // Sin selección explícita, retoma el hilo más reciente.
   useEffect(() => {
-    if (detalle || borrador || !historialModo.length || params.get('solicitud') || params.get('candidato')) return;
-    void seleccionar(historialModo[0].id);
+    if (activaId || params.get('solicitud') || params.get('candidato')) return;
+    if (detalle || borrador || !lista?.length) return;
+    setParams({ c: lista[0].id }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [historialModo, detalle, borrador]);
+  }, [lista, detalle, borrador, consulta]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [detalle?.mensajes.length, enviando]);
 
-  function cambiarModo(nuevo: ModoSalmi) {
-    if (nuevo === modo) return;
-    ++pedido.current;
-    setModo(nuevo);
-    setDetalle(null);
-    setBorrador(null);
-    setEntrada('');
-    setError(null);
-    setParams(nuevo === 'contexto' ? { modo: 'contexto' } : {}, { replace: true });
-  }
-
   const contexto = detalle?.contexto ?? borrador;
+  const esContexto = Boolean(contexto && contexto.tipo !== 'general');
+  const enChat = Boolean(detalle || borrador);
+  const mensajes = detalle?.mensajes ?? [];
 
-  // Crea una conversación nueva: general, o con el contexto ya abierto.
-  async function nueva() {
-    if (modo === 'contexto' && !contexto) {
-      navigate('/archivos');
-      return;
-    }
-    const actual = ++pedido.current;
+  function seleccionar(id: string) {
+    if (id === activaId) return;
     setError(null);
-    try {
-      const datos = await apiAsistente.abrirConversacion(
-        modo === 'general'
-          ? { nueva: true }
-          : {
-              nueva: true,
-              ...(contexto?.tipo === 'solicitud' && contexto.id ? { solicitudId: contexto.id } : {}),
-              ...(contexto?.tipo === 'candidato' && contexto.id ? { candidatoId: contexto.id } : {}),
-            },
-      );
-      if (actual === pedido.current) {
-        setDetalle(datos);
-        setBorrador(null);
-      }
-      setEntrada('');
-      await recargar();
-    } catch (e) {
-      if (actual === pedido.current) setError(mensajeError(e));
-    }
+    setBorrador(null);
+    setForzarNueva(false);
+    setParams({ c: id }, { replace: true });
   }
 
-  // Envía el mensaje a Salmi y pinta la respuesta en el hilo activo.
+  // Borrador nuevo: general, o el mismo contexto del hilo que se está viendo.
+  function nueva() {
+    ++pedido.current;
+    setError(null);
+    setEntrada('');
+    setDetalle(null);
+    setForzarNueva(esContexto);
+    setBorrador(esContexto && contexto ? contexto : CONTEXTO_GENERAL);
+    setParams({}, { replace: true });
+  }
+
+  // Crea la conversación recién con el primer mensaje.
   async function enviar(texto: string) {
     const limpio = texto.trim();
     if (!limpio || enviando) return;
-    if (modo === 'contexto' && !detalle && !borrador) return;
 
     let conversacionId = detalle?.conversacion.id ?? '';
     setError(null);
     setEnviando(true);
 
     try {
-      // La conversación se crea recién ahora, no al abrir el asistente.
       if (!conversacionId) {
         const creada =
-          modo === 'general'
-            ? await apiAsistente.abrirConversacion({ nueva: true })
-            : borrador
-              ? await apiAsistente.abrirConversacion({
-                  ...(borrador.tipo === 'solicitud' && borrador.id ? { solicitudId: borrador.id } : {}),
-                  ...(borrador.tipo === 'candidato' && borrador.id ? { candidatoId: borrador.id } : {}),
-                })
-              : null;
-        if (!creada) return;
+          borrador && borrador.tipo !== 'general'
+            ? await apiAsistente.abrirConversacion({
+                ...(borrador.tipo === 'solicitud' && borrador.id ? { solicitudId: borrador.id } : {}),
+                ...(borrador.tipo === 'candidato' && borrador.id ? { candidatoId: borrador.id } : {}),
+                ...(forzarNueva ? { nueva: true } : {}),
+              })
+            : await apiAsistente.abrirConversacion({ nueva: true });
         conversacionId = creada.conversacion.id;
         setDetalle(creada);
         setBorrador(null);
+        setForzarNueva(false);
+        setParams({ c: conversacionId }, { replace: true });
         void recargar();
       }
 
@@ -256,76 +269,66 @@ export function AsistentePage() {
     }
   }
 
-  // Archiva la conversación abierta y recarga el historial.
-  async function archivar() {
-    if (!detalle) return;
-    const actual = ++pedido.current;
+  // Archiva desde el hilo o desde la fila del historial.
+  async function archivar(id: string) {
+    setArchivandoId(id);
+    setError(null);
     try {
-      await apiAsistente.archivarConversacion(detalle.conversacion.id);
-      if (actual === pedido.current) setDetalle(null);
+      await apiAsistente.archivarConversacion(id);
+      const esActiva = detalle?.conversacion.id === id;
+      if (esActiva) {
+        setDetalle(null);
+        setBorrador(null);
+        setForzarNueva(false);
+      }
       await recargar();
+      if (esActiva) setParams({}, { replace: true });
     } catch (e) {
-      if (actual === pedido.current) setError(mensajeError(e));
+      setError(mensajeError(e));
+    } finally {
+      setArchivandoId(null);
     }
   }
 
-  const activaId = detalle?.conversacion.id;
-  const enChat = modo === 'general' || Boolean(detalle || borrador);
-  const mensajes = detalle?.mensajes ?? [];
+  const historial = useMemo(() => {
+    const q = normalizarBusqueda(busqueda.trim());
+    return (lista ?? []).filter((c) => {
+      if (filtro === 'general' && c.contextoTipo !== 'general') return false;
+      if (filtro === 'contexto' && c.contextoTipo === 'general') return false;
+      if (!q) return true;
+      return normalizarBusqueda([c.titulo, c.ultimoMensaje ?? ''].join(' ')).includes(q);
+    });
+  }, [lista, filtro, busqueda]);
+
+  const grupos = useMemo(() => {
+    const salida: { titulo: string; items: Conversacion[] }[] = [];
+    for (const c of historial) {
+      const titulo = grupoFecha(c.actualizadoEn);
+      const ultimo = salida[salida.length - 1];
+      if (ultimo?.titulo === titulo) ultimo.items.push(c);
+      else salida.push({ titulo, items: [c] });
+    }
+    return salida;
+  }, [historial]);
+
+  const activaEnLista = lista?.find((c) => c.id === activaId);
   const tituloChat =
+    activaEnLista?.titulo ??
     detalle?.conversacion.titulo ??
-    (modo === 'general' ? 'Nueva conversación general' : (borrador?.etiqueta ?? 'Nueva conversación'));
-  const sugerencias = modo === 'general' ? SUGERENCIAS_GENERAL : SUGERENCIAS_CONTEXTO;
-  const puedeCrear = modo === 'general' || Boolean(contexto);
+    (esContexto ? (contexto?.etiqueta ?? 'Nueva conversación') : 'Nueva conversación');
+  const sugerencias = esContexto ? SUGERENCIAS_CONTEXTO : SUGERENCIAS_GENERAL;
   const columnas = enfocado
     ? 'grid gap-4 items-start'
-    : modo === 'general'
-      ? 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)]'
-      : 'grid gap-4 items-start lg:grid-cols-[250px_minmax(0,1fr)_280px]';
+    : esContexto
+      ? 'grid gap-4 items-start lg:grid-cols-[260px_minmax(0,1fr)_280px]'
+      : 'grid gap-4 items-start lg:grid-cols-[260px_minmax(0,1fr)]';
 
   return (
     <div>
       <PageHeader
         title="Asistente"
-        subtitle={
-          modo === 'general'
-            ? 'Dudas sobre la consola, los estados y el proceso. Salmi no ve fichas ni CV en este modo.'
-            : 'Salmi lee el CV y los archivos de la carpeta de SharePoint del candidato.'
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div role="tablist" aria-label="Modo del asistente" className="flex items-center gap-1 rounded-[10px] border border-line bg-paper p-1">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modo === 'general'}
-                onClick={() => cambiarModo('general')}
-                className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition ${
-                  modo === 'general' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
-                }`}
-              >
-                General
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modo === 'contexto'}
-                onClick={() => cambiarModo('contexto')}
-                className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition ${
-                  modo === 'contexto' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
-                }`}
-              >
-                Con contexto
-              </button>
-            </div>
-            <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
-              {enfocado ? 'Ver Historial' : 'Pantalla Completa'}
-            </Button>
-            <Button sm onClick={() => void nueva()}>
-              {puedeCrear ? 'Nueva Conversación' : 'Elegir Carpeta'}
-            </Button>
-          </div>
-        }
+        subtitle="Pregunta por la consola o por el CV y los archivos de un candidato. Cada conversación recuerda su contexto."
+        actions={enChat ? <Button sm onClick={nueva}>Nueva Conversación</Button> : undefined}
       />
 
       {error && <Alert tone="err">{error}</Alert>}
@@ -335,25 +338,54 @@ export function AsistentePage() {
           <Card className="p-3">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-[13px] font-semibold">Conversaciones</h2>
-              <Chip>{historialModo.length}</Chip>
+              <Chip>{historial.length}</Chip>
             </div>
-            {!historialModo.length && (
+            <div className="mb-2 flex flex-col gap-1.5">
+              <Input
+                aria-label="Buscar conversaciones"
+                placeholder="Buscar en el historial"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className="h-9 text-[12px]"
+              />
+              <Select
+                aria-label="Filtrar conversaciones"
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value as FiltroHistorial)}
+                className="h-9 text-[12px]"
+              >
+                <option value="todas">Todas</option>
+                <option value="general">Generales</option>
+                <option value="contexto">Con contexto</option>
+              </Select>
+            </div>
+            {!historial.length ? (
               <Empty>
-                {modo === 'general'
-                  ? 'Aún no tienes conversaciones generales.'
-                  : 'Aún no hay conversaciones con contexto. Abre una carpeta desde Archivos.'}
+                {busqueda || filtro !== 'todas'
+                  ? 'No hay conversaciones que coincidan.'
+                  : 'Aún no hay conversaciones.'}
               </Empty>
+            ) : (
+              <div className="max-h-[calc(100vh-330px)] overflow-y-auto">
+                {grupos.map((g) => (
+                  <div key={g.titulo}>
+                    <p className="px-1 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
+                      {g.titulo}
+                    </p>
+                    {g.items.map((c) => (
+                      <FilaConversacion
+                        key={c.id}
+                        conversacion={c}
+                        activa={c.id === activaId}
+                        archivando={archivandoId === c.id}
+                        onClick={() => seleccionar(c.id)}
+                        onArchivar={() => void archivar(c.id)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             )}
-            <div className="max-h-[520px] overflow-y-auto">
-              {historialModo.map((c) => (
-                <BotonConversacion
-                  key={c.id}
-                  conversacion={c}
-                  activa={c.id === activaId}
-                  onClick={() => void seleccionar(c.id)}
-                />
-              ))}
-            </div>
           </Card>
         )}
 
@@ -361,13 +393,19 @@ export function AsistentePage() {
           {!enChat ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <div className="max-w-md text-center">
-                <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Elige Una Conversación</h2>
+                <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+                  Ninguna Conversación Abierta
+                </h2>
                 <p className="mt-2 text-[13px] text-muted">
-                  Abre una carpeta o una ficha y usa “Abrir en Salmi” para conversar con el CV y los archivos de esa persona.
+                  Empieza una conversación general o abre una ficha y usa “Abrir en Salmi” para conversar
+                  con el CV y los archivos de esa persona.
                 </p>
-                <Link to="/archivos" className="mt-4 inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface">
-                  Ir a Archivos
-                </Link>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <Button sm onClick={nueva}>Nueva Conversación</Button>
+                  <Button variant="ghost" sm onClick={() => navigate('/archivos')}>
+                    Abrir desde Archivos
+                  </Button>
+                </div>
               </div>
             </div>
           ) : (
@@ -376,15 +414,20 @@ export function AsistentePage() {
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
                   <p className="mt-0.5 truncate text-[12px] text-muted">
-                    {modo === 'general' ? 'Sin contexto de candidato' : `Contexto: ${contexto?.etiqueta ?? 'sin candidato'}`}
+                    {esContexto ? `Contexto: ${contexto?.etiqueta ?? 'sin candidato'}` : 'Sin contexto de candidato'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
-                    {enfocado ? 'Salir De Pantalla Completa' : 'Ampliar'}
+                    {enfocado ? 'Ver Historial' : 'Ampliar'}
                   </Button>
                   {detalle && (
-                    <Button variant="ghost" sm onClick={() => void archivar()}>
+                    <Button
+                      variant="ghost"
+                      sm
+                      disabled={archivandoId === detalle.conversacion.id}
+                      onClick={() => void archivar(detalle.conversacion.id)}
+                    >
                       Archivar
                     </Button>
                   )}
@@ -395,12 +438,17 @@ export function AsistentePage() {
                 {mensajes.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-[13px] text-muted">
-                      {modo === 'general'
-                        ? 'Pregunta sobre la consola, los estados, los documentos o el proceso. En este modo Salmi no ve fichas ni CV.'
-                        : 'Pregunta por la experiencia, las brechas o pide preguntas de entrevista.'}
+                      {esContexto
+                        ? 'Pregunta por la experiencia, las brechas o pide preguntas de entrevista.'
+                        : 'Pregunta sobre la consola, los estados, los documentos o el proceso. En este modo Salmi no ve fichas ni CV.'}
                     </p>
-                    {modo === 'contexto' && (
-                      <Button sm onClick={() => void enviar('Prepara 8 preguntas de entrevista basadas en el CV y los archivos de esta carpeta.')}>
+                    {esContexto && (
+                      <Button
+                        sm
+                        onClick={() =>
+                          void enviar('Prepara 8 preguntas de entrevista basadas en el CV y los archivos de esta carpeta.')
+                        }
+                      >
                         Preparar preguntas de entrevista
                       </Button>
                     )}
@@ -442,19 +490,21 @@ export function AsistentePage() {
                 }}
                 className="border-t border-line p-3"
               >
-                <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
-                  {sugerencias.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      disabled={enviando}
-                      onClick={() => void enviar(s)}
-                      className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+                {mensajes.length === 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
+                    {sugerencias.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={enviando}
+                        onClick={() => void enviar(s)}
+                        className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="flex items-end gap-2">
                   <textarea
                     rows={2}
@@ -468,9 +518,9 @@ export function AsistentePage() {
                       }
                     }}
                     placeholder={
-                      modo === 'general'
-                        ? 'Pregunta sobre la consola o el proceso…'
-                        : 'Pregunta sobre el candidato o sus archivos…'
+                      esContexto
+                        ? 'Pregunta sobre el candidato o sus archivos…'
+                        : 'Pregunta sobre la consola o el proceso…'
                     }
                     aria-label="Mensaje para Salmi"
                     className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none hover:border-ink focus:border-ink"
@@ -484,7 +534,7 @@ export function AsistentePage() {
           )}
         </section>
 
-        {!enfocado && modo === 'contexto' && (
+        {!enfocado && esContexto && (
           <Card>
             <h2 className="text-[13px] font-semibold">Contexto de Salmi</h2>
             {contexto && contexto.detalles.length > 0 ? (
@@ -531,32 +581,54 @@ export function AsistentePage() {
   );
 }
 
-// Botón del historial con título, fecha y último mensaje de la conversación.
-function BotonConversacion({
+// Fila del historial: tipo, fecha, último mensaje con su autor y archivar.
+function FilaConversacion({
   conversacion,
   activa,
+  archivando,
   onClick,
+  onArchivar,
 }: {
   conversacion: Conversacion;
   activa: boolean;
+  archivando: boolean;
   onClick: () => void;
+  onArchivar: () => void;
 }) {
-  const fechaTexto = useMemo(() => fecha(conversacion.actualizadoEn), [conversacion.actualizadoEn]);
+  const tipo = conversacion.contextoTipo === 'general' ? 'General' : 'Contexto';
+  const autor = conversacion.ultimoRol === 'usuario' ? 'Tú' : 'Salmi';
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`mb-2 w-full rounded-lg border px-3 py-2.5 text-left transition ${
+    <div
+      className={`mb-1 flex items-start gap-1 rounded-lg border transition ${
         activa ? 'border-ink bg-surface' : 'border-line bg-paper hover:bg-surface'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <b className="truncate text-[13px]">{conversacion.titulo}</b>
-        <span className="flex-shrink-0 text-[10px] text-muted">{fechaTexto}</span>
-      </div>
-      {conversacion.ultimoMensaje && (
-        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{textoPlano(conversacion.ultimoMensaje)}</p>
-      )}
-    </button>
+      <button type="button" onClick={onClick} className="min-w-0 flex-1 px-3 py-2.5 text-left">
+        <div className="flex items-center gap-2">
+          <b className="min-w-0 flex-1 truncate text-[13px]">{conversacion.titulo}</b>
+          <span className="shrink-0 text-[10px] text-muted">{fechaLista(conversacion.actualizadoEn)}</span>
+        </div>
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-snug text-muted">
+          <span className="shrink-0 rounded-full border border-line bg-surface px-1.5 py-0.5 text-[10px]">{tipo}</span>
+          {conversacion.ultimoMensaje && (
+            <span className="min-w-0 truncate">
+              {autor}: {textoPlano(conversacion.ultimoMensaje)}
+            </span>
+          )}
+        </div>
+      </button>
+      <button
+        type="button"
+        onClick={onArchivar}
+        disabled={archivando}
+        aria-label={`Archivar ${conversacion.titulo}`}
+        title="Archivar"
+        className="mr-1 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-paper hover:text-ink disabled:opacity-40"
+      >
+        <span className="material-symbols-rounded text-[18px]" aria-hidden>
+          archive
+        </span>
+      </button>
+    </div>
   );
 }

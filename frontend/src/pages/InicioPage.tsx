@@ -28,10 +28,10 @@ function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
   if (rol === 'jefatura') {
     const r = panel?.alcance === 'jefatura' ? panel.requisiciones : null;
     return [
-      { label: 'Mis Requisiciones', value: r?.total, icon: 'work', to: '/requisiciones' },
-      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions', to: '/requisiciones' },
-      { label: 'Publicadas', value: r?.publicadas, icon: 'public', to: '/requisiciones' },
-      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt', to: '/requisiciones' },
+      { label: 'Total', value: r?.total, icon: 'work' },
+      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions' },
+      { label: 'Publicadas', value: r?.publicadas, icon: 'public' },
+      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt' },
     ];
   }
   const i = panel?.alcance === 'global' ? panel.indicadores : null;

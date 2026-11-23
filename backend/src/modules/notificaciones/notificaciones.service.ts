@@ -15,21 +15,27 @@ export interface EntradaNotificacion {
   metadata?: Record<string, unknown>;
 }
 
-export function crearServicioNotificaciones({ repo, proveedor }: { repo: RepoMensajes; proveedor: ProveedorCorreo }) {
+export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280 }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number }) {
   return {
     // Encola sin bloquear ni romper la operación de negocio si el correo falla.
     async encolar(entrada: EntradaNotificacion) {
       if (!entrada.destinatario.trim()) return null;
+      const destinatario = entrada.destinatario.trim().toLowerCase();
+      if (await repo.bloqueado(destinatario)) return null;
       const { asunto, cuerpo } = construirMensaje(entrada.plantilla, entrada.datos ?? {});
+      const clave = entrada.metadata?.clave
+        ? `${destinatario}:${entrada.plantilla}:${String(entrada.metadata.clave)}`
+        : null;
       return repo.crear({
         candidatoId: entrada.candidatoId ?? null,
         solicitudId: entrada.solicitudId ?? null,
         postulacionId: entrada.postulacionId ?? null,
-        destinatario: entrada.destinatario.trim().toLowerCase(),
+        destinatario,
         plantilla: entrada.plantilla,
         asunto,
         cuerpo,
         metadata: entrada.metadata ?? {},
+        clave,
       });
     },
 
@@ -37,12 +43,15 @@ export function crearServicioNotificaciones({ repo, proveedor }: { repo: RepoMen
 
     reintentar: (id: string) => repo.reintentar(id),
 
+    resumen: () => repo.resumen(),
+
     async procesar(limite = 20): Promise<number> {
+      if ((await repo.enviadosHoy()) >= maxDiario) return 0;
       const pendientes = await repo.reclamar(limite);
       for (const mensaje of pendientes) {
         try {
-          await proveedor.enviar(mensaje);
-          await repo.marcarEnviado(mensaje.id);
+          const { proveedorId } = await proveedor.enviar(mensaje);
+          await repo.marcarEnviado(mensaje.id, proveedorId ?? null);
         } catch (error) {
           await repo.marcarError(mensaje.id, error instanceof Error ? error.message : 'Error desconocido');
         }

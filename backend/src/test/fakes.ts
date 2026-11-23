@@ -51,6 +51,9 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     calendarioTipo: null,
     calendarEventUrl: null,
     googleEventId: null,
+    icsSequence: 0,
+    recordatorioEnviado: false,
+    confirmacion: 'pendiente',
     transcriptStatus: 'pendiente',
     transcriptText: null,
     categoria: null,
@@ -389,9 +392,12 @@ export function reposEnMemoria(
     conversaciones: {
       listar: async (usuarioId) =>
         conversacionesDatos
-          .filter((c) => c.usuarioId === usuarioId && !c.archivadaEn)
+          .filter((c) => c.usuarioId === usuarioId && !c.archivadaEn && mensajesDatos.some((m) => m.conversacionId === c.id))
           .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn) || b.id.localeCompare(a.id))
-          .map((c) => ({ ...c, ultimoMensaje: [...mensajesDatos].reverse().find((m) => m.conversacionId === c.id)?.texto ?? null })),
+          .map((c) => {
+            const ultimo = [...mensajesDatos].reverse().find((m) => m.conversacionId === c.id);
+            return { ...c, ultimoMensaje: ultimo?.texto ?? null, ultimoRol: ultimo?.rol ?? null };
+          }),
       obtener: async (id, usuarioId) =>
         conversacionesDatos.find((c) => c.id === id && c.usuarioId === usuarioId && !c.archivadaEn) ?? null,
       ultimaPorContexto: async (usuarioId, tipo, contextoId) =>
@@ -410,6 +416,7 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-04T00:00:00Z',
           archivadaEn: null,
           ultimoMensaje: null,
+          ultimoRol: null,
         };
         conversacionesDatos.push(c);
         return c;
@@ -417,6 +424,10 @@ export function reposEnMemoria(
       async tocar(id) {
         const c = conversacionesDatos.find((x) => x.id === id);
         if (c) c.actualizadoEn = '2026-11-04T00:01:00Z';
+      },
+      async renombrar(id, titulo) {
+        const c = conversacionesDatos.find((x) => x.id === id);
+        if (c) c.titulo = titulo;
       },
       async archivar(id, usuarioId) {
         const c = conversacionesDatos.find((x) => x.id === id && x.usuarioId === usuarioId && !x.archivadaEn);
@@ -508,6 +519,7 @@ export function reposEnMemoria(
     },
     mensajes: {
       async crear(d: NuevoMensaje) {
+        if (d.clave && mensajesCola.some((m) => m.clave === d.clave)) return null;
         const mensaje: Mensaje = {
           id: `90000000-0000-4000-8000-${String(mensajesCola.length + 1).padStart(12, '0')}`,
           candidatoId: d.candidatoId ?? null,
@@ -522,6 +534,11 @@ export function reposEnMemoria(
           proximoIntento: '2026-11-20T00:00:00Z',
           ultimoError: null,
           metadata: d.metadata ?? {},
+          proveedorId: null,
+          entregaEstado: null,
+          entregaEn: null,
+          eventos: [],
+          clave: d.clave ?? null,
           creadoEn: '2026-11-20T00:00:00Z',
           enviadoEn: null,
         };
@@ -544,11 +561,12 @@ export function reposEnMemoria(
         }
         return tomados;
       },
-      async marcarEnviado(id: string) {
+      async marcarEnviado(id: string, proveedorId: string | null = null) {
         const mensaje = mensajesCola.find((m) => m.id === id);
         if (mensaje) {
           mensaje.estado = 'enviado';
           mensaje.enviadoEn = '2026-11-20T00:00:00Z';
+          mensaje.proveedorId = proveedorId;
         }
       },
       async marcarError(id: string, error: string) {
@@ -561,6 +579,30 @@ export function reposEnMemoria(
       async reintentar(id: string) {
         const mensaje = mensajesCola.find((m) => m.id === id);
         if (mensaje) mensaje.estado = 'pendiente';
+      },
+      async enviadosHoy() {
+        return mensajesCola.filter((m) => m.estado === 'enviado').length;
+      },
+      async bloqueado() {
+        return false;
+      },
+      async bloquear() {},
+      async registrarEntrega(proveedorId: string, estado: string, evento: Record<string, unknown>) {
+        const mensaje = mensajesCola.find((m) => m.proveedorId === proveedorId);
+        if (mensaje) {
+          mensaje.entregaEstado = estado;
+          mensaje.entregaEn = '2026-11-20T00:00:00Z';
+          mensaje.eventos.push(evento);
+        }
+      },
+      async resumen() {
+        return {
+          pendientes: mensajesCola.filter((m) => m.estado === 'pendiente').length,
+          enviados: mensajesCola.filter((m) => m.estado === 'enviado').length,
+          entregados: mensajesCola.filter((m) => m.entregaEstado === 'entregado').length,
+          rebotados: mensajesCola.filter((m) => m.entregaEstado === 'rebotado').length,
+          errores: mensajesCola.filter((m) => m.estado === 'error').length,
+        };
       },
     },
     s1: {
@@ -790,6 +832,8 @@ export function reposEnMemoria(
           calendarioTipo: 'teams',
           calendarEventUrl: reunion.joinWebUrl,
           transcriptStatus: 'pendiente',
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
@@ -805,8 +849,60 @@ export function reposEnMemoria(
           calendarioTipo: entrevista.calendarioTipo,
           calendarEventUrl: entrevista.calendarEventUrl,
           googleEventId: entrevista.googleEventId,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
+      },
+      async cancelarEntrevista(id) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          fechaEntrevista: null,
+          horaEntrevista: null,
+          teamsMeetingId: null,
+          joinWebUrl: null,
+          calendarEventUrl: null,
+          googleEventId: null,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i >= 0) datos[i] = { ...datos[i], confirmacion };
+      },
+      async marcarRecordatorioEnviado(id) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = { ...datos[i], recordatorioEnviado: true };
+      },
+      async reagendar(id, fecha, hora) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          fechaEntrevista: fecha,
+          horaEntrevista: hora,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
+        };
+      },
+      async listarRecordatorios() {
+        return datos
+          .filter((s) => s.fechaEntrevista && s.horaEntrevista && !s.recordatorioEnviado)
+          .map((s) => ({
+            id: s.id,
+            candidatoId: s.candidatoId,
+            nombre: s.candidatoNombre,
+            correo: CANDIDATO.correo,
+            cargo: s.cargo,
+            fecha: s.fechaEntrevista as string,
+            hora: s.horaEntrevista as string,
+            enlace: s.joinWebUrl ?? s.calendarEventUrl,
+          }));
       },
       async marcarTranscripcion(id, transcripcion) {
         const i = datos.findIndex((s) => s.id === id);
@@ -884,6 +980,8 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async moverTareaPlanner() {},
     async enviarCorreo() {},
     async crearReunion() { return { id: 'r1', joinUrl: null }; },
+    async moverReunion() {},
+    async eliminarReunion() {},
     async listarTranscripciones() { return []; },
     async descargarTranscripcion() { return ''; },
     async escribirRangoExcel() {},

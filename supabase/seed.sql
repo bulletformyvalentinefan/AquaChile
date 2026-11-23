@@ -260,8 +260,9 @@ select u.id, h.titulo, h.tipo,
 from seed_hilos h
 join public.usuarios u on u.correo = h.usuario;
 
+-- `orden` 1 es el mensaje más antiguo: así el hilo se lee pregunta → respuesta.
 insert into public.conversacion_mensajes (conversacion_id, rol, texto, creado_en)
-select c.id, m.rol, m.texto, now() - ((m.orden * 7) || ' minutes')::interval
+select c.id, m.rol, m.texto, now() - (((4 - m.orden) * 7) || ' minutes')::interval
 from (values
   (1,  'usuario',   '¿Cuántas postulaciones pendientes tenemos hoy?', 1),
   (1,  'asistente', 'Hay 20 postulaciones pendientes en la bandeja. Las más recientes son del área técnica.', 2),

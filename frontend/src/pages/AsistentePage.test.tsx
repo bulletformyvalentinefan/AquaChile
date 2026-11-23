@@ -26,6 +26,7 @@ const conversacion: Conversacion = {
   actualizadoEn: '2026-11-04T00:00:00Z',
   archivadaEn: null,
   ultimoMensaje: '¿Qué experiencia tiene?',
+  ultimoRol: 'usuario',
 };
 
 const general: Conversacion = {
@@ -37,6 +38,7 @@ const general: Conversacion = {
   actualizadoEn: '2026-11-04T00:00:00Z',
   archivadaEn: null,
   ultimoMensaje: '¿Cómo creo una solicitud?',
+  ultimoRol: 'asistente',
 };
 
 const detalle: ConversacionDetalle = {
@@ -113,28 +115,42 @@ beforeEach(() => {
     contexto: detalle.contexto,
   });
   api.enviarMensaje.mockImplementation(async (id: string, texto: string) => respuesta(id, texto));
+  api.archivarConversacion.mockResolvedValue(undefined);
 });
 
 describe('AsistentePage', () => {
-  it('abre en modo general, sin contexto de candidato', async () => {
+  it('abre en el hilo más reciente y muestra el historial sin duplicar acciones', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     expect(await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.')).toBeInTheDocument();
     expect(screen.getByText('Sin contexto de candidato')).toBeInTheDocument();
     expect(screen.queryByText('Contexto de Salmi')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '¿Cómo creo una solicitud?' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Filtrar conversaciones')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nueva Conversación' })).toBeInTheDocument();
+    // Con mensajes en el hilo, los chips de sugerencias ya no repiten el contenido.
+    expect(screen.queryByRole('button', { name: '¿Cómo creo una solicitud?' })).not.toBeInTheDocument();
   });
 
-  it('cambia al modo con contexto y muestra la carpeta y sus archivos', async () => {
+  it('filtra el historial y abre una conversación con contexto', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Con contexto' }));
+    await userEvent.selectOptions(screen.getByLabelText('Filtrar conversaciones'), 'contexto');
+    await userEvent.click(screen.getByRole('button', { name: /^Lucas Prueba · Técnico de mantención/ }));
 
     expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
     expect(screen.getByText('Contexto: Lucas Prueba · Técnico de mantención')).toBeInTheDocument();
     expect(screen.getByText('Contexto de Salmi')).toBeInTheDocument();
     expect(screen.getByText('cv-lucas.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Resume la experiencia' })).toBeInTheDocument();
+    expect(api.obtenerConversacion).toHaveBeenCalledWith('c1');
+  });
+
+  it('busca por título en el historial', async () => {
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.type(screen.getByLabelText('Buscar conversaciones'), 'lucas');
+    expect(screen.queryByRole('button', { name: /Conversación general/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Lucas Prueba · Técnico de mantención/ })).toBeInTheDocument();
   });
 
   it('envía un mensaje en la conversación general', async () => {
@@ -148,11 +164,34 @@ describe('AsistentePage', () => {
     expect(api.enviarMensaje).toHaveBeenCalledWith('c2', '¿Qué documentos subo?');
   });
 
-  it('abre una ficha en modo con contexto desde la URL', async () => {
+  it('abre una ficha desde la URL y reemplaza el contexto por el hilo activo', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente?solicitud=s1', patron: '/asistente' });
 
     expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
     expect(screen.getByText('cv-lucas.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Con contexto' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Contexto: Lucas Prueba · Técnico de mantención')).toBeInTheDocument();
+  });
+
+  it('no crea una conversación vacía al pulsar Nueva Conversación', async () => {
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva Conversación' }));
+    expect(api.abrirConversacion).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '¿Cómo creo una solicitud?' })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Mensaje para Salmi'), '¿Estados del proceso?');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+
+    expect(api.abrirConversacion).toHaveBeenCalledWith({ nueva: true });
+    expect(api.enviarMensaje).toHaveBeenCalledWith('c2', '¿Estados del proceso?');
+  });
+
+  it('archiva una conversación desde la fila del historial', async () => {
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Archivar Lucas Prueba · Técnico de mantención' }));
+    expect(api.archivarConversacion).toHaveBeenCalledWith('c1');
   });
 });

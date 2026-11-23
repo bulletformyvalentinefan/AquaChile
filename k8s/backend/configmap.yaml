@@ -16,8 +16,10 @@ data:
   ASISTENTE_URL: http://aquachile-asistente:8080
   # Mayor que el timeout del pod (20 s) para no cortar una respuesta válida.
   ASISTENTE_TIMEOUT_MS: "30000"
-  # Correo transaccional (Maddy + smtp2http). Sin URL, el backend registra
-  # los correos en logs y no falla.
-  MAIL_API_URL: "http://mail-api-svc/send"
-  MAIL_FROM: "no-responder@aquachile.local"
+  # Correo transaccional (Brevo API v3). Sin BREVO_API_KEY los correos quedan
+  # solo en el log; la key vive en aquachile-secrets.
+  BREVO_DOMINIO: "aquachile.plop.blog"
+  MAIL_REPLY_TO: "vicente.herrera.565656@gmail.com"
+  MAIL_ORGANIZADOR: "vicente.herrera.565656@gmail.com"
+  MAIL_MAX_DIARIO: "280"
   MAIL_TIMEOUT_MS: "10000"

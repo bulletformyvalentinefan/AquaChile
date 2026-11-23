@@ -109,7 +109,6 @@ export function SolicitudDetallePage() {
                   <Dato label="Fecha De Solicitud">{s.fechaSolicitud}</Dato>
                   <Dato label="Responsable">{s.responsableNombre ?? 'Sin asignar'}</Dato>
                   <Dato label="Última Actualización">{new Date(s.actualizadoEn).toLocaleString('es-CL')}</Dato>
-                  <Dato label="Etapa">{s.etapaPlanner}</Dato>
                 </dl>
               </Card>
               <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />

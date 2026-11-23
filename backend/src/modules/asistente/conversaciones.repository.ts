@@ -21,6 +21,7 @@ export interface RepoConversaciones {
     contextoId: string | null;
   }): Promise<Conversacion>;
   tocar(id: string): Promise<void>;
+  renombrar(id: string, titulo: string): Promise<void>;
   archivar(id: string, usuarioId: string): Promise<boolean>;
   mensajes(conversacionId: string): Promise<MensajeConversacion[]>;
   agregarMensaje(datos: {
@@ -39,7 +40,11 @@ const CAMPOS = `c.id, c.usuario_id as "usuarioId", c.titulo,
   (select m.texto from conversacion_mensajes m
     where m.conversacion_id = c.id
     order by m.creado_en desc, m.id desc
-    limit 1) as "ultimoMensaje"`;
+    limit 1) as "ultimoMensaje",
+  (select m.rol from conversacion_mensajes m
+    where m.conversacion_id = c.id
+    order by m.creado_en desc, m.id desc
+    limit 1) as "ultimoRol"`;
 
 const CAMPOS_MENSAJE = `id, conversacion_id as "conversacionId", rol, texto,
   aviso, modelo, creado_en as "creadoEn"`;
@@ -51,6 +56,7 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
         `select ${CAMPOS}
            from conversaciones c
           where c.usuario_id = $1 and c.archivada_en is null
+            and exists (select 1 from conversacion_mensajes m where m.conversacion_id = c.id)
           order by c.actualizado_en desc, c.id desc`,
         [usuarioId],
       ),
@@ -87,7 +93,8 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
          returning id, usuario_id as "usuarioId", titulo,
            contexto_tipo as "contextoTipo", contexto_id as "contextoId",
            creado_en as "creadoEn", actualizado_en as "actualizadoEn",
-           archivada_en as "archivadaEn", null::text as "ultimoMensaje"`,
+           archivada_en as "archivadaEn", null::text as "ultimoMensaje",
+           null::text as "ultimoRol"`,
         [datos.usuarioId, datos.titulo, datos.contextoTipo, datos.contextoId],
       );
       return fila;
@@ -95,6 +102,10 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
 
     async tocar(id) {
       await consultar('update conversaciones set actualizado_en = now() where id = $1', [id]);
+    },
+
+    async renombrar(id, titulo) {
+      await consultar('update conversaciones set titulo = $2 where id = $1', [id, titulo]);
     },
 
     async archivar(id, usuarioId) {

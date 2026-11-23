@@ -108,12 +108,21 @@ describe('conversaciones del asistente', () => {
     expect(creada.body.conversacion.contextoTipo).toBe('general');
     expect(creada.body.contexto).toMatchObject({ tipo: 'general', archivos: [] });
 
+    // Un hilo recién creado y vacío no ensucia el historial.
+    const vacia = await request(app).get('/api/asistente/conversaciones').set(como());
+    expect(vacia.body).toHaveLength(0);
+
     const enviado = await request(app)
       .post(`/api/asistente/conversaciones/${creada.body.conversacion.id}/mensajes`)
       .set(como())
       .send({ mensaje: '¿Cómo creo una solicitud?' });
     expect(enviado.status).toBe(200);
     expect(llamadas[0].perfil).toBeUndefined();
+
+    // El primer mensaje titula el hilo y el listado indica quién habló último.
+    const lista = await request(app).get('/api/asistente/conversaciones').set(como());
+    expect(lista.body).toHaveLength(1);
+    expect(lista.body[0]).toMatchObject({ titulo: '¿Cómo creo una solicitud?', ultimoRol: 'asistente' });
   });
 
   it('no expone conversaciones de otro usuario', async () => {

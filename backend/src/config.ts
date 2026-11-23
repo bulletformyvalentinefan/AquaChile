@@ -38,13 +38,21 @@ const esquema = z.object({
   AZURE_TENANT_ID: z.string().trim().default(''),
   AZURE_CLIENT_ID: z.string().trim().default(''),
   AZURE_CLIENT_SECRET: z.string().trim().default(''),
-  // Correo: Maddy + smtp2http. Sin MAIL_API_URL el mensaje solo se registra en el log.
-  MAIL_API_URL: z.preprocess(
-    (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
-    z.string().trim().url({ error: 'MAIL_API_URL debe ser una URL' }).optional(),
-  ),
-  MAIL_API_TOKEN: z.string().trim().default(''),
-  MAIL_FROM: z.string().trim().default('no-responder@aquachile.local'),
+  // Correo transaccional con la API HTTP de Brevo. Sin BREVO_API_KEY el
+  // mensaje solo se registra en el log (modo demo).
+  BREVO_API_KEY: z.string().trim().default(''),
+  BREVO_DOMINIO: z
+    .string()
+    .trim()
+    .default('aquachile.plop.blog')
+    .refine((valor) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(valor), { error: 'BREVO_DOMINIO debe ser un dominio' }),
+  MAIL_REPLY_TO: z.string().trim().default(''),
+  // Buzón real que figura como ORGANIZER del .ics (recibe los RSVP).
+  MAIL_ORGANIZADOR: z.string().trim().default(''),
+  // Tope diario por debajo de los 300 créditos del plan free de Brevo.
+  MAIL_MAX_DIARIO: z.coerce.number().int().positive().max(300).default(280),
+  // Token del webhook de eventos de Brevo (va en la URL).
+  BREVO_WEBHOOK_TOKEN: z.string().trim().default(''),
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
   GRAPH_WEBHOOK_URL: z.preprocess(
     (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
@@ -128,8 +136,12 @@ export const config = {
   azureClientSecret: entorno.AZURE_CLIENT_SECRET,
   graphWebhookUrl,
   graphWebhookClientState,
-  mailApiUrl: entorno.MAIL_API_URL ?? '',
-  mailApiToken: entorno.MAIL_API_TOKEN,
-  mailFrom: entorno.MAIL_FROM,
+  mailApiKey: entorno.BREVO_API_KEY,
+  mailDominio: entorno.BREVO_DOMINIO,
+  mailReplyTo: entorno.MAIL_REPLY_TO,
+  mailOrganizador: entorno.MAIL_ORGANIZADOR || entorno.MAIL_REPLY_TO,
+  mailMaxDiario: entorno.MAIL_MAX_DIARIO,
+  brevoWebhookToken: entorno.BREVO_WEBHOOK_TOKEN,
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
+  appUrl: corsOrigenes[0] ?? '',
 };

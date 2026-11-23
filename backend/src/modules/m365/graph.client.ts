@@ -240,9 +240,9 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
-  async function graphEscribir<T>(ruta: string, payload: unknown): Promise<T> {
+  async function graphEscribir<T>(ruta: string, payload: unknown, metodo: 'POST' | 'PATCH' = 'POST'): Promise<T> {
     const respuesta = await graphFetch(ruta, {
-      method: 'POST',
+      method: metodo,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
@@ -584,6 +584,33 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return { id: evento.id, joinUrl: evento.onlineMeeting?.joinUrl ?? null };
   }
 
+  // Reagenda la reunión existente para no dejar el evento viejo en Teams.
+  async function moverReunion(
+    workspace: WorkspaceM365,
+    eventoId: string,
+    datos: { inicio: string; fin: string },
+  ): Promise<void> {
+    const organizador = workspace.organizerId;
+    if (!organizador) throw new HttpError(409, 'Configura el organizador de Teams');
+    await graphEscribir(
+      `/users/${codificar(organizador)}/events/${codificar(eventoId)}`,
+      { start: { dateTime: datos.inicio, timeZone: 'America/Santiago' }, end: { dateTime: datos.fin, timeZone: 'America/Santiago' } },
+      'PATCH',
+    );
+  }
+
+  // Cancela la entrevista: si el evento ya no existe, el objetivo está cumplido.
+  async function eliminarReunion(workspace: WorkspaceM365, eventoId: string): Promise<void> {
+    const organizador = workspace.organizerId;
+    if (!organizador) throw new HttpError(409, 'Configura el organizador de Teams');
+    try {
+      await graphFetch(`/users/${codificar(organizador)}/events/${codificar(eventoId)}`, { method: 'DELETE' });
+    } catch (error) {
+      if (error instanceof GraphError && error.status === 404) return;
+      throw error;
+    }
+  }
+
   // El joinUrl trae el Oid del organizador en su contexto.
   function idDesdeJoinUrl(joinWebUrl?: string | null): string | null {
     if (!joinWebUrl) return null;
@@ -711,6 +738,8 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, eliminarItem, moverArchivo, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion,
+    moverReunion,
+    eliminarReunion,
     listarTranscripciones,
     descargarTranscripcion,
     obtenerOnlineMeetingId,

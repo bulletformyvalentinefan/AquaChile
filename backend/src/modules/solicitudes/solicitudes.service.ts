@@ -7,6 +7,7 @@ import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
+import { construirICS } from '../notificaciones/notificaciones.ics.js';
 import {
   transicionPermitida,
   type CambiosSolicitud,
@@ -14,6 +15,8 @@ import {
   type MoverPlanner,
   type NuevaSolicitud,
   type RegistrarEntrevista,
+  type SolicitarInformacion,
+  type Solicitud,
 } from './solicitudes.model.js';
 import type { RepoSolicitudes } from './solicitudes.repository.js';
 
@@ -24,10 +27,12 @@ interface Deps {
   evaluaciones: RepoEvaluaciones;
   notificaciones?: ServicioNotificaciones;
   auditoria?: ServicioAuditoria;
-  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner' | 'reubicarCarpeta'>;
+  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner' | 'reubicarCarpeta' | 'moverReunionEntrevista' | 'cancelarReunionEntrevista'>;
+  // Buzón real que figura como ORGANIZER del .ics.
+  organizadorCorreo?: string;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria, m365 }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria, m365, organizadorCorreo }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -40,6 +45,48 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     const s = await solicitudes.obtener(id);
     if (!s) throw noEncontrado('Solicitud');
     return s;
+  }
+
+  // Cambia la fecha de una entrevista ya agendada: mueve el evento de Teams,
+  // sube SEQUENCE y reinicia el recordatorio.
+  async function reagendar(actual: Solicitud, fecha: string, hora: string) {
+    try {
+      await m365?.moverReunionEntrevista(actual.id, fecha, hora);
+    } catch (error) {
+      console.warn('No se pudo mover la reunión de Teams:', error instanceof Error ? error.message : error);
+    }
+    await solicitudes.reagendar(actual.id, fecha, hora);
+    const actualizada = await obtener(actual.id);
+    const candidato = await candidatos.obtener(actualizada.candidatoId);
+    if (!candidato) return;
+    const enlace = actualizada.joinWebUrl ?? actualizada.calendarEventUrl;
+    await notificaciones?.encolar({
+      plantilla: 'entrevista_reagendada',
+      destinatario: candidato.correo,
+      candidatoId: candidato.id,
+      solicitudId: actualizada.id,
+      datos: { nombre: candidato.nombre, cargo: actualizada.cargo, fecha, hora, enlace },
+      metadata: {
+        clave: `v${actualizada.icsSequence}`,
+        ics: construirICS({
+          solicitudId: actualizada.id,
+          secuencia: actualizada.icsSequence,
+          fecha,
+          hora,
+          resumen: `Entrevista AquaChile · ${actualizada.cargo}`,
+          descripcion: `Entrevista para el cargo ${actualizada.cargo}.${enlace ? `\nEnlace: ${enlace}` : ''}`,
+          ubicacion: enlace,
+          asistente: candidato.correo,
+          organizador: organizadorCorreo,
+        }),
+      },
+    });
+    await auditoria?.registrar({
+      entidad: 'solicitud',
+      entidadId: actual.id,
+      accion: 'entrevista_reagendada',
+      datos: { fecha, hora },
+    });
   }
 
   return {
@@ -124,6 +171,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
       if (origen === destino) {
         if (fechaEntrevista === undefined || fechaEntrevista === actual.fechaEntrevista) return actual;
+        if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista) {
+          await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
+        }
         return actualizarPlanner(actual, etapa, fechaEntrevista);
       }
 
@@ -149,6 +199,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
       // El tablero es la vista de Planner: el cambio de bucket se escribe allá.
       await m365?.moverTareaPlanner(id, etapa);
+      if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista && fechaEntrevista !== actual.fechaEntrevista) {
+        await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
+      }
       return actualizarPlanner(actual, etapa, fechaEntrevista);
     },
 
@@ -156,6 +209,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     async registrarEntrevista(id: string, datos: RegistrarEntrevista) {
       const actual = await obtener(id);
       if (!actual.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
+      const reagenda = Boolean(actual.fechaEntrevista);
       await solicitudes.marcarEntrevista(id, {
         fechaEntrevista: datos.fecha,
         horaEntrevista: datos.hora,
@@ -166,7 +220,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       await auditoria?.registrar({
         entidad: 'solicitud',
         entidadId: id,
-        accion: 'entrevista_agendada',
+        accion: reagenda ? 'entrevista_reagendada' : 'entrevista_agendada',
         datos: { fecha: datos.fecha, hora: datos.hora, calendario: datos.calendario },
       });
       const actualizada = await obtener(id);
@@ -174,7 +228,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       const enlace = datos.eventUrl ?? null;
       if (candidato) {
         await notificaciones?.encolar({
-          plantilla: 'entrevista_agendada',
+          plantilla: reagenda ? 'entrevista_reagendada' : 'entrevista_agendada',
           destinatario: candidato.correo,
           candidatoId: candidato.id,
           solicitudId: actualizada.id,
@@ -185,6 +239,20 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
             hora: datos.hora,
             enlace,
             responsable: responsable?.nombre,
+          },
+          metadata: {
+            clave: `v${actualizada.icsSequence}`,
+            ics: construirICS({
+              solicitudId: actualizada.id,
+              secuencia: actualizada.icsSequence,
+              fecha: datos.fecha,
+              hora: datos.hora,
+              resumen: `Entrevista AquaChile · ${actualizada.cargo}`,
+              descripcion: `Entrevista para el cargo ${actualizada.cargo}.${enlace ? `\nEnlace: ${enlace}` : ''}`,
+              ubicacion: enlace,
+              asistente: candidato.correo,
+              organizador: organizadorCorreo,
+            }),
           },
         });
       }
@@ -205,6 +273,92 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         });
       }
       return actualizada;
+    },
+
+    // Anula la entrevista: avisa al candidato con un .ics METHOD:CANCEL.
+    async cancelarEntrevista(id: string) {
+      const actual = await obtener(id);
+      if (!actual.fechaEntrevista || !actual.horaEntrevista) {
+        throw new HttpError(409, 'La solicitud no tiene una entrevista agendada');
+      }
+      const candidato = await candidatos.obtener(actual.candidatoId);
+      const enlace = actual.joinWebUrl ?? actual.calendarEventUrl;
+      const ics = candidato
+        ? construirICS({
+            solicitudId: actual.id,
+            secuencia: actual.icsSequence + 1,
+            metodo: 'CANCEL',
+            fecha: actual.fechaEntrevista,
+            hora: actual.horaEntrevista,
+            resumen: `Entrevista AquaChile · ${actual.cargo}`,
+            descripcion: 'Entrevista cancelada por el equipo de reclutamiento.',
+            ubicacion: enlace,
+            asistente: candidato.correo,
+            organizador: organizadorCorreo,
+          })
+        : null;
+      try {
+        await m365?.cancelarReunionEntrevista(id);
+      } catch (error) {
+        console.warn('No se pudo cancelar la reunión de Teams:', error instanceof Error ? error.message : error);
+      }
+      await solicitudes.cancelarEntrevista(id);
+      if (candidato) {
+        await notificaciones?.encolar({
+          plantilla: 'entrevista_cancelada',
+          destinatario: candidato.correo,
+          candidatoId: candidato.id,
+          solicitudId: actual.id,
+          datos: {
+            nombre: candidato.nombre,
+            cargo: actual.cargo,
+            fecha: actual.fechaEntrevista,
+            hora: actual.horaEntrevista,
+          },
+          ...(ics ? { metadata: { clave: `v${actual.icsSequence + 1}`, ics } } : {}),
+        });
+      }
+      await auditoria?.registrar({
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'entrevista_cancelada',
+        datos: { fecha: actual.fechaEntrevista, hora: actual.horaEntrevista },
+      });
+      return obtener(id);
+    },
+
+    // El analista registra la respuesta del candidato a la invitación.
+    async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']) {
+      await obtener(id);
+      await solicitudes.marcarConfirmacion(id, confirmacion);
+      await auditoria?.registrar({ entidad: 'solicitud', entidadId: id, accion: 'confirmacion_actualizada', datos: { confirmacion } });
+      return obtener(id);
+    },
+
+    // El analista pide antecedentes extra: correo desde documentacion@.
+    async solicitarInformacion(id: string, datos: SolicitarInformacion) {
+      const actual = await obtener(id);
+      const candidato = await candidatos.obtener(actual.candidatoId);
+      if (!candidato) throw noEncontrado('Candidato');
+      await notificaciones?.encolar({
+        plantilla: 'informacion_adicional',
+        destinatario: candidato.correo,
+        candidatoId: candidato.id,
+        solicitudId: actual.id,
+        datos: {
+          nombre: candidato.nombre,
+          cargo: actual.cargo,
+          detalle: datos.detalle,
+          documentos: datos.documentos,
+        },
+      });
+      await auditoria?.registrar({
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'informacion_solicitada',
+        datos: { documentos: datos.documentos },
+      });
+      return { ok: true };
     },
   };
 

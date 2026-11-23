@@ -1,4 +1,4 @@
-// Modelo de la cola de correos. El envío real se hace por HTTP a Maddy/smtp2http.
+// Modelo de la cola de correos. El envío real se hace por HTTP a la API de Brevo.
 import { z } from 'zod';
 import { paginacion } from '../../paginacion.js';
 
@@ -9,6 +9,13 @@ export const PLANTILLAS = [
   'solicitud_creada',
   'solicitud_asignada',
   'entrevista_agendada',
+  'entrevista_reagendada',
+  'entrevista_cancelada',
+  'recordatorio_entrevista',
+  'informacion_adicional',
+  'soporte_solicitud',
+  'soporte_recibido',
+  'alerta_correos',
   'evaluacion_completada',
   'informe_enviado',
 ] as const;
@@ -30,6 +37,11 @@ export interface Mensaje {
   proximoIntento: string;
   ultimoError: string | null;
   metadata: Record<string, unknown>;
+  proveedorId: string | null;
+  entregaEstado: string | null;
+  entregaEn: string | null;
+  eventos: Record<string, unknown>[];
+  clave: string | null;
   creadoEn: string;
   enviadoEn: string | null;
 }
@@ -43,6 +55,15 @@ export interface NuevoMensaje {
   asunto: string;
   cuerpo: string;
   metadata?: Record<string, unknown>;
+  clave?: string | null;
+}
+
+export interface ResumenMensajes {
+  pendientes: number;
+  enviados: number;
+  entregados: number;
+  rebotados: number;
+  errores: number;
 }
 
 export const filtrosMensajeSchema = z.object({

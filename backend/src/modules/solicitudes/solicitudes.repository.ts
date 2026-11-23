@@ -2,11 +2,23 @@
 import type { Consultar } from '../../db.js';
 import type { CambiosPersistidos, FiltrosSolicitud, NuevaSolicitud, Solicitud } from './solicitudes.model.js';
 
+export interface RecordatorioEntrevista {
+  id: string;
+  candidatoId: string;
+  nombre: string;
+  correo: string;
+  cargo: string;
+  fecha: string;
+  hora: string;
+  enlace: string | null;
+}
+
 export interface RepoSolicitudes {
   listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
   obtener(id: string): Promise<Solicitud | null>;
   obtenerPorMeetingId(teamsMeetingId: string): Promise<Solicitud | null>;
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
+  listarRecordatorios(): Promise<RecordatorioEntrevista[]>;
   crear(datos: NuevaSolicitud): Promise<Solicitud>;
   actualizar(id: string, cambios: CambiosPersistidos, actual: Pick<Solicitud, 'estado' | 'responsableId'>): Promise<Solicitud | null>;
   marcarSync(id: string, cambios: { sharepointFolderId?: string; sharepointFolderUrl?: string; sharepointFolderPath?: string }): Promise<void>;
@@ -23,6 +35,10 @@ export interface RepoSolicitudes {
     calendarEventUrl: string | null;
     googleEventId: string | null;
   }): Promise<void>;
+  cancelarEntrevista(id: string): Promise<void>;
+  reagendar(id: string, fecha: string, hora: string): Promise<void>;
+  marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']): Promise<void>;
+  marcarRecordatorioEnviado(id: string): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
   marcarInformeIa(id: string, estado: 'pendiente' | 'procesando' | 'listo' | 'error'): Promise<void>;
 }
@@ -38,6 +54,9 @@ const SELECT = `
          s.calendario_tipo as "calendarioTipo",
          s.calendar_event_url as "calendarEventUrl",
          s.google_event_id as "googleEventId",
+         s.ics_sequence as "icsSequence",
+         s.recordatorio_enviado as "recordatorioEnviado",
+         s.confirmacion,
          s.transcript_status as "transcriptStatus",
          s.transcript_text as "transcriptText",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
@@ -173,6 +192,8 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 calendar_event_url = $5,
                 google_event_id = null,
                 transcript_status = 'pendiente',
+                ics_sequence = ics_sequence + 1,
+                recordatorio_enviado = false,
                 actualizado_en = now()
           where id = $1`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.teamsMeetingId, datos.joinWebUrl],
@@ -189,9 +210,70 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 calendario_tipo = $4,
                 calendar_event_url = $5,
                 google_event_id = $6,
+                ics_sequence = ics_sequence + 1,
+                recordatorio_enviado = false,
                 actualizado_en = now()
           where id = $1`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.calendarioTipo, datos.calendarEventUrl, datos.googleEventId],
+      );
+    },
+
+    async cancelarEntrevista(id) {
+      await consultar(
+        `update public.solicitudes
+            set fecha_entrevista = null,
+                hora_entrevista = null,
+                teams_meeting_id = null,
+                join_web_url = null,
+                calendar_event_url = null,
+                google_event_id = null,
+                ics_sequence = ics_sequence + 1,
+                recordatorio_enviado = false,
+                actualizado_en = now()
+          where id = $1`,
+        [id],
+      );
+    },
+
+    async reagendar(id, fecha, hora) {
+      await consultar(
+        `update public.solicitudes
+            set fecha_entrevista = $2,
+                hora_entrevista = $3,
+                ics_sequence = ics_sequence + 1,
+                recordatorio_enviado = false,
+                actualizado_en = now()
+          where id = $1`,
+        [id, fecha, hora],
+      );
+    },
+
+    async marcarConfirmacion(id, confirmacion) {
+      await consultar(
+        `update public.solicitudes set confirmacion = $2, actualizado_en = now() where id = $1`,
+        [id, confirmacion],
+      );
+    },
+
+    async marcarRecordatorioEnviado(id) {
+      await consultar(
+        `update public.solicitudes set recordatorio_enviado = true where id = $1`,
+        [id],
+      );
+    },
+
+    async listarRecordatorios() {
+      return consultar<RecordatorioEntrevista>(
+        `select s.id, s.candidato_id as "candidatoId", c.nombre, c.correo, s.cargo,
+                to_char(s.fecha_entrevista, 'YYYY-MM-DD') as fecha,
+                to_char(s.hora_entrevista, 'HH24:MI') as hora,
+                coalesce(s.join_web_url, s.calendar_event_url) as enlace
+           from public.solicitudes s
+           join public.candidatos c on c.id = s.candidato_id
+          where s.fecha_entrevista = ((now() at time zone 'America/Santiago')::date + 1)
+            and s.recordatorio_enviado = false
+            and c.correo <> ''
+          order by s.hora_entrevista`,
       );
     },
 

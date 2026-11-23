@@ -114,15 +114,23 @@ function nombresDeSolicitud(solicitud: Solicitud): NombreExcluido[] {
   ];
 }
 
+const TITULO_GENERAL = 'Conversación general';
+
 function tituloConversacion(nombre: string | null, cargo: string | null): string {
-  return [nombre, cargo].filter(Boolean).join(' · ').slice(0, 200) || 'Conversación general';
+  return [nombre, cargo].filter(Boolean).join(' · ').slice(0, 200) || TITULO_GENERAL;
+}
+
+// Primer mensaje del usuario: sirve de título legible para el historial.
+function tituloDesdeMensaje(texto: string): string {
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  return limpio.length > 80 ? `${limpio.slice(0, 80).trimEnd()}…` : limpio;
 }
 
 function contextoGeneral(): ContextoResuelto {
   return {
     tipo: 'general',
     id: null,
-    titulo: 'Conversación general',
+    titulo: TITULO_GENERAL,
     nombres: [],
     publico: {
       tipo: 'general',
@@ -330,6 +338,15 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       rol: 'usuario',
       texto,
     });
+
+    // El hilo general nace sin título útil; el primer mensaje lo reemplaza.
+    if (
+      previos.length === 0 &&
+      conversacion.contextoTipo === 'general' &&
+      conversacion.titulo === TITULO_GENERAL
+    ) {
+      await conversaciones.renombrar(id, tituloDesdeMensaje(texto));
+    }
 
     const respuesta = await cliente.chat({
       modo: 'interno',
