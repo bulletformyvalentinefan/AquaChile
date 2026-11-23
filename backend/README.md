@@ -116,9 +116,23 @@ El remitente de Exchange (`sender_email`) se configura por workspace desde `/m36
 | `BREVO_API_KEY` | No | API key de Brevo (Transactional → SMTP & API). Sin ella el correo se registra en logs. |
 | `BREVO_DOMINIO` | No | Dominio autenticado en Brevo del que salen los alias (`entrevistas@`, `documentacion@`, `soporte@`, `postulaciones@`). |
 | `MAIL_REPLY_TO` | No | Buzón real que recibe las respuestas y el formulario público de soporte. |
+| `MAIL_ORGANIZADOR` | No | Buzón real que figura como `ORGANIZER` del `.ics` y recibe los RSVP. Si falta, usa `MAIL_REPLY_TO`. |
+| `MAIL_MAX_DIARIO` | No | Tope de envíos por día para no agotar los 300 créditos del plan free. Por defecto `280`. |
+| `BREVO_WEBHOOK_TOKEN` | No | Token que Brevo debe enviar en la URL del webhook (`/api/webhooks/brevo?token=…`). Sin él el webhook responde 503. |
 | `MAIL_TIMEOUT_MS` | No | Timeout de la llamada HTTP a Brevo. Por defecto `10000`. |
 
 Los correos de entrevista llevan un archivo `invitacion.ics` (RFC 5545) con `UID` por solicitud y `SEQUENCE` incremental; Gmail y Outlook lo muestran como invitación de calendario. El formulario público es `POST /api/public/soporte`.
+
+Flujos y endpoints nuevos:
+
+| Endpoint | Uso |
+|---|---|
+| `PATCH /api/solicitudes/:id/confirmacion` | Registra la respuesta del candidato (`pendiente`, `confirmada`, `rechazada`, `reagendar`). |
+| `POST /api/solicitudes/:id/solicitar-datos` | Pide antecedentes extra al candidato desde `documentacion@`. |
+| `POST /api/webhooks/brevo?token=…` | Eventos de Brevo: entrega, rebote, queja; bloquea correos rebotados. |
+| `GET /api/notificaciones/resumen` | Totales de los últimos 30 días para el panel. |
+
+La cola deduplica por `clave` (por ejemplo `v3` de una invitación), respeta `MAIL_MAX_DIARIO` y prioriza entrevistas y soporte.
 
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 

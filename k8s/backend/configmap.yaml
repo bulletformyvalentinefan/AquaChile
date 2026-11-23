@@ -20,4 +20,6 @@ data:
   # solo en el log; la key vive en aquachile-secrets.
   BREVO_DOMINIO: "aquachile.plop.blog"
   MAIL_REPLY_TO: "vicente.herrera.565656@gmail.com"
+  MAIL_ORGANIZADOR: "vicente.herrera.565656@gmail.com"
+  MAIL_MAX_DIARIO: "280"
   MAIL_TIMEOUT_MS: "10000"
