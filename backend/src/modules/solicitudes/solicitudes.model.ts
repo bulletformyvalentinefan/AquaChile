@@ -25,6 +25,8 @@ export interface Solicitud {
   calendarioTipo: 'teams' | 'google' | 'local' | null;
   calendarEventUrl: string | null;
   googleEventId: string | null;
+  icsSequence: number;
+  recordatorioEnviado: boolean;
   transcriptStatus: string;
   transcriptText: string | null;
   categoria: string | null; // resultado de la evaluación completada
@@ -69,6 +71,12 @@ export type CambiosSolicitud = z.infer<typeof actualizarSolicitudSchema>;
 export const cambiarEstadoSchema = z.object({
   estado: z.enum(ESTADOS_SOLICITUD, { error: 'Estado inválido' }),
 });
+
+export const solicitarInformacionSchema = z.object({
+  detalle: z.string().trim().min(10, { error: 'Explica qué antecedentes faltan' }).max(1000),
+  documentos: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+});
+export type SolicitarInformacion = z.infer<typeof solicitarInformacionSchema>;
 
 export const moverPlannerSchema = z.object({
   etapa: z.enum(ETAPAS_PLANNER, { error: 'Etapa del Planner inválida' }),

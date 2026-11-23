@@ -56,3 +56,64 @@ describe('responsable de solicitudes activas', () => {
     expect(repos.datos[0]).toMatchObject({ estado: 'En proceso', responsableId: EVALUADORA.id });
   });
 });
+
+describe('correos del flujo de entrevista', () => {
+  it('reagenda con invitación .ics y SEQUENCE incrementado', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/entrevista`)
+      .set(como(ANALISTA))
+      .send({ fecha: '2026-12-01', hora: '14:00', calendario: 'local' });
+
+    expect(r.status).toBe(200);
+    const mensaje = repos.mensajesCola.find((m) => m.destinatario === 'pedro@correo.test');
+    expect(mensaje).toMatchObject({ plantilla: 'entrevista_reagendada' });
+    expect(String(mensaje?.metadata.ics)).toContain('DTSTART:20261201T170000Z');
+    expect(String(mensaje?.metadata.ics)).toContain('SEQUENCE:1');
+  });
+
+  it('cancela con METHOD:CANCEL y limpia la fecha', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .delete(`/api/solicitudes/${s.id}/entrevista`)
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(200);
+    expect(repos.datos[0].fechaEntrevista).toBeNull();
+    const mensaje = repos.mensajesCola.find((m) => m.destinatario === 'pedro@correo.test');
+    expect(mensaje).toMatchObject({ plantilla: 'entrevista_cancelada' });
+    expect(String(mensaje?.metadata.ics)).toContain('METHOD:CANCEL');
+  });
+
+  it('pide antecedentes al correo del candidato', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .post(`/api/solicitudes/${s.id}/solicitar-datos`)
+      .set(como(ANALISTA))
+      .send({ detalle: 'Necesitamos tu certificado de antecedentes.', documentos: ['Certificado de antecedentes'] });
+
+    expect(r.status).toBe(202);
+    const mensaje = repos.mensajesCola.find((m) => m.destinatario === 'pedro@correo.test');
+    expect(mensaje).toMatchObject({ plantilla: 'informacion_adicional' });
+    expect(mensaje?.cuerpo).toContain('Certificado de antecedentes');
+  });
+
+  it('rechaza pedir antecedentes sin detalle', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .post(`/api/solicitudes/${s.id}/solicitar-datos`)
+      .set(como(ANALISTA))
+      .send({ detalle: 'corto' });
+
+    expect(r.status).toBe(400);
+    expect(repos.mensajesCola).toHaveLength(0);
+  });
+});

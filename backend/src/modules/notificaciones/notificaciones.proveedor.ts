@@ -1,11 +1,13 @@
-// Proveedor HTTP de correo. Habla con Maddy + smtp2http en /send.
-// Sin MAIL_API_URL el mensaje solo se registra en el log (modo demo).
+// Proveedor de correo: API transaccional de Brevo (HTTP v3). El .ics viaja
+// como adjunto y Brevo lo entrega con el remitente del dominio autenticado.
+// Sin BREVO_API_KEY el mensaje solo se registra en el log (modo demo).
 import type { Mensaje } from './notificaciones.model.js';
+import { remitenteDe } from './notificaciones.remitentes.js';
 
 export interface ConfigCorreo {
-  url: string;
-  token: string;
-  remitente: string;
+  apiKey: string;
+  dominio: string;
+  replyTo: string;
   timeoutMs: number;
 }
 
@@ -13,38 +15,70 @@ export interface ProveedorCorreo {
   enviar(mensaje: Mensaje): Promise<void>;
 }
 
-function urlEnvio(base: string): string {
-  const url = new URL(base);
-  if (!url.pathname.endsWith('/send')) {
-    url.pathname = `${url.pathname.replace(/\/+$/, '')}/send`;
-  }
-  return url.toString();
+const URL_ENVIO = 'https://api.brevo.com/v3/smtp/email';
+const NOMBRE_REMITENTE = 'Reclutamiento AquaChile';
+
+function escapar(texto: string): string {
+  return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function htmlDe(texto: string): string {
+  const parrafos = texto
+    .split(/\n{2,}/)
+    .map((bloque) => `<p style="margin:0 0 12px">${bloque.split('\n').map(escapar).join('<br>')}</p>`)
+    .join('');
+  return [
+    '<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#f5f7f9;',
+    'font-family:Arial,Helvetica,sans-serif;color:#1f2933">',
+    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:8px;padding:24px">',
+    '<h2 style="margin:0 0 16px;font-size:18px;color:#0b5f8a">AquaChile · Reclutamiento</h2>',
+    parrafos,
+    '</div></body></html>',
+  ].join('');
+}
+
+function textoMetadata(mensaje: Mensaje, clave: string): string {
+  const valor = mensaje.metadata?.[clave];
+  return typeof valor === 'string' ? valor : '';
 }
 
 export function crearProveedorCorreo(config: ConfigCorreo): ProveedorCorreo {
   return {
     async enviar(mensaje) {
-      if (!config.url) {
+      if (!config.apiKey) {
         console.info(`[correo:registro] ${mensaje.destinatario} · ${mensaje.asunto}`);
         return;
       }
-      const respuesta = await fetch(urlEnvio(config.url), {
+
+      const ics = textoMetadata(mensaje, 'ics');
+      const replyTo = textoMetadata(mensaje, 'replyTo') || config.replyTo;
+      const respuesta = await fetch(URL_ENVIO, {
         method: 'POST',
         headers: {
+          'api-key': config.apiKey,
           'content-type': 'application/json',
-          ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
+          accept: 'application/json',
         },
         body: JSON.stringify({
-          from: config.remitente,
-          to: [mensaje.destinatario],
+          sender: {
+            name: NOMBRE_REMITENTE,
+            email: `${remitenteDe(mensaje.plantilla)}@${config.dominio}`,
+          },
+          to: [{ email: mensaje.destinatario }],
           subject: mensaje.asunto,
-          text: mensaje.cuerpo,
+          textContent: mensaje.cuerpo,
+          htmlContent: textoMetadata(mensaje, 'html') || htmlDe(mensaje.cuerpo),
+          ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+          ...(ics
+            ? { attachment: [{ content: Buffer.from(ics, 'utf8').toString('base64'), name: 'invitacion.ics' }] }
+            : {}),
         }),
         signal: AbortSignal.timeout(config.timeoutMs),
       });
+
       if (!respuesta.ok) {
         const detalle = await respuesta.text().catch(() => '');
-        throw new Error(`Correo HTTP ${respuesta.status}${detalle ? `: ${detalle.slice(0, 200)}` : ''}`);
+        throw new Error(`Brevo ${respuesta.status}${detalle ? `: ${detalle.slice(0, 200)}` : ''}`);
       }
     },
   };

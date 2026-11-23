@@ -10,6 +10,11 @@ export interface DatosPlantilla {
   motivo?: string;
   responsable?: string;
   codigo?: string;
+  detalle?: string;
+  documentos?: string[];
+  asunto?: string;
+  mensaje?: string;
+  correo?: string;
 }
 
 export function construirMensaje(
@@ -87,6 +92,71 @@ export function construirMensaje(
           enlace,
           '',
           'Si necesitas reprogramar, responde a este correo.',
+        ].filter(Boolean).join('\n'),
+      };
+    case 'entrevista_reagendada':
+      return {
+        asunto: `Entrevista reprogramada para ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          `Tu entrevista para ${cargo} cambió de fecha. La nueva cita es el ${fechaHora || 'la fecha coordinada'}.`,
+          enlace,
+          '',
+          'Adjuntamos la invitación actualizada. Si no puedes asistir, responde a este correo.',
+        ].filter(Boolean).join('\n'),
+      };
+    case 'entrevista_cancelada':
+      return {
+        asunto: `Entrevista cancelada para ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          `La entrevista para ${cargo} del ${fechaHora || 'la fecha coordinada'} fue cancelada.`,
+          '',
+          'El equipo de reclutamiento te contactará para coordinar una nueva fecha.',
+        ].filter(Boolean).join('\n'),
+      };
+    case 'recordatorio_entrevista':
+      return {
+        asunto: `Recordatorio: entrevista mañana para ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          `Te recordamos tu entrevista para ${cargo} el ${fechaHora || 'día de mañana'}.`,
+          enlace,
+          '',
+          'Conéctate unos minutos antes con el enlace.',
+        ].filter(Boolean).join('\n'),
+      };
+    case 'informacion_adicional':
+      return {
+        asunto: `Necesitamos más antecedentes para ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          `Para continuar con tu postulación a ${cargo} necesitamos más información.`,
+          datos.detalle ? `\n${datos.detalle}` : '',
+          ...(datos.documentos?.length
+            ? ['', 'Documentos requeridos:', ...datos.documentos.map((documento) => `- ${documento}`)]
+            : []),
+          '',
+          'Responde a este correo adjuntando lo solicitado. Tu proceso queda en espera mientras tanto.',
+        ].filter(Boolean).join('\n'),
+      };
+    case 'soporte_solicitud':
+      return {
+        asunto: `Soporte: ${datos.asunto || 'nueva solicitud'}`,
+        cuerpo: [
+          'Nuevo mensaje desde el formulario de soporte.',
+          '',
+          `Nombre: ${nombre}`,
+          `Correo: ${datos.correo ?? 'sin correo'}`,
+          `Asunto: ${datos.asunto ?? 'sin asunto'}`,
+          '',
+          datos.mensaje ?? '',
+          '',
+          'Responde a este correo para contactar a la persona.',
         ].filter(Boolean).join('\n'),
       };
     case 'evaluacion_completada':

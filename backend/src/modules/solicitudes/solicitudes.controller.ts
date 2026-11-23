@@ -10,6 +10,7 @@ import {
   filtrosSchema,
   moverPlannerSchema,
   registrarEntrevistaSchema,
+  solicitarInformacionSchema,
 } from './solicitudes.model.js';
 import type { ServicioSolicitudes } from './solicitudes.service.js';
 
@@ -63,5 +64,15 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     await exigirAsignada(id, res.locals.usuario as Usuario);
     res.json(await servicio.registrarEntrevista(id, registrarEntrevistaSchema.parse(req.body)));
   };
-  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista };
+  const cancelarEntrevista: RequestHandler = async (req, res) => {
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.json(await servicio.cancelarEntrevista(id));
+  };
+  const solicitarInformacion: RequestHandler = async (req, res) => {
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.status(202).json(await servicio.solicitarInformacion(id, solicitarInformacionSchema.parse(req.body)));
+  };
+  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion };
 }

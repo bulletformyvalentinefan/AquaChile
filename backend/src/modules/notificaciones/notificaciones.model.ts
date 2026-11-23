@@ -1,4 +1,4 @@
-// Modelo de la cola de correos. El envío real se hace por HTTP a Maddy/smtp2http.
+// Modelo de la cola de correos. El envío real se hace por HTTP a la API de Brevo.
 import { z } from 'zod';
 import { paginacion } from '../../paginacion.js';
 
@@ -9,6 +9,11 @@ export const PLANTILLAS = [
   'solicitud_creada',
   'solicitud_asignada',
   'entrevista_agendada',
+  'entrevista_reagendada',
+  'entrevista_cancelada',
+  'recordatorio_entrevista',
+  'informacion_adicional',
+  'soporte_solicitud',
   'evaluacion_completada',
   'informe_enviado',
 ] as const;

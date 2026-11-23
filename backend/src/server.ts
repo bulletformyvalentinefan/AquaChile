@@ -36,9 +36,9 @@ const portal = crearRepoPortal(consultar);
 const notificaciones = crearServicioNotificaciones({
   repo: mensajes,
   proveedor: crearProveedorCorreo({
-    url: config.mailApiUrl,
-    token: config.mailApiToken,
-    remitente: config.mailFrom,
+    apiKey: config.mailApiKey,
+    dominio: config.mailDominio,
+    replyTo: config.mailReplyTo,
     timeoutMs: config.mailTimeoutMs,
   }),
 });
@@ -158,6 +158,35 @@ const intervaloCorreo = setInterval(() => {
     .catch((error) => console.error('Worker correo:', error instanceof Error ? error.message : error));
 }, 15_000);
 intervaloCorreo.unref();
+
+// Recordatorio de entrevistas del día siguiente. Corre cada hora: el envío
+// real lo hace la cola de mensajes.
+// shortcut: un solo pod; con réplicas hace falta un lock en Postgres.
+const intervaloRecordatorios = setInterval(() => {
+  void recordarEntrevistas().catch((error) => console.error('Worker recordatorios:', error instanceof Error ? error.message : error));
+}, 60 * 60_000);
+intervaloRecordatorios.unref();
+
+async function recordarEntrevistas() {
+  const pendientes = await solicitudes.listarRecordatorios();
+  for (const entrevista of pendientes) {
+    await notificaciones.encolar({
+      plantilla: 'recordatorio_entrevista',
+      destinatario: entrevista.correo,
+      candidatoId: entrevista.candidatoId,
+      solicitudId: entrevista.id,
+      datos: {
+        nombre: entrevista.nombre,
+        cargo: entrevista.cargo,
+        fecha: entrevista.fecha,
+        hora: entrevista.hora,
+        enlace: entrevista.enlace,
+      },
+    });
+    await solicitudes.marcarRecordatorioEnviado(entrevista.id);
+  }
+  if (pendientes.length) console.info(`Recordatorios de entrevista encolados: ${pendientes.length}`);
+}
 
 async function listarSolicitudesPlanner() {
   return consultar<{ id: string; plannerTaskId: string; etapa: string }>(

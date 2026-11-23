@@ -113,10 +113,12 @@ El remitente de Exchange (`sender_email`) se configura por workspace desde `/m36
 
 | Variable | Obligatoria | Uso |
 |---|---|---|
-| `MAIL_API_URL` | No | URL de `smtp2http` (por ejemplo `http://mail-api-svc/send`). Sin ella el correo se registra en logs. |
-| `MAIL_API_TOKEN` | No | Token Bearer para el endpoint de correo. |
-| `MAIL_FROM` | No | Remitente por defecto. |
-| `MAIL_TIMEOUT_MS` | No | Timeout de la llamada HTTP. Por defecto `10000`. |
+| `BREVO_API_KEY` | No | API key de Brevo (Transactional → SMTP & API). Sin ella el correo se registra en logs. |
+| `BREVO_DOMINIO` | No | Dominio autenticado en Brevo del que salen los alias (`entrevistas@`, `documentacion@`, `soporte@`, `postulaciones@`). |
+| `MAIL_REPLY_TO` | No | Buzón real que recibe las respuestas y el formulario público de soporte. |
+| `MAIL_TIMEOUT_MS` | No | Timeout de la llamada HTTP a Brevo. Por defecto `10000`. |
+
+Los correos de entrevista llevan un archivo `invitacion.ics` (RFC 5545) con `UID` por solicitud y `SEQUENCE` incremental; Gmail y Outlook lo muestran como invitación de calendario. El formulario público es `POST /api/public/soporte`.
 
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 

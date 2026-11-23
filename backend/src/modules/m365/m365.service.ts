@@ -21,6 +21,7 @@ import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.j
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import { construirICS } from '../notificaciones/notificaciones.ics.js';
 
 interface Deps {
   repo: RepoM365;
@@ -390,7 +391,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
         inicio: `${fecha}T${hora}:00`,
         fin: `${fin.fecha}T${fin.hora}:00`,
-        invitados: [candidato.correo],
+        // Brevo manda la invitación .ics al candidato; Graph solo crea la
+        // reunión para no duplicar la invitación en su calendario.
+        invitados: [] as string[],
       };
       let reunion;
       try {
@@ -442,6 +445,18 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             hora,
             enlace: reunion.joinUrl,
             responsable: responsable?.nombre,
+          },
+          metadata: {
+            ics: construirICS({
+              solicitudId: id,
+              secuencia: actualizada.icsSequence,
+              fecha,
+              hora,
+              resumen: `Entrevista AquaChile · ${solicitud.cargo}`,
+              descripcion: `Entrevista para el cargo ${solicitud.cargo}.${reunion.joinUrl ? `\nEnlace: ${reunion.joinUrl}` : ''}`,
+              ubicacion: reunion.joinUrl,
+              asistente: candidato.correo,
+            }),
           },
         });
         if (responsable) {

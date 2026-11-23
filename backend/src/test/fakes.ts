@@ -51,6 +51,8 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     calendarioTipo: null,
     calendarEventUrl: null,
     googleEventId: null,
+    icsSequence: 0,
+    recordatorioEnviado: false,
     transcriptStatus: 'pendiente',
     transcriptText: null,
     categoria: null,
@@ -790,6 +792,8 @@ export function reposEnMemoria(
           calendarioTipo: 'teams',
           calendarEventUrl: reunion.joinWebUrl,
           transcriptStatus: 'pendiente',
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
@@ -805,8 +809,45 @@ export function reposEnMemoria(
           calendarioTipo: entrevista.calendarioTipo,
           calendarEventUrl: entrevista.calendarEventUrl,
           googleEventId: entrevista.googleEventId,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
+      },
+      async cancelarEntrevista(id) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = {
+          ...datos[i],
+          fechaEntrevista: null,
+          horaEntrevista: null,
+          teamsMeetingId: null,
+          joinWebUrl: null,
+          calendarEventUrl: null,
+          googleEventId: null,
+          icsSequence: datos[i].icsSequence + 1,
+          recordatorioEnviado: false,
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+      },
+      async marcarRecordatorioEnviado(id) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        datos[i] = { ...datos[i], recordatorioEnviado: true };
+      },
+      async listarRecordatorios() {
+        return datos
+          .filter((s) => s.fechaEntrevista && s.horaEntrevista && !s.recordatorioEnviado)
+          .map((s) => ({
+            id: s.id,
+            candidatoId: s.candidatoId,
+            nombre: s.candidatoNombre,
+            correo: CANDIDATO.correo,
+            cargo: s.cargo,
+            fecha: s.fechaEntrevista as string,
+            hora: s.horaEntrevista as string,
+            enlace: s.joinWebUrl ?? s.calendarEventUrl,
+          }));
       },
       async marcarTranscripcion(id, transcripcion) {
         const i = datos.findIndex((s) => s.id === id);

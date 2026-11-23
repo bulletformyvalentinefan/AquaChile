@@ -33,7 +33,7 @@ import { rutasWebhooksGraph } from './modules/m365/webhooks.routes.js';
 import type { ServicioSuscripcionesGraph } from './modules/m365/suscripciones.service.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
-import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.js';
+import { rutasNotificaciones, rutasSoportePublico } from './modules/notificaciones/notificaciones.routes.js';
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import type { ServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { crearServicioS1 } from './modules/s1/s1.service.js';
@@ -168,9 +168,9 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const notificaciones = opciones.notificaciones ?? crearServicioNotificaciones({
     repo: repos.mensajes,
     proveedor: crearProveedorCorreo({
-      url: config.mailApiUrl,
-      token: config.mailApiToken,
-      remitente: config.mailFrom,
+      apiKey: config.mailApiKey,
+      dominio: config.mailDominio,
+      replyTo: config.mailReplyTo,
       timeoutMs: config.mailTimeoutMs,
     }),
   });
@@ -210,6 +210,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria, m365: servicioM365 })));
   app.use('/api/public/empleos', limitadorPublico, rutasPublicasEmpleos(s1));
   app.use('/api/public/mi-postulacion', limitadorPublico, rutasPortalPublicas(portal));
+  app.use('/api/public/soporte', limitadorPublico, rutasSoportePublico({ servicio: notificaciones, destinatario: config.mailReplyTo }));
   app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api', rutasS1(s1));
   app.use('/api', rutasPortalPrivadas(portal));
