@@ -1,5 +1,5 @@
-// Detalle de una solicitud: resumen, evaluación y comunicaciones.
-import { useState } from 'react';
+// Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
+import { useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiNotificaciones } from '../api/notificaciones';
@@ -22,7 +22,8 @@ import {
   toneEstado,
 } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
-import { ESTADOS_SOLICITUD } from '../lib/catalogos';
+import { ETAPAS_PLANNER } from '../lib/catalogos';
+import { fechaCorta } from '../lib/fechas';
 import type { EstadoSolicitud, Mensaje, Solicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
@@ -34,6 +35,11 @@ const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'comunicaciones', label: 'Comunicaciones' },
 ];
 
+const ACCION =
+  'inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-paper px-3 text-[12px] font-medium text-ink transition hover:border-ink hover:bg-surface active:scale-[.98]';
+const ACCION_PRIMARIA =
+  'inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-ink px-3 text-[12px] font-medium text-paper transition hover:bg-[#23211f] active:scale-[.98]';
+
 // Devuelve los estados a los que se puede pasar desde el estado actual.
 // El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
@@ -42,7 +48,7 @@ function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   return [];
 }
 
-// Detalle de una solicitud: resumen, evaluación y comunicaciones.
+// Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
   const { usuario } = useSesion();
@@ -50,6 +56,26 @@ export function SolicitudDetallePage() {
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const { datos: mensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
+  const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
+
+  // Navegación con flechas entre pestañas, además del clic.
+  function moverPestana(dir: 1 | -1) {
+    const i = PESTANAS.findIndex((p) => p.id === pestana);
+    const destino = PESTANAS[(i + dir + PESTANAS.length) % PESTANAS.length];
+    setPestana(destino.id);
+    document.getElementById(`tab-${destino.id}`)?.focus();
+  }
+
+  function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      moverPestana(1);
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      moverPestana(-1);
+    }
+  }
 
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !s)
@@ -62,24 +88,25 @@ export function SolicitudDetallePage() {
       </Alert>
     );
 
+  const volverAlPlanner = puede(rol, 'verPlanner');
+
   return (
     <>
       <PageHeader
         title={s.candidatoNombre}
         subtitle={`${s.cargo} · ${s.familia}`}
-        actions={
-          <Link to={puede(rol, 'verPlanner') ? '/planner' : '/solicitudes'} className="text-[13px] underline">
-            {puede(rol, 'verPlanner') ? 'Volver al Planner' : 'Volver a solicitudes'}
-          </Link>
-        }
+        actions={<Acciones solicitud={s} volverAlPlanner={volverAlPlanner} />}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <EstadoChip estado={s.estado} />
-        <Chip>{s.etapaPlanner}</Chip>
+        <span className="text-[12px] text-muted">Solicitud del {fechaCorta(s.fechaSolicitud)}</span>
+        <span className="text-[12px] text-muted">Actualizada el {new Date(s.actualizadoEn).toLocaleString('es-CL')}</span>
       </div>
 
-      <div role="tablist" aria-label="Secciones de la solicitud" className="flex flex-wrap gap-1 border-b border-line">
+      <Proceso solicitud={s} onCambio={setDatos} />
+
+      <div role="tablist" aria-label="Secciones de la solicitud" className="flex flex-wrap gap-1 border-b border-line" onKeyDown={alTeclear}>
         {PESTANAS.map((p) => (
           <button
             key={p.id}
@@ -88,81 +115,223 @@ export function SolicitudDetallePage() {
             id={`tab-${p.id}`}
             aria-selected={pestana === p.id}
             aria-controls={`panel-${p.id}`}
+            tabIndex={pestana === p.id ? 0 : -1}
             onClick={() => setPestana(p.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition ${
+            className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium transition ${
               pestana === p.id ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             {p.label}
+            {p.id === 'comunicaciones' && erroresCorreo > 0 && (
+              <span
+                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rechazo px-1 text-[10px] font-semibold tabular-nums text-ink"
+                aria-label={`${erroresCorreo} correo(s) con error`}
+              >
+                {erroresCorreo}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
-      <div className="mt-4" role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`}>
+      <div key={pestana} className="mt-4 animate-panel-in" role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`}>
         {pestana === 'resumen' && (
-          <>
-            <Accesos solicitud={s} />
-            <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-              <Card>
-                <CardTitle title="Datos De La Solicitud" description="Información registrada al crear el caso." />
-                <dl className="grid gap-4 sm:grid-cols-2 text-[13px]">
-                  <Dato label="Fecha De Solicitud">{s.fechaSolicitud}</Dato>
-                  <Dato label="Responsable">{s.responsableNombre ?? 'Sin asignar'}</Dato>
-                  <Dato label="Última Actualización">{new Date(s.actualizadoEn).toLocaleString('es-CL')}</Dato>
-                  <Dato label="Etapa">{s.etapaPlanner}</Dato>
-                </dl>
-              </Card>
-              <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
-            </div>
-          </>
+          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+            <Card>
+              <CardTitle title="Evaluación" description="Resultado profesional y cierre del proceso." />
+              {s.estado === 'Finalizada' ? (
+                <>
+                  <p className="text-[13px] leading-relaxed text-muted">
+                    El proceso está cerrado y el informe fue enviado. La evaluación queda disponible para consulta.
+                  </p>
+                  <Button sm variant="ghost" className="mt-4" onClick={() => setPestana('evaluacion')}>
+                    Ver evaluación
+                  </Button>
+                </>
+              ) : s.estado === 'Pendiente' ? (
+                <p className="text-[13px] leading-relaxed text-muted">
+                  La evaluación se habilita cuando la solicitud pasa a <b className="font-medium text-ink">En proceso</b>. El cambio está disponible en el bloque Proceso.
+                </p>
+              ) : (
+                <>
+                  <p className="text-[13px] leading-relaxed text-muted">
+                    Registra el resultado y guarda la evaluación como <b className="font-medium text-ink">Completada</b> para cerrar el proceso.
+                  </p>
+                  <Button sm className="mt-4" onClick={() => setPestana('evaluacion')}>
+                    <span className="material-symbols-rounded text-[16px]" aria-hidden>assignment</span>
+                    Abrir evaluación
+                  </Button>
+                </>
+              )}
+            </Card>
+            <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
+          </div>
         )}
 
         {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargar} />}
-        {pestana === 'comunicaciones' && <Comunicaciones mensajes={mensajes ?? []} />}
+        {pestana === 'comunicaciones' && <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} />}
       </div>
     </>
   );
 }
 
-function Accesos({ solicitud: s }: { solicitud: Solicitud }) {
-  if (!s.sharepointFolderUrl && !s.joinWebUrl) return null;
+function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; volverAlPlanner: boolean }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
+    <>
+      <Link
+        to={volverAlPlanner ? '/planner' : '/solicitudes'}
+        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium text-muted transition hover:text-ink"
+      >
+        <span className="material-symbols-rounded text-[16px]" aria-hidden>arrow_back</span>
+        Volver {volverAlPlanner ? 'al Planner' : 'a solicitudes'}
+      </Link>
       {s.sharepointFolderUrl && (
-        <a
-          href={s.sharepointFolderUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={s.sharepointFolderPath ?? undefined}
-          className="inline-flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 font-medium text-ink transition hover:bg-surface"
-        >
-          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>folder</span>
+        <a href={s.sharepointFolderUrl} target="_blank" rel="noreferrer" title={s.sharepointFolderPath ?? undefined} className={ACCION}>
+          <span className="material-symbols-rounded text-[17px] text-muted" aria-hidden>folder</span>
           Abrir carpeta
         </a>
       )}
       {s.joinWebUrl && (
-        <>
-          <a
-            href={s.joinWebUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 font-medium text-ink transition hover:bg-surface"
-          >
-            <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>videocam</span>
-            Entrar a Teams
-          </a>
-          <span className="text-[12px] text-muted">
-            {s.fechaEntrevista} {s.horaEntrevista ?? ''} · Transcripción: {s.transcriptStatus}
-          </span>
-        </>
+        <a href={s.joinWebUrl} target="_blank" rel="noreferrer" className={ACCION_PRIMARIA}>
+          <span className="material-symbols-rounded text-[17px]" aria-hidden>videocam</span>
+          Entrar a Teams
+        </a>
       )}
-    </div>
+    </>
   );
 }
 
-function Comunicaciones({ mensajes }: { mensajes: Mensaje[] }) {
+// Riel de las cuatro etapas reales del proceso. El estado de la solicitud
+// (Pendiente / En proceso / Finalizada) se deriva de la etapa actual.
+function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [actualizado, setActualizado] = useState(false);
+
+  const paso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
+  const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
+
+  async function cambiar(estado: EstadoSolicitud) {
+    setGuardando(true);
+    setError(null);
+    setActualizado(false);
+    try {
+      onCambio(await apiSolicitudes.cambiarEstado(s.id, estado));
+      setActualizado(true);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  // Texto secundario de cada etapa: solo datos que no repiten el encabezado.
+  function detalle(i: number): string {
+    if (i === 0) return 'Solicitud registrada';
+    if (i === 1) {
+      return s.fechaEntrevista
+        ? `${fechaCorta(s.fechaEntrevista)}${s.horaEntrevista ? ` · ${s.horaEntrevista}` : ''}`
+        : 'Por agendar';
+    }
+    if (i === 2) return `Transcripción: ${s.transcriptStatus}`;
+    return s.estado === 'Finalizada' ? 'Proceso cerrado' : 'Al completar la evaluación';
+  }
+
+  return (
+    <Card className="mb-4">
+      <CardTitle
+        title="Proceso"
+        description="Cuatro etapas, desde la recepción de la solicitud hasta el informe."
+        actions={
+          opciones.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {opciones.map((estado) => (
+                <Button
+                  key={estado}
+                  sm
+                  variant={estado === 'Pendiente' ? 'ghost' : 'solid'}
+                  disabled={guardando}
+                  onClick={() => void cambiar(estado)}
+                >
+                  {estado === 'Pendiente' ? 'Volver a Pendiente' : `Marcar ${estado.toLowerCase()}`}
+                </Button>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
+
+      <div
+        className="mb-4 h-1.5 overflow-hidden rounded-full bg-surface"
+        role="progressbar"
+        aria-label="Avance del proceso"
+        aria-valuemin={1}
+        aria-valuemax={ETAPAS_PLANNER.length}
+        aria-valuenow={paso + 1}
+        aria-valuetext={ETAPAS_PLANNER[paso]}
+      >
+        <div
+          className="h-full rounded-full bg-ink transition-[width] duration-500 ease-out"
+          style={{ width: `${((paso + 1) / ETAPAS_PLANNER.length) * 100}%` }}
+        />
+      </div>
+
+      <ol aria-label="Etapas del proceso" className="grid gap-3 sm:grid-cols-4">
+        {ETAPAS_PLANNER.map((etapa, i) => {
+          const actual = i === paso && s.estado !== 'Finalizada';
+          const hecho = i < paso || (i === paso && s.estado === 'Finalizada');
+          return (
+            <li key={etapa} aria-current={i === paso ? 'step' : undefined} className="flex items-start gap-2.5 sm:block">
+              <span
+                className={`relative grid h-6 w-6 flex-shrink-0 place-items-center rounded-full border text-[11px] tabular-nums transition-colors duration-300 ${
+                  hecho
+                    ? 'border-ink bg-ink text-paper'
+                    : actual
+                      ? 'border-ink bg-paper text-ink ring-2 ring-ink/15'
+                      : 'border-line bg-paper text-muted2'
+                }`}
+                aria-hidden
+              >
+                {hecho ? <span className="material-symbols-rounded animate-check text-[14px]">check</span> : i + 1}
+                {actual && <span className="absolute inset-0 animate-ping rounded-full border border-ink/25" />}
+              </span>
+              <div className="min-w-0 sm:mt-2">
+                <p className={`text-[12px] font-medium leading-snug ${i <= paso ? 'text-ink' : 'text-muted2'}`}>{etapa}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted">{detalle(i)}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {s.estado === 'En proceso' && (
+        <p className="mt-4 text-[12px] leading-relaxed text-muted">
+          Para finalizar la solicitud, guarda su evaluación como Completada.
+        </p>
+      )}
+
+      <div aria-live="polite" className="sr-only">
+        {s.estado} · {s.etapaPlanner}
+      </div>
+      {actualizado && (
+        <p role="status" className="mt-3 inline-flex items-center gap-1.5 text-[12px] text-muted">
+          <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+          Estado actualizado.
+        </p>
+      )}
+      {error && (
+        <div key={error} className="mt-3 animate-shake">
+          <Alert tone="err">{error}</Alert>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Comunicaciones({ mensajes, errores }: { mensajes: Mensaje[]; errores: number }) {
   const [todos, setTodos] = useState(false);
-  const errores = mensajes.filter((m) => m.estado === 'error').length;
   const visibles = todos ? mensajes : mensajes.slice(0, 5);
 
   return (
@@ -195,13 +364,14 @@ function Comunicaciones({ mensajes }: { mensajes: Mensaje[] }) {
   );
 }
 
-// Panel lateral para cambiar de etapa, asignar responsable y editar observaciones.
+// Panel lateral para asignar responsable y editar observaciones.
 function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const [responsableId, setResponsableId] = useState(s.responsableId ?? '');
   const [observaciones, setObservaciones] = useState(s.observaciones);
   const [error, setError] = useState<string | null>(null);
+  const [guardado, setGuardado] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
   const editable = s.estado !== 'Finalizada' && puede(rol, 'editarSolicitud');
@@ -210,14 +380,20 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
     [editable],
   );
   const huboCambios = responsableId !== (s.responsableId ?? '') || observaciones !== s.observaciones;
-  const paso = ESTADOS_SOLICITUD.indexOf(s.estado);
 
   // Ejecuta la acción contra la API y guarda la solicitud actualizada.
-  async function ejecutar(accion: () => Promise<Solicitud>) {
+  async function guardar() {
     setGuardando(true);
     setError(null);
+    setGuardado(false);
     try {
-      onCambio(await accion());
+      onCambio(
+        await apiSolicitudes.actualizar(s.id, {
+          responsableId: responsableId || null,
+          observaciones: observaciones.trim(),
+        }),
+      );
+      setGuardado(true);
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -227,75 +403,67 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
 
   return (
     <Card>
-      <CardTitle title="Gestión" description="Avance de la evaluación en tres etapas." />
-      <ol className="mb-5 flex flex-col gap-2 text-[13px]">
-        {ESTADOS_SOLICITUD.map((e, i) => (
-          <li key={e} className={`flex items-center gap-2.5 ${i <= paso ? 'text-ink' : 'text-muted2'}`}>
-            <span
-              className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-full border text-[10px] ${
-                i <= paso ? 'border-ink bg-ink text-paper' : 'border-line bg-paper'
-              }`}
-              aria-hidden
-            >
-              {i < paso ? <span className="material-symbols-rounded text-[12px]">check</span> : i + 1}
-            </span>
-            <span className={i === paso ? 'font-semibold' : 'font-medium'}>{e}</span>
-            {i === paso && <span className="ml-auto text-[11px] font-medium text-muted">Actual</span>}
-          </li>
-        ))}
-      </ol>
-      {error && <Alert tone="err">{error}</Alert>}
-      {s.estado === 'En proceso' && (
-        <p className="text-[13px] text-muted mb-4">Para finalizar la solicitud, guarda su evaluación como Completada.</p>
-      )}
-
-      {puede(rol, 'cambiarEstado') && siguientes(s.estado).length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-5">
-          {siguientes(s.estado).map((estado) => (
-            <Button
-              key={estado}
-              sm
-              variant={estado === 'Pendiente' ? 'ghost' : 'solid'}
-              disabled={guardando}
-              onClick={() => void ejecutar(() => apiSolicitudes.cambiarEstado(s.id, estado))}
-            >
-              {estado === 'Pendiente' ? 'Volver a Pendiente' : `Marcar ${estado.toLowerCase()}`}
-            </Button>
-          ))}
+      <CardTitle title="Gestión" description="Responsable y observaciones del caso." />
+      {error && (
+        <div key={error} className="animate-shake">
+          <Alert tone="err">{error}</Alert>
         </div>
       )}
 
-      {editable && (
-        <div className="flex flex-col gap-3 pt-4 border-t border-line">
+      {editable ? (
+        <div className="flex flex-col gap-3">
           <Field label="Responsable" htmlFor="responsable">
-            <Select id="responsable" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
+            <Select
+              id="responsable"
+              value={responsableId}
+              onChange={(e) => {
+                setResponsableId(e.target.value);
+                setGuardado(false);
+              }}
+            >
               <option value="" disabled={s.estado === 'En proceso'}>Sin asignar</option>
-              {s.responsableId && !responsables?.some((u) => u.id === s.responsableId) &&
-                <option value={s.responsableId}>{s.responsableNombre ?? 'Responsable actual'}</option>}
+              {s.responsableId && !responsables?.some((u) => u.id === s.responsableId) && (
+                <option value={s.responsableId}>{s.responsableNombre ?? 'Responsable actual'}</option>
+              )}
               {responsables?.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombre}
                 </option>
               ))}
             </Select>
-            {s.estado === 'En proceso' && <p className="text-xs text-muted">Una solicitud en proceso debe conservar un responsable.</p>}
+            {s.estado === 'En proceso' && (
+              <p className="text-xs text-muted">Una solicitud en proceso debe conservar un responsable.</p>
+            )}
           </Field>
           <Field label="Observaciones" htmlFor="obs">
-            <Textarea id="obs" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+            <Textarea
+              id="obs"
+              rows={4}
+              value={observaciones}
+              onChange={(e) => {
+                setObservaciones(e.target.value);
+                setGuardado(false);
+              }}
+            />
           </Field>
-          <Button
-            disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)}
-            onClick={() => void ejecutar(() => apiSolicitudes.actualizar(s.id, { responsableId: responsableId || null, observaciones: observaciones.trim() }))}
-          >
-            Guardar Cambios
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)} onClick={() => void guardar()}>
+              {guardando && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-paper/40 border-t-paper" aria-hidden />}
+              {guardando ? 'Guardando…' : 'Guardar Cambios'}
+            </Button>
+            {guardado && (
+              <span role="status" className="inline-flex items-center gap-1.5 text-[12px] text-muted">
+                <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+                Cambios guardados.
+              </span>
+            )}
+          </div>
         </div>
-      )}
-
-      {!editable && s.observaciones && (
-        <div className="mt-4 border-t border-line pt-4 text-[13px]">
-          <Dato label="Observaciones">{s.observaciones}</Dato>
-        </div>
+      ) : (
+        <dl className="grid gap-4 text-[13px]">
+          <Dato label="Responsable">{s.responsableNombre ?? 'Sin asignar'}</Dato>
+          <Dato label="Observaciones">{s.observaciones || 'Sin observaciones.'}</Dato>
+        </dl>
       )}
     </Card>
   );

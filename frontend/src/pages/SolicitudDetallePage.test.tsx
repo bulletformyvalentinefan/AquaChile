@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
@@ -50,6 +50,30 @@ describe('SolicitudDetallePage', () => {
     await u.selectOptions(screen.getByLabelText('Responsable'), EVALUADORA.id);
     await u.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('s1', { responsableId: EVALUADORA.id, observaciones: '' }));
+  });
+
+  it('marca la etapa actual y el avance del proceso', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2026-11-20',
+      horaEntrevista: '10:30',
+      transcriptStatus: 'disponible',
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+    const etapas = await screen.findByRole('list', { name: 'Etapas del proceso' });
+    expect(within(etapas).getByText('Entrevista Agendada').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByRole('progressbar', { name: 'Avance del proceso' })).toHaveAttribute('aria-valuenow', '2');
+    expect(within(etapas).getByText(/nov 2026/)).toBeInTheDocument();
+  });
+
+  it('cambia entre resumen, evaluación y comunicaciones', async () => {
+    renderEn(<SolicitudDetallePage />, ruta);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: 'Evaluación' }));
+    expect(await screen.findByRole('heading', { name: 'Evaluación' })).toBeInTheDocument();
+    await u.click(screen.getByRole('tab', { name: 'Comunicaciones' }));
+    expect(await screen.findByRole('heading', { name: 'Comunicaciones' })).toBeInTheDocument();
   });
 
   it('no edita una solicitud finalizada', async () => {
