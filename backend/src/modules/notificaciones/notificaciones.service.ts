@@ -2,7 +2,7 @@
 import type { PlantillaMensaje } from './notificaciones.model.js';
 import type { FiltrosMensaje } from './notificaciones.model.js';
 import { construirMensaje, type DatosPlantilla } from './notificaciones.plantillas.js';
-import type { ProveedorCorreo } from './notificaciones.proveedor.js';
+import type { ErrorEnvio, ProveedorCorreo } from './notificaciones.proveedor.js';
 import type { RepoMensajes } from './notificaciones.repository.js';
 
 export interface EntradaNotificacion {
@@ -53,7 +53,14 @@ export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280 }
           const { proveedorId } = await proveedor.enviar(mensaje);
           await repo.marcarEnviado(mensaje.id, proveedorId ?? null);
         } catch (error) {
-          await repo.marcarError(mensaje.id, error instanceof Error ? error.message : 'Error desconocido');
+          const reintentable = error instanceof Error && 'reintentable' in error
+            ? Boolean((error as ErrorEnvio).reintentable)
+            : true;
+          await repo.marcarError(
+            mensaje.id,
+            error instanceof Error ? error.message : 'Error desconocido',
+            reintentable,
+          );
         }
       }
       return pendientes.length;

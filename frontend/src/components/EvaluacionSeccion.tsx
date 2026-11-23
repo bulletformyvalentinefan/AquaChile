@@ -84,11 +84,13 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
       {cargando && <Empty>Cargando…</Empty>}
       {error && <Alert tone="err">{error}</Alert>}
 
-      {!cargando && !error && !evaluacion && (
+      {!cargando && !error && !evaluacion && !mostrarFormulario && (
         <Empty>
           {solicitud.estado === 'Pendiente'
             ? 'La evaluación estará disponible cuando la solicitud esté En proceso.'
-            : 'Aún no hay evaluación registrada.'}
+            : !solicitud.responsableId
+              ? 'Asigna un responsable en Gestión para habilitar la evaluación.'
+              : `El evaluador asignado (${solicitud.responsableNombre ?? 'sin nombre'}) aún no registra la evaluación.`}
         </Empty>
       )}
 

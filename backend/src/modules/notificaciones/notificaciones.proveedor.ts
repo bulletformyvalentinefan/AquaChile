@@ -16,6 +16,18 @@ export interface ProveedorCorreo {
   enviar(mensaje: Mensaje): Promise<{ proveedorId?: string }>;
 }
 
+// El servicio decide con esto si conviene reintentar o marcar el error de inmediato.
+export interface ErrorEnvio extends Error {
+  reintentable: boolean;
+}
+
+function errorEnvio(mensaje: string, reintentable: boolean, causa?: unknown): ErrorEnvio {
+  const error = new Error(mensaje) as ErrorEnvio;
+  error.reintentable = reintentable;
+  if (causa !== undefined) (error as Error & { cause?: unknown }).cause = causa;
+  return error;
+}
+
 const URL_ENVIO = 'https://api.brevo.com/v3/smtp/email';
 const NOMBRE_REMITENTE = 'Reclutamiento AquaChile';
 
@@ -34,33 +46,52 @@ export function crearProveedorCorreo(config: ConfigCorreo): ProveedorCorreo {
 
       const ics = textoMetadata(mensaje, 'ics');
       const replyTo = textoMetadata(mensaje, 'replyTo') || config.replyTo;
-      const respuesta = await fetch(URL_ENVIO, {
-        method: 'POST',
-        headers: {
-          'api-key': config.apiKey,
-          'content-type': 'application/json',
-          accept: 'application/json',
+      const cuerpo = JSON.stringify({
+        sender: {
+          name: NOMBRE_REMITENTE,
+          email: `${remitenteDe(mensaje.plantilla)}@${config.dominio}`,
         },
-        body: JSON.stringify({
-          sender: {
-            name: NOMBRE_REMITENTE,
-            email: `${remitenteDe(mensaje.plantilla)}@${config.dominio}`,
-          },
-          to: [{ email: mensaje.destinatario }],
-          subject: mensaje.asunto,
-          textContent: mensaje.cuerpo,
-          htmlContent: textoMetadata(mensaje, 'html') || htmlConLayout(mensaje.cuerpo),
-          ...(replyTo ? { replyTo: { email: replyTo } } : {}),
-          ...(ics
-            ? { attachment: [{ content: Buffer.from(ics, 'utf8').toString('base64'), name: 'invitacion.ics' }] }
-            : {}),
-        }),
-        signal: AbortSignal.timeout(config.timeoutMs),
+        to: [{ email: mensaje.destinatario }],
+        subject: mensaje.asunto,
+        textContent: mensaje.cuerpo,
+        htmlContent: textoMetadata(mensaje, 'html') || htmlConLayout(mensaje.cuerpo),
+        ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+        ...(ics
+          ? { attachment: [{ content: Buffer.from(ics, 'utf8').toString('base64'), name: 'invitacion.ics' }] }
+          : {}),
       });
+
+      let respuesta: Response;
+      try {
+        respuesta = await fetch(URL_ENVIO, {
+          method: 'POST',
+          headers: {
+            'api-key': config.apiKey,
+            'content-type': 'application/json',
+            accept: 'application/json',
+          },
+          body: cuerpo,
+          signal: AbortSignal.timeout(config.timeoutMs),
+        });
+      } catch (error) {
+        // fetch solo entrega "fetch failed": la causa real viene en `cause`.
+        const causa = (error as { cause?: { code?: string; errno?: string; message?: string } }).cause;
+        const codigo = causa?.code ?? causa?.errno;
+        const detalle = causa?.message ?? (error instanceof Error ? error.message : 'Error de red');
+        throw errorEnvio(
+          `No se pudo conectar con Brevo${codigo ? ` (${codigo})` : ''}: ${detalle}`,
+          true,
+          error,
+        );
+      }
 
       if (!respuesta.ok) {
         const detalle = await respuesta.text().catch(() => '');
-        throw new Error(`Brevo ${respuesta.status}${detalle ? `: ${detalle.slice(0, 200)}` : ''}`);
+        const reintentable = respuesta.status === 408 || respuesta.status === 429 || respuesta.status >= 500;
+        throw errorEnvio(
+          `Brevo ${respuesta.status}${detalle ? `: ${detalle.slice(0, 200)}` : ''}`,
+          reintentable,
+        );
       }
 
       const datos = (await respuesta.json().catch(() => ({}))) as { messageId?: string };

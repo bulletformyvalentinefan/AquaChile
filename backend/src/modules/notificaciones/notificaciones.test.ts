@@ -39,7 +39,7 @@ describe('notificaciones', () => {
     expect(r.mensajesCola[0].estado).toBe('enviado');
   });
 
-  it('deja el mensaje reintentable si el proveedor falla', async () => {
+  it('mantiene pendiente un fallo transitorio y lo reintenta', async () => {
     const r = repos();
     const servicio = crearServicioNotificaciones({
       repo: r.mensajes,
@@ -53,7 +53,50 @@ describe('notificaciones', () => {
     });
     await servicio.procesar();
 
-    expect(r.mensajesCola[0].estado).toBe('error');
+    expect(r.mensajesCola[0].estado).toBe('pendiente');
+    expect(r.mensajesCola[0].intentos).toBe(1);
     expect(r.mensajesCola[0].ultimoError).toBe('sin red');
+  });
+
+  it('marca error de inmediato cuando el proveedor rechaza el envío', async () => {
+    const r = repos();
+    const error = Object.assign(new Error('Brevo 401: no autorizado'), { reintentable: false });
+    const servicio = crearServicioNotificaciones({
+      repo: r.mensajes,
+      proveedor: { enviar: vi.fn(async () => { throw error; }) },
+    });
+
+    await servicio.encolar({
+      plantilla: 'postulacion_aceptada',
+      destinatario: 'ana@correo.test',
+      datos: { nombre: 'Ana', cargo: 'Operadora' },
+    });
+    await servicio.procesar();
+
+    expect(r.mensajesCola[0].estado).toBe('error');
+    expect(r.mensajesCola[0].ultimoError).toBe('Brevo 401: no autorizado');
+  });
+
+  it('reinicia los intentos al reenviar manualmente', async () => {
+    const r = repos();
+    const servicio = crearServicioNotificaciones({
+      repo: r.mensajes,
+      proveedor: { enviar: vi.fn(async () => {}) },
+    });
+    await servicio.encolar({
+      plantilla: 'postulacion_aceptada',
+      destinatario: 'ana@correo.test',
+      datos: { nombre: 'Ana', cargo: 'Operadora' },
+    });
+    const mensaje = r.mensajesCola[0];
+    mensaje.estado = 'error';
+    mensaje.intentos = 5;
+    mensaje.ultimoError = 'sin red';
+
+    await servicio.reintentar(mensaje.id);
+
+    expect(mensaje.estado).toBe('pendiente');
+    expect(mensaje.intentos).toBe(0);
+    expect(mensaje.ultimoError).toBeNull();
   });
 });
