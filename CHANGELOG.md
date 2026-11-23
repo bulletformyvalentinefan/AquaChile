@@ -6,6 +6,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Navegación y panel más claros] — 2026-11-22
+
+### Changed
+- El menú lateral se agrupa en Reclutamiento, Evaluación, Análisis, Recursos y Administración.
+- “Nueva Solicitud” deja de ser una sección y pasa a botón superior.
+- Los indicadores del panel enlazan a los listados filtrados.
+- “Últimas Solicitudes” muestra la columna Responsable.
+
+### Verification
+- Frontend: 103 pruebas.
+
+---
+
 ## [Responsable en la ficha del candidato] — 2026-11-22
 
 ### Changed

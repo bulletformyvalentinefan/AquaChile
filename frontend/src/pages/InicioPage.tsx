@@ -12,34 +12,35 @@ interface Tarjeta {
   label: string;
   value: number | undefined;
   icon: string;
+  to?: string;
 }
 
 function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
   if (rol === 'evaluador') {
     const i = panel?.alcance === 'asignado' ? panel.indicadores : null;
     return [
-      { label: 'Mis Solicitudes Asignadas', value: i?.asignadas, icon: 'assignment' },
-      { label: 'En Proceso', value: i?.enProceso, icon: 'pending_actions' },
-      { label: 'Entrevistas Esta Semana', value: i?.entrevistasSemana, icon: 'calendar_month' },
-      { label: 'Evaluaciones Completadas', value: i?.evaluacionesCompletadas, icon: 'task_alt' },
+      { label: 'Mis Solicitudes Asignadas', value: i?.asignadas, icon: 'assignment', to: '/solicitudes' },
+      { label: 'En Proceso', value: i?.enProceso, icon: 'pending_actions', to: '/solicitudes?estado=En%20proceso' },
+      { label: 'Entrevistas Esta Semana', value: i?.entrevistasSemana, icon: 'calendar_month', to: '/planner' },
+      { label: 'Evaluaciones Completadas', value: i?.evaluacionesCompletadas, icon: 'task_alt', to: '/solicitudes?estado=Finalizada' },
     ];
   }
   if (rol === 'jefatura') {
     const r = panel?.alcance === 'jefatura' ? panel.requisiciones : null;
     return [
-      { label: 'Mis Requisiciones', value: r?.total, icon: 'work' },
-      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions' },
-      { label: 'Publicadas', value: r?.publicadas, icon: 'public' },
-      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt' },
+      { label: 'Mis Requisiciones', value: r?.total, icon: 'work', to: '/requisiciones' },
+      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions', to: '/requisiciones' },
+      { label: 'Publicadas', value: r?.publicadas, icon: 'public', to: '/requisiciones' },
+      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt', to: '/requisiciones' },
     ];
   }
   const i = panel?.alcance === 'global' ? panel.indicadores : null;
   return [
-    { label: 'Candidatos Registrados', value: i?.totalCandidatos, icon: 'group' },
-    { label: 'Solicitudes Pendientes', value: i?.pendientes, icon: 'hourglass_top' },
-    { label: 'Solicitudes En Proceso', value: i?.enProceso, icon: 'pending_actions' },
-    { label: 'Evaluaciones Completadas', value: i?.finalizadas, icon: 'task_alt' },
-    { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox' },
+    { label: 'Candidatos Registrados', value: i?.totalCandidatos, icon: 'group', to: '/candidatos' },
+    { label: 'Solicitudes Pendientes', value: i?.pendientes, icon: 'hourglass_top', to: '/solicitudes?estado=Pendiente' },
+    { label: 'Solicitudes En Proceso', value: i?.enProceso, icon: 'pending_actions', to: '/solicitudes?estado=En%20proceso' },
+    { label: 'Evaluaciones Completadas', value: i?.finalizadas, icon: 'task_alt', to: '/solicitudes?estado=Finalizada' },
+    { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox', to: '/postulaciones' },
     { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late' },
   ];
 }
@@ -99,9 +100,20 @@ export function InicioPage() {
         className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
       >
         <div className={`grid gap-px sm:grid-cols-2 ${tarjetasPanel.length % 3 === 0 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
-          {tarjetasPanel.map((k) => (
-            <Kpi key={k.label} label={k.label} icon={k.icon} cargando={cargando} value={valor(k.value)} />
-          ))}
+          {tarjetasPanel.map((k) => {
+            const tarjeta = (
+              <Kpi
+                label={k.label}
+                icon={k.icon}
+                cargando={cargando}
+                value={valor(k.value)}
+                className={k.to ? 'h-full transition hover:bg-surface' : undefined}
+              />
+            );
+            return k.to
+              ? <Link key={k.label} to={k.to} className="block">{tarjeta}</Link>
+              : <div key={k.label}>{tarjeta}</div>;
+          })}
         </div>
       </section>
 
@@ -146,6 +158,7 @@ export function InicioPage() {
                   <tr className="border-b border-line">
                     <th className="px-4 py-2.5 font-medium">Candidato</th>
                     <th className="px-4 py-2.5 font-medium">Cargo</th>
+                    <th className="px-4 py-2.5 font-medium hidden md:table-cell">Responsable</th>
                     <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Fecha</th>
                     <th className="px-4 py-2.5 font-medium text-right">Estado</th>
                   </tr>
@@ -160,6 +173,7 @@ export function InicioPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-muted">{s.cargo}</td>
+                      <td className="px-4 py-3 text-muted hidden md:table-cell">{s.responsableNombre ?? 'Sin asignar'}</td>
                       <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">{fechaCorta(s.fechaSolicitud)}</td>
                       <td className="px-4 py-3">
                         <span className="flex justify-end">
