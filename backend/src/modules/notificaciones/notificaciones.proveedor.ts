@@ -64,7 +64,7 @@ export function crearProveedorCorreo(config: ConfigCorreo): ProveedorCorreo {
       }
 
       const datos = (await respuesta.json().catch(() => ({}))) as { messageId?: string };
-      return { proveedorId: datos.messageId };
+      return { proveedorId: datos.messageId?.replace(/^<|>$/g, '') };
     },
   };
 }

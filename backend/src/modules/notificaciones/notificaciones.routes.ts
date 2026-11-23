@@ -10,17 +10,38 @@ import type { ServicioNotificaciones } from './notificaciones.service.js';
 
 const idSchema = z.uuid();
 
+// Brevo entrega el evento en snake_case y lo suscribe en camelCase: se
+// normaliza a minúsculas sin guiones para aceptar ambos.
 const EVENTOS: Record<string, string> = {
+  request: 'enviado',
+  sent: 'enviado',
   delivered: 'entregado',
   opened: 'abierto',
+  uniqueopened: 'abierto',
   click: 'abierto',
-  hard_bounce: 'rebotado',
-  soft_bounce: 'reintento',
+  proxyopen: 'abierto',
+  uniqueproxyopen: 'abierto',
+  hardbounce: 'rebotado',
+  softbounce: 'reintento',
+  deferred: 'reintento',
   blocked: 'bloqueado',
   spam: 'queja',
-  invalid_email: 'invalido',
+  unsubscribed: 'queja',
+  invalidemail: 'invalido',
+  invalid: 'invalido',
   error: 'error',
 };
+
+const BLOQUEA = new Set(['hardbounce', 'invalidemail', 'invalid', 'spam']);
+
+function normalizarEvento(valor: unknown): string {
+  return String(valor ?? '').toLowerCase().replace(/-/g, '_').replace(/_/g, '');
+}
+
+// El 201 del envío trae el id entre <>; el webhook lo manda sin ellos.
+function normalizarMensajeId(valor: unknown): string {
+  return String(valor ?? '').trim().replace(/^<|>$/g, '');
+}
 
 function tokenValido(recibido: unknown, esperado: string): boolean {
   if (!esperado || typeof recibido !== 'string') return false;
@@ -44,16 +65,16 @@ export function rutasWebhookBrevo({ repo, token }: { repo: RepoMensajes; token: 
     }
     const eventos = (Array.isArray(req.body) ? req.body : [req.body]) as Record<string, unknown>[];
     for (const evento of eventos) {
-      const tipo = String(evento.event ?? '');
+      const tipo = normalizarEvento(evento.event);
       const correo = String(evento.email ?? '').trim().toLowerCase();
-      const proveedorId = String(evento['message-id'] ?? '');
-      if (['hard_bounce', 'invalid_email', 'spam'].includes(tipo) && correo) {
+      const proveedorId = normalizarMensajeId(evento['message-id']);
+      if (BLOQUEA.has(tipo) && correo) {
         await repo.bloquear(correo, `${tipo}: ${String(evento.reason ?? '')}`.slice(0, 300));
       }
       const estado = EVENTOS[tipo];
       if (proveedorId && estado) {
         await repo.registrarEntrega(proveedorId, estado, {
-          event: tipo,
+          event: String(evento.event ?? ''),
           email: correo,
           reason: evento.reason ?? null,
           ts: evento.ts ?? null,
