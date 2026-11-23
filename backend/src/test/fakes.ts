@@ -391,9 +391,12 @@ export function reposEnMemoria(
     conversaciones: {
       listar: async (usuarioId) =>
         conversacionesDatos
-          .filter((c) => c.usuarioId === usuarioId && !c.archivadaEn)
+          .filter((c) => c.usuarioId === usuarioId && !c.archivadaEn && mensajesDatos.some((m) => m.conversacionId === c.id))
           .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn) || b.id.localeCompare(a.id))
-          .map((c) => ({ ...c, ultimoMensaje: [...mensajesDatos].reverse().find((m) => m.conversacionId === c.id)?.texto ?? null })),
+          .map((c) => {
+            const ultimo = [...mensajesDatos].reverse().find((m) => m.conversacionId === c.id);
+            return { ...c, ultimoMensaje: ultimo?.texto ?? null, ultimoRol: ultimo?.rol ?? null };
+          }),
       obtener: async (id, usuarioId) =>
         conversacionesDatos.find((c) => c.id === id && c.usuarioId === usuarioId && !c.archivadaEn) ?? null,
       ultimaPorContexto: async (usuarioId, tipo, contextoId) =>
@@ -412,6 +415,7 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-04T00:00:00Z',
           archivadaEn: null,
           ultimoMensaje: null,
+          ultimoRol: null,
         };
         conversacionesDatos.push(c);
         return c;
@@ -419,6 +423,10 @@ export function reposEnMemoria(
       async tocar(id) {
         const c = conversacionesDatos.find((x) => x.id === id);
         if (c) c.actualizadoEn = '2026-11-04T00:01:00Z';
+      },
+      async renombrar(id, titulo) {
+        const c = conversacionesDatos.find((x) => x.id === id);
+        if (c) c.titulo = titulo;
       },
       async archivar(id, usuarioId) {
         const c = conversacionesDatos.find((x) => x.id === id && x.usuarioId === usuarioId && !x.archivadaEn);
