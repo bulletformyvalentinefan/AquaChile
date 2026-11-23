@@ -1,6 +1,9 @@
 // Conversaciones persistidas del asistente interno.
-export const CONTEXTOS_CONVERSACION = ['solicitud', 'candidato', 'general'] as const;
+export const CONTEXTOS_CONVERSACION = ['solicitud', 'candidato', 'general', 'postulaciones'] as const;
 export type ContextoConversacionTipo = (typeof CONTEXTOS_CONVERSACION)[number];
+
+export const TIPOS_MENSAJE = ['texto', 'herramienta', 'propuesta', 'resultado', 'error'] as const;
+export type TipoMensaje = (typeof TIPOS_MENSAJE)[number];
 
 export interface Conversacion {
   id: string;
@@ -20,6 +23,8 @@ export interface MensajeConversacion {
   conversacionId: string;
   rol: 'usuario' | 'asistente';
   texto: string;
+  tipo: TipoMensaje;
+  metadata: Record<string, unknown>;
   aviso: string | null;
   modelo: string | null;
   creadoEn: string;

@@ -6,7 +6,7 @@ import { seleccionarConocimiento } from './conocimiento.js';
 import { validarSalida } from './guardrails.js';
 import { ErrorLlm, generar, type RespuestaLLm } from './llm.js';
 import { sanitizarPerfil } from './politicaPerfil.js';
-import { construirMensajes, type MensajeLlm } from './prompt.js';
+import { construirMensajes, construirMensajesAgente, type MensajeLlm } from './prompt.js';
 
 const perfilSchema = z
   .object({
@@ -21,9 +21,38 @@ const perfilSchema = z
   })
   .strict();
 
+const herramientaSchema = z
+  .object({
+    nombre: z.string().trim().min(1).max(80),
+    descripcion: z.string().trim().min(1).max(500),
+    argumentos: z.string().trim().max(500),
+    requiereConfirmacion: z.boolean().default(false),
+  })
+  .strict();
+
+const identidadSchema = z
+  .object({
+    nombre: z.string().trim().max(200),
+    rol: z.string().trim().max(40),
+  })
+  .strict();
+
+const contextoAgenteSchema = z
+  .object({
+    tipo: z.string().trim().max(40),
+    id: z.string().trim().max(100).nullable(),
+    etiqueta: z.string().trim().max(300),
+    detalles: z
+      .array(z.object({ etiqueta: z.string().max(80), valor: z.string().max(500) }).strict())
+      .max(20)
+      .default([]),
+    archivos: z.array(z.string().max(300)).max(100).default([]),
+  })
+  .strict();
+
 const chatSchema = z
   .object({
-    modo: z.enum(['publico', 'interno']),
+    modo: z.enum(['publico', 'interno', 'agente']),
     mensaje: z.string().trim().min(1).max(20000),
     historial: z
       .array(
@@ -39,6 +68,10 @@ const chatSchema = z
     perfil: perfilSchema.optional(),
     // Identificador estable de la conversación para el enrutamiento de OpenCode.
     sesion: z.string().trim().max(200).optional(),
+    // Solo para modo agente: catálogo, identidad y contexto del dashboard.
+    herramientas: z.array(herramientaSchema).max(50).optional(),
+    identidad: identidadSchema.optional(),
+    contexto: contextoAgenteSchema.optional(),
   })
   .strict()
   .superRefine((datos, ctx) => {
@@ -97,8 +130,9 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
       return;
     }
 
+    const esAgente = datos.modo === 'agente';
     const perfil =
-      datos.modo === 'interno' && datos.perfil
+      (datos.modo === 'interno' || esAgente) && datos.perfil
         ? sanitizarPerfil(datos.perfil, config.maxCvChars, {
             soloExperiencia: config.perfilSoloExperiencia,
             bloquearIdentificadores: config.perfilBloquearIdentificadores,
@@ -109,18 +143,43 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
 
     const conocimiento = datos.modo === 'publico' ? seleccionarConocimiento(datos.mensaje) : undefined;
 
-    const mensajes = construirMensajes({
-      modo: datos.modo,
-      mensaje: datos.mensaje,
-      historial: datos.historial,
-      perfil,
-      conocimiento,
-      maxHistorialTurnos: config.maxHistorialTurnos,
-      maxContextChars: config.maxContextChars,
-    });
+    const mensajes = esAgente
+      ? construirMensajesAgente({
+          mensaje: datos.mensaje,
+          historial: datos.historial,
+          perfil,
+          herramientas: datos.herramientas ?? [],
+          identidad: datos.identidad,
+          contexto: datos.contexto,
+          maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 12),
+          maxContextChars: config.maxContextChars,
+        })
+      : construirMensajes({
+          modo: datos.modo,
+          mensaje: datos.mensaje,
+          historial: datos.historial,
+          perfil,
+          conocimiento,
+          maxHistorialTurnos: config.maxHistorialTurnos,
+          maxContextChars: config.maxContextChars,
+        });
 
     try {
       const { texto, modelo } = await generarLlm(mensajes, datos.sesion);
+
+      // El modo agente devuelve JSON y el backend lo valida; no se trunca ni se
+      // aplican los fallbacks de texto plano, que romperían el contrato.
+      if (esAgente) {
+        res.json({
+          respuesta: texto,
+          modelo,
+          ...(perfil?.inyeccionDetectada
+            ? { aviso: 'Se descartó contenido no confiable del perfil antes de responder.' }
+            : {}),
+        });
+        return;
+      }
+
       const salida = validarSalida(texto);
 
       res.json({

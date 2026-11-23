@@ -1,5 +1,6 @@
 // Repositorios en memoria para testear servicios y rutas sin base de datos.
 import type { Repositorios } from '../app.js';
+import type { AccionAsistente, RepoAcciones } from '../modules/asistente/asistente.acciones.repository.js';
 import type { Conversacion, MensajeConversacion } from '../modules/asistente/conversaciones.model.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
 import type { CvPublico, Documento } from '../modules/documentos/documentos.model.js';
@@ -150,6 +151,7 @@ export function reposEnMemoria(
   mensajesDatos: MensajeConversacion[];
   m365Datos: WorkspaceM365 | null;
   outboxDatos: EntradaOutbox[];
+  eventos: EventoAuditoria[];
 } {
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
@@ -183,6 +185,7 @@ export function reposEnMemoria(
   return {
     datos,
     candidatosDatos,
+    eventos,
     evaluacionesDatos,
     postulacionesDatos,
     documentosDatos,
@@ -435,6 +438,13 @@ export function reposEnMemoria(
         c.archivadaEn = '2026-11-04T00:02:00Z';
         return true;
       },
+      async actualizarContexto(id, usuarioId, tipo, contextoId) {
+        const c = conversacionesDatos.find((x) => x.id === id && x.usuarioId === usuarioId && !x.archivadaEn);
+        if (!c) return false;
+        c.contextoTipo = tipo;
+        c.contextoId = contextoId;
+        return true;
+      },
       mensajes: async (conversacionId) => mensajesDatos.filter((m) => m.conversacionId === conversacionId),
       async agregarMensaje(d) {
         nMensaje += 1;
@@ -443,6 +453,8 @@ export function reposEnMemoria(
           conversacionId: d.conversacionId,
           rol: d.rol,
           texto: d.texto,
+          tipo: d.tipo ?? 'texto',
+          metadata: d.metadata ?? {},
           aviso: d.aviso ?? null,
           modelo: d.modelo ?? null,
           creadoEn: '2026-11-04T00:00:00Z',
@@ -990,5 +1002,69 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async descargarTranscripcion() { return ''; },
     async escribirRangoExcel() {},
     async deltaDrive() { return { items: [], deltaLink: null }; },
+  };
+}
+
+// Acciones del agente en memoria para probar propuestas y confirmaciones.
+export function crearRepoAccionesFake(): RepoAcciones {
+  const datos: AccionAsistente[] = [];
+  let n = 0;
+  const obtener = (id: string) => datos.find((a) => a.id === id);
+  return {
+    async crear(d) {
+      n += 1;
+      const accion: AccionAsistente = {
+        id: `80000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        conversacionId: d.conversacionId,
+        usuarioId: d.usuarioId,
+        herramienta: d.herramienta,
+        argumentos: d.argumentos,
+        resumen: d.resumen,
+        estado: 'propuesta',
+        resultado: null,
+        error: null,
+        claveIdempotencia: d.claveIdempotencia,
+        expiraEn: d.expiraEn,
+        creadoEn: '2026-11-23T00:00:00Z',
+        confirmadoEn: null,
+        ejecutadoEn: null,
+      };
+      datos.push(accion);
+      return accion;
+    },
+    async obtener(id, usuarioId) {
+      const a = obtener(id);
+      return a && a.usuarioId === usuarioId ? a : null;
+    },
+    async listarPendientes(conversacionId) {
+      return datos.filter((a) => a.conversacionId === conversacionId && a.estado === 'propuesta');
+    },
+    async marcarEjecutada(id, resultado) {
+      const a = obtener(id);
+      if (!a || a.estado !== 'propuesta') return null;
+      a.estado = 'ejecutada';
+      a.resultado = resultado;
+      a.confirmadoEn = '2026-11-23T00:01:00Z';
+      a.ejecutadoEn = '2026-11-23T00:01:00Z';
+      return a;
+    },
+    async marcarCancelada(id) {
+      const a = obtener(id);
+      if (!a || a.estado !== 'propuesta') return null;
+      a.estado = 'cancelada';
+      a.confirmadoEn = '2026-11-23T00:01:00Z';
+      return a;
+    },
+    async marcarError(id, error) {
+      const a = obtener(id);
+      if (!a) return null;
+      a.estado = 'error';
+      a.error = error;
+      return a;
+    },
+    async marcarExpirada(id) {
+      const a = obtener(id);
+      if (a && a.estado === 'propuesta') a.estado = 'expirada';
+    },
   };
 }

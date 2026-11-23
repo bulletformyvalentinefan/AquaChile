@@ -1,9 +1,14 @@
 import type {
+  AccionAsistente,
   ContextoAsistente,
+  ContextoConversacionTipo,
   Conversacion,
   ConversacionDetalle,
   ConversacionPreview,
+  IdentidadAsistente,
   MensajeAsistente,
+  MensajeConversacion,
+  RespuestaAccion,
   RespuestaAsistente,
   RespuestaMensaje,
 } from '../lib/tiposAsistente';
@@ -31,9 +36,16 @@ export const apiAsistente = {
       body: JSON.stringify({ mensaje, historial: historialApi(historial) }),
     }),
 
+  identidad: () => pedir<IdentidadAsistente>('/api/asistente/identidad'),
+
   conversaciones: () => pedir<Conversacion[]>('/api/asistente/conversaciones'),
 
-  abrirConversacion: (contexto: { solicitudId?: string; candidatoId?: string; nueva?: boolean }) =>
+  abrirConversacion: (contexto: {
+    solicitudId?: string;
+    candidatoId?: string;
+    tipo?: ContextoConversacionTipo;
+    nueva?: boolean;
+  }) =>
     pedir<ConversacionDetalle>('/api/asistente/conversaciones', {
       method: 'POST',
       body: JSON.stringify(contexto),
@@ -50,6 +62,24 @@ export const apiAsistente = {
     pedir<RespuestaMensaje>(`/api/asistente/conversaciones/${id}/mensajes`, {
       method: 'POST',
       body: JSON.stringify({ mensaje }),
+    }),
+
+  confirmarAccion: (conversacionId: string, accionId: string) =>
+    pedir<RespuestaAccion>(
+      `/api/asistente/conversaciones/${conversacionId}/acciones/${accionId}/confirmar`,
+      { method: 'POST' },
+    ),
+
+  cancelarAccion: (conversacionId: string, accionId: string) =>
+    pedir<{ accion: AccionAsistente; mensajeAsistente: MensajeConversacion | null }>(
+      `/api/asistente/conversaciones/${conversacionId}/acciones/${accionId}/cancelar`,
+      { method: 'POST' },
+    ),
+
+  cambiarContexto: (conversacionId: string, contexto: { tipo: ContextoConversacionTipo; id?: string }) =>
+    pedir<ConversacionDetalle>(`/api/asistente/conversaciones/${conversacionId}/contexto`, {
+      method: 'PATCH',
+      body: JSON.stringify(contexto),
     }),
 
   archivarConversacion: (id: string) =>

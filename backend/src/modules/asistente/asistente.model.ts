@@ -39,15 +39,37 @@ export const crearConversacionSchema = z
   .object({
     solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),
     candidatoId: z.uuid({ error: 'Candidato inválido' }).optional(),
+    tipo: z.enum(['general', 'solicitud', 'candidato', 'postulaciones']).optional(),
     nueva: z.boolean().optional(),
   })
   .strict()
-  .refine((d) => !(d.solicitudId && d.candidatoId), {
-    error: 'Indica una solicitud o un candidato, no ambos',
-    path: ['solicitudId'],
+  .refine((d) => {
+    if (d.tipo === 'general' || d.tipo === 'postulaciones') return !d.solicitudId && !d.candidatoId;
+    if (d.tipo === 'solicitud') return Boolean(d.solicitudId) && !d.candidatoId;
+    if (d.tipo === 'candidato') return Boolean(d.candidatoId) && !d.solicitudId;
+    return !(d.solicitudId && d.candidatoId);
+  }, {
+    error: 'El contexto no coincide con los identificadores enviados',
+    path: ['tipo'],
   });
 
 export type CrearConversacion = z.infer<typeof crearConversacionSchema>;
+
+export const cambiarContextoSchema = z
+  .object({
+    tipo: z.enum(['general', 'solicitud', 'candidato', 'postulaciones']),
+    id: z.uuid({ error: 'Contexto inválido' }).optional(),
+  })
+  .strict()
+  .refine((d) => {
+    if (d.tipo === 'general' || d.tipo === 'postulaciones') return !d.id;
+    return Boolean(d.id);
+  }, {
+    error: 'Indica un identificador para este contexto',
+    path: ['id'],
+  });
+
+export type CambiarContexto = z.infer<typeof cambiarContextoSchema>;
 
 export const contextoConversacionSchema = z
   .object({

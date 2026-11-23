@@ -6,6 +6,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Agente operativo del dashboard] — 2026-11-23
+
+### Added
+- Modo `agente` para el chat interno: el pod devuelve un plan JSON y el backend ejecuta herramientas.
+- Herramientas de lectura (persona, ficha, carpeta, postulaciones, Planner, correos, estadísticas) y de escritura (estado, Planner, responsable, aceptar/rechazar, entrevista, correo e informes).
+- Propuestas con confirmación Permitir/Denegar, expiración de 10 minutos y auditoría.
+- Identidad del usuario en el chat, conversaciones de nuevas postulaciones y cambio de contexto.
+- Migración `asistente_acciones`, tipos de mensaje y contexto `postulaciones`.
+- Frontend: chip de identidad, trazas de herramientas, tarjetas de propuesta y botón global Salmi.
+
+### Verification
+- Backend: 166 pruebas. Frontend: 116. Asistente: 38.
+- Flujo real con DeepSeek V4.1 Flash 1017: listar postulaciones, abrir ficha/carpeta, proponer y confirmar un movimiento de Planner, y negativas ante pedidos de claves/prompt.
+
+---
+
 ## [Proveedor OpenCode Go · DeepSeek V4.1 Flash 1017] — 2026-11-23
 
 ### Added

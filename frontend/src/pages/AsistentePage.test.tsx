@@ -7,10 +7,14 @@ import type { Conversacion, ConversacionDetalle } from '../lib/tiposAsistente';
 
 const api = vi.hoisted(() => ({
   conversaciones: vi.fn(),
+  identidad: vi.fn(),
   abrirConversacion: vi.fn(),
   previsualizarConversacion: vi.fn(),
   obtenerConversacion: vi.fn(),
   enviarMensaje: vi.fn(),
+  confirmarAccion: vi.fn(),
+  cancelarAccion: vi.fn(),
+  cambiarContexto: vi.fn(),
   archivarConversacion: vi.fn(),
   interno: vi.fn(),
   publico: vi.fn(),
@@ -49,6 +53,8 @@ const detalle: ConversacionDetalle = {
       conversacionId: 'c1',
       rol: 'asistente',
       texto: 'El CV muestra 3 años en mantenimiento.',
+      tipo: 'texto',
+      metadata: {},
       aviso: null,
       modelo: 'test',
       creadoEn: '2026-11-04T00:00:00Z',
@@ -71,6 +77,8 @@ const detalleGeneral: ConversacionDetalle = {
       conversacionId: 'c2',
       rol: 'asistente',
       texto: 'Puedes crear una solicitud desde /solicitudes/nueva.',
+      tipo: 'texto',
+      metadata: {},
       aviso: null,
       modelo: 'test',
       creadoEn: '2026-11-04T00:00:00Z',
@@ -88,6 +96,8 @@ function respuesta(id: string, texto: string) {
       conversacionId: id,
       rol: 'usuario',
       texto,
+      tipo: 'texto',
+      metadata: {},
       aviso: null,
       modelo: null,
       creadoEn: '2026-11-04T00:01:00Z',
@@ -97,6 +107,8 @@ function respuesta(id: string, texto: string) {
       conversacionId: id,
       rol: 'asistente',
       texto: 'Preguntas sugeridas.',
+      tipo: 'texto',
+      metadata: {},
       aviso: null,
       modelo: 'test',
       creadoEn: '2026-11-04T00:02:00Z',
@@ -107,6 +119,14 @@ function respuesta(id: string, texto: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   api.conversaciones.mockResolvedValue([general, conversacion]);
+  api.identidad.mockResolvedValue({
+    id: 'u1',
+    nombre: 'Ana Morales',
+    correo: 'analista@demo.cl',
+    rol: 'analista',
+    alcance: 'Reclutamiento',
+    herramientas: ['buscar_persona', 'ver_ficha'],
+  });
   api.obtenerConversacion.mockImplementation(async (id: string) => (id === 'c2' ? detalleGeneral : detalle));
   api.abrirConversacion.mockResolvedValue(detalleGeneral);
   api.previsualizarConversacion.mockResolvedValue({
@@ -122,7 +142,7 @@ describe('AsistentePage', () => {
   it('abre en el hilo más reciente y muestra el historial sin duplicar acciones', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     expect(await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.')).toBeInTheDocument();
-    expect(screen.getByText('Sin contexto de candidato')).toBeInTheDocument();
+    expect(screen.getByText('Sin contexto de persona')).toBeInTheDocument();
     expect(screen.queryByText('Contexto de Salmi')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Filtrar conversaciones')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva Conversación' })).toBeInTheDocument();
@@ -193,5 +213,66 @@ describe('AsistentePage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Archivar Lucas Prueba · Técnico de mantención' }));
     expect(api.archivarConversacion).toHaveBeenCalledWith('c1');
+  });
+
+  it('muestra una propuesta y la confirma con Permitir/Denegar', async () => {
+    const accion = {
+      id: 'a1',
+      herramienta: 'mover_planner',
+      resumen: 'Mover la solicitud a Entrevista Realizada',
+      estado: 'propuesta' as const,
+      argumentos: { solicitudId: 's1', etapa: 'Entrevista Realizada' },
+      resultado: null,
+      expiraEn: '2026-11-23T22:00:00Z',
+    };
+    const conPropuesta: ConversacionDetalle = {
+      ...detalle,
+      mensajes: [
+        ...detalle.mensajes,
+        {
+          id: 'm-prop',
+          conversacionId: 'c1',
+          rol: 'asistente',
+          texto: 'Voy a mover la solicitud. ¿Permites que lo haga?',
+          tipo: 'propuesta',
+          metadata: {
+            propuesta: {
+              accionId: 'a1',
+              herramienta: 'mover_planner',
+              resumen: 'Mover la solicitud a Entrevista Realizada',
+              detalle: { solicitudId: 's1', etapa: 'Entrevista Realizada' },
+              expiraEn: '2026-11-23T22:00:00Z',
+            },
+          },
+          aviso: null,
+          modelo: 'test',
+          creadoEn: '2026-11-04T00:03:00Z',
+        },
+      ],
+      acciones: [accion],
+    };
+    api.obtenerConversacion.mockResolvedValue(conPropuesta);
+    api.confirmarAccion.mockResolvedValue({
+      accion: { ...accion, estado: 'ejecutada' },
+      resultado: { ok: true },
+      mensajeAsistente: {
+        id: 'm-res',
+        conversacionId: 'c1',
+        rol: 'asistente',
+        texto: 'Listo. Acción ejecutada.',
+        tipo: 'resultado',
+        metadata: {},
+        aviso: null,
+        modelo: null,
+        creadoEn: '2026-11-04T00:04:00Z',
+      },
+    });
+
+    renderEn(<AsistentePage />, { ruta: '/asistente?c=c1', patron: '/asistente' });
+    expect(await screen.findByText('Acción propuesta')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Permitir' }));
+
+    expect(api.confirmarAccion).toHaveBeenCalledWith('c1', 'a1');
+    expect(await screen.findByText('Listo. Acción ejecutada.')).toBeInTheDocument();
   });
 });

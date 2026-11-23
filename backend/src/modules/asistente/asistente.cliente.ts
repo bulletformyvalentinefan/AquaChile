@@ -18,13 +18,36 @@ export interface PerfilAsistente {
   documentos: string | null;
 }
 
+export interface HerramientaAgente {
+  nombre: string;
+  descripcion: string;
+  argumentos: string;
+  requiereConfirmacion: boolean;
+}
+
+export interface IdentidadAgente {
+  nombre: string;
+  rol: string;
+}
+
+export interface ContextoAgente {
+  tipo: string;
+  id: string | null;
+  etiqueta: string;
+  detalles: { etiqueta: string; valor: string }[];
+  archivos: string[];
+}
+
 export interface ChatAsistenteRequest {
-  modo: 'publico' | 'interno';
+  modo: 'publico' | 'interno' | 'agente';
   mensaje: string;
   historial: MensajeHistorial[];
   perfil?: PerfilAsistente;
   // Identificador estable de la conversación para el enrutamiento del LLM.
   sesion?: string;
+  herramientas?: HerramientaAgente[];
+  identidad?: IdentidadAgente;
+  contexto?: ContextoAgente;
 }
 
 const respuestaSchema = z.object({

@@ -1,7 +1,7 @@
 // Contratos internos del asistente. El backend entrega un perfil estructurado;
 // el pod sanitiza antes de construir el prompt del LLM.
 
-export type ModoAsistente = 'publico' | 'interno';
+export type ModoAsistente = 'publico' | 'interno' | 'agente';
 
 export interface MensajeHistorial {
   rol: 'usuario' | 'asistente';
@@ -31,12 +31,35 @@ export interface PerfilSeguro {
   inyeccionDetectada: boolean;
 }
 
+export interface HerramientaAgente {
+  nombre: string;
+  descripcion: string;
+  argumentos: string;
+  requiereConfirmacion: boolean;
+}
+
+export interface IdentidadAgente {
+  nombre: string;
+  rol: string;
+}
+
+export interface ContextoAgente {
+  tipo: string;
+  id: string | null;
+  etiqueta: string;
+  detalles: { etiqueta: string; valor: string }[];
+  archivos: string[];
+}
+
 export interface ChatPodRequest {
   modo: ModoAsistente;
   mensaje: string;
   historial?: MensajeHistorial[];
   perfil?: PerfilEntrada;
   sesion?: string;
+  herramientas?: HerramientaAgente[];
+  identidad?: IdentidadAgente;
+  contexto?: ContextoAgente;
 }
 
 export interface ChatPodResponse {

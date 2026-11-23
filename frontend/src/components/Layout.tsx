@@ -144,6 +144,20 @@ export function Layout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {puede(usuario.rol, 'verAsistente') && !pathname.startsWith('/asistente') && (
+        <button
+          type="button"
+          onClick={() => navigate('/asistente')}
+          aria-label="Abrir Salmi"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition hover:bg-[#23211f] active:scale-[.97]"
+        >
+          <span className="material-symbols-rounded text-[20px]" aria-hidden>
+            smart_toy
+          </span>
+          Salmi
+        </button>
+      )}
     </div>
   );
 }

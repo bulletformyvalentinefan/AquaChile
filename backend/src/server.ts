@@ -1,6 +1,7 @@
 import { crearApp } from './app.js';
 import { config } from './config.js';
 import { cerrarPool, consultar, verificarBase } from './db.js';
+import { crearRepoAcciones } from './modules/asistente/asistente.acciones.repository.js';
 import { crearRepoConversaciones } from './modules/asistente/conversaciones.repository.js';
 import { crearClienteAsistente } from './modules/asistente/asistente.cliente.js';
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
@@ -92,6 +93,7 @@ const app = crearApp(
     postulaciones: crearRepoPostulaciones(consultar),
     documentos,
     conversaciones: crearRepoConversaciones(consultar),
+    acciones: crearRepoAcciones(consultar),
     m365: repoM365,
     outbox,
     mensajes,

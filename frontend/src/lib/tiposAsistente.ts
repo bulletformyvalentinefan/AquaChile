@@ -27,7 +27,41 @@ export interface ContextoAsistente {
   detalles?: DetalleContexto[];
 }
 
-export type ContextoConversacionTipo = 'solicitud' | 'candidato' | 'general';
+export type ContextoConversacionTipo = 'solicitud' | 'candidato' | 'general' | 'postulaciones';
+export type TipoMensaje = 'texto' | 'herramienta' | 'propuesta' | 'resultado' | 'error';
+
+export interface TrazaHerramienta {
+  nombre: string;
+  estado: 'ok' | 'error';
+  resumen: string;
+}
+
+export interface PropuestaAccion {
+  accionId: string;
+  herramienta: string;
+  resumen: string;
+  detalle: Record<string, unknown>;
+  expiraEn: string;
+}
+
+export interface AccionAsistente {
+  id: string;
+  herramienta: string;
+  resumen: string;
+  estado: 'propuesta' | 'cancelada' | 'ejecutada' | 'error' | 'expirada';
+  argumentos: Record<string, unknown>;
+  resultado: Record<string, unknown> | null;
+  expiraEn: string;
+}
+
+export interface IdentidadAsistente {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: string;
+  alcance: string;
+  herramientas: string[];
+}
 
 export interface Conversacion {
   id: string;
@@ -46,6 +80,8 @@ export interface MensajeConversacion {
   conversacionId: string;
   rol: 'usuario' | 'asistente';
   texto: string;
+  tipo: TipoMensaje;
+  metadata: Record<string, unknown>;
   aviso: string | null;
   modelo: string | null;
   creadoEn: string;
@@ -63,15 +99,25 @@ export interface ConversacionDetalle {
   conversacion: Conversacion;
   mensajes: MensajeConversacion[];
   contexto: ContextoConversacion;
+  acciones?: AccionAsistente[];
 }
 
 export interface ConversacionPreview {
   conversacion: Conversacion | null;
   mensajes: MensajeConversacion[];
   contexto: ContextoConversacion;
+  acciones?: AccionAsistente[];
 }
 
 export interface RespuestaMensaje extends RespuestaAsistente {
   mensajeUsuario: MensajeConversacion;
   mensajeAsistente: MensajeConversacion;
+  herramientas?: TrazaHerramienta[];
+  propuesta?: PropuestaAccion;
+}
+
+export interface RespuestaAccion {
+  accion: AccionAsistente;
+  resultado: Record<string, unknown>;
+  mensajeAsistente: MensajeConversacion | null;
 }

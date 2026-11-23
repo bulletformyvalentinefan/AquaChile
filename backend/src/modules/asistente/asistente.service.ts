@@ -1,14 +1,26 @@
-// Reglas del asistente en el backend: resuelve la solicitud o el candidato,
-// arma el perfil autorizado y delega el prompt/LLM al pod interno.
-import { noEncontrado } from '../../errores.js';
+// Reglas del asistente en el backend: resuelve el contexto, arma el catálogo
+// de herramientas, ejecuta lecturas y crea propuestas para las escrituras.
+import { createHash, randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import type { Rol } from '../../catalogos.js';
+import { HttpError, noEncontrado } from '../../errores.js';
+import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { Candidato } from '../candidatos/candidatos.model.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { Solicitud } from '../solicitudes/solicitudes.model.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
+import type { RepoAcciones } from './asistente.acciones.repository.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
+import { buscarHerramienta, catalogoParaRol, type DefinicionHerramienta } from './asistente.herramientas.js';
 import type { ChatInterno, ChatPublico } from './asistente.model.js';
-import type { ContextoPublico, Conversacion, MensajeConversacion } from './conversaciones.model.js';
+import type {
+  ContextoConversacionTipo,
+  ContextoPublico,
+  Conversacion,
+  MensajeConversacion,
+} from './conversaciones.model.js';
 import type { RepoConversaciones } from './conversaciones.repository.js';
 
 interface Deps {
@@ -17,6 +29,9 @@ interface Deps {
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
   cliente: ClienteAsistente;
+  acciones?: RepoAcciones;
+  herramientas?: DefinicionHerramienta[];
+  auditoria?: ServicioAuditoria;
 }
 
 interface NombreExcluido {
@@ -27,12 +42,67 @@ interface NombreExcluido {
 type Perfil = NonNullable<ChatAsistenteRequest['perfil']>;
 
 interface ContextoResuelto {
-  tipo: 'solicitud' | 'candidato' | 'general';
+  tipo: ContextoConversacionTipo;
   id: string | null;
   titulo: string;
   perfil?: Perfil;
   nombres: NombreExcluido[];
   publico: ContextoPublico;
+}
+
+export interface TrazaHerramienta {
+  nombre: string;
+  estado: 'ok' | 'error';
+  resumen: string;
+}
+
+export interface PropuestaAccion {
+  accionId: string;
+  herramienta: string;
+  resumen: string;
+  detalle: Record<string, unknown>;
+  expiraEn: string;
+}
+
+export interface RespuestaAgente {
+  respuesta: string;
+  modelo: string;
+  aviso?: string;
+  bloqueado?: boolean;
+  mensajeUsuario: MensajeConversacion;
+  mensajeAsistente: MensajeConversacion;
+  herramientas: TrazaHerramienta[];
+  propuesta?: PropuestaAccion;
+}
+
+const ALCANCE: Record<Rol, string> = {
+  admin: 'Operación completa de la consola.',
+  analista: 'Reclutamiento, postulaciones, candidatos y solicitudes.',
+  evaluador: 'Solo las solicitudes asignadas a ti.',
+  jefatura: 'Lectura y seguimiento, sin cambios.',
+};
+
+const planSchema = z.union([
+  z.object({ tipo: z.literal('respuesta'), texto: z.string().trim().min(1) }).strict(),
+  z.object({
+    tipo: z.literal('herramienta'),
+    nombre: z.string().trim().min(1),
+    argumentos: z.record(z.string(), z.unknown()).default({}),
+  }).strict(),
+]);
+
+type Plan = z.infer<typeof planSchema>;
+
+function parsearPlan(texto: string): Plan | null {
+  const limpio = texto.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  const inicio = limpio.indexOf('{');
+  const fin = limpio.lastIndexOf('}');
+  if (inicio < 0 || fin < inicio) return null;
+  try {
+    return planSchema.parse(JSON.parse(limpio.slice(inicio, fin + 1)));
+  } catch {
+    return null;
+  }
 }
 
 function escaparRegex(texto: string): string {
@@ -142,8 +212,39 @@ function contextoGeneral(): ContextoResuelto {
   };
 }
 
-export function crearServicioAsistente({ solicitudes, candidatos, documentos, conversaciones, cliente }: Deps) {
-  async function resolverContexto(datos: { solicitudId?: string; candidatoId?: string }): Promise<ContextoResuelto> {
+function contextoPostulaciones(): ContextoResuelto {
+  return {
+    tipo: 'postulaciones',
+    id: null,
+    titulo: 'Nuevas postulaciones',
+    nombres: [],
+    publico: {
+      tipo: 'postulaciones',
+      id: null,
+      etiqueta: 'Nuevas postulaciones',
+      detalles: [],
+      archivos: [],
+    },
+  };
+}
+
+export function crearServicioAsistente({
+  solicitudes,
+  candidatos,
+  documentos,
+  conversaciones,
+  cliente,
+  acciones,
+  herramientas,
+  auditoria,
+}: Deps) {
+  async function resolverContexto(datos: {
+    solicitudId?: string;
+    candidatoId?: string;
+    tipo?: 'postulaciones';
+  }): Promise<ContextoResuelto> {
+    if (datos.tipo === 'postulaciones') return contextoPostulaciones();
+
     if (datos.solicitudId) {
       const solicitud = await solicitudes.obtener(datos.solicitudId);
       if (!solicitud) throw noEncontrado('Solicitud');
@@ -220,6 +321,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
   }
 
   async function contextoDeConversacion(conversacion: Conversacion): Promise<ContextoResuelto> {
+    if (conversacion.contextoTipo === 'postulaciones') return contextoPostulaciones();
     if (conversacion.contextoTipo === 'solicitud' && conversacion.contextoId) {
       return resolverContexto({ solicitudId: conversacion.contextoId });
     }
@@ -258,8 +360,10 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
     return conversaciones.listar(usuarioId);
   }
 
-  // Vista previa del contexto sin crear la conversación: solo la crea el
-  // primer mensaje (o el botón "Nueva Conversación").
+  async function accionesPendientes(id: string) {
+    return acciones ? acciones.listarPendientes(id) : [];
+  }
+
   async function previsualizarConversacion(
     usuarioId: string,
     datos: { solicitudId?: string; candidatoId?: string },
@@ -272,14 +376,24 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       conversacion: existente,
       mensajes: existente ? await conversaciones.mensajes(existente.id) : [],
       contexto: contexto.publico,
+      acciones: existente ? await accionesPendientes(existente.id) : [],
     };
   }
 
   async function crearConversacion(
     usuarioId: string,
-    datos: { solicitudId?: string; candidatoId?: string; nueva?: boolean },
+    datos: {
+      solicitudId?: string;
+      candidatoId?: string;
+      tipo?: 'general' | 'solicitud' | 'candidato' | 'postulaciones';
+      nueva?: boolean;
+    },
   ) {
-    const contexto = await resolverContexto(datos);
+    const contexto = await resolverContexto({
+      ...(datos.solicitudId ? { solicitudId: datos.solicitudId } : {}),
+      ...(datos.candidatoId ? { candidatoId: datos.candidatoId } : {}),
+      ...(datos.tipo === 'postulaciones' ? { tipo: 'postulaciones' as const } : {}),
+    });
 
     if (!datos.nueva) {
       const existente = await conversaciones.ultimaPorContexto(usuarioId, contexto.tipo, contexto.id);
@@ -288,6 +402,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
           conversacion: existente,
           mensajes: await conversaciones.mensajes(existente.id),
           contexto: contexto.publico,
+          acciones: await accionesPendientes(existente.id),
         };
       }
     }
@@ -298,7 +413,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       contextoTipo: contexto.tipo,
       contextoId: contexto.id,
     });
-    return { conversacion, mensajes: [], contexto: contexto.publico };
+    return { conversacion, mensajes: [], contexto: contexto.publico, acciones: [] };
   }
 
   async function obtenerConversacion(usuarioId: string, id: string) {
@@ -309,69 +424,375 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       conversacion,
       mensajes: await conversaciones.mensajes(id),
       contexto: contexto.publico,
+      acciones: await accionesPendientes(id),
     };
   }
 
-  async function enviarEnConversacion(
-    usuarioId: string,
-    id: string,
+  async function responderLegacy(
+    usuario: Usuario,
+    conversacion: Conversacion,
+    contexto: ContextoResuelto,
     texto: string,
-  ): Promise<{
-    respuesta: string;
-    modelo: string;
-    aviso?: string;
-    bloqueado?: boolean;
-    mensajeUsuario: MensajeConversacion;
-    mensajeAsistente: MensajeConversacion;
-  }> {
-    const conversacion = await conversaciones.obtener(id, usuarioId);
-    if (!conversacion) throw noEncontrado('Conversación');
-
-    const contexto = await contextoDeConversacion(conversacion);
-    const previos = await conversaciones.mensajes(id);
+  ) {
+    const previos = await conversaciones.mensajes(conversacion.id);
     const historial = previos.slice(-12).map((m) => ({
       rol: m.rol,
       texto: enmascararNombres(m.texto, contexto.nombres),
     }));
 
     const mensajeUsuario = await conversaciones.agregarMensaje({
-      conversacionId: id,
+      conversacionId: conversacion.id,
       rol: 'usuario',
       texto,
     });
 
-    // El hilo general nace sin título útil; el primer mensaje lo reemplaza.
     if (
       previos.length === 0 &&
       conversacion.contextoTipo === 'general' &&
       conversacion.titulo === TITULO_GENERAL
     ) {
-      await conversaciones.renombrar(id, tituloDesdeMensaje(texto));
+      await conversaciones.renombrar(conversacion.id, tituloDesdeMensaje(texto));
     }
 
     const respuesta = await cliente.chat({
       modo: 'interno',
       mensaje: enmascararNombres(texto, contexto.nombres),
       historial,
-      sesion: id,
+      sesion: conversacion.id,
       ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
     });
 
     const mensajeAsistente = await conversaciones.agregarMensaje({
-      conversacionId: id,
+      conversacionId: conversacion.id,
       rol: 'asistente',
       texto: respuesta.respuesta,
       aviso: respuesta.aviso ?? null,
       modelo: respuesta.modelo,
     });
-    await conversaciones.tocar(id);
+    await conversaciones.tocar(conversacion.id);
 
-    return { ...respuesta, mensajeUsuario, mensajeAsistente };
+    return { ...respuesta, mensajeUsuario, mensajeAsistente, herramientas: [] as TrazaHerramienta[], usuarioId: usuario.id };
+  }
+
+  async function crearAccion(
+    usuario: Usuario,
+    conversacion: Conversacion,
+    def: DefinicionHerramienta,
+    argumentos: Record<string, unknown>,
+  ) {
+    if (!acciones) throw new HttpError(503, 'El agente no está configurado');
+    const resumen = def.resumir(argumentos);
+    const accion = await acciones.crear({
+      conversacionId: conversacion.id,
+      usuarioId: usuario.id,
+      herramienta: def.nombre,
+      argumentos,
+      resumen,
+      claveIdempotencia: createHash('sha256')
+        .update(`${conversacion.id}:${usuario.id}:${def.nombre}:${JSON.stringify(argumentos)}:${randomUUID()}`)
+        .digest('hex'),
+      expiraEn: new Date(Date.now() + 10 * 60_000).toISOString(),
+    });
+    await auditoria?.registrar({
+      actorId: usuario.id,
+      actorRol: usuario.rol,
+      entidad: 'asistente_accion',
+      entidadId: accion.id,
+      accion: 'propuesta',
+      datos: { herramienta: def.nombre, argumentos, resumen },
+    });
+    return accion;
+  }
+
+  async function responderAgente(
+    usuario: Usuario,
+    conversacion: Conversacion,
+    contexto: ContextoResuelto,
+    texto: string,
+  ): Promise<RespuestaAgente> {
+    if (!acciones || !herramientas) {
+      return responderLegacy(usuario, conversacion, contexto, texto) as Promise<RespuestaAgente>;
+    }
+
+    const catalogo = catalogoParaRol(herramientas, usuario.rol);
+    const previos = await conversaciones.mensajes(conversacion.id);
+    const historialBase = previos.slice(-12).map((m) => ({ rol: m.rol, texto: m.texto }));
+
+    const mensajeUsuario = await conversaciones.agregarMensaje({
+      conversacionId: conversacion.id,
+      rol: 'usuario',
+      texto,
+    });
+
+    if (
+      previos.length === 0 &&
+      conversacion.contextoTipo === 'general' &&
+      conversacion.titulo === TITULO_GENERAL
+    ) {
+      await conversaciones.renombrar(conversacion.id, tituloDesdeMensaje(texto));
+    }
+
+    const trazas: TrazaHerramienta[] = [];
+    let mensaje = texto;
+    let historial = historialBase;
+    let modelo = '';
+
+    for (let paso = 0; paso < 6; paso += 1) {
+      const respuesta = await cliente.chat({
+        modo: 'agente',
+        mensaje,
+        historial,
+        sesion: conversacion.id,
+        identidad: { nombre: usuario.nombre, rol: usuario.rol },
+        contexto: contexto.publico,
+        herramientas: catalogo,
+        ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
+      });
+      modelo = respuesta.modelo;
+      const plan = parsearPlan(respuesta.respuesta);
+
+      if (!plan || plan.tipo === 'respuesta') {
+        const final = plan?.tipo === 'respuesta' ? plan.texto : respuesta.respuesta;
+        const mensajeAsistente = await conversaciones.agregarMensaje({
+          conversacionId: conversacion.id,
+          rol: 'asistente',
+          texto: final,
+          tipo: trazas.length ? 'resultado' : 'texto',
+          metadata: { herramientas: trazas, modelo },
+          modelo,
+        });
+        await conversaciones.tocar(conversacion.id);
+        return {
+          respuesta: final,
+          modelo,
+          mensajeUsuario,
+          mensajeAsistente,
+          herramientas: trazas,
+        };
+      }
+
+      const def = buscarHerramienta(herramientas, plan.nombre);
+      if (!def || !def.roles.includes(usuario.rol)) {
+        if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto }];
+        historial = [
+          ...historial,
+          { rol: 'asistente', texto: `No puedes usar la herramienta ${plan.nombre}.` },
+        ];
+        mensaje = 'La herramienta solicitada no existe o no está permitida para tu rol. Responde al usuario sin inventar datos.';
+        continue;
+      }
+
+      const parsed = def.esquema.safeParse(plan.argumentos);
+      if (!parsed.success) {
+        if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto }];
+        historial = [
+          ...historial,
+          { rol: 'asistente', texto: `Los argumentos para ${def.nombre} no son válidos.` },
+        ];
+        mensaje = `Los argumentos para ${def.nombre} no son válidos. Pide al usuario los datos que faltan y no inventes ids.`;
+        continue;
+      }
+
+      const argumentos = parsed.data as Record<string, unknown>;
+
+      if (def.requiereConfirmacion) {
+        const accion = await crearAccion(usuario, conversacion, def, argumentos);
+        const propuesta: PropuestaAccion = {
+          accionId: accion.id,
+          herramienta: def.nombre,
+          resumen: accion.resumen,
+          detalle: accion.argumentos,
+          expiraEn: accion.expiraEn,
+        };
+        const final = `Voy a ${accion.resumen.toLowerCase()}. ¿Permites que lo haga?`;
+        const mensajeAsistente = await conversaciones.agregarMensaje({
+          conversacionId: conversacion.id,
+          rol: 'asistente',
+          texto: final,
+          tipo: 'propuesta',
+          metadata: { propuesta, herramientas: trazas, modelo },
+          modelo,
+        });
+        await conversaciones.tocar(conversacion.id);
+        return {
+          respuesta: final,
+          modelo,
+          mensajeUsuario,
+          mensajeAsistente,
+          herramientas: trazas,
+          propuesta,
+        };
+      }
+
+      if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto }];
+
+      try {
+        const resultado = await def.ejecutar({ usuario, conversacionId: conversacion.id }, argumentos);
+        trazas.push({ nombre: def.nombre, estado: 'ok', resumen: def.resumir(argumentos) });
+        historial = [
+          ...historial,
+          {
+            rol: 'asistente',
+            texto: `Herramienta ${def.nombre} entregó: ${JSON.stringify(resultado).slice(0, 6000)}`,
+          },
+        ];
+        mensaje = 'Usa los resultados anteriores y responde al usuario. Si ya tienes lo necesario, no vuelvas a llamar herramientas.';
+      } catch (error) {
+        const detalle = error instanceof Error ? error.message : 'Error desconocido';
+        trazas.push({ nombre: def.nombre, estado: 'error', resumen: detalle });
+        historial = [
+          ...historial,
+          { rol: 'asistente', texto: `La herramienta ${def.nombre} falló: ${detalle}` },
+        ];
+        mensaje = 'Explica el problema al usuario sin inventar y sin reintentar la misma herramienta.';
+      }
+    }
+
+    const final = 'No pude completar la solicitud con las herramientas disponibles. Intenta con una instrucción más específica.';
+    const mensajeAsistente = await conversaciones.agregarMensaje({
+      conversacionId: conversacion.id,
+      rol: 'asistente',
+      texto: final,
+      tipo: 'error',
+      metadata: { herramientas: trazas, modelo },
+      modelo,
+    });
+    await conversaciones.tocar(conversacion.id);
+    return { respuesta: final, modelo, mensajeUsuario, mensajeAsistente, herramientas: trazas };
+  }
+
+  async function enviarEnConversacion(usuario: Usuario, id: string, texto: string) {
+    const conversacion = await conversaciones.obtener(id, usuario.id);
+    if (!conversacion) throw noEncontrado('Conversación');
+    const contexto = await contextoDeConversacion(conversacion);
+    if (acciones && herramientas) {
+      return responderAgente(usuario, conversacion, contexto, texto);
+    }
+    return responderLegacy(usuario, conversacion, contexto, texto);
   }
 
   async function archivarConversacion(usuarioId: string, id: string): Promise<void> {
     const archivada = await conversaciones.archivar(id, usuarioId);
     if (!archivada) throw noEncontrado('Conversación');
+  }
+
+  function identidad(usuario: Usuario) {
+    return {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      correo: usuario.correo,
+      rol: usuario.rol,
+      alcance: ALCANCE[usuario.rol],
+      herramientas: herramientas ? catalogoParaRol(herramientas, usuario.rol).map((h) => h.nombre) : [],
+    };
+  }
+
+  async function confirmarAccion(usuario: Usuario, conversacionId: string, accionId: string) {
+    if (!acciones || !herramientas) throw new HttpError(503, 'El agente no está configurado');
+    const accion = await acciones.obtener(accionId, usuario.id);
+    if (!accion || accion.conversacionId !== conversacionId) throw noEncontrado('Acción');
+
+    if (accion.estado === 'ejecutada') {
+      return { accion, resultado: accion.resultado ?? {}, mensajeAsistente: null };
+    }
+    if (accion.estado !== 'propuesta') {
+      throw new HttpError(409, 'La propuesta ya no está disponible');
+    }
+    if (new Date(accion.expiraEn).getTime() < Date.now()) {
+      await acciones.marcarExpirada(accion.id);
+      throw new HttpError(409, 'La propuesta expiró. Pide la acción de nuevo.');
+    }
+
+    const def = buscarHerramienta(herramientas, accion.herramienta);
+    if (!def) throw new HttpError(400, 'Herramienta desconocida');
+    if (!def.roles.includes(usuario.rol)) throw new HttpError(403, 'No tienes permisos para esta acción');
+
+    const parsed = def.esquema.safeParse(accion.argumentos);
+    if (!parsed.success) throw new HttpError(400, 'Los argumentos de la acción no son válidos');
+    const argumentos = parsed.data as Record<string, unknown>;
+
+    try {
+      const resultado = await def.ejecutar({ usuario, conversacionId, accionId: accion.id }, argumentos);
+      const actualizada = await acciones.marcarEjecutada(accion.id, resultado);
+      await auditoria?.registrar({
+        actorId: usuario.id,
+        actorRol: usuario.rol,
+        entidad: 'asistente_accion',
+        entidadId: accion.id,
+        accion: 'ejecutada',
+        datos: { herramienta: def.nombre, argumentos, resultado },
+      });
+      const mensajeAsistente = await conversaciones.agregarMensaje({
+        conversacionId,
+        rol: 'asistente',
+        texto: `Listo. ${def.resumir(argumentos)}.`,
+        tipo: 'resultado',
+        metadata: { accionId: accion.id, herramienta: def.nombre, resultado },
+        modelo: null,
+      });
+      await conversaciones.tocar(conversacionId);
+      return { accion: actualizada, resultado, mensajeAsistente };
+    } catch (error) {
+      const detalle = error instanceof Error ? error.message : 'Error desconocido';
+      await acciones.marcarError(accion.id, detalle);
+      await auditoria?.registrar({
+        actorId: usuario.id,
+        actorRol: usuario.rol,
+        entidad: 'asistente_accion',
+        entidadId: accion.id,
+        accion: 'error',
+        datos: { herramienta: def.nombre, argumentos, error: detalle },
+      });
+      throw error;
+    }
+  }
+
+  async function cancelarAccion(usuario: Usuario, conversacionId: string, accionId: string) {
+    if (!acciones) throw new HttpError(503, 'El agente no está configurado');
+    const accion = await acciones.obtener(accionId, usuario.id);
+    if (!accion || accion.conversacionId !== conversacionId) throw noEncontrado('Acción');
+    const cancelada = await acciones.marcarCancelada(accion.id);
+    if (!cancelada) throw new HttpError(409, 'La propuesta ya no está disponible');
+    await auditoria?.registrar({
+      actorId: usuario.id,
+      actorRol: usuario.rol,
+      entidad: 'asistente_accion',
+      entidadId: accion.id,
+      accion: 'cancelada',
+      datos: { herramienta: accion.herramienta },
+    });
+    const mensajeAsistente = await conversaciones.agregarMensaje({
+      conversacionId,
+      rol: 'asistente',
+      texto: 'Acción cancelada. No se ejecutó ningún cambio.',
+      tipo: 'texto',
+      metadata: { accionId: accion.id, herramienta: accion.herramienta },
+      modelo: null,
+    });
+    await conversaciones.tocar(conversacionId);
+    return { accion: cancelada, mensajeAsistente };
+  }
+
+  async function cambiarContexto(
+    usuarioId: string,
+    id: string,
+    datos: { tipo: 'general' | 'solicitud' | 'candidato' | 'postulaciones'; id?: string },
+  ) {
+    const conversacion = await conversaciones.obtener(id, usuarioId);
+    if (!conversacion) throw noEncontrado('Conversación');
+
+    const contexto =
+      datos.tipo === 'postulaciones'
+        ? contextoPostulaciones()
+        : datos.tipo === 'general'
+          ? contextoGeneral()
+          : datos.tipo === 'solicitud'
+            ? await resolverContexto({ solicitudId: datos.id! })
+            : await resolverContexto({ candidatoId: datos.id! });
+
+    const ok = await conversaciones.actualizarContexto(id, usuarioId, contexto.tipo, contexto.id);
+    if (!ok) throw noEncontrado('Conversación');
+    return obtenerConversacion(usuarioId, id);
   }
 
   return {
@@ -383,6 +804,10 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
     obtenerConversacion,
     enviarEnConversacion,
     archivarConversacion,
+    identidad,
+    confirmarAccion,
+    cancelarAccion,
+    cambiarContexto,
   };
 }
 

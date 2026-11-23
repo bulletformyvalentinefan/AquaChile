@@ -216,12 +216,20 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/m365/solicitudes/:id/generar-informe-ia` | Admin, analista, evaluador | Analiza el VTT con Salmi y genera un Excel con citas. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
+| GET | `/api/asistente/identidad` | Admin, analista | Identidad, rol, alcance y herramientas del agente. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
 | GET | `/api/asistente/contexto` | Sesión | Contexto de una solicitud o candidato sin crear la conversación. |
-| POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación. |
-| GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación. |
-| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje. |
+| POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación (`general`, `solicitud`, `candidato`, `postulaciones`). |
+| PATCH | `/api/asistente/conversaciones/:id/contexto` | Sesión | Cambia la persona o la bandeja del hilo. |
+| GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación y sus propuestas pendientes. |
+| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje y devuelve trazas o una propuesta. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/confirmar` | Admin, analista | Ejecuta una propuesta con confirmación. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/cancelar` | Admin, analista | Cancela una propuesta sin ejecutarla. |
 | DELETE | `/api/asistente/conversaciones/:id` | Sesión | Archiva una conversación. |
+
+### Agente del dashboard
+
+El chat interno (`admin` y `analista`) puede consultar personas, fichas, carpetas, Planner, correos y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
 
 Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint. **Pendiente:** retención, auditoría de accesos e importación delta.
 

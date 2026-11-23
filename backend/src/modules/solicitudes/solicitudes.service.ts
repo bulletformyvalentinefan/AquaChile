@@ -94,6 +94,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     obtener,
 
+    obtenerUltimaPorCandidato: (candidatoId: string) => solicitudes.obtenerUltimaPorCandidato(candidatoId),
+
     async crear(datos: NuevaSolicitud) {
       const candidato = await candidatos.obtener(datos.candidatoId);
       if (!candidato) {

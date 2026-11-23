@@ -7,6 +7,8 @@ import { manejarErrores } from './errores.js';
 import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
 import { cargarSesion, exigirRol, exigirSesion } from './middleware/sesion.js';
 import { crearClienteAsistente, type ClienteAsistente } from './modules/asistente/asistente.cliente.js';
+import { crearHerramientas } from './modules/asistente/asistente.herramientas.js';
+import type { RepoAcciones } from './modules/asistente/asistente.acciones.repository.js';
 import { rutasAsistente } from './modules/asistente/asistente.routes.js';
 import { crearServicioAsistente } from './modules/asistente/asistente.service.js';
 import type { RepoConversaciones } from './modules/asistente/conversaciones.repository.js';
@@ -68,6 +70,7 @@ export interface Repositorios {
   postulaciones: RepoPostulaciones;
   documentos: RepoDocumentos;
   conversaciones: RepoConversaciones;
+  acciones?: RepoAcciones;
   m365: RepoM365;
   outbox: RepoOutbox;
   mensajes: RepoMensajes;
@@ -199,19 +202,54 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     organizadorCorreo: config.mailOrganizador,
   });
 
-  app.use(
-    '/api/asistente',
-    rutasAsistente(crearServicioAsistente({ solicitudes: repos.solicitudes, candidatos: repos.candidatos, documentos: repos.documentos, conversaciones: repos.conversaciones, cliente: clienteAsistente })),
-  );
-
   const servicioDocumentos = crearServicioDocumentos({
     documentos: repos.documentos,
     solicitudes: repos.solicitudes,
     cliente: clienteM365,
     workspace: repos.m365,
   });
+  const servicioSolicitudes = crearServicioSolicitudes({
+    ...repos,
+    notificaciones,
+    auditoria,
+    m365: servicioM365,
+    organizadorCorreo: config.mailOrganizador,
+  });
+  const servicioEvaluaciones = crearServicioEvaluaciones({ ...repos, notificaciones, auditoria });
+  const servicioPostulaciones = crearServicioPostulaciones({
+    ...repos,
+    documentos: servicioDocumentos,
+    notificaciones,
+    auditoria,
+    m365: servicioM365,
+  });
+  const herramientasAsistente = repos.acciones
+    ? crearHerramientas({
+        solicitudes: servicioSolicitudes,
+        postulaciones: servicioPostulaciones,
+        candidatos: repos.candidatos,
+        documentos: servicioDocumentos,
+        m365: servicioM365,
+        notificaciones,
+        usuarios: repos.usuarios,
+        expediente,
+        dashboard: repos.dashboard,
+      })
+    : undefined;
+  const servicioAsistente = crearServicioAsistente({
+    solicitudes: repos.solicitudes,
+    candidatos: repos.candidatos,
+    documentos: repos.documentos,
+    conversaciones: repos.conversaciones,
+    cliente: clienteAsistente,
+    acciones: repos.acciones,
+    herramientas: herramientasAsistente,
+    auditoria,
+  });
+
+  app.use('/api/asistente', rutasAsistente(servicioAsistente));
   app.use('/api/auth', limitadorLogin, rutasAuth(repos.usuarios));
-  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria, m365: servicioM365 })));
+  app.use('/api/public/postulaciones', limitadorPublico, rutasPublicasPostulaciones(servicioPostulaciones));
   app.use('/api/public/empleos', limitadorPublico, rutasPublicasEmpleos(s1));
   app.use('/api/public/mi-postulacion', limitadorPublico, rutasPortalPublicas(portal));
   app.use('/api/public/soporte', limitadorPublico, rutasSoportePublico({ servicio: notificaciones, destinatario: config.mailReplyTo }));
@@ -221,11 +259,11 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/candidatos', exigirRol('admin', 'analista'), rutasExpediente(expediente));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
-  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(crearServicioSolicitudes({ ...repos, notificaciones, auditoria, m365: servicioM365, organizadorCorreo: config.mailOrganizador })));
-  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(crearServicioEvaluaciones({ ...repos, notificaciones, auditoria })));
+  app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(servicioSolicitudes));
+  app.use('/api/evaluaciones', exigirSesion, rutasEvaluaciones(servicioEvaluaciones));
   app.use('/api/dashboard', exigirSesion, rutasDashboard(repos.dashboard));
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
-  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(crearServicioPostulaciones({ ...repos, documentos: servicioDocumentos, notificaciones, auditoria, m365: servicioM365 })));
+  app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(servicioPostulaciones));
   app.use('/api/notificaciones', exigirSesion, rutasNotificaciones(notificaciones));
   app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
