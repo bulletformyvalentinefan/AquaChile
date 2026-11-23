@@ -9,6 +9,7 @@ import type { ServicioNotificaciones } from '../notificaciones/notificaciones.se
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoS1 } from '../s1/s1.repository.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
+import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
 
@@ -21,6 +22,7 @@ interface Deps {
   s1?: RepoS1;
   auditoria?: ServicioAuditoria;
   m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'encolarMoverCv'>;
+  usuarios?: RepoUsuarios;
 }
 
 function codigo(id: string): string {
@@ -36,7 +38,7 @@ function nombreCv(url: string, nombre: string): string {
   }
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365 }: Deps) {
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365, usuarios }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -81,6 +83,11 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
+      }
+      // Misma regla que al crear una solicitud: solo evaluadores o admin.
+      const responsable = usuarios ? await usuarios.obtener(responsableId) : null;
+      if (usuarios && (!responsable || (responsable.rol !== 'evaluador' && responsable.rol !== 'admin'))) {
+        throw new HttpError(400, 'Datos inválidos', { responsableId: 'El responsable debe ser un profesional evaluador' });
       }
 
       let candidato = await candidatos.obtenerPorCorreo(postulacion.correo);

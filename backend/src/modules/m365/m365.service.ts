@@ -627,99 +627,104 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
       await solicitudes.marcarInformeIa(id, 'procesando');
 
-      const respuesta = await asistente.chat({
-        modo: 'interno',
-        sesion: id,
-        mensaje: [
-          'Analiza la transcripción de la entrevista que viene en los documentos del perfil.',
-          'Devuelve SOLO JSON válido, sin markdown, con este schema:',
-          '{"sintesis":"3-4 frases","fortalezas":[{"texto":"...","cita":"00:00:00 --> 00:00:00"}],',
-          '"brechas":[{"texto":"...","cita":"..."}],',
-          '"competencias":[{"nombre":"...","evidencia":"...","cita":"..."}],',
-          '"preguntas":[{"pregunta":"...","respuesta":"...","cita":"..."}],',
-          '"evidencia_insuficiente":["..."]}',
-          'No emitas recomendaciones de contratación ni puntajes. Si no hay evidencia, no la inventes: agrégala a evidencia_insuficiente.',
-          `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
-        ].join('\n'),
-        historial: [],
-        perfil: {
-          candidatoNombre: solicitud.candidatoNombre,
-          cargo: solicitud.cargo,
-          familiaCargo: solicitud.familia,
-          estado: solicitud.estado,
-          responsable: solicitud.responsableNombre,
-          observaciones: solicitud.observaciones,
-          cvTexto: null,
-          documentos: `Transcripción de la entrevista (VTT):\n${solicitud.transcriptText}`,
-        },
-      });
-
-      const texto = respuesta.respuesta;
-      const inicio = texto.indexOf('{');
-      const fin = texto.lastIndexOf('}');
-      if (inicio < 0 || fin < inicio) throw new HttpError(502, 'La IA no devolvió un JSON válido');
-      let datos: {
-        sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
-        brechas?: Array<{ texto?: string; cita?: string }>;
-        competencias?: Array<{ nombre?: string; evidencia?: string; cita?: string }>;
-        preguntas?: Array<{ pregunta?: string; respuesta?: string; cita?: string }>;
-        evidencia_insuficiente?: string[];
-      };
       try {
-        datos = JSON.parse(texto.slice(inicio, fin + 1));
-      } catch {
-        throw new HttpError(502, 'La IA devolvió un JSON inválido');
+        const respuesta = await asistente.chat({
+          modo: 'interno',
+          sesion: id,
+          mensaje: [
+            'Analiza la transcripción de la entrevista que viene en los documentos del perfil.',
+            'Devuelve SOLO JSON válido, sin markdown, con este schema:',
+            '{"sintesis":"3-4 frases","fortalezas":[{"texto":"...","cita":"00:00:00 --> 00:00:00"}],',
+            '"brechas":[{"texto":"...","cita":"..."}],',
+            '"competencias":[{"nombre":"...","evidencia":"...","cita":"..."}],',
+            '"preguntas":[{"pregunta":"...","respuesta":"...","cita":"..."}],',
+            '"evidencia_insuficiente":["..."]}',
+            'No emitas recomendaciones de contratación ni puntajes. Si no hay evidencia, no la inventes: agrégala a evidencia_insuficiente.',
+            `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
+          ].join('\n'),
+          historial: [],
+          perfil: {
+            candidatoNombre: solicitud.candidatoNombre,
+            cargo: solicitud.cargo,
+            familiaCargo: solicitud.familia,
+            estado: solicitud.estado,
+            responsable: solicitud.responsableNombre,
+            observaciones: solicitud.observaciones,
+            cvTexto: null,
+            documentos: `Transcripción de la entrevista (VTT):\n${solicitud.transcriptText}`,
+          },
+        });
+
+        const texto = respuesta.respuesta;
+        const inicio = texto.indexOf('{');
+        const fin = texto.lastIndexOf('}');
+        if (inicio < 0 || fin < inicio) throw new HttpError(502, 'La IA no devolvió un JSON válido');
+        let datos: {
+          sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
+          brechas?: Array<{ texto?: string; cita?: string }>;
+          competencias?: Array<{ nombre?: string; evidencia?: string; cita?: string }>;
+          preguntas?: Array<{ pregunta?: string; respuesta?: string; cita?: string }>;
+          evidencia_insuficiente?: string[];
+        };
+        try {
+          datos = JSON.parse(texto.slice(inicio, fin + 1));
+        } catch {
+          throw new HttpError(502, 'La IA devolvió un JSON inválido');
+        }
+
+        const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+          ['Informe de evaluación psicolaboral'],
+          ['Candidato', solicitud.candidatoNombre],
+          ['Cargo', solicitud.cargo],
+          ['Familia', solicitud.familia],
+          ['Fecha', new Date().toISOString().slice(0, 10)],
+          ['Síntesis', datos.sintesis ?? ''],
+          [],
+          ['Fortalezas'],
+          ...(datos.fortalezas ?? []).map((f) => [f.texto ?? '', f.cita ?? '']),
+          [],
+          ['Brechas'],
+          ...(datos.brechas ?? []).map((b) => [b.texto ?? '', b.cita ?? '']),
+          [],
+          ['Evidencia insuficiente'],
+          ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
+        ]), 'Resumen');
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+          ['Competencia', 'Evidencia', 'Cita'],
+          ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.evidencia ?? '', c.cita ?? '']),
+        ]), 'Competencias');
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
+          ['Pregunta', 'Respuesta', 'Cita'],
+          ...(datos.preguntas ?? []).map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
+          [],
+          ...preguntas.map((pregunta) => [pregunta, '', '']),
+        ]), 'Preguntas y respuestas');
+        const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+
+        const { workspace, folderId } = await carpetaDe(id);
+        const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
+        const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
+        await solicitudes.marcarInformeIa(id, 'listo');
+
+        return await documentos.guardar({
+          solicitudId: id,
+          tipo: 'informe',
+          nombreOriginal: nombre,
+          mime,
+          bytes: buffer.length,
+          url: item.url,
+          proveedor: 'sharepoint',
+          itemId: item.id,
+          textoExtraido: null,
+          creadoPor: null,
+        });
+      } catch (error) {
+        await solicitudes.marcarInformeIa(id, 'error');
+        throw error;
       }
-
-      const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
-      const libro = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
-        ['Informe de evaluación psicolaboral'],
-        ['Candidato', solicitud.candidatoNombre],
-        ['Cargo', solicitud.cargo],
-        ['Familia', solicitud.familia],
-        ['Fecha', new Date().toISOString().slice(0, 10)],
-        ['Síntesis', datos.sintesis ?? ''],
-        [],
-        ['Fortalezas'],
-        ...(datos.fortalezas ?? []).map((f) => [f.texto ?? '', f.cita ?? '']),
-        [],
-        ['Brechas'],
-        ...(datos.brechas ?? []).map((b) => [b.texto ?? '', b.cita ?? '']),
-        [],
-        ['Evidencia insuficiente'],
-        ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
-      ]), 'Resumen');
-      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
-        ['Competencia', 'Evidencia', 'Cita'],
-        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.evidencia ?? '', c.cita ?? '']),
-      ]), 'Competencias');
-      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
-        ['Pregunta', 'Respuesta', 'Cita'],
-        ...(datos.preguntas ?? []).map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
-        [],
-        ...preguntas.map((pregunta) => [pregunta, '', '']),
-      ]), 'Preguntas y respuestas');
-      const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
-
-      const { workspace, folderId } = await carpetaDe(id);
-      const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
-      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-      const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
-      await solicitudes.marcarInformeIa(id, 'listo');
-
-      return documentos.guardar({
-        solicitudId: id,
-        tipo: 'informe',
-        nombreOriginal: nombre,
-        mime,
-        bytes: buffer.length,
-        url: item.url,
-        proveedor: 'sharepoint',
-        itemId: item.id,
-        textoExtraido: null,
-        creadoPor: null,
-      });
     },
   };
 }

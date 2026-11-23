@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
 import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ClienteM365, TareaPlanner, WorkspaceM365 } from './m365.model.js';
@@ -229,6 +229,36 @@ describe('/api/m365', () => {
     expect(r.status).toBe(200);
     expect(r.body.solicitud.etapaPlanner).toBe('Entrevista Agendada');
     expect(repos.outboxDatos.map((o) => o.operation)).toContain('agendar_entrevista');
+  });
+
+  it('rechaza una hora inválida al agendar', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/agendar`)
+      .set(como(ANALISTA))
+      .send({ fecha: '2026-11-25', hora: '24:00' });
+
+    expect(r.status).toBe(400);
+    expect(r.body.campos.hora).toBeDefined();
+  });
+
+  it('deja el informe IA en error si el asistente falla', async () => {
+    const repos = reposEnMemoria([solicitud({ transcriptStatus: 'disponible', transcriptText: 'Transcripción VTT' })]);
+    const servidor = crearApp(repos, {
+      clienteM365: clienteFalso(),
+      asistente: { chat: async () => { throw new Error('IA caída'); } },
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/generar-informe-ia`)
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(500);
+    expect(repos.datos[0].informeIaEstado).toBe('error');
+    log.mockRestore();
   });
 
   it('encuela la creación de la carpeta de SharePoint de una solicitud', async () => {

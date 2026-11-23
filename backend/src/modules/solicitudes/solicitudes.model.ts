@@ -91,7 +91,7 @@ export type MoverPlanner = z.infer<typeof moverPlannerSchema>;
 
 export const registrarEntrevistaSchema = z.object({
   fecha: z.iso.date({ error: 'Fecha de entrevista inválida' }),
-  hora: z.string().regex(/^\d{2}:\d{2}$/, { error: 'Hora inválida (HH:mm)' }),
+  hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: 'Hora inválida (HH:mm)' }),
   calendario: z.enum(['google', 'local'], { error: 'Calendario inválido' }),
   eventUrl: z.string().trim().url({ error: 'Enlace de calendario inválido' }).optional(),
   eventId: z.string().trim().max(500).optional(),

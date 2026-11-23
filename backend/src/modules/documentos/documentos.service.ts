@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpError, noEncontrado } from '../../errores.js';
 import { rutaCarpeta } from '../m365/carpetas.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
-import type { ClienteM365 } from '../m365/m365.model.js';
+import type { ClienteM365, WorkspaceM365 } from '../m365/m365.model.js';
 import type { RepoM365 } from '../m365/m365.repository.js';
 import { extraerTexto } from './documentos.extraer.js';
 import type { CvPublico, Documento, TipoDocumento } from './documentos.model.js';
@@ -72,13 +72,13 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
   }
 
   // Devuelve el id de la carpeta de SharePoint de la solicitud, creándola si no existe.
-  async function carpetaDe(solicitudId: string): Promise<string> {
+  async function carpetaDe(solicitudId: string): Promise<{ workspace: WorkspaceM365; folderId: string }> {
     const ws = await workspace.obtener();
     if (!ws) throw new HttpError(503, 'Microsoft 365 no está configurado');
 
     const solicitud = await solicitudes.obtener(solicitudId);
     if (!solicitud) throw noEncontrado('Solicitud');
-    if (solicitud.sharepointFolderId) return solicitud.sharepointFolderId;
+    if (solicitud.sharepointFolderId) return { workspace: ws, folderId: solicitud.sharepointFolderId };
 
     const ruta = rutaCarpeta(solicitud);
     const carpeta = await cliente.asegurarRuta(ws, ruta);
@@ -87,7 +87,7 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       sharepointFolderUrl: carpeta.webUrl,
       sharepointFolderPath: ruta.join('/'),
     });
-    return carpeta.id;
+    return { workspace: ws, folderId: carpeta.id };
   }
 
   return {
@@ -106,9 +106,8 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       const { nombreOriginal, mime } = validarArchivo(tipo, archivo);
       const textoExtraido = await extraerTexto(archivo.contenido, nombreOriginal, mime);
 
-      const folderId = await carpetaDe(solicitudId);
-      const ws = await workspace.obtener();
-      const item = await cliente.subirArchivo(ws!, folderId, nombreOriginal, archivo.contenido, mime);
+      const carpeta = await carpetaDe(solicitudId);
+      const item = await cliente.subirArchivo(carpeta.workspace, carpeta.folderId, nombreOriginal, archivo.contenido, mime);
 
       return documentos.guardar({
         solicitudId,

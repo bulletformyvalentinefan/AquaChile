@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, clienteM365Falso, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
+import { ANALISTA, EVALUADORA, JEFATURA, clienteM365Falso, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
 
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
 const cv = { nombre: 'cv.pdf', base64: pdf.toString('base64') };
@@ -108,6 +108,19 @@ describe('postulaciones', () => {
       .send({});
     expect(r.status).toBe(400);
     expect(r.body.campos.responsableId).toBeDefined();
+  });
+
+  it('rechaza un responsable que no es evaluador ni admin', async () => {
+    const repos = reposEnMemoria();
+    repos.postulacionesDatos.push(postulacion());
+    const r = await request(crearApp(repos))
+      .patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`)
+      .set(como(ANALISTA))
+      .send({ responsableId: JEFATURA.id });
+    expect(r.status).toBe(400);
+    expect(r.body.campos.responsableId).toBeDefined();
+    expect(repos.datos).toHaveLength(0);
+    expect(repos.postulacionesDatos[0].estado).toBe('Pendiente');
   });
 
   it('acepta y rechaza solo con rol autorizado', async () => {

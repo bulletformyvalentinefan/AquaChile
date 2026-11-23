@@ -89,6 +89,11 @@ export interface OpcionesApp {
   suscripciones?: ServicioSuscripcionesGraph;
 }
 
+// El token del portal va en la URL: no debe quedar en los logs.
+export function rutaParaLog(ruta: string): string {
+  return ruta.startsWith('/api/public/mi-postulacion/') ? '/api/public/mi-postulacion/:token' : ruta;
+}
+
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -107,7 +112,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
           return callback(null, false);
         },
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'x-usuario-id'],
+        allowedHeaders: ['Content-Type', 'x-usuario-id', 'x-nombre-archivo', 'x-mime'],
         maxAge: 86400,
       }),
     );
@@ -132,7 +137,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       if (req.path.startsWith('/api/salud')) return next();
       const inicio = Date.now();
       res.on('finish', () => {
-        console.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - inicio}ms`);
+        console.log(`${req.method} ${rutaParaLog(req.path)} ${res.statusCode} ${Date.now() - inicio}ms`);
       });
       next();
     });
