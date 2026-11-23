@@ -6,6 +6,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Carpetas de SharePoint por evaluador] — 2026-11-22
+
+### Changed
+- Aceptar una postulación exige elegir evaluador; la carpeta del candidato nace en `Evaluador/Año/Mes/Candidato - Cargo`.
+- Al cambiar el evaluador responsable, la carpeta se mueve a la carpeta del nuevo evaluador.
+- La reconciliación migra las carpetas antiguas y elimina los `Año/Mes` que quedan vacíos.
+
+### Verification
+- Backend: 137 pruebas.
+- Frontend: 103 pruebas.
+
+---
+
 ## [Planner del evaluador y orden de postulaciones] — 2026-11-22
 
 ### Changed

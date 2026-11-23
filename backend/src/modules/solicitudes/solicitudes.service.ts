@@ -24,7 +24,7 @@ interface Deps {
   evaluaciones: RepoEvaluaciones;
   notificaciones?: ServicioNotificaciones;
   auditoria?: ServicioAuditoria;
-  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner'>;
+  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner' | 'reubicarCarpeta'>;
 }
 
 export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria, m365 }: Deps) {
@@ -85,6 +85,12 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       await validarResponsable(cambios.responsableId);
       const actualizada = await solicitudes.actualizar(id, cambios, actual);
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de guardar');
+      if (actualizada.responsableId !== actual.responsableId) {
+        // La carpeta sigue al evaluador; si falla, la reconciliación lo reintenta.
+        await m365?.reubicarCarpeta(id).catch((error) => {
+          console.warn('No se pudo mover la carpeta del evaluador:', error instanceof Error ? error.message : error);
+        });
+      }
       return actualizada;
     },
 

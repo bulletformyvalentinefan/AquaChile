@@ -8,6 +8,8 @@ const api = vi.hoisted(() => ({ listar: vi.fn(), aceptar: vi.fn(), rechazar: vi.
 vi.mock('../api/postulaciones', () => ({ apiPostulaciones: api }));
 const portal = vi.hoisted(() => ({ crearAcceso: vi.fn() }));
 vi.mock('../api/portal', () => ({ apiPortal: portal }));
+const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
+vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -15,6 +17,7 @@ beforeEach(() => {
   api.aceptar.mockResolvedValue(postulacion({ estado: 'Aceptada' }));
   api.rechazar.mockResolvedValue(postulacion({ estado: 'Rechazada' }));
   portal.crearAcceso.mockResolvedValue({ token: 'token-demo', expiraEn: '2026-11-27T00:00:00Z' });
+  usuarios.listar.mockResolvedValue([{ id: 'e1', nombre: 'Elena Evaluadora', correo: 'e@demo.cl', rol: 'evaluador' }]);
 });
 
 describe('PostulacionesPage', () => {
@@ -33,7 +36,19 @@ describe('PostulacionesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     expect(await screen.findByText('Camila Rojas')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Evaluador/), 'e1');
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar y asignar' }));
+    expect(api.aceptar).toHaveBeenCalledWith('p1', 'e1');
     expect(await screen.findByText('Persona 0')).toBeInTheDocument();
+  });
+
+  it('no permite aceptar sin elegir evaluador', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }));
+    const confirmar = screen.getByRole('button', { name: 'Aceptar y asignar' });
+    expect(confirmar).toBeDisabled();
+    await userEvent.click(confirmar);
+    expect(api.aceptar).not.toHaveBeenCalled();
   });
 
   it('muestra el estado vacío', async () => {

@@ -77,7 +77,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
 
     listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado, filtros),
 
-    async aceptar(id: string) {
+    async aceptar(id: string, responsableId: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
@@ -99,6 +99,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         candidatoId: candidato.id,
         cargo: postulacion.cargo,
         familia: postulacion.familia as FamiliaCargo,
+        responsableId,
         observaciones: [
           'Postulación recibida desde el portal público.',
           cv ? `CV: ${cv.nombre}` : postulacion.cvUrl ? `CV: ${postulacion.cvUrl}` : '',

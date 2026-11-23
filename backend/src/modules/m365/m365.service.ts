@@ -9,6 +9,7 @@ import {
   type ItemDrive,
   type WorkspaceM365,
 } from './m365.model.js';
+import { rutaCarpeta } from './carpetas.js';
 import { PREGUNTAS_POR_FAMILIA } from './familias-preguntas.js';
 import type { RepoM365 } from './m365.repository.js';
 import type { RepoOutbox } from './outbox.repository.js';
@@ -59,20 +60,12 @@ function siguienteDia(fecha: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-// Año / Mes / Nombre - Cargo. La fecha de la solicitud manda; si falta, hoy.
 // El tablero de reclutamiento solo muestra estas tres etapas.
 const ETAPAS_TABLERO = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'] as const;
 type EtapaTablero = (typeof ETAPAS_TABLERO)[number];
 
 function esEtapaTablero(valor: string): valor is EtapaTablero {
   return (ETAPAS_TABLERO as readonly string[]).includes(valor);
-}
-
-function rutaCarpeta(solicitud: { candidatoNombre: string; cargo: string; fechaSolicitud: string | null }): string[] {
-  const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
-  const [anio, mes] = fecha.split('-');
-  const nombre = `${solicitud.candidatoNombre} - ${solicitud.cargo}`.replace(/[\\/]/g, '-');
-  return [anio, mes, nombre];
 }
 
 export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas }: Deps) {
@@ -82,6 +75,24 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       throw new HttpError(409, 'Configura el workspace de Microsoft 365 antes de consultar datos');
     }
     return workspace;
+  }
+
+  // Borra los Año/Mes antiguos que quedaron vacíos tras mover sus carpetas.
+  async function limpiarAniosVacios(workspace: WorkspaceM365): Promise<void> {
+    const anios = (await cliente.listarItems(workspace, ''))
+      .filter((item) => item.esCarpeta && /^\d{4}$/.test(item.nombre));
+    for (const anio of anios) {
+      const meses = (await cliente.listarItems(workspace, anio.nombre))
+        .filter((item) => item.esCarpeta && /^\d{2}$/.test(item.nombre));
+      for (const mes of meses) {
+        if ((await cliente.listarItems(workspace, `${anio.nombre}/${mes.nombre}`)).length === 0) {
+          await cliente.eliminarItem(workspace, mes.id);
+        }
+      }
+      if ((await cliente.listarItems(workspace, anio.nombre)).length === 0) {
+        await cliente.eliminarItem(workspace, anio.id);
+      }
+    }
   }
 
   async function carpetaDe(solicitudId: string): Promise<{ workspace: WorkspaceM365; folderId: string }> {
@@ -136,6 +147,30 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       return cliente.listarReuniones(workspace, rango.desde, rango.hasta);
     },
 
+    // Mueve la carpeta de la solicitud al evaluador actual si cambió la ruta.
+    async reubicarCarpeta(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud?.sharepointFolderId) return false;
+      const ruta = rutaCarpeta(solicitud);
+      const rutaTexto = ruta.join('/');
+      if (solicitud.sharepointFolderPath === rutaTexto) return false;
+
+      const workspace = await exigirWorkspace();
+      const padre = await cliente.asegurarRuta(workspace, ruta.slice(0, -1));
+      const carpeta = await cliente.moverCarpeta(
+        workspace,
+        solicitud.sharepointFolderId,
+        padre.id,
+        ruta.at(-1) ?? solicitud.candidatoNombre,
+      );
+      await solicitudes.marcarSync(id, {
+        sharepointFolderId: carpeta.id,
+        sharepointFolderUrl: carpeta.webUrl,
+        sharepointFolderPath: rutaTexto,
+      });
+      return true;
+    },
+
     // Encuela la carpeta y la tarea solo si aún no existen.
     async sincronizarSolicitud(id: string) {
       const solicitud = await solicitudes.obtener(id);
@@ -182,6 +217,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           await this.sincronizarSolicitud(solicitud.id);
           cambios += 1;
         }
+      }
+      try {
+        await limpiarAniosVacios(workspace);
+      } catch (error) {
+        console.error('Limpieza de carpetas M365:', error instanceof Error ? error.message : error);
       }
       return cambios;
     },

@@ -450,6 +450,10 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return { id: item.id, webUrl: item.webUrl ?? '' };
   }
 
+  async function eliminarItem(workspace: WorkspaceM365, itemId: string): Promise<void> {
+    await graphFetch(`/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}`, { method: 'DELETE' });
+  }
+
   async function moverArchivo(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<ItemDrive> {
     const respuesta = await graphFetch(`/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}`, {
       method: 'PATCH',
@@ -625,7 +629,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   }
 
   return {
-    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, moverArchivo, subirArchivo,
+    probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, eliminarItem, moverArchivo, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
   };

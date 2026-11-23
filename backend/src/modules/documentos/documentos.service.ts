@@ -2,6 +2,7 @@
 // guarda solo metadatos y el enlace.
 import { randomUUID } from 'node:crypto';
 import { HttpError, noEncontrado } from '../../errores.js';
+import { rutaCarpeta } from '../m365/carpetas.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { ClienteM365 } from '../m365/m365.model.js';
 import type { RepoM365 } from '../m365/m365.repository.js';
@@ -79,9 +80,7 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
     if (!solicitud) throw noEncontrado('Solicitud');
     if (solicitud.sharepointFolderId) return solicitud.sharepointFolderId;
 
-    const fecha = solicitud.fechaSolicitud ?? new Date().toISOString().slice(0, 10);
-    const [anio, mes] = fecha.split('-');
-    const ruta = [anio, mes, `${solicitud.candidatoNombre} - ${solicitud.cargo}`.replace(/[\\/]/g, '-')];
+    const ruta = rutaCarpeta(solicitud);
     const carpeta = await cliente.asegurarRuta(ws, ruta);
     await solicitudes.marcarSync(solicitudId, {
       sharepointFolderId: carpeta.id,

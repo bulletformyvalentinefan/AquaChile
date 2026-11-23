@@ -79,6 +79,10 @@ export const filtrosPostulacionSchema = z.object({
 });
 export type FiltrosPostulacion = z.infer<typeof filtrosPostulacionSchema>;
 
+export const aceptarPostulacionSchema = z.object({
+  responsableId: z.uuid({ error: 'Selecciona un evaluador' }),
+});
+
 export const rechazarPostulacionSchema = z.object({
   motivo: z.string().trim().max(500, { error: 'Máximo 500 caracteres' }).optional(),
 });
