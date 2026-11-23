@@ -2,7 +2,7 @@
 
 **Última verificación:** 2026-11-23.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 76 archivos y 404 pruebas en verde.
+**Resultado:** 76 archivos y 418 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -11,9 +11,9 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
 | Frontend | Vitest, Testing Library, jsdom | 36 | 180 |
-| Backend | Vitest, Supertest, repositorios en memoria | 33 | 186 |
-| Asistente | Vitest, Supertest | 7 | 38 |
-| **Total** | | **76** | **404** |
+| Backend | Vitest, Supertest, repositorios en memoria | 33 | 189 |
+| Asistente | Vitest, Supertest | 7 | 49 |
+| **Total** | | **76** | **418** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -142,11 +142,12 @@ pnpm --filter asistente test
 
 ## Integración continua
 
-`.github/workflows/ci.yml` ejecuta tres jobs independientes en pushes a `main` y `mvp-fullstack`, pull requests y ejecuciones manuales:
+`.github/workflows/ci.yml` ejecuta un job de documentación y tres jobs independientes en pushes a `main` y `mvp-fullstack`, pull requests y ejecuciones manuales:
 
-1. **Test Frontend:** pruebas y build.
-2. **Test Backend:** pruebas y build.
-3. **Test Asistente:** pruebas y build.
+1. **Docs:** `pnpm docs:check` (enlaces e índice).
+2. **Test Frontend:** pruebas y build.
+3. **Test Backend:** pruebas y build.
+4. **Test Asistente:** pruebas y build.
 
 `docker-publish.yml` repite los tres jobs y solo publica imágenes en GHCR cuando todos pasan.
 

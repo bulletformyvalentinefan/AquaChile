@@ -1,6 +1,6 @@
 # REQUERIMIENTOS — MVP funcional AquaChile
 
-> **Actualización 2026-11-05 — documento histórico/propuesto.** La implementación vigente es **Express + TypeScript**, no Go. Este documento conserva el contrato propuesto y las decisiones; para el estado real y los endpoints vigentes ver [`backend/README.md`](../../backend/README.md), [`docs/entregas/SPRINTS.md`](../entregas/SPRINTS.md), [`docs/entregas/REGISTRO_APORTES.md`](../entregas/REGISTRO_APORTES.md) y [`CHANGELOG.md`](../../CHANGELOG.md). Una fila marcada como “aprobado” significa decisión tomada, **no necesariamente implementada**.
+> **Actualización 2026-11-05 — documento histórico/propuesto.** La implementación vigente es **Express + TypeScript**, no Go. Este documento conserva el contrato propuesto y las decisiones; para el estado real y los endpoints vigentes ver [`backend/README.md`](../../backend/README.md), [`ESTADO.md`](../ESTADO.md) y [`CHANGELOG.md`](../../CHANGELOG.md). Una fila marcada como “aprobado” significa decisión tomada, **no necesariamente implementada**.
 >
 > **Estado:** decisiones de arquitectura **aprobadas** por el Líder Técnico (ARQ-02, ARQ-03, ARQ-04). Las decisiones que dependen del rol de datos siguen `por confirmar` y se cierran con Jeremy (DB-02, DB-03, DB-05, DB-07).
 > **Fuente:** `docs/arquitectura/ALCANCE_MVP.md`, `docs/frontend/ERS.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/arquitectura/FLUJO.md`, `docs/producto-m365/CHECKLIST_ETAPA2.md`, tablero **Project #4 — AquaChile** y revisión del código de `main` (`515b915`).

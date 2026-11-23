@@ -15,7 +15,7 @@ Principal: **OpenCode Go · `deepseek-v4.1-flash`** (DeepSeek V4.1 Flash 1017).
 LLM_CADENA=opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,openrouter:google/gemma-4-26b-a4b-it:free
 OPENCODE_BASE_URL=https://opencode.ai/inference/go/openai/v1
 OPENCODE_API_KEY=oc_sk_...
-LLM_TIMEOUT_MS=60000
+LLM_TIMEOUT_MS=55000
 LLM_MAX_TOKENS=2000
 ```
 
