@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
 import { apiUsuarios } from '../api/usuarios';
+import { Modal } from '../components/Modal';
 import { Alert, Button, Card, Chip, Empty, Field, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -174,16 +175,5 @@ function Contenido() {
         </Modal>
       )}
     </>
-  );
-}
-
-function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={cerrar}>
-      <div className="w-full max-w-md rounded-xl border border-line bg-paper p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="text-[15px] font-semibold">{titulo}</h2>
-        <div className="mt-4">{children}</div>
-      </div>
-    </div>
   );
 }

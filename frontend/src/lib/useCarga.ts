@@ -26,6 +26,8 @@ export function useCarga<T>(cargar: () => Promise<T>, deps: unknown[]) {
   }, [fn]);
 
   useEffect(() => {
+    // Al cambiar de filtro o ruta no se muestran datos de la consulta anterior.
+    setDatos(null);
     void recargar();
     return () => { secuencia.current += 1; };
   }, [recargar]);

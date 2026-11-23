@@ -40,7 +40,7 @@ export function ArchivosPage() {
       />
       <nav aria-label="Ruta de carpetas" className="mb-4 flex flex-wrap items-center gap-1 text-[13px]">
         {migas(ruta).map((m, i, todas) => (
-          <span key={m.label} className="flex items-center gap-1">
+          <span key={`${i}-${m.label}`} className="flex items-center gap-1">
             {i > 0 && <span className="text-muted2" aria-hidden>›</span>}
             {i === todas.length - 1 ? (
               <span className="rounded-lg bg-surface px-2.5 py-1.5 font-semibold text-ink">{m.label}</span>
@@ -59,7 +59,7 @@ export function ArchivosPage() {
         </Alert>
       )}
 
-      <Card>
+      {!error && <Card>
         {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Carpeta vacía.</Empty> : (
           <div className="divide-y divide-line">
             {datos.map((item) => (
@@ -95,7 +95,7 @@ export function ArchivosPage() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
     </>
   );
 }

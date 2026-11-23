@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { mensajeError } from '../api/cliente';
 import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, CardTitle, Chip, Empty, Field, Input, PageHeader, Select, Textarea, toneEstado } from '../components/ui';
-import { useSesion } from '../context/SesionContext';
+import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
 function lineas(texto: string): string[] {
@@ -21,7 +21,7 @@ export function PerfilesPage() {
   const [preguntas, setPreguntas] = useState('');
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const puedeEditar = usuario?.rol === 'admin' || usuario?.rol === 'analista';
+  const puedeEditar = usuario ? puede(usuario.rol, 'editarPerfiles') : false;
 
   async function crear(e: FormEvent) {
     e.preventDefault();
@@ -93,7 +93,7 @@ export function PerfilesPage() {
         </Card>
         <Card>
           <CardTitle title="Perfiles" description="Cada aprobación deja la versión inmutable." />
-          {cargando ? <Empty>Cargando…</Empty> : !perfiles?.length ? <Empty>Sin perfiles.</Empty> : (
+          {!error && (cargando ? <Empty>Cargando…</Empty> : !perfiles?.length ? <Empty>Sin perfiles.</Empty> : (
             <div className="space-y-3">
               {perfiles.map((p) => (
                 <div key={p.id} className="rounded-lg border border-line p-3">
@@ -114,7 +114,7 @@ export function PerfilesPage() {
                 </div>
               ))}
             </div>
-          )}
+          ))}
         </Card>
       </div>
     </>

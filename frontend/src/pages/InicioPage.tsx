@@ -117,7 +117,7 @@ export function InicioPage() {
         </div>
       </section>
 
-      {usuario?.rol === 'jefatura' ? (
+      {!error && (usuario?.rol === 'jefatura' ? (
         panel?.alcance === 'jefatura' ? <PanelJefatura panel={panel} cargando={cargando} /> : <Empty>Cargando…</Empty>
       ) : (
         <section className="overflow-hidden rounded-xl border border-line bg-paper">
@@ -187,9 +187,9 @@ export function InicioPage() {
             </div>
           )}
         </section>
-      )}
+      ))}
 
-      {alcance === 'jefatura' && usuario && (
+      {!error && alcance === 'jefatura' && usuario && (
         <p className="mt-4 text-[12px] text-muted">
           Solo lectura. Los candidatos de otras áreas no son visibles para tu rol.
         </p>

@@ -46,6 +46,9 @@ describe('InicioPage', () => {
     expect(screen.getByText('Candidatos Registrados')).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(6);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
+    // No se muestra como vacío lo que en realidad falló.
+    expect(screen.queryByText('Aún no hay solicitudes.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument();
   });
 
   it('permite reintentar las solicitudes', async () => {

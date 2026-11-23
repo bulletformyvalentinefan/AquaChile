@@ -93,6 +93,25 @@ describe('PlannerPage', () => {
     expect(screen.queryByRole('button', { name: 'Sincronizar SharePoint' })).not.toBeInTheDocument();
   });
 
+  it('busca por nombre sin distinguir tildes', async () => {
+    m365.tablero.mockResolvedValue({
+      buckets: [{ id: 'b1', nombre: 'Evaluación Recibida' }],
+      tareas: [{ ...tarea, id: 't2', solicitudId: 's2', candidatoNombre: 'Ana Pérez' }],
+    });
+    renderEn(<PlannerPage />, { ruta: '/planner' });
+    expect(await screen.findByText('Ana Pérez · Operador')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Buscar'), 'perez');
+    expect(screen.getByText('Ana Pérez · Operador')).toBeInTheDocument();
+  });
+
+  it('abre el detalle de la tarjeta con el teclado', async () => {
+    renderEn(<PlannerPage />, { ruta: '/planner' });
+    const tarjeta = await screen.findByRole('button', { name: 'Abrir detalle de Pedro Ficticio' });
+    tarjeta.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText(/SharePoint:/)).toBeInTheDocument();
+  });
+
   it('pide fecha y hora al mover a Entrevista Agendada y crea la reunión de Teams', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
     const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;

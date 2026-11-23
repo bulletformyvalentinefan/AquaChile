@@ -54,7 +54,7 @@ export function SolicitudDetallePage() {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
-  const { datos: mensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
+  const { datos: mensajes, error: errorMensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
 
@@ -173,7 +173,7 @@ export function SolicitudDetallePage() {
 
         {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargar} />}
         {pestana === 'comunicaciones' && (
-          <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} recargar={recargarMensajes} />
+          <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} error={errorMensajes} recargar={recargarMensajes} />
         )}
       </div>
     </>
@@ -386,7 +386,7 @@ function explicarError(error: string | null): string {
   return error;
 }
 
-function Comunicaciones({ mensajes, errores, recargar }: { mensajes: Mensaje[]; errores: number; recargar: () => Promise<void> }) {
+function Comunicaciones({ mensajes, errores, error, recargar }: { mensajes: Mensaje[]; errores: number; error: string | null; recargar: () => Promise<void> }) {
   const { usuario } = useSesion();
   const puedeReenviar = puede(usuario?.rol ?? 'jefatura', 'editarSolicitud');
   const [todos, setTodos] = useState(false);
@@ -451,6 +451,13 @@ function Comunicaciones({ mensajes, errores, recargar }: { mensajes: Mensaje[]; 
         }
       />
 
+      {error && (
+        <Alert tone="err">
+          {error}{' '}
+          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+        </Alert>
+      )}
+
       {errores > 0 && (
         <Alert tone="err">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -478,7 +485,7 @@ function Comunicaciones({ mensajes, errores, recargar }: { mensajes: Mensaje[]; 
         </p>
       )}
 
-      {!mensajes.length ? (
+      {error ? null : !mensajes.length ? (
         <Empty>Sin mensajes.</Empty>
       ) : (
         <>
