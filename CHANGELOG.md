@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Proveedor OpenCode Go · DeepSeek V4.1 Flash 1017] — 2026-11-23
+
+### Added
+- Proveedor `opencode` en el cliente LLM del asistente, compatible con OpenAI.
+- Cabecera `x-opencode-session` estable por conversación para el enrutamiento de Go.
+- Variables `OPENCODE_BASE_URL` y `OPENCODE_API_KEY`.
+- Cadena de modelos con OpenCode Go como principal y OpenRouter como respaldo.
+- Script `pnpm --filter asistente probar:prompt` para probar el prompt real.
+
+### Verification
+- Prueba real contra `deepseek-v4.1-flash`.
+- Pruebas y build del asistente.
+
+---
+
 ## [Corrección de outbox y transcripciones] — 2026-11-23
 
 ### Fixed

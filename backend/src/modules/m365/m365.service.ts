@@ -629,6 +629,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
       const respuesta = await asistente.chat({
         modo: 'interno',
+        sesion: id,
         mensaje: [
           'Analiza la transcripción de la entrevista que viene en los documentos del perfil.',
           'Devuelve SOLO JSON válido, sin markdown, con este schema:',

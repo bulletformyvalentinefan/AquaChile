@@ -37,6 +37,8 @@ const chatSchema = z
       .max(12)
       .default([]),
     perfil: perfilSchema.optional(),
+    // Identificador estable de la conversación para el enrutamiento de OpenCode.
+    sesion: z.string().trim().max(200).optional(),
   })
   .strict()
   .superRefine((datos, ctx) => {
@@ -47,7 +49,7 @@ const chatSchema = z
   });
 
 export interface OpcionesAppAsistente {
-  generarLlm?: (mensajes: MensajeLlm[]) => Promise<RespuestaLLm>;
+  generarLlm?: (mensajes: MensajeLlm[], sesion?: string) => Promise<RespuestaLLm>;
   tokenInterno?: string;
 }
 
@@ -56,7 +58,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
-  const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[]) => generar(mensajes));
+  const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[], sesion?: string) => generar(mensajes, { sesion }));
   const tokenInterno = opciones.tokenInterno ?? config.internalToken;
 
   if (config.nodeEnv === 'production' && !tokenInterno) {
@@ -118,7 +120,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
     });
 
     try {
-      const { texto, modelo } = await generarLlm(mensajes);
+      const { texto, modelo } = await generarLlm(mensajes, datos.sesion);
       const salida = validarSalida(texto);
 
       res.json({

@@ -32,11 +32,12 @@ aquachile-asistente (ClusterIP :8080)
   ├── sanitiza perfil (PII + prompt injection)
   ├── selecciona conocimiento público
   ├── construye prompt
-  ├── OpenRouter: Gemma → Dots3 → Xingchen
+  ├── OpenCode Go: DeepSeek V4.1 Flash 1017
+  ├── OpenRouter: Gemma → Dots3 (respaldo)
   └── valida salida
         │
         ▼
-OpenRouter
+OpenCode Go / OpenRouter
 ```
 
 - El pod **no** tiene `DATABASE_URL` ni acceso a Supabase.

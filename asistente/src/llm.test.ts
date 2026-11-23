@@ -47,4 +47,23 @@ describe('generar', () => {
     expect(cuerpo.reasoning).toBeUndefined();
     expect(cuerpo.provider).toBeUndefined();
   });
+
+  it('usa OpenCode Go con sesión y sin extras de OpenRouter', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respuesta('ok'));
+    await generar(mensajes, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      cadena: 'opencode:deepseek-v4.1-flash',
+      claves: { opencode: 'oc_sk_test' },
+      sesion: 'conv-123',
+    });
+    const [url, opcionesPeticion] = opciones(fetchImpl);
+    const headers = opcionesPeticion.headers as Record<string, string>;
+    const cuerpo = JSON.parse(String(opcionesPeticion.body)) as Record<string, unknown>;
+    expect(url).toBe('https://opencode.ai/inference/go/openai/v1/chat/completions');
+    expect(headers.Authorization).toBe('Bearer oc_sk_test');
+    expect(headers['x-opencode-session']).toBe('conv-123');
+    expect(cuerpo.model).toBe('deepseek-v4.1-flash');
+    expect(cuerpo.reasoning).toBeUndefined();
+    expect(cuerpo.provider).toBeUndefined();
+  });
 });

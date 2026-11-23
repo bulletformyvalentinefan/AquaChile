@@ -24,4 +24,12 @@ describe('config del asistente', () => {
     const { config } = await import('./config.js');
     expect(config.internalToken).toBe('secreto');
   });
+
+  it('reconoce OpenCode cuando hay API key', async () => {
+    vi.stubEnv('LLM_CADENA', 'opencode:deepseek-v4.1-flash');
+    vi.stubEnv('OPENCODE_API_KEY', 'oc_sk_prueba');
+
+    const { llmConfigurado } = await import('./config.js');
+    expect(llmConfigurado()).toBe(true);
+  });
 });

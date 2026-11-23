@@ -8,14 +8,15 @@ data:
   PORT: "8080"
 
   # Cadena de modelos: proveedor:modelo, en orden de intento.
-  # Los modelos OpenRouter consecutivos se envían como model + models; OpenRouter
-  # hace el failover nativo dentro de una sola petición.
-  LLM_CADENA: "openrouter:openai/gpt-4o-mini,openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free"
+  # OpenCode Go es el principal (DeepSeek V4.1 Flash 1017). OpenRouter queda como
+  # respaldo; sus modelos consecutivos se envían como model + models.
+  LLM_CADENA: "opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,openrouter:google/gemma-4-26b-a4b-it:free"
+  OPENCODE_BASE_URL: "https://opencode.ai/inference/go/openai/v1"
   OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
   OPENROUTER_SITE_URL: "https://aquachile.plop.blog"
   OPENROUTER_APP_NAME: "AquaChile Salmi"
 
-  LLM_TIMEOUT_MS: "25000"
+  LLM_TIMEOUT_MS: "60000"
   LLM_MAX_TOKENS: "2000"
 
   # Contexto y privacidad. En demo solo se usan datos ficticios.

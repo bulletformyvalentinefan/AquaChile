@@ -241,6 +241,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       modo: 'interno',
       mensaje,
       historial,
+      sesion: datos.solicitudId ?? datos.candidatoId ?? 'interno',
       ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
     });
   }
@@ -352,6 +353,7 @@ export function crearServicioAsistente({ solicitudes, candidatos, documentos, co
       modo: 'interno',
       mensaje: enmascararNombres(texto, contexto.nombres),
       historial,
+      sesion: id,
       ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
     });
 

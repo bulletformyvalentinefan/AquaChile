@@ -36,6 +36,7 @@ export interface ChatPodRequest {
   mensaje: string;
   historial?: MensajeHistorial[];
   perfil?: PerfilEntrada;
+  sesion?: string;
 }
 
 export interface ChatPodResponse {

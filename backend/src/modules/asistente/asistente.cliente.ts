@@ -23,6 +23,8 @@ export interface ChatAsistenteRequest {
   mensaje: string;
   historial: MensajeHistorial[];
   perfil?: PerfilAsistente;
+  // Identificador estable de la conversación para el enrutamiento del LLM.
+  sesion?: string;
 }
 
 const respuestaSchema = z.object({
