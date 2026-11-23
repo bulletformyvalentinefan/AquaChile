@@ -202,7 +202,7 @@ export function reposEnMemoria(
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
         return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
-          .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id))
+          .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
           .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200));
       },
       obtener: async (id) => candidatosDatos.find((c) => c.id === id) ?? null,
