@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
-import { Alert, Button, Card, Chip, Empty, PageHeader } from '../components/ui';
+import { apiUsuarios } from '../api/usuarios';
+import { Alert, Button, Card, Chip, Empty, Field, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import type { Postulacion } from '../lib/types';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 // Valida que la URL del CV sea http(s) para evitar enlaces peligrosos.
@@ -38,6 +40,9 @@ function Contenido() {
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [porAceptar, setPorAceptar] = useState<Postulacion | null>(null);
+  const [responsableId, setResponsableId] = useState('');
+  const { datos: evaluadores } = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
   // Cambia la página del listado guardando el offset en la URL.
   function cambiarPagina(nuevo: number) {
@@ -47,13 +52,15 @@ function Contenido() {
   }
 
   // Acepta o rechaza una postulación y recarga el listado (o retrocede de página).
-  async function ejecutar(id: string, aceptar: boolean) {
+  async function ejecutar(id: string, aceptar: boolean, evaluadorId?: string) {
     setAccion(id);
     setAviso(null);
     setErrorAccion(null);
     try {
       if (aceptar) {
-        await apiPostulaciones.aceptar(id);
+        if (!evaluadorId) return;
+        await apiPostulaciones.aceptar(id, evaluadorId);
+        setPorAceptar(null);
         const acceso = await apiPortal.crearAcceso(id);
         const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
         setAviso(`Postulación aceptada. Link del candidato: ${enlace}`);
@@ -131,7 +138,7 @@ function Contenido() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex gap-2 justify-end">
-                        <Button sm disabled={accion !== null} onClick={() => void ejecutar(p.id, true)}>Aceptar</Button>
+                        <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
                         <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
                       </div>
                     </td>
@@ -143,6 +150,41 @@ function Contenido() {
         </Card>
       )}
       <Paginacion offset={offset} cantidad={datos?.length ?? 0} cargando={cargando || Boolean(error) || accion !== null} cambiar={cambiarPagina} />
+
+      {porAceptar && (
+        <Modal titulo={`Aceptar a ${porAceptar.nombre}`} cerrar={() => setPorAceptar(null)}>
+          <p className="text-[13px] text-muted">
+            Elige al evaluador responsable. La carpeta del candidato se creará dentro de su carpeta en SharePoint.
+          </p>
+          <Field label="Evaluador" htmlFor="evaluador" required className="mt-4">
+            <Select id="evaluador" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
+              <option value="">Selecciona…</option>
+              {evaluadores?.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+            </Select>
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button sm variant="ghost" onClick={() => setPorAceptar(null)}>Cancelar</Button>
+            <Button
+              sm
+              disabled={!responsableId || accion !== null}
+              onClick={() => void ejecutar(porAceptar.id, true, responsableId)}
+            >
+              {accion === porAceptar.id ? 'Aceptando…' : 'Aceptar y asignar'}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </>
+  );
+}
+
+function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={cerrar}>
+      <div className="w-full max-w-md rounded-xl border border-line bg-paper p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+        <h2 className="text-[15px] font-semibold">{titulo}</h2>
+        <div className="mt-4">{children}</div>
+      </div>
+    </div>
   );
 }

@@ -69,6 +69,7 @@ function clienteFalso(tareas: TareaPlanner[] = [TAREA]): ClienteM365 {
     async moverCarpeta(_workspace: WorkspaceM365, id: string, _parentId: string, nombre: string) {
       return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
     },
+    async eliminarItem() {},
     async subirArchivo() {
       return {
         id: 'item-1',
@@ -208,7 +209,7 @@ describe('/api/m365', () => {
   });
 
   it('encuela la creación de la carpeta de SharePoint de una solicitud', async () => {
-    const repos = reposEnMemoria([solicitud()]);
+    const repos = reposEnMemoria([solicitud({ responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre })]);
     const servidor = crearApp(repos, { clienteM365: clienteFalso() });
 
     const r = await request(servidor)
@@ -220,7 +221,7 @@ describe('/api/m365', () => {
     expect(repos.outboxDatos[0]).toMatchObject({
       operation: 'crear_carpeta_sharepoint',
       aggregateId: repos.datos[0].id,
-      payload: { ruta: ['2026', '10', 'Pedro Ficticio - Operador de planta'] },
+      payload: { ruta: ['Elena Evaluadora', '2026', '10', 'Pedro Ficticio - Operador de planta'] },
     });
     expect(repos.outboxDatos[1]).toMatchObject({
       operation: 'crear_tarea_planner',

@@ -847,6 +847,9 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async moverCarpeta(_ws: WorkspaceM365, id: string, _parentId: string, nombre: string) {
       return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
     },
+    async eliminarItem(_ws: WorkspaceM365, id: string) {
+      registro.push(`eliminarItem:${id}`);
+    },
     async moverArchivo(_ws: WorkspaceM365, id: string, parentId: string, nombre: string) {
       registro.push(`moverArchivo:${id}->${parentId}`);
       return { id, nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/${parentId}/${nombre}`, modificado: null };

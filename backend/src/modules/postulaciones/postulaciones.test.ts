@@ -18,7 +18,7 @@ describe('postulaciones', () => {
     const p = postulacion({ mensaje: 'x'.repeat(1000), cvUrl: 'https://example.com/' + 'a'.repeat(481) });
     repos.postulacionesDatos.push(p);
     const app = crearApp(repos);
-    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA)).send({ responsableId: EVALUADORA.id })).status).toBe(200);
     const s = repos.datos[0];
     expect(s.observaciones).toBe(`Postulación recibida desde el portal público.\nCV: ${p.cvUrl}\nMensaje: ${p.mensaje}`);
     expect(repos.documentosDatos[0]).toMatchObject({ solicitudId: s.id, tipo: 'cv', url: p.cvUrl });
@@ -47,9 +47,10 @@ describe('postulaciones', () => {
     expect(r.status).toBe(201);
 
     const p = repos.postulacionesDatos[0];
-    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA)).send({ responsableId: EVALUADORA.id })).status).toBe(200);
     expect(repos.documentosDatos[0]).toMatchObject({ tipo: 'cv', proveedor: 'sharepoint', nombreOriginal: p.cvNombre });
     expect(registro.some((l) => l.startsWith('moverArchivo:'))).toBe(true);
+    expect(registro.some((l) => l.startsWith('asegurarRuta:Elena Evaluadora/2026/10/'))).toBe(true);
   });
 
   it('acepta un CV más grande que el límite JSON general', async () => {
@@ -70,7 +71,7 @@ describe('postulaciones', () => {
 
     const p = repos.postulacionesDatos[0];
     expect(p.cvNombre).toMatch(/^cv - [a-z0-9]{8}\.docx$/);
-    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA))).status).toBe(200);
+    expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA)).send({ responsableId: EVALUADORA.id })).status).toBe(200);
     expect(repos.documentosDatos[0]).toMatchObject({
       nombreOriginal: p.cvNombre,
       mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -98,12 +99,23 @@ describe('postulaciones', () => {
     expect(registro).toHaveLength(0);
   });
 
+  it('exige elegir evaluador al aceptar', async () => {
+    const repos = reposEnMemoria();
+    repos.postulacionesDatos.push(postulacion());
+    const r = await request(crearApp(repos))
+      .patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`)
+      .set(como(ANALISTA))
+      .send({});
+    expect(r.status).toBe(400);
+    expect(r.body.campos.responsableId).toBeDefined();
+  });
+
   it('acepta y rechaza solo con rol autorizado', async () => {
     const repos = reposEnMemoria();
     repos.postulacionesDatos.push(postulacion(), postulacion({ id: '40000000-0000-4000-8000-000000000002', correo: 'otro@correo.test' }));
     const app = crearApp(repos);
-    expect((await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`).set(como(EVALUADORA))).status).toBe(403);
-    const ok = await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`).set(como(ANALISTA));
+    expect((await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`).set(como(EVALUADORA)).send({ responsableId: EVALUADORA.id })).status).toBe(403);
+    const ok = await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`).set(como(ANALISTA)).send({ responsableId: EVALUADORA.id });
     expect(ok.body.estado).toBe('Aceptada');
     expect((await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[1].id}/rechazar`).set(como(ANALISTA))).body.estado).toBe('Rechazada');
   });
