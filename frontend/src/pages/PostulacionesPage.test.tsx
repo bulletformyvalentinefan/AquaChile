@@ -39,6 +39,7 @@ describe('PostulacionesPage', () => {
     await userEvent.selectOptions(screen.getByLabelText(/Evaluador/), 'e1');
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar y asignar' }));
     expect(api.aceptar).toHaveBeenCalledWith('p1', 'e1');
+    expect(await screen.findByText(/Postulación aceptada.*preparando en SharePoint/)).toBeInTheDocument();
     expect(await screen.findByText('Persona 0')).toBeInTheDocument();
   });
 

@@ -15,6 +15,7 @@ import type { RepoM365 } from './m365.repository.js';
 import type { RepoOutbox } from './outbox.repository.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
+import type { CvPublico } from '../documentos/documentos.model.js';
 import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
@@ -184,6 +185,33 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         ? null
         : await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
       return { carpeta, tarea };
+    },
+
+    // Encola el movimiento del CV para que la aceptación no espere a SharePoint.
+    async encolarMoverCv(id: string, cv: CvPublico) {
+      return outbox.encolar(id, 'mover_cv', { cv });
+    },
+
+    // Lo ejecuta el worker: asegura la carpeta y mueve el CV desde la bandeja.
+    async moverCv(id: string, cv: CvPublico) {
+      if (!cv.itemId) return;
+      const actual = (await documentos.listar(id)).find((documento) => documento.tipo === 'cv');
+      if (actual?.url && actual.url !== cv.url) return;
+
+      const { workspace, folderId } = await carpetaDe(id);
+      const item = await cliente.moverArchivo(workspace, cv.itemId, folderId, cv.nombre);
+      await documentos.guardar({
+        solicitudId: id,
+        tipo: 'cv',
+        nombreOriginal: cv.nombre,
+        mime: cv.mime,
+        bytes: cv.bytes,
+        url: item.url ?? cv.url,
+        proveedor: 'sharepoint',
+        itemId: item.id,
+        textoExtraido: null,
+        creadoPor: null,
+      });
     },
 
     async reconciliar() {

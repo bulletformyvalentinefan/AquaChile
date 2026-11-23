@@ -39,7 +39,7 @@ describe('postulaciones', () => {
     expect(repos.mensajesCola[0]).toMatchObject({ plantilla: 'postulacion_recibida', destinatario: nueva.correo });
   });
 
-  it('mueve el CV a la carpeta del candidato al aceptar', async () => {
+  it('registra el CV y encola su movimiento al aceptar', async () => {
     const repos = reposEnMemoria();
     const registro: string[] = [];
     const app = await appConM365(repos, registro);
@@ -49,8 +49,8 @@ describe('postulaciones', () => {
     const p = repos.postulacionesDatos[0];
     expect((await request(app).patch(`/api/postulaciones/${p.id}/aceptar`).set(como(ANALISTA)).send({ responsableId: EVALUADORA.id })).status).toBe(200);
     expect(repos.documentosDatos[0]).toMatchObject({ tipo: 'cv', proveedor: 'sharepoint', nombreOriginal: p.cvNombre });
-    expect(registro.some((l) => l.startsWith('moverArchivo:'))).toBe(true);
-    expect(registro.some((l) => l.startsWith('asegurarRuta:Elena Evaluadora/2026/10/'))).toBe(true);
+    expect(repos.outboxDatos.map((o) => o.operation)).toContain('mover_cv');
+    expect(registro.some((l) => l.startsWith('moverArchivo:'))).toBe(false);
   });
 
   it('acepta un CV más grande que el límite JSON general', async () => {

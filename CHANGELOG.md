@@ -6,6 +6,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Aceptación rápida de postulaciones] — 2026-11-22
+
+### Changed
+- Aceptar ya no espera a SharePoint: registra el CV y encola la creación de la carpeta y el movimiento en el outbox.
+- El worker de Microsoft 365 procesa el outbox cada 5 segundos.
+- La UI siempre muestra el link del candidato y avisa que la carpeta y el CV se están preparando en SharePoint.
+
+### Verification
+- Backend: 138 pruebas.
+- Frontend: 103 pruebas.
+
+---
+
 ## [Carpetas de SharePoint por evaluador] — 2026-11-22
 
 ### Changed

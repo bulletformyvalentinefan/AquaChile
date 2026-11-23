@@ -144,29 +144,16 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       return { nombre, mime, bytes: archivo.contenido.length, url: item.url, itemId: item.id };
     },
 
-    // Mueve el CV público a la carpeta del candidato y lo registra como documento.
-    async adjuntarCv(solicitudId: string, cv: CvPublico): Promise<Documento> {
+    // Registra el CV público de inmediato; el worker lo mueve después.
+    async registrarCv(solicitudId: string, cv: CvPublico): Promise<Documento> {
       await exigirSolicitud(solicitudId);
-      let url = cv.url;
-      if (cv.itemId) {
-        try {
-          const ws = await workspace.obtener();
-          if (!ws) throw new HttpError(503, 'Microsoft 365 no está configurado');
-          const folderId = await carpetaDe(solicitudId);
-          const item = await cliente.moverArchivo(ws, cv.itemId, folderId, cv.nombre);
-          url = item.url ?? url;
-        } catch (error) {
-          // shortcut: sin reintento automático; agregar outbox si el movimiento falla seguido.
-          console.warn('No se pudo mover el CV a la carpeta de la solicitud:', error instanceof Error ? error.message : error);
-        }
-      }
       return documentos.guardar({
         solicitudId,
         tipo: 'cv',
         nombreOriginal: cv.nombre,
         mime: cv.mime,
         bytes: cv.bytes,
-        url,
+        url: cv.url,
         proveedor: 'sharepoint',
         itemId: cv.itemId,
         textoExtraido: null,
