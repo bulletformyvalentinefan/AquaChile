@@ -4,19 +4,50 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
 import { Avatar, Button } from './ui';
 
-const NAV: { to: string; label: string; icon: string; accion: Accion }[] = [
-  { to: '/panel', label: 'Panel', icon: 'home', accion: 'verPanel' },
-  { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
-  { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
-  { to: '/requisiciones', label: 'Requisiciones', icon: 'work', accion: 'gestionarRequisiciones' },
-  { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment', accion: 'verSolicitudes' },
-  { to: '/planner', label: 'Planner', icon: 'dashboard', accion: 'verPlanner' },
-  { to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart', accion: 'verEstadisticas' },
-  { to: '/archivos', label: 'Archivos', icon: 'folder', accion: 'verArchivos' },
-  { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
-  { to: '/m365', label: 'M365', icon: 'cloud', accion: 'configurarM365' },
-  { to: '/asistente', label: 'Asistente', icon: 'smart_toy', accion: 'verAsistente' },
-  { to: '/solicitudes/nueva', label: 'Nueva Solicitud', icon: 'note_add', accion: 'crearSolicitud' },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  accion: Accion;
+}
+
+const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
+  {
+    items: [{ to: '/panel', label: 'Panel', icon: 'home', accion: 'verPanel' }],
+  },
+  {
+    titulo: 'Reclutamiento',
+    items: [
+      { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
+      { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
+      { to: '/requisiciones', label: 'Requisiciones', icon: 'work', accion: 'gestionarRequisiciones' },
+    ],
+  },
+  {
+    titulo: 'Evaluación',
+    items: [
+      { to: '/solicitudes', label: 'Solicitudes', icon: 'assignment', accion: 'verSolicitudes' },
+      { to: '/planner', label: 'Planner', icon: 'dashboard', accion: 'verPlanner' },
+    ],
+  },
+  {
+    titulo: 'Análisis',
+    items: [{ to: '/estadisticas', label: 'Estadísticas', icon: 'bar_chart', accion: 'verEstadisticas' }],
+  },
+  {
+    titulo: 'Recursos',
+    items: [
+      { to: '/archivos', label: 'Archivos', icon: 'folder', accion: 'verArchivos' },
+      { to: '/asistente', label: 'Asistente', icon: 'smart_toy', accion: 'verAsistente' },
+    ],
+  },
+  {
+    titulo: 'Administración',
+    items: [
+      { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
+      { to: '/m365', label: 'Microsoft 365', icon: 'cloud', accion: 'configurarM365' },
+    ],
+  },
 ];
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
@@ -29,7 +60,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const { usuario, cerrarSesion } = useSesion();
   const [q, setQ] = useState('');
   if (!usuario) return null;
-  const nav = NAV.filter((item) => puede(usuario.rol, item.accion));
+  const secciones = SECCIONES
+    .map((seccion) => ({ ...seccion, items: seccion.items.filter((item) => puede(usuario.rol, item.accion)) }))
+    .filter((seccion) => seccion.items.length > 0);
+  const nav = secciones.flatMap((seccion) => seccion.items);
   const puedeBuscar = puede(usuario.rol, 'verSolicitudes');
 
   return (
@@ -48,14 +82,23 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
           <small className="mt-1.5 block text-[11px] font-medium text-muted">Evaluaciones Psicolaborales</small>
         </div>
-        <nav aria-label="Principal" className="p-2.5 flex flex-col gap-0.5 flex-1">
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end className={linkCls}>
-              <span className="material-symbols-rounded text-[20px]" aria-hidden>
-                {item.icon}
-              </span>
-              {item.label}
-            </NavLink>
+        <nav aria-label="Principal" className="p-2.5 flex flex-col gap-0.5 flex-1 overflow-y-auto">
+          {secciones.map((seccion) => (
+            <div key={seccion.titulo ?? 'principal'} className={seccion.titulo ? 'mt-3' : undefined}>
+              {seccion.titulo && (
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
+                  {seccion.titulo}
+                </p>
+              )}
+              {seccion.items.map((item) => (
+                <NavLink key={item.to} to={item.to} end className={linkCls}>
+                  <span className="material-symbols-rounded text-[20px]" aria-hidden>
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="p-3 border-t border-line">
@@ -100,11 +143,9 @@ export function Layout({ children }: { children: ReactNode }) {
             </form>
             )}
             {puede(usuario.rol, 'crearSolicitud') && (
-              <div className="hidden sm:block">
-                <Button sm onClick={() => navigate('/solicitudes/nueva')}>
-                  + Nueva Solicitud
-                </Button>
-              </div>
+              <Button sm onClick={() => navigate('/solicitudes/nueva')}>
+                + Nueva Solicitud
+              </Button>
             )}
           </div>
           <nav aria-label="Principal móvil" className="md:hidden flex gap-1 overflow-x-auto px-3 pb-2">
