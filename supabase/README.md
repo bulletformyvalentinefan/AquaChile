@@ -76,7 +76,7 @@ Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 
 Los documentos del seed usan un enlace ficticio (`example.invalid`) porque el binario vive en SharePoint. Para probar la descarga hay que cargar archivos reales desde la app y configurar el workspace M365.
 
 ```bash
-npx supabase db query --remote --yes --file supabase/seed.sql
+npx supabase db query --linked --file supabase/seed.sql
 ```
 
 ### Documentos en SharePoint
