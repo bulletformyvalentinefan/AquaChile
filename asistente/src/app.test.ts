@@ -70,6 +70,22 @@ describe('POST /chat', () => {
     expect((await request(appCon('ok')).post('/chat').send({ modo: 'publico', mensaje: largo })).status).toBe(400);
   });
 
+  it('valida la respuesta final del modo agente sin tocar el plan de herramienta', async () => {
+    const recomendacion = await request(
+      appCon(JSON.stringify({ tipo: 'respuesta', texto: 'Recomiendo contratar a este candidato.' })),
+    )
+      .post('/chat')
+      .send({ modo: 'agente', mensaje: '¿Qué opinas?', herramientas: [] });
+    expect(recomendacion.status).toBe(200);
+    expect(JSON.parse(recomendacion.body.respuesta).texto).toContain('No puedo emitir recomendaciones');
+
+    const plan = JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: {} });
+    const herramienta = await request(appCon(plan))
+      .post('/chat')
+      .send({ modo: 'agente', mensaje: 'Lista las postulaciones', herramientas: [] });
+    expect(herramienta.body.respuesta).toBe(plan);
+  });
+
   it('exige el token interno configurado', async () => {
     const app = crearApp({ tokenInterno: 'secreto', generarLlm: async () => ({ texto: 'ok', modelo: 'test' }) });
     expect((await request(app).post('/chat').send({ modo: 'publico', mensaje: 'hola' })).status).toBe(401);

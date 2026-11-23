@@ -35,6 +35,43 @@ export interface ResultadoSalida {
   motivo?: 'fuga' | 'recomendacion' | 'vacio';
 }
 
+const FALLBACK_AGENTE = 'No pude procesar la solicitud. Intenta reformularla.';
+
+// El modo agente devuelve JSON. Se valida solo el texto final: un plan de
+// herramienta debe llegar intacto al backend, que revalida nombre y argumentos.
+export function validarSalidaAgente(texto: string): string {
+  const limpio = texto.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  const inicio = limpio.indexOf('{');
+  const fin = limpio.lastIndexOf('}');
+  if (inicio < 0 || fin < inicio) {
+    if (/^\s*[{[]/.test(limpio)) {
+      return JSON.stringify({ tipo: 'respuesta', texto: FALLBACK_AGENTE });
+    }
+    return JSON.stringify({ tipo: 'respuesta', texto: validarSalida(texto).texto });
+  }
+
+  let plan: unknown;
+  try {
+    plan = JSON.parse(limpio.slice(inicio, fin + 1));
+  } catch {
+    return JSON.stringify({ tipo: 'respuesta', texto: FALLBACK_AGENTE });
+  }
+
+  if (
+    typeof plan === 'object' &&
+    plan !== null &&
+    'tipo' in plan &&
+    plan.tipo === 'respuesta' &&
+    'texto' in plan &&
+    typeof plan.texto === 'string'
+  ) {
+    const salida = validarSalida(plan.texto);
+    return JSON.stringify({ tipo: 'respuesta', texto: salida.texto });
+  }
+
+  return texto;
+}
+
 export function validarSalida(texto: string): ResultadoSalida {
   const limpio = texto
     .replace(RE_EMAIL, '[DATO_PROTEGIDO]')
