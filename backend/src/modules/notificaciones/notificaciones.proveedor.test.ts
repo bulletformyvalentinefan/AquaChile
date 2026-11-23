@@ -59,9 +59,32 @@ describe('proveedor Brevo', () => {
     expect(cuerpo.attachment).toBeUndefined();
   });
 
-  it('propaga el error de Brevo para que la cola reintente', async () => {
+  it('marca como permanente un rechazo de Brevo sin saldo', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('sin saldo', { status: 402 })));
-    await expect(crearProveedorCorreo(config).enviar(mensaje())).rejects.toThrow('Brevo 402: sin saldo');
+    await expect(crearProveedorCorreo(config).enviar(mensaje())).rejects.toMatchObject({
+      message: 'Brevo 402: sin saldo',
+      reintentable: false,
+    });
+  });
+
+  it('reintenta un límite de envíos o una caída de Brevo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('rate limit', { status: 429 })));
+    await expect(crearProveedorCorreo(config).enviar(mensaje())).rejects.toMatchObject({ reintentable: true });
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('caído', { status: 503 })));
+    await expect(crearProveedorCorreo(config).enviar(mensaje())).rejects.toMatchObject({ reintentable: true });
+  });
+
+  it('conserva la causa de un fallo de red y lo marca reintentable', async () => {
+    const causa = Object.assign(new Error('getaddrinfo ENOTFOUND api.brevo.com'), { code: 'ENOTFOUND' });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw Object.assign(new Error('fetch failed'), { cause: causa });
+    }));
+
+    await expect(crearProveedorCorreo(config).enviar(mensaje())).rejects.toMatchObject({
+      message: 'No se pudo conectar con Brevo (ENOTFOUND): getaddrinfo ENOTFOUND api.brevo.com',
+      reintentable: true,
+    });
   });
 
   it('sin API key solo registra en el log', async () => {

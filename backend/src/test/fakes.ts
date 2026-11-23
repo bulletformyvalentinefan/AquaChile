@@ -553,16 +553,20 @@ export function reposEnMemoria(
           mensaje.enviadoEn = '2026-11-20T00:00:00Z';
         }
       },
-      async marcarError(id: string, error: string) {
+      async marcarError(id: string, error: string, reintentable: boolean) {
         const mensaje = mensajesCola.find((m) => m.id === id);
         if (mensaje) {
-          mensaje.estado = 'error';
+          mensaje.estado = reintentable && mensaje.intentos < 5 ? 'pendiente' : 'error';
           mensaje.ultimoError = error;
         }
       },
       async reintentar(id: string) {
         const mensaje = mensajesCola.find((m) => m.id === id);
-        if (mensaje) mensaje.estado = 'pendiente';
+        if (mensaje) {
+          mensaje.estado = 'pendiente';
+          mensaje.intentos = 0;
+          mensaje.ultimoError = null;
+        }
       },
     },
     s1: {

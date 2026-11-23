@@ -7,7 +7,7 @@ export interface RepoMensajes {
   listar(filtros: FiltrosMensaje): Promise<Mensaje[]>;
   reclamar(limite: number): Promise<Mensaje[]>;
   marcarEnviado(id: string): Promise<void>;
-  marcarError(id: string, error: string): Promise<void>;
+  marcarError(id: string, error: string, reintentable: boolean): Promise<void>;
   reintentar(id: string): Promise<void>;
 }
 
@@ -100,22 +100,30 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
       );
     },
 
-    // Reintenta hasta 5 veces; después queda visible como error.
-    async marcarError(id, error) {
+    // Los errores permanentes no se reintentan; los transitorios esperan más
+    // entre intentos para sobrevivir a una caída de red.
+    async marcarError(id, error, reintentable) {
       await consultar(
         `update public.mensajes
-            set estado = case when intentos < 5 then 'pendiente' else 'error' end,
+            set estado = case when $3 and intentos < 5 then 'pendiente' else 'error' end,
                 ultimo_error = $2,
-                proximo_intento = now() + (least(power(2, least(intentos, 6)), 3600) * interval '1 second')
+                proximo_intento = case
+                  when not $3 or intentos >= 5 then now()
+                  when intentos = 1 then now() + interval '1 minute'
+                  when intentos = 2 then now() + interval '5 minutes'
+                  when intentos = 3 then now() + interval '15 minutes'
+                  when intentos = 4 then now() + interval '1 hour'
+                  else now() + interval '6 hours'
+                end
           where id = $1`,
-        [id, error],
+        [id, error, reintentable],
       );
     },
 
     async reintentar(id) {
       await consultar(
         `update public.mensajes
-            set estado = 'pendiente', proximo_intento = now(), ultimo_error = null
+            set estado = 'pendiente', intentos = 0, proximo_intento = now(), ultimo_error = null
           where id = $1`,
         [id],
       );
