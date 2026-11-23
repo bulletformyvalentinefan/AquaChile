@@ -90,7 +90,8 @@ export interface OpcionesAppAsistente {
 export function crearApp(opciones: OpcionesAppAsistente = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '64kb' }));
+  // Perfil + historial del agente pueden superar 64 KB en un turno largo.
+  app.use(express.json({ limit: '256kb' }));
 
   const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[], sesion?: string) => generar(mensajes, { sesion }));
   const tokenInterno = opciones.tokenInterno ?? config.internalToken;
@@ -168,8 +169,8 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
     try {
       const { texto, modelo } = await generarLlm(mensajes, datos.sesion);
 
-      // El modo agente devuelve JSON y el backend lo valida; no se trunca ni se
-      // aplican los fallbacks de texto plano, que romperían el contrato.
+      // El modo agente devuelve JSON y el backend lo valida. Solo se revisa el
+      // texto final para no romper el contrato del plan.
       if (esAgente) {
         res.json({
           respuesta: validarSalidaAgente(texto),
@@ -208,6 +209,10 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: 'Datos inválidos', campos: error.issues });
+      return;
+    }
+    if (typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'La petición es demasiado grande' });
       return;
     }
     console.error(error);

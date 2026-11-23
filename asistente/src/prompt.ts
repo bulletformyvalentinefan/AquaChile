@@ -274,6 +274,8 @@ FORMATO DE SALIDA (solo JSON válido, sin markdown ni texto extra):
 {"tipo":"respuesta","texto":"..."}
 {"tipo":"herramienta","nombre":"...","argumentos":{...}}
 
+En el CATÁLOGO, "uuid" es un identificador real y "?" marca un campo opcional.
+
 CATÁLOGO:
 ${catalogo}
 `.trim();

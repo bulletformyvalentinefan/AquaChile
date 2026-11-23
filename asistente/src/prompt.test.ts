@@ -74,6 +74,7 @@ describe('delimitadores del perfil', () => {
     const sistema = construirMensajesAgente({ mensaje: 'Hola', herramientas: [] })[0].content;
     expect(sistema).toContain('<perfil_no_confiable>');
     expect(sistema).toMatch(/claves de "argumentos"/);
+    expect(sistema).toMatch(/"uuid" es un identificador real/);
   });
 
   it.each([1, 40, 12000])('mantiene un único cierre con presupuesto %i', (maxContextChars) => {

@@ -51,20 +51,3 @@ export interface ContextoAgente {
   archivos: string[];
 }
 
-export interface ChatPodRequest {
-  modo: ModoAsistente;
-  mensaje: string;
-  historial?: MensajeHistorial[];
-  perfil?: PerfilEntrada;
-  sesion?: string;
-  herramientas?: HerramientaAgente[];
-  identidad?: IdentidadAgente;
-  contexto?: ContextoAgente;
-}
-
-export interface ChatPodResponse {
-  respuesta: string;
-  modelo: string;
-  aviso?: string;
-  bloqueado?: boolean;
-}

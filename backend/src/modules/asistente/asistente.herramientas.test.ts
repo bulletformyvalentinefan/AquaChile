@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ANALISTA } from '../../test/fakes.js';
 import {
   buscarHerramienta,
   catalogoParaRol,
@@ -46,5 +47,20 @@ describe('catálogo del agente', () => {
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '09:30' }).success).toBe(true);
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '24:00' }).success).toBe(false);
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '9:30' }).success).toBe(false);
+  });
+
+  it('limita el tablero de Planner para no inflar el mensaje', async () => {
+    const tareas = Array.from({ length: 150 }, (_, i) => ({ id: String(i) }));
+    const conPlanner = crearHerramientas({
+      m365: { tablero: async () => ({ buckets: [], tareas }) },
+    } as unknown as DepsHerramientas);
+    const resultado = await buscarHerramienta(conPlanner, 'ver_planner')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'conversacion' },
+      {},
+    ) as { tareas: unknown[]; totalTareas: number; truncado: boolean };
+
+    expect(resultado.tareas).toHaveLength(100);
+    expect(resultado.totalTareas).toBe(150);
+    expect(resultado.truncado).toBe(true);
   });
 });
