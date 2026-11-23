@@ -1,6 +1,6 @@
-// Layout interno: sidebar (escritorio) / barra superior (móvil) + buscador.
-import { useState, type ReactNode } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+// Layout interno: sidebar (escritorio) / barra superior (móvil).
+import { type ReactNode } from 'react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
 import { Avatar, Button } from './ui';
 
@@ -57,14 +57,15 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { usuario, cerrarSesion } = useSesion();
-  const [q, setQ] = useState('');
   if (!usuario) return null;
   const secciones = SECCIONES
     .map((seccion) => ({ ...seccion, items: seccion.items.filter((item) => puede(usuario.rol, item.accion)) }))
     .filter((seccion) => seccion.items.length > 0);
   const nav = secciones.flatMap((seccion) => seccion.items);
-  const puedeBuscar = puede(usuario.rol, 'verSolicitudes');
+  // En las pantallas de alta no se repite el acceso a crear.
+  const enCreacion = /(^|\/)(nueva|nuevo)$/.test(pathname);
 
   return (
     <div className="flex min-h-screen bg-surface text-ink">
@@ -77,7 +78,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-screen">
         <div className="px-4 pt-5 pb-3 border-b border-line">
-          <Link to="/" className="inline-flex items-center" aria-label="AquaChile, ir al inicio">
+          <Link to="/panel" className="inline-flex items-center" aria-label="AquaChile, ir al panel">
             <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
           </Link>
           <small className="mt-1.5 block text-[11px] font-medium text-muted">Evaluaciones Psicolaborales</small>
@@ -121,28 +122,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/panel" className="md:hidden font-semibold" aria-label="AquaChile, ir al panel">
               AquaChile
             </Link>
-            {puedeBuscar && (
-            <form
-              role="search"
-              className="flex-1 max-w-md relative mx-auto"
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate(`/solicitudes?q=${encodeURIComponent(q)}`);
-              }}
-            >
-              <span className="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[18px]" aria-hidden>
-                search
-              </span>
-              <input
-                aria-label="Buscar solicitudes"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar candidato o cargo"
-                className="w-full border border-line rounded-lg h-10 pl-10 pr-3.5 text-[13px] bg-paper hover:border-ink focus:border-ink transition"
-              />
-            </form>
-            )}
-            {puede(usuario.rol, 'crearSolicitud') && (
+            {puede(usuario.rol, 'crearSolicitud') && !enCreacion && (
               <Button sm onClick={() => navigate('/solicitudes/nueva')}>
                 + Nueva Solicitud
               </Button>

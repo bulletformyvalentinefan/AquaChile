@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
@@ -87,7 +87,6 @@ function Contenido() {
       <PageHeader
         title="Postulaciones"
         subtitle={!cargando && !error && datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} en esta página` : undefined}
-        actions={<Link to="/solicitudes" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">Ver Solicitudes</Link>}
       />
       {aviso && <Alert>{aviso}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}

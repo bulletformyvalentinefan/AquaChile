@@ -328,7 +328,7 @@ export function AsistentePage() {
       <PageHeader
         title="Asistente"
         subtitle="Pregunta por la consola o por el CV y los archivos de un candidato. Cada conversación recuerda su contexto."
-        actions={<Button sm onClick={nueva}>Nueva Conversación</Button>}
+        actions={enChat ? <Button sm onClick={nueva}>Nueva Conversación</Button> : undefined}
       />
 
       {error && <Alert tone="err">{error}</Alert>}
