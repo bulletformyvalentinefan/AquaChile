@@ -38,6 +38,7 @@ export interface Conversacion {
   actualizadoEn: string;
   archivadaEn: string | null;
   ultimoMensaje: string | null;
+  ultimoRol: 'usuario' | 'asistente' | null;
 }
 
 export interface MensajeConversacion {
