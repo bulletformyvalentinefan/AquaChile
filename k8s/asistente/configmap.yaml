@@ -16,7 +16,7 @@ data:
   OPENROUTER_SITE_URL: "https://aquachile.plop.blog"
   OPENROUTER_APP_NAME: "AquaChile Salmi"
 
-  LLM_TIMEOUT_MS: "60000"
+  LLM_TIMEOUT_MS: "55000"
   LLM_MAX_TOKENS: "2000"
 
   # Contexto y privacidad. En demo solo se usan datos ficticios.

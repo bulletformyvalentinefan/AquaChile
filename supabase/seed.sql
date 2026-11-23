@@ -10,12 +10,13 @@
 --   60 postulaciones: 20 Pendiente, 20 Aceptada, 20 Rechazada
 --   20 conversaciones del asistente con 60 mensajes
 --
--- Los CV quedan como metadatos de relleno. Para reemplazarlos por PDFs
--- reales de una página: pnpm --filter backend seed:cvs
+-- Los documentos son solo metadatos de relleno; el binario se carga desde la
+-- app cuando el workspace M365 está configurado.
 
 begin;
 
 truncate table
+  public.sync_outbox,
   public.conversacion_mensajes,
   public.conversaciones,
   public.documentos,
