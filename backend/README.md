@@ -227,7 +227,8 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje y devuelve trazas o una propuesta. |
 | POST | `/api/asistente/conversaciones/:id/acciones/:accionId/confirmar` | Admin, analista | Ejecuta una propuesta con confirmación. |
 | POST | `/api/asistente/conversaciones/:id/acciones/:accionId/cancelar` | Admin, analista | Cancela una propuesta sin ejecutarla. |
-| DELETE | `/api/asistente/conversaciones/:id` | Sesión | Archiva una conversación. |
+| PATCH | `/api/asistente/conversaciones/:id` | Sesión | Renombra una conversación. |
+| DELETE | `/api/asistente/conversaciones/:id` | Sesión | Elimina la conversación y sus mensajes. |
 
 ### Agente del dashboard
 
