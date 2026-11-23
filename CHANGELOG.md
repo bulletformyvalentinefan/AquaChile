@@ -6,6 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Corrección de outbox y transcripciones] — 2026-11-23
+
+### Fixed
+- El outbox acepta `agendar_entrevista`, `mover_cv` y `procesar_transcripcion`; `aggregate_id` pasa a texto para aceptar IDs de Graph.
+- `transcript_status` acepta `sin_transcripcion`.
+
+### Verification
+- Migración aplicada en producción y probada dentro de una transacción.
+
+---
+
 ## [Transcripciones automáticas de Teams] — 2026-11-23
 
 ### Added
