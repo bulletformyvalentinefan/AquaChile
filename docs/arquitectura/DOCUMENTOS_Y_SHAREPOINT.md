@@ -65,7 +65,7 @@ documentos(
 | Antivirus | Validar archivos antes de subirlos a SharePoint. |
 | Delta | Importar los cambios de SharePoint a Postgres; hoy solo se avanza el cursor. |
 | Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. |
-| Seed | Actualizar `seed.sql` y `seed:cvs` al esquema sin `documentos.contenido`. |
+| Seed | `seed.sql` ya usa metadatos con enlace ficticio; falta adaptar `seed:cvs` (`backend/scripts/cvs-demo.mjs`) al esquema sin `documentos.contenido`. |
 
 ## 3. Relación con Microsoft 365
 

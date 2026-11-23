@@ -2,7 +2,7 @@
 
 > **Fecha:** 2026-10-28 (actualizado 2026-11-20).
 > **Estado:** Implementado (parcial). El pipeline VTT → JSON → Excel existe en Express; las plantillas/cell mapping, la validación de citas y la aprobación humana siguen pendientes.
-> **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
+> **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md) y [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md).
 > **Contexto:** traduce las 3 etapas del "Proyecto: Automatización del Proceso de Evaluación Psicolaboral" (documento del cliente) a un diseño implementable sobre nuestra arquitectura Postgres + Graph + worker.
 
 ## Estado de implementación (2026-11-20)

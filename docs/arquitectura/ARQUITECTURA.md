@@ -154,4 +154,4 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx` 
 - [Base de datos](../../supabase/README.md)
 - [Despliegue en k3s](../despliegue/K3S.md)
 - [Integración M365](../producto-m365/PRODUCTO_M365.md)
-- [Sprints](../entregas/SPRINTS.md)
+- [Estado del producto](../ESTADO.md)
