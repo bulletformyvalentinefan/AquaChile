@@ -6,6 +6,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Detalle de solicitud por pestañas] — 2026-11-22
+
+### Changed
+- La solicitud se divide en Resumen, Evaluación y Comunicaciones.
+- Se eliminan datos duplicados y los accesos a SharePoint/Teams quedan compactos.
+- Comunicaciones muestra solo los últimos correos y resume los errores.
+
+### Verification
+- Frontend: 103 pruebas.
+
+---
+
 ## [Navegación y panel más claros] — 2026-11-22
 
 ### Changed
