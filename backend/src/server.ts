@@ -128,7 +128,8 @@ function renovarSuscripcionGraph() {
   void suscripciones.asegurar()
     .catch((error) => console.error('Suscripción Graph:', error instanceof Error ? error.message : error));
 }
-void renovarSuscripcionGraph();
+// Espera a que el ingress y el webhook estén disponibles antes de validar con Graph.
+setTimeout(renovarSuscripcionGraph, 15_000).unref();
 const intervaloSuscripciones = setInterval(renovarSuscripcionGraph, 30 * 60_000);
 intervaloSuscripciones.unref();
 
