@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { noEncontrado } from '../../errores.js';
 import type { Usuario } from '../usuarios/usuarios.repository.js';
 import {
+  cambiarContextoSchema,
   chatInternoSchema,
   chatPublicoSchema,
   contextoConversacionSchema,
@@ -50,12 +51,40 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
 
   const enviarMensaje: RequestHandler = async (req, res) => {
     const { mensaje } = enviarMensajeSchema.parse(req.body);
-    res.json(await servicio.enviarEnConversacion(usuario(res).id, leerId(req.params.id), mensaje));
+    res.json(await servicio.enviarEnConversacion(usuario(res), leerId(req.params.id), mensaje));
   };
 
   const archivarConversacion: RequestHandler = async (req, res) => {
     await servicio.archivarConversacion(usuario(res).id, leerId(req.params.id));
     res.status(204).end();
+  };
+
+  const identidad: RequestHandler = async (_req, res) => {
+    res.json(servicio.identidad(usuario(res)));
+  };
+
+  const cambiarContexto: RequestHandler = async (req, res) => {
+    res.json(await servicio.cambiarContexto(
+      usuario(res).id,
+      leerId(req.params.id),
+      cambiarContextoSchema.parse(req.body),
+    ));
+  };
+
+  const confirmarAccion: RequestHandler = async (req, res) => {
+    res.json(await servicio.confirmarAccion(
+      usuario(res),
+      leerId(req.params.id),
+      leerId(req.params.accionId),
+    ));
+  };
+
+  const cancelarAccion: RequestHandler = async (req, res) => {
+    res.json(await servicio.cancelarAccion(
+      usuario(res),
+      leerId(req.params.id),
+      leerId(req.params.accionId),
+    ));
   };
 
   return {
@@ -67,5 +96,9 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     obtenerConversacion,
     enviarMensaje,
     archivarConversacion,
+    identidad,
+    cambiarContexto,
+    confirmarAccion,
+    cancelarAccion,
   };
 }

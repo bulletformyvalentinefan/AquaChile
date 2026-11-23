@@ -2,7 +2,7 @@
 
 > **Fecha:** 2026-10-28 (actualizado 2026-11-20).
 > **Estado:** Implementado (parcial). El pipeline VTT → JSON → Excel existe en Express; las plantillas/cell mapping, la validación de citas y la aprobación humana siguen pendientes.
-> **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md), [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
+> **Complementa:** [`PRODUCTO_M365.md`](./PRODUCTO_M365.md) y [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md).
 > **Contexto:** traduce las 3 etapas del "Proyecto: Automatización del Proceso de Evaluación Psicolaboral" (documento del cliente) a un diseño implementable sobre nuestra arquitectura Postgres + Graph + worker.
 
 ## Estado de implementación (2026-11-20)
@@ -18,7 +18,7 @@
 | Aprobación humana y transición de estado | Pendiente; el evaluador revisa el Excel fuera de la app. |
 | Procesamiento asíncrono por outbox | Pendiente; transcripción e informe se ejecutan en el request. |
 
-La implementación usa el asistente interno (OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
+La implementación usa el asistente interno (OpenCode Go con respaldo OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
 
 ## 0. Mapeo: proyecto del cliente → nuestra arquitectura
 
@@ -178,7 +178,7 @@ LLM_MODE=cheap   → openrouter mimo-v2.6-flash (~centavos/informe)
 
 - El modelo gratis de OpenCode **puede que solo sea invocable desde OpenCode** y no desde la API Go. Validarlo con una prueba de 15 min cuando haya sandbox:
   - Si funciona desde Go → la demo usa `LLM_MODE=free` directo.
-  - Si no → la demo dispara el análisis desde OpenCode (script) sobre el VTT guardado; el producto usa OpenRouter con el mismo prompt/schema. **El pipeline no cambia**, solo quién invoca.
+  - Si no → la demo dispara el análisis desde OpenCode (script) sobre el VTT guardado; el producto usa el asistente interno (OpenCode Go con respaldo OpenRouter) con el mismo prompt/schema. **El pipeline no cambia**, solo quién invoca.
 - Tiers gratuitos: **solo datos sintéticos**, sin PII real; rate limits → reintento y estado `pendiente`; sin SLA → fallback a `mock` con error visible en UI.
 
 ## 6. Escritura en Excel

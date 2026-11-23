@@ -40,7 +40,7 @@ flowchart LR
   API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
   API -->|opcional| M365[Microsoft Graph]
-  IA --> LLM[OpenRouter]
+  IA --> LLM[OpenCode Go / OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
   GHCR --> K3S
@@ -58,7 +58,7 @@ flowchart LR
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS, React Router | Portal público y consola interna. |
 | Servicios | Node.js, Express 5, Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod, OpenRouter | Sanitiza el perfil y responde con fallback nativo. |
+| Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase, migraciones SQL | Persistencia y evolución del esquema. |
 | Integraciones | Microsoft Graph app-only | Planner, SharePoint, Teams y Exchange (opcional por workspace). |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR, Flux | Ejecución, enrutamiento, TLS y distribución. |
@@ -98,7 +98,7 @@ Reglas vigentes:
 - Los IDs son UUID de punta a punta.
 - Completar una evaluación cambia la solicitud a `Finalizada` y el Planner a `Informe enviado`.
 - Una solicitud `En proceso` debe conservar responsable.
-- RLS está habilitado en todas las tablas, pero sin políticas: la Data API de Supabase queda denegada y solo el backend (conexión Postgres) accede.
+- RLS está habilitado en todas las tablas, pero sin políticas: la Data API de Supabase queda denegada y solo el backend (conexión Postgres) accede. La migración `20261123200000_endurecer_rls_e_indices.sql` completa las tablas de S1 que habían quedado sin RLS.
 - Los documentos se limitan a 5 MB y a formatos por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
 - Los archivos se suben a SharePoint; Postgres guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint.
 
@@ -154,4 +154,4 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx` 
 - [Base de datos](../../supabase/README.md)
 - [Despliegue en k3s](../despliegue/K3S.md)
 - [Integración M365](../producto-m365/PRODUCTO_M365.md)
-- [Sprints](../entregas/SPRINTS.md)
+- [Estado del producto](../ESTADO.md)

@@ -72,6 +72,7 @@ describe('correos del flujo de entrevista', () => {
     expect(mensaje).toMatchObject({ plantilla: 'entrevista_reagendada' });
     expect(String(mensaje?.metadata.ics)).toContain('DTSTART:20261201T170000Z');
     expect(String(mensaje?.metadata.ics)).toContain('SEQUENCE:1');
+    expect(repos.mensajesCola.find((m) => m.destinatario === EVALUADORA.correo)).toMatchObject({ plantilla: 'entrevista_reagendada' });
   });
 
   it('cancela con METHOD:CANCEL y limpia la fecha', async () => {
@@ -115,5 +116,18 @@ describe('correos del flujo de entrevista', () => {
 
     expect(r.status).toBe(400);
     expect(repos.mensajesCola).toHaveLength(0);
+  });
+
+  it('rechaza una hora de entrevista fuera de rango', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/entrevista`)
+      .set(como(ANALISTA))
+      .send({ fecha: '2026-12-01', hora: '25:99', calendario: 'local' });
+
+    expect(r.status).toBe(400);
+    expect(r.body.campos.hora).toBeDefined();
   });
 });

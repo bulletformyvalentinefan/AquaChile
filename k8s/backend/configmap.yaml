@@ -14,8 +14,8 @@ data:
   CORS_ORIGIN: https://aquachile.plop.blog
   # Servicio interno del asistente (ClusterIP, sin Ingress).
   ASISTENTE_URL: http://aquachile-asistente:8080
-  # Mayor que el timeout del pod (20 s) para no cortar una respuesta válida.
-  ASISTENTE_TIMEOUT_MS: "30000"
+  # Mayor que el timeout del pod (55 s) para no cortar una respuesta válida.
+  ASISTENTE_TIMEOUT_MS: "60000"
   # Correo transaccional (Brevo API v3). Sin BREVO_API_KEY los correos quedan
   # solo en el log; la key vive en aquachile-secrets.
   BREVO_DOMINIO: "aquachile.plop.blog"

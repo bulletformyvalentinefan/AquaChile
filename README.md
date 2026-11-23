@@ -14,7 +14,7 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
-> **Fase de documentación:** 2 · Especificación de evolución (2026-11-21) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23) · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 ---
 
@@ -82,39 +82,29 @@ Cuentas de demostración (sin contraseña):
 | `evaluador@demo.cl` | Evaluador |
 | `jefatura@demo.cl` | Jefatura |
 
-## Estado del producto y de la documentación
+## Estado actual
 
-**Fase de documentación:** 2 · Especificación de evolución (2026-11-21) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
-
-| Fase | Estado | Qué incluye |
-|---|---|---|
-| 0 · Fundación documental | Completada | README, arquitectura, API, testing, despliegue y entregables |
-| 1 · Producto y mercado | Completada | Estudio de mercado, plan profesional y tesis de producto |
-| 2 · Especificación de evolución | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
-| 3 · Implementación S0 | Siguiente | Auth real, auditoría base, expediente, seed y E2E |
-| 4 · Implementación S1–S3 | Planificada | Requisiciones, expediente, evaluación e informe |
-| 5 · Piloto y operación | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
+La plataforma está en **implementación avanzada**: el flujo público, triaje, evaluación, Microsoft 365, notificaciones y el agente del dashboard funcionan sobre datos ficticios. Lo que falta es cerrar la brecha de producción: autenticación real, E2E, validación con un tenant definitivo y retención.
 
 ### Implementado
 
 Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
 
-- Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
+- Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas y operación en k3s.
 - S1: requisiciones, catálogos, perfiles versionados, portal de empleo y postulación por vacante.
 - S2: auditoría, expediente consolidado, comunicaciones y portal tokenizado del candidato.
-- Notificaciones por correo con cola en Postgres y proveedor HTTP compatible con Maddy/smtp2http.
-- Integración Microsoft 365: carpetas automáticas en SharePoint, tarjetas automáticas en Planner, reuniones de Teams, transcripción VTT e informe IA escrito en Excel dentro de la carpeta.
-- 54 archivos y 241 pruebas; CI por paquete.
+- Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
+- Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
+- Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
+- **76 archivos y 418 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
-### Parcial
+### Pendiente
 
-- Autenticación real (hoy es por correo, sin contraseña), RLS por usuario/asignación, retención de documentos, auditoría de accesos, notificaciones entrantes, pruebas E2E y validación de M365 con un tenant real. M365 ya cubre lectura y escritura; faltan SSO, plantillas/cell mapping e importación delta.
-
-### Hoja de ruta
-
-- Requisiciones, perfil de cargo, portal de empleo, portal del candidato, batería de tests, entrevistas con scorecard, informes PDF, retención y IA con evidencia.
-- Detalle: [docs/evolucion/](docs/evolucion/README.md). El estado de sprints está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
+- Autenticación real/SSO, ownership por evaluador y RLS.
+- Transacciones e idempotencia en aceptar postulaciones y llamadas externas.
+- Validación con el tenant M365 definitivo, plantillas y retención.
+- E2E del flujo completo y monitoreo de workers.
 
 ## Arquitectura
 
@@ -135,7 +125,7 @@ flowchart LR
   API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
   API -->|opcional| M365[Microsoft Graph]
-  IA --> LLM[OpenRouter]
+  IA --> LLM[OpenCode Go / OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
   GHCR --> K3S
@@ -147,7 +137,7 @@ flowchart LR
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
 | Servicios | Node.js, Express 5 y Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
+| Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
@@ -183,11 +173,11 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **54 archivos y 241 pruebas en verde** al 2026-11-21.
-- **Frontend:** 24 archivos y 94 pruebas con Vitest y Testing Library.
-- **Backend:** 23 archivos y 112 pruebas con Vitest y Supertest.
-- **Asistente:** 7 archivos y 35 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
+- **76 archivos y 418 pruebas en verde** al 2026-11-23.
+- **Frontend:** 36 archivos y 180 pruebas con Vitest y Testing Library.
+- **Backend:** 33 archivos y 189 pruebas con Vitest y Supertest.
+- **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.
+- **Integración continua:** verificación de documentación y jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 
 El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
@@ -202,43 +192,44 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 | `supabase/` | Migraciones, esquema y datos de referencia. |
 | `k8s/` | Manifiestos de despliegue en k3s. |
 | `clusters/` | Bootstrap y automatización de Flux. |
-| `docs/` | Arquitectura, backend, frontend, operación y entregables. |
+| `docs/` | Documentación vigente, archivo e histórico. |
 | `.github/` | Workflows de integración continua y publicación de imágenes. |
 
 ## Documentación
 
 - [Índice de documentación](docs/README.md)
-- [Panel de documentación](docs/ESTADO.md)
+- [Estado del producto](docs/ESTADO.md)
 - [Qué está implementado](docs/IMPLEMENTADO.md)
-- [Guía de documentación](docs/_meta/GUIA_DOCUMENTACION.md)
-- [Plan de producto profesional](docs/producto/PLAN_PRODUCTO_PROFESIONAL.md)
-- [Evolución del producto](docs/evolucion/README.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
+- [Documentos y SharePoint](docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md)
+- [Asistente Salmi](docs/asistente/ARQUITECTURA.md)
+- [UI del asistente](docs/asistente/UI.md)
+- [Política de datos del asistente](docs/asistente/POLITICA_DATOS.md)
+- [Modelos y fallback](docs/asistente/MODELOS.md)
+- [Microsoft 365](docs/producto-m365/PRODUCTO_M365.md)
+- [Motor del informe IA](docs/producto-m365/MOTOR_INFORME_IA.md)
+- [Referencia técnica de Graph](docs/producto-m365/M365_REFERENCIA_TECNICA.md)
+- [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)
+- [Guía de tests](docs/GUIA_TESTS.md)
+- [Despliegue en k3s](docs/despliegue/K3S.md)
 - [Frontend](frontend/README.md)
 - [Backend](backend/README.md)
-- [Asistente Salmi](docs/asistente/ARQUITECTURA.md)
 - [Base de datos y migraciones](supabase/README.md)
-- [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)
-- [Despliegue en k3s](docs/despliegue/K3S.md)
-- [ERS académico](docs/frontend/ERS.md)
-- [Sprints](docs/entregas/SPRINTS.md)
-- [Checklist de aceptación](docs/entregas/ACEPTACION_MVP.md)
+- [Archivo e histórico](docs/archivo/README.md)
 
-## Evolución
+## Alcance actual
 
-La integración **Microsoft 365** es la fuente visible de archivos y Planner. Al aceptar una postulación se crea automáticamente la carpeta `Año/Mes/Nombre - Cargo` y la tarjeta en Planner. Al mover la tarjeta a entrevista se pide fecha/hora, se crea la reunión de Teams con el usuario que la movió y, al terminar, un worker procesa la transcripción y escribe el informe IA en SharePoint. SSO, plantillas/cell mapping e importación delta siguen pendientes. El diseño completo está en [docs/producto-m365/](docs/producto-m365/PRODUCTO_M365.md).
+**Microsoft 365** es la fuente visible de archivos y Planner. Al aceptar una postulación se crea la carpeta `Año/Mes/Nombre - Cargo` y la tarjeta en Planner. Al mover la tarjeta a entrevista se crea la reunión de Teams; al terminar, un worker procesa la transcripción y escribe el informe IA en SharePoint. El detalle está en [PRODUCTO_M365.md](docs/producto-m365/PRODUCTO_M365.md).
 
-La primera vertical de **S1 Reclutamiento** (requisiciones, perfiles, portal de empleo y postulación por vacante) y **S2 Expediente** (auditoría, timeline, portal del candidato y comunicaciones) ya están implementadas sobre la sesión demo. Ver [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
-
-La siguiente versión está especificada en [docs/evolucion/](docs/evolucion/README.md). No se considera implementada hasta que aparezca en [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
+**S1 Reclutamiento** (requisiciones, perfiles, portal de empleo y postulación por vacante) y **S2 Expediente** (auditoría, timeline, portal del candidato y comunicaciones) están implementados sobre la sesión demo. El estado vigente y lo pendiente están en [ESTADO.md](docs/ESTADO.md) e [IMPLEMENTADO.md](docs/IMPLEMENTADO.md). Los documentos de la etapa anterior están en [archivo/](docs/archivo/README.md).
 
 ## Mantenimiento de la documentación
 
 1. **Si cambias código, actualiza el documento correspondiente en el mismo PR.**
 2. **Si implementas una feature, agrégala a [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).**
 3. **Si un documento queda obsoleto, muévelo a [docs/archivo/](docs/archivo/README.md)** y actualiza el índice.
-4. **Si agregas un documento, usa [docs/_meta/PLANTILLA.md](docs/_meta/PLANTILLA.md)** y agrégalo a [docs/README.md](docs/README.md).
+4. **Si agregas un documento, agrégalo a [docs/README.md](docs/README.md) y usa las convenciones del índice.**
 5. **Actualiza [docs/ESTADO.md](docs/ESTADO.md) y la fase de este README** cuando cambie el estado.
 6. **Ejecuta `pnpm docs:check`** antes de cerrar el PR.
 
-Reglas completas: [docs/_meta/GUIA_DOCUMENTACION.md](docs/_meta/GUIA_DOCUMENTACION.md).
+Reglas completas: [docs/README.md](docs/README.md).

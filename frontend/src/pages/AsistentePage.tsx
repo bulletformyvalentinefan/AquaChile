@@ -7,13 +7,22 @@ import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
 import { Alert, Button, Card, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { DatosHerramienta } from '../components/asistente/DatosHerramienta';
+import { IdentidadChip } from '../components/asistente/IdentidadChip';
+import { PropuestaCard } from '../components/asistente/PropuestaCard';
+import { SugerenciasChat } from '../components/asistente/SugerenciasChat';
+import { TrazaHerramientas } from '../components/asistente/TrazaHerramientas';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { horaCorta } from '../lib/fechas';
 import type {
+  AccionAsistente,
   ContextoConversacion,
   Conversacion,
   ConversacionDetalle,
   MensajeConversacion,
+  PropuestaAccion,
+  ResultadoHerramienta,
+  TrazaHerramienta,
 } from '../lib/tiposAsistente';
 import { useCarga } from '../lib/useCarga';
 
@@ -34,6 +43,13 @@ const SUGERENCIAS_CONTEXTO = [
   '¿Qué archivos hay?',
 ];
 
+const SUGERENCIAS_POSTULACIONES = [
+  '¿Cuántas postulaciones nuevas hay?',
+  'Muéstrame las postulaciones pendientes',
+  'Busca a una persona por nombre',
+  '¿Qué documentos subo?',
+];
+
 const CONTEXTO_GENERAL: ContextoConversacion = {
   tipo: 'general',
   id: null,
@@ -42,7 +58,7 @@ const CONTEXTO_GENERAL: ContextoConversacion = {
   archivos: [],
 };
 
-type FiltroHistorial = 'todas' | 'general' | 'contexto';
+type FiltroHistorial = 'todas' | 'general' | 'contexto' | 'postulaciones';
 
 // Agrupa el historial sin depender de la zona horaria del servidor.
 function grupoFecha(iso: string): string {
@@ -79,6 +95,7 @@ export function AsistentePage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
+  const { datos: identidad } = useCarga(() => apiAsistente.identidad(), []);
   const [detalle, setDetalle] = useState<ConversacionDetalle | null>(null);
   // Contexto sin conversación creada: el hilo nace al enviar el primer mensaje.
   const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
@@ -87,6 +104,7 @@ export function AsistentePage() {
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [archivandoId, setArchivandoId] = useState<string | null>(null);
+  const [resolviendo, setResolviendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enfocado, setEnfocado] = useState(false);
   const [filtro, setFiltro] = useState<FiltroHistorial>('todas');
@@ -165,6 +183,7 @@ export function AsistentePage() {
 
   const contexto = detalle?.contexto ?? borrador;
   const esContexto = Boolean(contexto && contexto.tipo !== 'general');
+  const esPostulaciones = contexto?.tipo === 'postulaciones';
   const enChat = Boolean(detalle || borrador);
   const mensajes = detalle?.mensajes ?? [];
 
@@ -182,9 +201,53 @@ export function AsistentePage() {
     setError(null);
     setEntrada('');
     setDetalle(null);
-    setForzarNueva(esContexto);
-    setBorrador(esContexto && contexto ? contexto : CONTEXTO_GENERAL);
+    const mantenerContexto = esContexto && !esPostulaciones;
+    setForzarNueva(mantenerContexto);
+    setBorrador(mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL);
     setParams({}, { replace: true });
+  }
+
+  async function nuevaPostulaciones() {
+    ++pedido.current;
+    setError(null);
+    setEntrada('');
+    setDetalle(null);
+    setBorrador(null);
+    setForzarNueva(false);
+    try {
+      const creada = await apiAsistente.abrirConversacion({ tipo: 'postulaciones', nueva: true });
+      setDetalle(creada);
+      setParams({ c: creada.conversacion.id }, { replace: true });
+      void recargar();
+    } catch (e) {
+      setError(mensajeError(e));
+    }
+  }
+
+  async function resolverPropuesta(mensajeId: string, accionId: string, permitir: boolean) {
+    if (!detalle) return;
+    setResolviendo(accionId);
+    setError(null);
+    try {
+      const respuesta = permitir
+        ? await apiAsistente.confirmarAccion(detalle.conversacion.id, accionId)
+        : await apiAsistente.cancelarAccion(detalle.conversacion.id, accionId);
+      setDetalle((d) => d ? {
+        ...d,
+        mensajes: [
+          ...d.mensajes.map((m) => m.id === mensajeId
+            ? { ...m, metadata: { ...m.metadata, propuestaEstado: permitir ? 'ejecutada' : 'cancelada' } }
+            : m),
+          ...(respuesta.mensajeAsistente ? [respuesta.mensajeAsistente] : []),
+        ],
+        acciones: (d.acciones ?? []).filter((a) => a.id !== accionId),
+      } : d);
+      void recargar();
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setResolviendo(null);
+    }
   }
 
   // Crea la conversación recién con el primer mensaje.
@@ -220,6 +283,8 @@ export function AsistentePage() {
         conversacionId,
         rol: 'usuario',
         texto: limpio,
+        tipo: 'texto',
+        metadata: {},
         aviso: null,
         modelo: null,
         creadoEn: new Date().toISOString(),
@@ -227,6 +292,17 @@ export function AsistentePage() {
       setDetalle((d) => (d ? { ...d, mensajes: [...d.mensajes, temporal] } : d));
 
       const respuesta = await apiAsistente.enviarMensaje(conversacionId, limpio);
+      const accionNueva: AccionAsistente | null = respuesta.propuesta
+        ? {
+            id: respuesta.propuesta.accionId,
+            herramienta: respuesta.propuesta.herramienta,
+            resumen: respuesta.propuesta.resumen,
+            estado: 'propuesta',
+            argumentos: respuesta.propuesta.detalle,
+            resultado: null,
+            expiraEn: respuesta.propuesta.expiraEn,
+          }
+        : null;
       setDetalle((d) => {
         if (!d || d.conversacion.id !== conversacionId) return d;
         return {
@@ -236,6 +312,7 @@ export function AsistentePage() {
             respuesta.mensajeUsuario,
             respuesta.mensajeAsistente,
           ],
+          acciones: accionNueva ? [...(d.acciones ?? []), accionNueva] : d.acciones,
         };
       });
       void recargar();
@@ -253,6 +330,8 @@ export function AsistentePage() {
                     conversacionId,
                     rol: 'asistente',
                     texto: FALLBACK_INTERNO,
+                    tipo: 'texto',
+                    metadata: {},
                     aviso,
                     modelo: null,
                     creadoEn: new Date().toISOString(),
@@ -294,7 +373,8 @@ export function AsistentePage() {
     const q = normalizarBusqueda(busqueda.trim());
     return (lista ?? []).filter((c) => {
       if (filtro === 'general' && c.contextoTipo !== 'general') return false;
-      if (filtro === 'contexto' && c.contextoTipo === 'general') return false;
+      if (filtro === 'contexto' && (c.contextoTipo === 'general' || c.contextoTipo === 'postulaciones')) return false;
+      if (filtro === 'postulaciones' && c.contextoTipo !== 'postulaciones') return false;
       if (!q) return true;
       return normalizarBusqueda([c.titulo, c.ultimoMensaje ?? ''].join(' ')).includes(q);
     });
@@ -316,10 +396,14 @@ export function AsistentePage() {
     activaEnLista?.titulo ??
     detalle?.conversacion.titulo ??
     (esContexto ? (contexto?.etiqueta ?? 'Nueva conversación') : 'Nueva conversación');
-  const sugerencias = esContexto ? SUGERENCIAS_CONTEXTO : SUGERENCIAS_GENERAL;
+  const sugerencias = esPostulaciones
+    ? SUGERENCIAS_POSTULACIONES
+    : esContexto
+      ? SUGERENCIAS_CONTEXTO
+      : SUGERENCIAS_GENERAL;
   const columnas = enfocado
     ? 'grid gap-4 items-start'
-    : esContexto
+    : esContexto && !esPostulaciones
       ? 'grid gap-4 items-start lg:grid-cols-[260px_minmax(0,1fr)_280px]'
       : 'grid gap-4 items-start lg:grid-cols-[260px_minmax(0,1fr)]';
 
@@ -327,8 +411,15 @@ export function AsistentePage() {
     <div>
       <PageHeader
         title="Asistente"
-        subtitle="Pregunta por la consola o por el CV y los archivos de un candidato. Cada conversación recuerda su contexto."
-        actions={enChat ? <Button sm onClick={nueva}>Nueva Conversación</Button> : undefined}
+        subtitle="Pregunta, busca personas y ejecuta acciones del proceso con confirmación. Cada conversación recuerda su contexto."
+        actions={
+          <div className="flex flex-wrap gap-1.5">
+            <Button variant="ghost" sm onClick={() => void nuevaPostulaciones()}>
+              Nuevas postulaciones
+            </Button>
+            {enChat && <Button sm onClick={nueva}>Nueva Conversación</Button>}
+          </div>
+        }
       />
 
       {error && <Alert tone="err">{error}</Alert>}
@@ -357,6 +448,7 @@ export function AsistentePage() {
                 <option value="todas">Todas</option>
                 <option value="general">Generales</option>
                 <option value="contexto">Con contexto</option>
+                <option value="postulaciones">Postulaciones</option>
               </Select>
             </div>
             {!historial.length ? (
@@ -412,12 +504,22 @@ export function AsistentePage() {
             <>
               <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
                 <div className="min-w-0">
-                  <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
+                    {identidad && <IdentidadChip identidad={identidad} />}
+                  </div>
                   <p className="mt-0.5 truncate text-[12px] text-muted">
-                    {esContexto ? `Contexto: ${contexto?.etiqueta ?? 'sin candidato'}` : 'Sin contexto de candidato'}
+                    {esPostulaciones
+                      ? 'Bandeja de nuevas postulaciones'
+                      : esContexto
+                        ? `Contexto: ${contexto?.etiqueta ?? 'sin candidato'}`
+                        : 'Sin contexto de persona'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" sm onClick={() => setEnfocado(false)}>
+                    Cambiar
+                  </Button>
                   <Button variant="ghost" sm onClick={() => setEnfocado((v) => !v)}>
                     {enfocado ? 'Ver Historial' : 'Ampliar'}
                   </Button>
@@ -438,11 +540,13 @@ export function AsistentePage() {
                 {mensajes.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-[13px] text-muted">
-                      {esContexto
-                        ? 'Pregunta por la experiencia, las brechas o pide preguntas de entrevista.'
-                        : 'Pregunta sobre la consola, los estados, los documentos o el proceso. En este modo Salmi no ve fichas ni CV.'}
+                      {esPostulaciones
+                        ? 'Pregunta cuántas postulaciones hay, muéstrame las pendientes o busca a una persona por nombre.'
+                        : esContexto
+                          ? 'Pregunta por la experiencia, las brechas o pide preguntas de entrevista.'
+                          : 'Pregunta sobre la consola, los estados, los documentos o el proceso.'}
                     </p>
-                    {esContexto && (
+                    {esContexto && !esPostulaciones && (
                       <Button
                         sm
                         onClick={() =>
@@ -455,20 +559,43 @@ export function AsistentePage() {
                   </div>
                 )}
 
-                {mensajes.map((m) => (
-                  <div key={m.id} className={m.rol === 'usuario' ? 'flex justify-end' : 'flex justify-start'}>
-                    <div
-                      className={`max-w-[88%] rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${
-                        m.rol === 'usuario'
-                          ? 'whitespace-pre-wrap rounded-br-md border-ink bg-ink text-paper'
-                          : 'rounded-bl-md border-line bg-paper text-ink'
-                      }`}
-                    >
-                      {m.rol === 'asistente' ? <Markdown texto={m.texto} /> : m.texto}
-                      {m.aviso && <p className="mt-2 border-t border-line pt-2 text-[10px] leading-snug text-muted">{m.aviso}</p>}
+                {mensajes.map((m) => {
+                  const propuesta = (m.metadata?.propuesta ?? null) as PropuestaAccion | null;
+                  const trazas = (m.metadata?.herramientas ?? []) as TrazaHerramienta[];
+                  const resultados = (m.metadata?.resultados ?? []) as ResultadoHerramienta[];
+                  const propuestaEstado = m.metadata?.propuestaEstado as string | undefined;
+                  const pendiente = Boolean(propuesta) &&
+                    !propuestaEstado &&
+                    (detalle?.acciones ?? []).some((a) => a.id === propuesta?.accionId);
+                  return (
+                    <div key={m.id} className={m.rol === 'usuario' ? 'flex justify-end' : 'flex justify-start'}>
+                      <div
+                        className={`max-w-[88%] rounded-2xl border px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                          m.rol === 'usuario'
+                            ? 'whitespace-pre-wrap rounded-br-md border-ink bg-ink text-paper'
+                            : 'rounded-bl-md border-line bg-paper text-ink'
+                        }`}
+                      >
+                        {m.rol === 'asistente' ? <Markdown texto={m.texto} /> : m.texto}
+                        {resultados.length > 0 && <DatosHerramienta resultados={resultados} />}
+                        <TrazaHerramientas trazas={trazas} />
+                        {propuesta && (
+                          <PropuestaCard
+                            propuesta={propuesta}
+                            pendiente={pendiente}
+                            resolviendo={resolviendo === propuesta.accionId}
+                            estado={propuestaEstado}
+                            onResolver={(permitir) => void resolverPropuesta(m.id, propuesta.accionId, permitir)}
+                          />
+                        )}
+                        {m.aviso && <p className="mt-2 border-t border-line pt-2 text-[10px] leading-snug text-muted">{m.aviso}</p>}
+                        {m.rol === 'asistente' && m.modelo && (
+                          <p className="mt-1 text-[10px] text-muted2">{m.modelo}</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {enviando && (
                   <div className="flex justify-start">
@@ -491,18 +618,12 @@ export function AsistentePage() {
                 className="border-t border-line p-3"
               >
                 {mensajes.length === 0 && (
-                  <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
-                    {sugerencias.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        disabled={enviando}
-                        onClick={() => void enviar(s)}
-                        className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                  <div className="mb-2">
+                    <SugerenciasChat
+                      sugerencias={sugerencias}
+                      onElegir={(s) => void enviar(s)}
+                      disabled={enviando}
+                    />
                   </div>
                 )}
                 <div className="flex items-end gap-2">
@@ -534,7 +655,7 @@ export function AsistentePage() {
           )}
         </section>
 
-        {!enfocado && esContexto && (
+        {!enfocado && esContexto && !esPostulaciones && (
           <Card>
             <h2 className="text-[13px] font-semibold">Contexto de Salmi</h2>
             {contexto && contexto.detalles.length > 0 ? (
@@ -595,7 +716,12 @@ function FilaConversacion({
   onClick: () => void;
   onArchivar: () => void;
 }) {
-  const tipo = conversacion.contextoTipo === 'general' ? 'General' : 'Contexto';
+  const tipo =
+    conversacion.contextoTipo === 'general'
+      ? 'General'
+      : conversacion.contextoTipo === 'postulaciones'
+        ? 'Postulaciones'
+        : 'Contexto';
   const autor = conversacion.ultimoRol === 'usuario' ? 'Tú' : 'Salmi';
   return (
     <div
@@ -632,3 +758,5 @@ function FilaConversacion({
     </div>
   );
 }
+
+

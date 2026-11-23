@@ -5,6 +5,7 @@ import { renderEn } from '../test/utils';
 import { LandingPage } from './LandingPage';
 
 describe('LandingPage', () => {
+
   it('muestra el mensaje principal y el acceso al formulario', () => {
     renderEn(<LandingPage />, { ruta: '/' });
     expect(screen.getByRole('heading', { name: 'Trabaja donde nace el sur.' })).toBeInTheDocument();

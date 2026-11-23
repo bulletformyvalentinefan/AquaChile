@@ -1,0 +1,444 @@
+// Catálogo de herramientas del agente. El LLM elige; el backend valida
+// argumentos, rol, pertenencia y ejecuta con los servicios existentes.
+import { z } from 'zod';
+import { ETAPAS_PLANNER, type Rol } from '../../catalogos.js';
+import { HttpError, noEncontrado } from '../../errores.js';
+import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
+import type { ServicioDocumentos } from '../documentos/documentos.service.js';
+import type { RepoDashboard } from '../dashboard/dashboard.repository.js';
+import type { ServicioExpediente } from '../expediente/expediente.service.js';
+import { rutaCarpeta } from '../m365/carpetas.js';
+import type { ServicioM365 } from '../m365/m365.service.js';
+import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioPostulaciones } from '../postulaciones/postulaciones.service.js';
+import type { Solicitud } from '../solicitudes/solicitudes.model.js';
+import type { ServicioSolicitudes } from '../solicitudes/solicitudes.service.js';
+import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
+
+export interface ContextoHerramienta {
+  usuario: Usuario;
+  conversacionId: string;
+}
+
+export interface DefinicionHerramienta {
+  nombre: string;
+  descripcion: string;
+  argumentos: string;
+  esquema: z.ZodTypeAny;
+  roles: Rol[];
+  requiereConfirmacion: boolean;
+  resumir: (args: Record<string, unknown>) => string;
+  ejecutar: (ctx: ContextoHerramienta, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+}
+
+export interface HerramientaCatalogo {
+  nombre: string;
+  descripcion: string;
+  argumentos: string;
+  requiereConfirmacion: boolean;
+}
+
+export interface DepsHerramientas {
+  solicitudes: ServicioSolicitudes;
+  postulaciones: ServicioPostulaciones;
+  candidatos: RepoCandidatos;
+  documentos: ServicioDocumentos;
+  m365: ServicioM365;
+  notificaciones: ServicioNotificaciones;
+  usuarios: RepoUsuarios;
+  expediente: ServicioExpediente;
+  dashboard: RepoDashboard;
+}
+
+const ROLES_INTERNOS: Rol[] = ['admin', 'analista'];
+
+function compact(s: Solicitud) {
+  return {
+    id: s.id,
+    cargo: s.cargo,
+    familia: s.familia,
+    estado: s.estado,
+    etapaPlanner: s.etapaPlanner,
+    responsable: s.responsableNombre,
+    fechaEntrevista: s.fechaEntrevista,
+    horaEntrevista: s.horaEntrevista,
+    joinWebUrl: s.joinWebUrl,
+    carpeta: s.sharepointFolderUrl,
+    plannerTaskId: s.plannerTaskId,
+    transcriptStatus: s.transcriptStatus,
+    informeIaEstado: s.informeIaEstado,
+  };
+}
+
+function compactPostulacion(p: {
+  id: string; nombre: string; correo: string; telefono: string; cargo: string;
+  familia: string; estado: string; mensaje: string; cvNombre: string | null;
+  cvUrl: string | null; creadoEn: string;
+}) {
+  return {
+    id: p.id, nombre: p.nombre, correo: p.correo, telefono: p.telefono,
+    cargo: p.cargo, familia: p.familia, estado: p.estado, mensaje: p.mensaje,
+    cvNombre: p.cvNombre, cvUrl: p.cvUrl, creadoEn: p.creadoEn,
+  };
+}
+
+const vacio = z.object({}).strict();
+
+export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta[] {
+  async function solicitudDe(id: string): Promise<Solicitud> {
+    const s = await deps.solicitudes.obtener(id);
+    if (!s) throw noEncontrado('Solicitud');
+    return s;
+  }
+
+  return [
+    {
+      nombre: 'buscar_persona',
+      descripcion: 'Busca candidatos por nombre o correo y devuelve su última solicitud.',
+      argumentos: '{"q": string, "limite"?: number}',
+      esquema: z.object({
+        q: z.string().trim().min(2).max(120),
+        limite: z.coerce.number().int().min(1).max(20).default(10),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: (a) => `Buscar a "${String(a.q)}"`,
+      ejecutar: async (_ctx, args) => {
+        const q = String(args.q);
+        const limite = Number(args.limite ?? 10);
+        const candidatos = await deps.candidatos.listar({ q, limit: limite });
+        const resultados = await Promise.all(candidatos.map(async (c) => {
+          const s = await deps.solicitudes.obtenerUltimaPorCandidato(c.id);
+          return {
+            candidatoId: c.id, nombre: c.nombre, correo: c.correo,
+            cargo: c.cargo, familia: c.familia,
+            solicitudId: s?.id ?? null, estado: s?.estado ?? null,
+            etapaPlanner: s?.etapaPlanner ?? null,
+          };
+        }));
+        return { total: resultados.length, resultados };
+      },
+    },
+
+    {
+      nombre: 'ver_ficha',
+      descripcion: 'Abre la ficha consolidada de una persona: solicitudes, evaluación, documentos y próxima acción.',
+      argumentos: '{"solicitudId"?: uuid, "candidatoId"?: uuid}',
+      esquema: z.object({
+        solicitudId: z.uuid().optional(),
+        candidatoId: z.uuid().optional(),
+      }).strict().refine((d) => Boolean(d.solicitudId || d.candidatoId), {
+        message: 'Indica solicitudId o candidatoId',
+      }),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: (a) => `Abrir la ficha ${a.solicitudId ? `de la solicitud ${String(a.solicitudId)}` : `del candidato ${String(a.candidatoId)}`}`,
+      ejecutar: async (ctx, args) => {
+        const solicitudId = typeof args.solicitudId === 'string' ? args.solicitudId : null;
+        const candidatoId = typeof args.candidatoId === 'string'
+          ? args.candidatoId
+          : (await solicitudDe(solicitudId!)).candidatoId;
+        const exp = await deps.expediente.obtener(candidatoId, ctx.usuario.rol);
+        return {
+          candidato: {
+            id: exp.candidato.id, nombre: exp.candidato.nombre, correo: exp.candidato.correo,
+            telefono: exp.candidato.telefono, cargo: exp.candidato.cargo, familia: exp.candidato.familia,
+          },
+          solicitudes: exp.solicitudes.map(compact),
+          evaluaciones: exp.evaluaciones.map((e) => ({
+            id: e.id, solicitudId: e.solicitudId, fecha: e.fechaEvaluacion,
+            resultado: e.resultado, estado: e.estado, observaciones: e.observaciones,
+          })),
+          documentos: exp.documentos.map((d) => ({
+            tipo: d.tipo, nombre: d.nombreOriginal, url: d.url,
+          })),
+          proximaAccion: exp.proximaAccion,
+        };
+      },
+    },
+
+    {
+      nombre: 'listar_postulaciones',
+      descripcion: 'Lista las postulaciones recibidas, opcionalmente filtradas por estado.',
+      argumentos: '{"estado"?: "Pendiente" | "Aceptada" | "Rechazada", "limite"?: number}',
+      esquema: z.object({
+        estado: z.enum(['Pendiente', 'Aceptada', 'Rechazada']).optional(),
+        limite: z.coerce.number().int().min(1).max(50).default(20),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: (a) => `Listar postulaciones ${a.estado ? `en estado ${String(a.estado)}` : 'de todos los estados'}`,
+      ejecutar: async (_ctx, args) => {
+        const estado = args.estado as 'Pendiente' | 'Aceptada' | 'Rechazada' | undefined;
+        const limite = Number(args.limite ?? 20);
+        const lista = await deps.postulaciones.listar({ estado, limit: limite });
+        return { total: lista.length, postulaciones: lista.map(compactPostulacion) };
+      },
+    },
+
+    {
+      nombre: 'ver_carpeta',
+      descripcion: 'Revisa la carpeta de SharePoint de una solicitud y sus documentos.',
+      argumentos: '{"solicitudId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: (a) => `Revisar la carpeta de la solicitud ${String(a.solicitudId)}`,
+      ejecutar: async (_ctx, args) => {
+        const s = await solicitudDe(String(args.solicitudId));
+        const ruta = s.sharepointFolderPath ?? rutaCarpeta(s).join('/');
+        const [archivos, documentos] = await Promise.all([
+          deps.m365.archivos(ruta),
+          deps.documentos.listar(s.id),
+        ]);
+        return {
+          ruta,
+          url: s.sharepointFolderUrl,
+          archivos: archivos.map((a) => ({ nombre: a.nombre, esCarpeta: a.esCarpeta, url: a.url, tamano: a.tamano })),
+          documentos: documentos.map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: d.url })),
+        };
+      },
+    },
+
+    {
+      nombre: 'ver_correos',
+      descripcion: 'Lista los correos enviados o pendientes de una solicitud.',
+      argumentos: '{"solicitudId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: (a) => `Revisar los correos de la solicitud ${String(a.solicitudId)}`,
+      ejecutar: async (_ctx, args) => {
+        const mensajes = await deps.notificaciones.listar({ solicitudId: String(args.solicitudId), limit: 20 });
+        return {
+          mensajes: mensajes.map((m) => ({
+            destinatario: m.destinatario, plantilla: m.plantilla, estado: m.estado,
+            entregaEstado: m.entregaEstado, ultimoError: m.ultimoError, creadoEn: m.creadoEn,
+          })),
+        };
+      },
+    },
+
+    {
+      nombre: 'ver_planner',
+      descripcion: 'Muestra el tablero de Planner y las tareas visibles para el usuario.',
+      argumentos: '{}',
+      esquema: vacio,
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: () => 'Revisar el tablero de Planner',
+      ejecutar: async (ctx) => {
+        const tablero = await deps.m365.tablero(ctx.usuario);
+        // Un tablero grande no debe inflar el mensaje ni el prompt del modelo.
+        // shortcut: la vista de chat muestra hasta 100 tareas; totalTareas da el total.
+        const totalTareas = tablero.tareas.length;
+        return {
+          ...tablero,
+          tareas: tablero.tareas.slice(0, 100),
+          totalTareas,
+          truncado: totalTareas > 100,
+        };
+      },
+    },
+
+    {
+      nombre: 'ver_estadisticas',
+      descripcion: 'Devuelve los indicadores del panel según el rol del usuario.',
+      argumentos: '{}',
+      esquema: vacio,
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: () => 'Revisar los indicadores del panel',
+      ejecutar: async (ctx) => ({ panel: await deps.dashboard.obtener(ctx.usuario) }),
+    },
+
+    {
+      nombre: 'listar_usuarios',
+      descripcion: 'Lista los evaluadores disponibles para asignar una solicitud.',
+      argumentos: '{}',
+      esquema: vacio,
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: false,
+      resumir: () => 'Listar evaluadores disponibles',
+      ejecutar: async () => ({ evaluadores: await deps.usuarios.listar('evaluador') }),
+    },
+
+    {
+      nombre: 'cambiar_estado',
+      descripcion: 'Cambia el estado de una solicitud. Para finalizarla hay que completar la evaluación desde la consola.',
+      argumentos: '{"solicitudId": uuid, "estado": "Pendiente" | "En proceso"}',
+      esquema: z.object({
+        solicitudId: z.uuid(),
+        estado: z.enum(['Pendiente', 'En proceso']),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Cambiar la solicitud ${String(a.solicitudId)} a estado ${String(a.estado)}`,
+      ejecutar: async (_ctx, args) => {
+        const s = await deps.solicitudes.cambiarEstado(String(args.solicitudId), args.estado as never);
+        return { solicitud: compact(s) };
+      },
+    },
+
+    {
+      nombre: 'mover_planner',
+      descripcion: 'Mueve una tarjeta de Planner a otra etapa del proceso.',
+      argumentos: '{"solicitudId": uuid, "etapa": string, "fechaEntrevista"?: "YYYY-MM-DD"}',
+      esquema: z.object({
+        solicitudId: z.uuid(),
+        etapa: z.enum(ETAPAS_PLANNER),
+        fechaEntrevista: z.iso.date().optional(),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Mover la solicitud ${String(a.solicitudId)} a ${String(a.etapa)}`,
+      ejecutar: async (ctx, args) => {
+        const s = await deps.solicitudes.moverPlanner(String(args.solicitudId), {
+          etapa: args.etapa as never,
+          fechaEntrevista: (args.fechaEntrevista as string | undefined) ?? undefined,
+        }, ctx.usuario);
+        return { solicitud: compact(s) };
+      },
+    },
+
+    {
+      nombre: 'asignar_responsable',
+      descripcion: 'Asigna o cambia el evaluador responsable de una solicitud.',
+      argumentos: '{"solicitudId": uuid, "responsableId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid(), responsableId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Asignar la solicitud ${String(a.solicitudId)} al responsable ${String(a.responsableId)}`,
+      ejecutar: async (_ctx, args) => {
+        const responsable = await deps.usuarios.obtener(String(args.responsableId));
+        if (!responsable || (responsable.rol !== 'evaluador' && responsable.rol !== 'admin')) {
+          throw new HttpError(400, 'El responsable debe ser un evaluador o admin');
+        }
+        const s = await deps.solicitudes.actualizar(String(args.solicitudId), { responsableId: String(args.responsableId) });
+        if (!s) throw noEncontrado('Solicitud');
+        return { solicitud: compact(s) };
+      },
+    },
+
+    {
+      nombre: 'aceptar_postulacion',
+      descripcion: 'Acepta una postulación y crea el candidato, la solicitud y la carpeta.',
+      argumentos: '{"postulacionId": uuid, "responsableId": uuid}',
+      esquema: z.object({ postulacionId: z.uuid(), responsableId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Aceptar la postulación ${String(a.postulacionId)}`,
+      ejecutar: async (_ctx, args) => {
+        const p = await deps.postulaciones.aceptar(String(args.postulacionId), String(args.responsableId));
+        return { postulacion: compactPostulacion(p) };
+      },
+    },
+
+    {
+      nombre: 'rechazar_postulacion',
+      descripcion: 'Rechaza una postulación con un motivo opcional.',
+      argumentos: '{"postulacionId": uuid, "motivo"?: string}',
+      esquema: z.object({
+        postulacionId: z.uuid(),
+        motivo: z.string().trim().max(500).optional(),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Rechazar la postulación ${String(a.postulacionId)}`,
+      ejecutar: async (_ctx, args) => {
+        const p = await deps.postulaciones.rechazar(
+          String(args.postulacionId),
+          typeof args.motivo === 'string' ? args.motivo : undefined,
+        );
+        return { postulacion: compactPostulacion(p) };
+      },
+    },
+
+    {
+      nombre: 'agendar_entrevista',
+      descripcion: 'Agenda una entrevista de Teams y envía la invitación al candidato.',
+      argumentos: '{"solicitudId": uuid, "fecha": "YYYY-MM-DD", "hora": "HH:mm"}',
+      esquema: z.object({
+        solicitudId: z.uuid(),
+        fecha: z.iso.date(),
+        hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Agendar entrevista de la solicitud ${String(a.solicitudId)} para ${String(a.fecha)} ${String(a.hora)}`,
+      ejecutar: async (ctx, args) => {
+        const r = await deps.m365.agendar(
+          String(args.solicitudId),
+          String(args.fecha),
+          String(args.hora),
+          ctx.usuario.correo,
+        );
+        return {
+          solicitud: r.solicitud ? compact(r.solicitud) : null,
+          joinWebUrl: r.joinWebUrl,
+          nota: 'La reunión de Teams se crea en segundo plano; los enlaces aparecen en unos segundos.',
+        };
+      },
+    },
+
+    {
+      nombre: 'enviar_correo',
+      descripcion: 'Envía el correo de informe de selección de una solicitud al candidato.',
+      argumentos: '{"solicitudId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Enviar el correo de informe de la solicitud ${String(a.solicitudId)}`,
+      ejecutar: async (_ctx, args) => {
+        await deps.m365.enviarCorreoSolicitud(String(args.solicitudId));
+        return { ok: true, mensaje: 'Correo encolado para envío.' };
+      },
+    },
+
+    {
+      nombre: 'generar_informe',
+      descripcion: 'Genera el Excel de informe con la evaluación y las preguntas de la familia.',
+      argumentos: '{"solicitudId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Generar el informe de la solicitud ${String(a.solicitudId)}`,
+      ejecutar: async (_ctx, args) => {
+        const d = await deps.m365.generarInforme(String(args.solicitudId));
+        return { documento: { tipo: d.tipo, nombre: d.nombreOriginal, url: d.url } };
+      },
+    },
+
+    {
+      nombre: 'generar_informe_ia',
+      descripcion: 'Analiza la transcripción con IA y genera el Excel con respuestas y citas.',
+      argumentos: '{"solicitudId": uuid}',
+      esquema: z.object({ solicitudId: z.uuid() }).strict(),
+      roles: ROLES_INTERNOS,
+      requiereConfirmacion: true,
+      resumir: (a) => `Generar el informe IA de la solicitud ${String(a.solicitudId)}`,
+      ejecutar: async (_ctx, args) => {
+        const d = await deps.m365.generarInformeIA(String(args.solicitudId));
+        return { documento: { tipo: d.tipo, nombre: d.nombreOriginal, url: d.url } };
+      },
+    },
+  ];
+}
+
+export function catalogoParaRol(herramientas: DefinicionHerramienta[], rol: Rol): HerramientaCatalogo[] {
+  return herramientas
+    .filter((h) => h.roles.includes(rol))
+    .map((h) => ({
+      nombre: h.nombre,
+      descripcion: h.descripcion,
+      argumentos: h.argumentos,
+      requiereConfirmacion: h.requiereConfirmacion,
+    }));
+}
+
+export function buscarHerramienta(
+  herramientas: DefinicionHerramienta[],
+  nombre: string,
+): DefinicionHerramienta | undefined {
+  return herramientas.find((h) => h.nombre === nombre);
+}

@@ -57,6 +57,22 @@ describe('asistente interno', () => {
     expect(llamadas[0].historial?.[0].texto).toContain('[CANDIDATO]');
   });
 
+  it('recorta un CV enorme antes de enviarlo al pod', async () => {
+    const { cliente, llamadas } = crearCliente();
+    const repos = reposEnMemoria([solicitud({ id: SOLICITUD })]);
+    repos.documentosDatos.push(documento({
+      solicitudId: SOLICITUD,
+      tipo: 'cv',
+      textoExtraido: 'x'.repeat(50000),
+    }));
+
+    const r = await request(crearApp(repos, { asistente: cliente }))
+      .post('/api/asistente/chat').set(como()).send({ mensaje: 'Resume', solicitudId: SOLICITUD });
+
+    expect(r.status).toBe(200);
+    expect(llamadas[0].perfil?.cvTexto).toHaveLength(30000);
+  });
+
   it('responde en modo general sin enviar perfil', async () => {
     const { cliente, llamadas } = crearCliente('Crea una solicitud desde /solicitudes/nueva.');
     const r = await request(crearApp(reposConLucas(), { asistente: cliente }))
@@ -66,6 +82,14 @@ describe('asistente interno', () => {
     expect(r.status).toBe(200);
     expect(llamadas[0]).toMatchObject({ modo: 'interno', mensaje: '¿Cómo creo una solicitud?' });
     expect(llamadas[0].perfil).toBeUndefined();
+  });
+
+  it('rechaza una solicitud y un candidato en la misma petición', async () => {
+    const r = await request(crearApp(reposConLucas(), { asistente: crearCliente().cliente }))
+      .post('/api/asistente/chat')
+      .set(como())
+      .send({ mensaje: 'Resume', solicitudId: SOLICITUD, candidatoId: CANDIDATO.id });
+    expect(r.status).toBe(400);
   });
 
   it('exige sesión', async () => {

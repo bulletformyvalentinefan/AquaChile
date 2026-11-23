@@ -10,12 +10,13 @@
 --   60 postulaciones: 20 Pendiente, 20 Aceptada, 20 Rechazada
 --   20 conversaciones del asistente con 60 mensajes
 --
--- Los CV quedan con un contenido de relleno. Para reemplazarlos por PDFs
--- reales de una página: pnpm --filter backend seed:cvs
+-- Los documentos son solo metadatos de relleno; el binario se carga desde la
+-- app cuando el workspace M365 está configurado.
 
 begin;
 
 truncate table
+  public.sync_outbox,
   public.conversacion_mensajes,
   public.conversaciones,
   public.documentos,
@@ -161,9 +162,9 @@ join public.solicitudes s on s.candidato_id = c.id
 where p.estado <> 'Pendiente';
 
 -- Tres documentos por solicitud: CV, entrevista e informe.
--- Los bytes son realistas para la lista; el contenido guardado es un marcador pequeño.
+-- Postgres guarda metadatos; el enlace es ficticio porque el binario vive en SharePoint.
 insert into public.documentos
-  (solicitud_id, tipo, nombre_original, mime, bytes, contenido, texto_extraido, creado_por)
+  (solicitud_id, tipo, nombre_original, mime, bytes, url, texto_extraido, creado_por)
 select s.id, t.tipo,
        t.prefijo || ' - ' || p.nombre || t.ext,
        t.mime,
@@ -172,7 +173,7 @@ select s.id, t.tipo,
          when 'entrevista' then 28000 + (p.n * 613) % 60000
          else 55000 + (p.n * 829) % 90000
        end,
-       decode('255044462d312e34', 'hex') || decode(repeat('41', 512), 'hex'),
+       'https://example.invalid/documentos/' || s.id || '/' || t.tipo || t.ext,
        t.texto || ' Postulante: ' || p.nombre || ' — ' || p.cargo || '.',
        (select id from public.usuarios where correo = 'admin@demo.cl')
 from seed_personas p

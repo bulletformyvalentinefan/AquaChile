@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validarSalida } from './guardrails.js';
+import { validarSalida, validarSalidaAgente } from './guardrails.js';
 
 describe('validarSalida', () => {
   it('conserva experiencia y usos no decisorios de rechazar o descartar', () => {
@@ -47,5 +47,38 @@ describe('validarSalida', () => {
     const r = validarSalida('   ');
     expect(r.bloqueado).toBe(true);
     expect(r.motivo).toBe('vacio');
+  });
+});
+
+describe('validarSalidaAgente', () => {
+  const plan = (texto: string) => JSON.parse(validarSalidaAgente(texto)) as { tipo: string; texto?: string };
+
+  it('valida el texto de una respuesta final y bloquea recomendaciones', () => {
+    const r = plan(JSON.stringify({ tipo: 'respuesta', texto: 'Recomiendo contratar a este candidato.' }));
+    expect(r.tipo).toBe('respuesta');
+    expect(r.texto).toContain('No puedo emitir recomendaciones');
+  });
+
+  it('deja intacto un plan de herramienta', () => {
+    const original = JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: {} });
+    expect(validarSalidaAgente(original)).toBe(original);
+  });
+
+  it('envuelve texto plano y enmascara datos personales', () => {
+    const r = plan('Escribe a lucas@correo.test o al +56 9 3333 3333.');
+    expect(r.tipo).toBe('respuesta');
+    expect(r.texto).not.toContain('lucas@correo.test');
+    expect(r.texto).toContain('[DATO_PROTEGIDO]');
+  });
+
+  it('reemplaza un JSON roto en vez de mostrarlo', () => {
+    const r = plan('{"tipo":"herramienta", "nombre":');
+    expect(r.tipo).toBe('respuesta');
+    expect(r.texto).toContain('No pude procesar');
+  });
+
+  it('tolera cercas de markdown', () => {
+    const r = plan('```json\n{"tipo":"respuesta","texto":"Hola"}\n```');
+    expect(r).toEqual({ tipo: 'respuesta', texto: 'Hola' });
   });
 });

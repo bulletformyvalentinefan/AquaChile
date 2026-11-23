@@ -1,12 +1,13 @@
 # Salmi — pod interno del asistente
 
 Servicio **interno** (ClusterIP) que recibe contexto ya autorizado desde
-`aquachile-api`, sanitiza el perfil y llama a OpenRouter con fallback nativo
-(`model` + `models`). Usa Gemma 4 26B A4B free como principal.
+`aquachile-api`, sanitiza el perfil y llama al LLM con fallback. El principal
+es OpenCode Go (`deepseek-v4.1-flash`) y OpenRouter queda como respaldo con
+failover nativo (`model` + `models`).
 No tiene acceso a PostgreSQL ni está expuesto por Ingress.
 
 ```
-Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 → OpenRouter
+Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 → OpenCode Go / OpenRouter
 ```
 
 ## Archivos
@@ -16,20 +17,23 @@ Navegador → /api/asistente/* → aquachile-api → aquachile-asistente:8080 �
 | `configmap.yaml` | Variables no sensibles: modelos, timeouts, flags de sanitización |
 | `deployment.yaml` | Deployment del pod, probes, seguridad y límites |
 | `service.yaml` | Service ClusterIP en el puerto 8080 |
+| `networkpolicy.yaml` | Solo `aquachile-api` puede entrar al puerto 8080 |
 | `secret.example.yaml` | Ejemplo de secretos; no aplicar con valores de relleno |
 
 ## Secretos
 
-Crear un solo secreto con las dos claves (no aplicar `secret.example.yaml`):
+Crear un solo secreto con las claves del pod (no aplicar `secret.example.yaml`):
 
 ```bash
 kubectl -n aquachile create secret generic aquachile-asistente-secrets \
+  --from-literal=OPENCODE_API_KEY='oc_sk_...' \
   --from-literal=OPENROUTER_API_KEY='sk-or-v1-...' \
   --from-literal=ASISTENTE_INTERNAL_TOKEN="$(openssl rand -hex 32)"
 ```
 
-El backend `aquachile-api` toma únicamente `ASISTENTE_INTERNAL_TOKEN` de ese
-secreto. La API key de OpenRouter queda exclusivamente en el pod del asistente.
+`OPENROUTER_API_KEY` es opcional si la cadena solo usa OpenCode Go. El backend
+`aquachile-api` toma únicamente `ASISTENTE_INTERNAL_TOKEN` de ese secreto. Las
+API keys de los proveedores quedan exclusivamente en el pod del asistente.
 
 ## Aplicar
 
@@ -49,16 +53,18 @@ cd asistente
 kubectl apply -f configmap.yaml
 kubectl apply -f deployment.yaml
 kubectl apply -f service.yaml
+kubectl apply -f networkpolicy.yaml
 ```
 
 ## Cuándo se despliega
 
 - Un push a `main` o `mvp-fullstack` publica la imagen en GHCR vía GitHub
   Actions.
-- El clúster no se actualiza solo: hay que aplicar manifiestos y reiniciar el
-  deployment.
-- La imagen usa `latest` + `imagePullPolicy: Always`; un `rollout restart`
-  descarga la última versión publicada.
+- Con Flux instalado, `ImagePolicy` detecta el tag numérico nuevo y
+  `ImageUpdateAutomation` actualiza el manifiesto en `main`; Flux reconcilia el
+  Deployment. Sin Flux, hay que aplicar los manifiestos y reiniciar.
+- El Deployment fija un tag numérico e `imagePullPolicy: Always`; un
+  `rollout restart` descarga la última versión de ese tag, no cambia de versión.
 
 ```bash
 kubectl -n aquachile rollout restart deploy/aquachile-asistente
@@ -73,7 +79,7 @@ kubectl -n aquachile port-forward svc/aquachile-asistente 8080:8080
 # Liveness
 curl -s http://localhost:8080/salud
 
-# Readiness: 503 si faltan claves de LLM
+# Readiness: 503 si no hay ninguna API key de LLM configurada
 curl -s http://localhost:8080/salud/ready
 ```
 
@@ -92,8 +98,9 @@ curl -s http://localhost:8080/chat \
 
 | Variable | Valor por defecto | Uso |
 |---|---|---|
-| `LLM_CADENA` | `openrouter:gemma-4-26b...,dots...,xingchen...` | Principal + fallbacks OpenRouter |
-| `OPENROUTER_API_KEY` | — | Secreto |
+| `LLM_CADENA` | `opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,...` | Principal + respaldos; los OpenRouter consecutivos se agrupan |
+| `OPENCODE_API_KEY` | — | Secreto de OpenCode Go |
+| `OPENROUTER_API_KEY` | — | Secreto opcional de respaldo |
 | `ASISTENTE_INTERNAL_TOKEN` | — | Secreto compartido con el backend |
 | `MAX_CV_CHARS` | `8000` | Recorte del CV |
 | `MAX_HISTORIAL_TURNOS` | `6` | Memoria corta |
@@ -106,7 +113,8 @@ curl -s http://localhost:8080/chat \
 - En demo solo datos ficticios (`Lucas Prueba` es sintético).
 - Para datos reales se requiere proveedor con ZDR/contrato y aprobación de
   AquaChile; los tiers gratuitos no son aptos para PII real.
-- El pod no ejecuta herramientas ni acciones: solo devuelve texto.
+- El pod no ejecuta herramientas ni acciones: solo devuelve texto o un plan
+  JSON que el backend valida, confirma y ejecuta.
 - El sanitizador descarta RUT, correos, teléfonos, direcciones, secciones
   personales y líneas con instrucciones.
 - La sanitización está siempre activa y `/salud` lo informa como

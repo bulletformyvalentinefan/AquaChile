@@ -41,6 +41,13 @@ describe('ArchivosPage', () => {
     await waitFor(() => expect(m365.archivos).toHaveBeenCalledWith('2026/11/Pedro Ficticio - Operador'));
   });
 
+  it('no muestra la carpeta como vacía cuando falla la carga', async () => {
+    m365.archivos.mockRejectedValueOnce(new Error('No se pudo conectar con Microsoft 365.'));
+    renderEn(<ArchivosPage />, { ruta: '/archivos' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con Microsoft 365.');
+    expect(screen.queryByText('Carpeta vacía.')).not.toBeInTheDocument();
+  });
+
   it('muestra los archivos de la carpeta', async () => {
     m365.archivos.mockResolvedValue([{
       ...carpeta,

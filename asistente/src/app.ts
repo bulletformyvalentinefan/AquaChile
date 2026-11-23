@@ -3,10 +3,10 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { z } from 'zod';
 import { config, llmConfigurado } from './config.js';
 import { seleccionarConocimiento } from './conocimiento.js';
-import { validarSalida } from './guardrails.js';
+import { validarSalida, validarSalidaAgente } from './guardrails.js';
 import { ErrorLlm, generar, type RespuestaLLm } from './llm.js';
 import { sanitizarPerfil } from './politicaPerfil.js';
-import { construirMensajes, type MensajeLlm } from './prompt.js';
+import { construirMensajes, construirMensajesAgente, type MensajeLlm } from './prompt.js';
 
 const perfilSchema = z
   .object({
@@ -21,22 +21,58 @@ const perfilSchema = z
   })
   .strict();
 
+const herramientaSchema = z
+  .object({
+    nombre: z.string().trim().min(1).max(80),
+    descripcion: z.string().trim().min(1).max(500),
+    argumentos: z.string().trim().max(500),
+    requiereConfirmacion: z.boolean().default(false),
+  })
+  .strict();
+
+const identidadSchema = z
+  .object({
+    nombre: z.string().trim().max(200),
+    rol: z.string().trim().max(40),
+  })
+  .strict();
+
+const contextoAgenteSchema = z
+  .object({
+    tipo: z.string().trim().max(40),
+    id: z.string().trim().max(100).nullable(),
+    etiqueta: z.string().trim().max(300),
+    detalles: z
+      .array(z.object({ etiqueta: z.string().max(80), valor: z.string().max(500) }).strict())
+      .max(20)
+      .default([]),
+    archivos: z.array(z.string().max(300)).max(100).default([]),
+  })
+  .strict();
+
 const chatSchema = z
   .object({
-    modo: z.enum(['publico', 'interno']),
+    modo: z.enum(['publico', 'interno', 'agente']),
     mensaje: z.string().trim().min(1).max(20000),
     historial: z
       .array(
         z
           .object({
             rol: z.enum(['usuario', 'asistente']),
-            texto: z.string().max(2000),
+            // Los resultados de herramientas viajan en el historial del agente.
+            texto: z.string().max(12000),
           })
           .strict(),
       )
       .max(12)
       .default([]),
     perfil: perfilSchema.optional(),
+    // Identificador estable de la conversación para el enrutamiento de OpenCode.
+    sesion: z.string().trim().max(200).optional(),
+    // Solo para modo agente: catálogo, identidad y contexto del dashboard.
+    herramientas: z.array(herramientaSchema).max(50).optional(),
+    identidad: identidadSchema.optional(),
+    contexto: contextoAgenteSchema.optional(),
   })
   .strict()
   .superRefine((datos, ctx) => {
@@ -47,16 +83,17 @@ const chatSchema = z
   });
 
 export interface OpcionesAppAsistente {
-  generarLlm?: (mensajes: MensajeLlm[]) => Promise<RespuestaLLm>;
+  generarLlm?: (mensajes: MensajeLlm[], sesion?: string) => Promise<RespuestaLLm>;
   tokenInterno?: string;
 }
 
 export function crearApp(opciones: OpcionesAppAsistente = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '64kb' }));
+  // Perfil + historial del agente pueden superar 64 KB en un turno largo.
+  app.use(express.json({ limit: '256kb' }));
 
-  const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[]) => generar(mensajes));
+  const generarLlm = opciones.generarLlm ?? ((mensajes: MensajeLlm[], sesion?: string) => generar(mensajes, { sesion }));
   const tokenInterno = opciones.tokenInterno ?? config.internalToken;
 
   if (config.nodeEnv === 'production' && !tokenInterno) {
@@ -95,8 +132,9 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
       return;
     }
 
+    const esAgente = datos.modo === 'agente';
     const perfil =
-      datos.modo === 'interno' && datos.perfil
+      (datos.modo === 'interno' || esAgente) && datos.perfil
         ? sanitizarPerfil(datos.perfil, config.maxCvChars, {
             soloExperiencia: config.perfilSoloExperiencia,
             bloquearIdentificadores: config.perfilBloquearIdentificadores,
@@ -107,18 +145,43 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
 
     const conocimiento = datos.modo === 'publico' ? seleccionarConocimiento(datos.mensaje) : undefined;
 
-    const mensajes = construirMensajes({
-      modo: datos.modo,
-      mensaje: datos.mensaje,
-      historial: datos.historial,
-      perfil,
-      conocimiento,
-      maxHistorialTurnos: config.maxHistorialTurnos,
-      maxContextChars: config.maxContextChars,
-    });
+    const mensajes = esAgente
+      ? construirMensajesAgente({
+          mensaje: datos.mensaje,
+          historial: datos.historial,
+          perfil,
+          herramientas: datos.herramientas ?? [],
+          identidad: datos.identidad,
+          contexto: datos.contexto,
+          maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 12),
+          maxContextChars: config.maxContextChars,
+        })
+      : construirMensajes({
+          modo: datos.modo,
+          mensaje: datos.mensaje,
+          historial: datos.historial,
+          perfil,
+          conocimiento,
+          maxHistorialTurnos: config.maxHistorialTurnos,
+          maxContextChars: config.maxContextChars,
+        });
 
     try {
-      const { texto, modelo } = await generarLlm(mensajes);
+      const { texto, modelo } = await generarLlm(mensajes, datos.sesion);
+
+      // El modo agente devuelve JSON y el backend lo valida. Solo se revisa el
+      // texto final para no romper el contrato del plan.
+      if (esAgente) {
+        res.json({
+          respuesta: validarSalidaAgente(texto),
+          modelo,
+          ...(perfil?.inyeccionDetectada
+            ? { aviso: 'Se descartó contenido no confiable del perfil antes de responder.' }
+            : {}),
+        });
+        return;
+      }
+
       const salida = validarSalida(texto);
 
       res.json({
@@ -146,6 +209,10 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: 'Datos inválidos', campos: error.issues });
+      return;
+    }
+    if (typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'La petición es demasiado grande' });
       return;
     }
     console.error(error);

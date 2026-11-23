@@ -94,6 +94,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     obtener,
 
+    obtenerUltimaPorCandidato: (candidatoId: string) => solicitudes.obtenerUltimaPorCandidato(candidatoId),
+
     async crear(datos: NuevaSolicitud) {
       const candidato = await candidatos.obtener(datos.candidatoId);
       if (!candidato) {
@@ -224,7 +226,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         datos: { fecha: datos.fecha, hora: datos.hora, calendario: datos.calendario },
       });
       const actualizada = await obtener(id);
-      const candidato = await candidatos.obtener(actualizada.candidatoId);      const responsable = actualizada.responsableId ? await usuarios.obtener(actualizada.responsableId) : null;
+      const candidato = await candidatos.obtener(actualizada.candidatoId);
+      const responsable = actualizada.responsableId ? await usuarios.obtener(actualizada.responsableId) : null;
       const enlace = datos.eventUrl ?? null;
       if (candidato) {
         await notificaciones?.encolar({
@@ -258,7 +261,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       }
       if (responsable) {
         await notificaciones?.encolar({
-          plantilla: 'entrevista_agendada',
+          plantilla: reagenda ? 'entrevista_reagendada' : 'entrevista_agendada',
           destinatario: responsable.correo,
           candidatoId: actualizada.candidatoId,
           solicitudId: actualizada.id,

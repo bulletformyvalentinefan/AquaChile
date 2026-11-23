@@ -18,6 +18,7 @@ resources:
   - asistente/configmap.yaml
   - asistente/deployment.yaml
   - asistente/service.yaml
+  - asistente/networkpolicy.yaml
 
 # Los `secret.example.yaml` no se incluyen: son plantillas.
 # Crea los Secret reales con kubectl. Ver docs/despliegue/K3S.md.

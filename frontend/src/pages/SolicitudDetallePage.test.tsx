@@ -114,6 +114,15 @@ describe('SolicitudDetallePage', () => {
     expect(await screen.findByText(/Envío encolado/)).toBeInTheDocument();
   });
 
+  it('avisa cuando no se pudieron cargar las comunicaciones', async () => {
+    notificaciones.listar.mockRejectedValue(new Error('No se pudo conectar'));
+    renderEn(<SolicitudDetallePage />, ruta);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: /Comunicaciones/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
+    expect(screen.queryByText('Sin mensajes.')).not.toBeInTheDocument();
+  });
+
   it('reintenta todos los correos con error', async () => {
     notificaciones.listar.mockResolvedValue([
       mensaje({ id: 'm1' }),

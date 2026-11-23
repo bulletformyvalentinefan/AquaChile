@@ -2,6 +2,7 @@
 // "proveedor:modelo,proveedor:modelo". Los modelos OpenRouter consecutivos se
 // agrupan en una sola petición con `models`, para que OpenRouter haga el
 // failover nativo. Nunca se registran claves ni mensajes.
+import { randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import type { MensajeLlm } from './prompt.js';
 
@@ -18,9 +19,11 @@ interface Intento {
 export interface OpcionesLlm {
   fetchImpl?: typeof fetch;
   cadena?: string;
-  claves?: { groq?: string; openrouter?: string };
+  claves?: { groq?: string; openrouter?: string; opencode?: string };
   timeoutMs?: number;
   maxTokens?: number;
+  // Sesión estable por conversación para el enrutamiento de OpenCode Go.
+  sesion?: string;
 }
 
 export interface RespuestaLLm {
@@ -66,6 +69,7 @@ function proveedorConfig(proveedor: string, opciones: OpcionesLlm) {
   const claves = opciones.claves ?? {
     groq: config.groqApiKey,
     openrouter: config.openrouterApiKey,
+    opencode: config.opencodeApiKey,
   };
 
   if (proveedor === 'groq') {
@@ -87,6 +91,15 @@ function proveedorConfig(proveedor: string, opciones: OpcionesLlm) {
     };
   }
 
+  // OpenCode Go: compatible con OpenAI, pero exige una sesión para enrutar.
+  if (proveedor === 'opencode') {
+    return {
+      baseUrl: config.opencodeBaseUrl,
+      clave: claves.opencode ?? '',
+      headers: {} as Record<string, string>,
+    };
+  }
+
   return null;
 }
 
@@ -96,8 +109,14 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
   const timeoutMs = opciones.timeoutMs ?? config.timeoutMs;
   const maxTokens = opciones.maxTokens ?? config.maxTokens;
   const detalles: string[] = [];
+  const inicio = Date.now();
 
   for (const intento of intentos) {
+    const restante = timeoutMs - (Date.now() - inicio);
+    if (restante <= 0) {
+      detalles.push('tiempo agotado antes del siguiente proveedor');
+      break;
+    }
     const { proveedor, modelos } = intento;
     const cfg = proveedorConfig(proveedor, opciones);
     if (!cfg) {
@@ -110,7 +129,9 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
     }
 
     const controlador = new AbortController();
-    const temporizador = setTimeout(() => controlador.abort(), timeoutMs);
+    // El timeout es un presupuesto total del turno, no uno por proveedor: así
+    // la cadena no duplica el tiempo de espera y el backend no aborta antes.
+    const temporizador = setTimeout(() => controlador.abort(), Math.max(1, restante));
 
     try {
       const cuerpoPeticion: Record<string, unknown> = {
@@ -135,6 +156,9 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${cfg.clave}`,
+          ...(proveedor === 'opencode'
+            ? { 'x-opencode-session': opciones.sesion?.trim() || randomUUID() }
+            : {}),
           ...cfg.headers,
         },
         body: JSON.stringify(cuerpoPeticion),

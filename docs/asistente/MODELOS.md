@@ -1,8 +1,29 @@
 # Modelos y fallback
 
-## Decisión
+## Decisión vigente (2026-11-23)
 
-Principal: **`google/gemma-4-26b-a4b-it:free`**
+Principal: **OpenCode Go · `deepseek-v4.1-flash`** (DeepSeek V4.1 Flash 1017).
+
+- API compatible con OpenAI: `https://opencode.ai/inference/go/openai/v1`.
+- Requiere `OpenCode Go` y una API key `oc_sk_...`.
+- Cada conversación envía `x-opencode-session` para el enrutamiento estable.
+- Soporta herramientas, razonamiento y salida estructurada; es la base para el
+  modo agente del dashboard.
+- El respaldo sigue siendo la cadena de OpenRouter.
+
+```env
+LLM_CADENA=opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,openrouter:google/gemma-4-26b-a4b-it:free
+OPENCODE_BASE_URL=https://opencode.ai/inference/go/openai/v1
+OPENCODE_API_KEY=oc_sk_...
+LLM_TIMEOUT_MS=55000
+LLM_MAX_TOKENS=2000
+```
+
+Si `OPENCODE_API_KEY` falta, el pod usa el siguiente proveedor de la cadena.
+
+## Histórico: modelo free de OpenRouter
+
+Principal anterior: **`google/gemma-4-26b-a4b-it:free`**
 
 - Instruction-tuned, conversacional, no especializado en código.
 - 262.144 tokens de contexto, 32.768 de salida.
@@ -72,7 +93,7 @@ Con 10 mensajes por conversación:
 - No hardcodear un solo modelo: el roster free rota.
 - No usar modelos de coding ni reasoning obligatorio (Cohere North, Poolside,
   Flint, LFM 2.6B, Nemotron Nano).
-- `max_tokens` 350–400.
+- `max_tokens` se ajusta con `LLM_MAX_TOKENS`; producción usa 2000 para el agente y el ejemplo local 400.
 - `temperature` 0.35.
 - `reasoning.enabled = false` en OpenRouter.
 - Si hay 429, respuesta vacía, error dentro de 200 o timeout: fallback nativo y

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { crearApp } from './app.js';
+import { crearApp, rutaParaLog } from './app.js';
 import { reposEnMemoria } from './test/fakes.js';
 
 describe('salud y errores globales', () => {
@@ -34,5 +34,10 @@ describe('salud y errores globales', () => {
       .set('Content-Type', 'application/json')
       .send('{ no es json');
     expect(r.status).toBe(400);
+  });
+
+  it('oculta el token del portal en el log de acceso', () => {
+    expect(rutaParaLog('/api/public/mi-postulacion/secreto')).toBe('/api/public/mi-postulacion/:token');
+    expect(rutaParaLog('/api/solicitudes')).toBe('/api/solicitudes');
   });
 });

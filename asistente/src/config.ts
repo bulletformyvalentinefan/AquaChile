@@ -25,6 +25,11 @@ const esquema = z.object({
   GROQ_API_KEY: z.string().trim().optional(),
   OPENROUTER_API_KEY: z.string().trim().optional(),
 
+  // OpenCode Go: gateway de modelos compatible con OpenAI. El modelo se elige
+  // en LLM_CADENA como `opencode:<modelo>`; la sesión viaja por cabecera.
+  OPENCODE_BASE_URL: z.string().trim().url().default('https://opencode.ai/inference/go/openai/v1'),
+  OPENCODE_API_KEY: z.string().trim().optional(),
+
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
 
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(20000),
@@ -67,6 +72,8 @@ export const config = {
   openrouterAppName: entorno.OPENROUTER_APP_NAME,
   groqApiKey: entorno.GROQ_API_KEY ?? '',
   openrouterApiKey: entorno.OPENROUTER_API_KEY ?? '',
+  opencodeBaseUrl: entorno.OPENCODE_BASE_URL.replace(/\/+$/, ''),
+  opencodeApiKey: entorno.OPENCODE_API_KEY ?? '',
   internalToken: entorno.ASISTENTE_INTERNAL_TOKEN,
   timeoutMs: entorno.LLM_TIMEOUT_MS,
   maxTokens: entorno.LLM_MAX_TOKENS,
@@ -89,6 +96,7 @@ export function llmConfigurado(): boolean {
   return [...proveedores].some(
     (proveedor) =>
       (proveedor === 'openrouter' && Boolean(config.openrouterApiKey)) ||
-      (proveedor === 'groq' && Boolean(config.groqApiKey)),
+      (proveedor === 'groq' && Boolean(config.groqApiKey)) ||
+      (proveedor === 'opencode' && Boolean(config.opencodeApiKey)),
   );
 }

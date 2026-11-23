@@ -1,132 +1,63 @@
-# Estado de la documentación
+# Estado del producto
 
-> **Estado:** Vigente
-> **Tipo:** Panel
-> **Dueño:** Equipo
-> **Última revisión:** 2026-11-21
-> **Implementado en:** —
-> **Reemplaza / Reemplazado por:** —
+> **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23).  
+> **Datos:** exclusivamente ficticios. No es un servicio real de empleo.
 
----
+## 1. Resumen
 
-## 1. Fase actual
-
-> **Fase 2 · Especificación de evolución** (2026-11-10) · **M365 Fases 1–3 implementadas** (2026-11-19)
-
-La documentación de la siguiente versión está especificada. La integración Microsoft 365 ya cubre lectura, escritura, reuniones, transcripciones e informes Excel; el resto de `docs/evolucion/` sigue sin implementar. El siguiente paso es **S0 · Fundación**.
-
-| Fase | Estado | Qué incluye |
-|---|---|---|
-| **0 · Fundación documental** | Completada | README, arquitectura, API, testing, despliegue y entregables |
-| **1 · Producto y mercado** | Completada | Estudio de mercado, plan profesional y tesis de producto |
-| **2 · Especificación de evolución** | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
-| **3 · Implementación S0** | Siguiente | Auth real, auditoría base, expediente shell, seed y E2E |
-| **4 · Implementación S1–S3** | Planificada | Requisiciones, expediente, evaluación e informe |
-| **5 · Piloto y operación** | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
-
-**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación del producto. M365 ya está implementado en Express; las demás features **no**. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
-
----
-
-## 2. Resumen
-
-| Estado | Entradas | Qué son |
-|---|---:|---|
-| **Vigente** | 23 | Documentos que describen el código u operación actual |
-| **Implementado** | 15 áreas | Features construidas, registradas en [`IMPLEMENTADO.md`](IMPLEMENTADO.md) |
-| **Implementado (parcial)** | 2 | Documentos que describen una feature parcial |
-| **En progreso** | 0 | No hay documentos en construcción |
-| **Hoja de ruta** | 17 | Diseño de la siguiente versión |
-| **Académico** | 13 | Entregables de evaluación |
-| **Histórico** | 2 | Referencia o contexto superado |
-| **Archivado** | 2 | Movidos a `docs/archivo/` |
-
-**Total de entradas de documentación:** 59 (incluye READMEs de código y paneles).
-
-> Los conteos se actualizan a mano al cambiar el índice. Si agregas o archivas un documento, actualiza esta tabla y `docs/README.md`.
-
----
-
-## 3. Lo que ya está implementado
+El flujo principal está construido y funcionando en la demo: postulación pública con CV, triaje, solicitud, evaluación, Planner, SharePoint, correos, Teams, transcripción, informe Excel y agente del dashboard. Lo que queda es cerrar la brecha de producción: autenticación real, E2E, validación con un tenant definitivo y retención.
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Postulación pública | Implementado | `PostularPage`, módulo `postulaciones` |
-| Triaje | Implementado | `PostulacionesPage`, módulo `postulaciones` |
-| Candidatos | Implementado | `CandidatosPage`, `CandidatoFormPage` |
-| Solicitudes | Implementado | `SolicitudesPage`, `SolicitudNuevaPage`, `SolicitudDetallePage` |
-| Evaluaciones | Implementado | `EvaluacionSeccion`, módulo `evaluaciones`, trigger |
-| Planner | Implementado | `PlannerPage`, migración de Planner |
-| Documentos | Implementado | `ArchivosPage`, módulo `documentos` |
-| Dashboard | Implementado | `InicioPage`, módulo `dashboard` |
-| Estadísticas | Implementado | `EstadisticasPage`, módulo `estadisticas` |
-| Salmi | Implementado | `asistente/`, widget y backend |
-| Roles y sesión demo | Implementado (parcial) | `SesionContext`, middleware de sesión |
+| Postulación pública y triaje | Implementado | `PostularPage`, `PostulacionesPage`, módulo `postulaciones` |
+| Candidatos y solicitudes | Implementado | `CandidatosPage`, `SolicitudesPage`, `SolicitudDetallePage` |
+| Evaluaciones | Implementado | `EvaluacionSeccion`, módulo `evaluaciones` |
+| Planner y SharePoint | Implementado | `PlannerPage`, `ArchivosPage`, módulo `m365` |
+| Correos y notificaciones | Implementado | módulo `notificaciones`, Brevo, `.ics` |
+| Teams, transcripción e informe IA | Implementado | `m365.worker`, `MOTOR_INFORME_IA.md` |
+| Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage` |
+| Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo |
+| Expediente, auditoría y portal candidato | Implementado (parcial) | módulos `expediente`, `auditoria`, `portal` |
+| Roles y sesión | Demo | `x-usuario-id`, sin contraseña |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
-| Microsoft 365 | Implementado (parcial) | `backend/src/modules/m365/`, `frontend/src/components/m365/`, migraciones `20261119120000`–`20261119170000` |
-| S1 Reclutamiento | Implementado (parcial) | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*` |
-| S2 Expediente | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx` |
-| Notificaciones | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` |
-| Testing | Implementado | 54 archivos, 241 pruebas |
-| Documentación | Implementado | Este índice y guías |
 
-**Parcial:** auth real, RLS, retención de documentos, auditoría de accesos, notificaciones entrantes, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta), S1 (adjuntos públicos, knockout y aprobación finanzas) y S2 (retención, export y derechos resueltos).
-**No implementado:** batería de tests psicométricos, entrevistas con scorecard, informes PDF con dos versiones, retención, dashboard con SLA e IA de resumen general.
+## 2. Agente del dashboard
 
-Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
+- Chat interno para `admin` y `analista`.
+- Herramientas de lectura: personas, fichas, carpetas, postulaciones, Planner, correos, indicadores y evaluadores.
+- Herramientas de escritura con **Permitir/Denegar**: estado, Planner, responsable, aceptar/rechazar postulación, entrevista, correo e informes.
+- Propuestas con expiración de 10 minutos, idempotencia y auditoría.
+- Conversaciones general, por persona y de nuevas postulaciones.
+- El chat público sigue aislado, sin herramientas ni datos internos.
 
----
+## 3. Pendiente para producción
 
-## 4. Qué sigue
+1. **Autenticación real** (Entra ID/SSO o sesión firmada). Hoy el header `x-usuario-id` es de demo.
+2. **Ownership por evaluador** en evaluaciones, documentos y cola de correos.
+3. **Transacciones e idempotencia** en aceptar postulación y llamadas externas (Graph/Exchange).
+4. **Validación con tenant M365 definitivo**: permisos, plantillas, transcripción y retención.
+5. **E2E** del flujo completo y monitoreo de workers.
+6. **Retención y borrado** de CV, transcripciones e informes.
 
-| Prioridad | Documento | Acción |
-|---|---|---|
-| 1 | [`evolucion/13-DECISIONES.md`](evolucion/13-DECISIONES.md) | Cerrar D01, D03, D12, D19 y D20 |
-| 2 | [`evolucion/11-ROADMAP.md`](evolucion/11-ROADMAP.md) | Convertir S0 en issues |
-| 3 | [`IMPLEMENTADO.md`](IMPLEMENTADO.md) | Mantener al día al cerrar S0 |
-| 4 | [`README.md`](../README.md) | Actualizar la fase cuando cambie |
+## 4. Pruebas
 
----
+- **76 archivos y 418 pruebas en verde** (2026-11-23).
+- Backend: 33 archivos, 189 pruebas.
+- Frontend: 36 archivos, 180 pruebas.
+- Asistente: 7 archivos, 49 pruebas.
 
-## 5. Documentos que necesitan revisión
+```bash
+pnpm test
+pnpm build
+pnpm docs:check
+```
 
-| Documento | Estado | Revisado | Cuándo revisar |
-|---|---|---|---|
-| [`arquitectura/ALCANCE_MVP.md`](arquitectura/ALCANCE_MVP.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
-| [`frontend/ERS.md`](frontend/ERS.md) | Académico | 2026-10-16 | No se revisa; es evidencia |
-| [`estudio-mercado.md`](estudio-mercado.md) | Histórico | 2026-11-01 | Solo si se actualiza el mercado |
-| [`arquitectura/FLUJO.md`](arquitectura/FLUJO.md) | Hoja de ruta | 2026-11-05 | Solo si cambia el flujo objetivo; la implementación vigente está en ARQUITECTURA |
-| [`arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | Vigente | 2026-11-21 | Si cambia el storage o la retención |
-| [`producto-m365/*`](producto-m365/PRODUCTO_M365.md) | Vigente | 2026-11-21 | Si cambian permisos, plantillas o sync |
-| [`asistente/*`](asistente/ARQUITECTURA.md) | Vigente | 2026-11-05 | Si cambian modelos o guardrails |
+## 5. Documentación vigente
 
-**Regla:** un documento vigente se revisa cada 90 días; uno de hoja de ruta, cada 30 días mientras esté activo.
-
----
-
-## 6. Historial de fases
-
-| Fecha | Fase | Cambio |
-|---|---|---|
-| 2026-11-05 | 0 · Fundación documental | README, arquitectura, API, testing y despliegue alineados |
-| 2026-11-10 | 1 · Producto y mercado | Estudio de mercado y plan profesional |
-| 2026-11-10 | 2 · Especificación de evolución | Features, pantallas, roles, datos, M365, IA y roadmap |
-| 2026-11-19 | M365 Fase 1 | Lectura de Planner, SharePoint y Teams en Express |
-| 2026-11-19 | M365 Fases 2–3 | Escritura con outbox/worker, Teams, transcripción, informes Excel e IA |
-| 2026-11-21 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
-| 2026-11-21 | S1/S2 inicial | Requisiciones, perfiles, portal, expediente, auditoría y notificaciones |
-| 2026-11-21 | SharePoint/Planner únicos | Archivos y Planner leen Graph; carpetas y tarjetas automáticas |
-| — | 3 · Implementación S0 | Pendiente |
-
----
-
-## 7. Cómo actualizar este panel
-
-1. Cambia el estado de un documento en `docs/README.md`.
-2. Actualiza los conteos de la sección 2.
-3. Si una feature se implementa, agrégala a `docs/IMPLEMENTADO.md`.
-4. Si un documento se archiva, muévelo a `docs/archivo/` y actualiza el índice.
-5. Actualiza la fase en este panel y en el `README.md` principal.
-6. Ejecuta `pnpm docs:check`.
-
-Ver la guía completa en [`_meta/GUIA_DOCUMENTACION.md`](_meta/GUIA_DOCUMENTACION.md).
+- [README.md](README.md) · índice.
+- [IMPLEMENTADO.md](IMPLEMENTADO.md) · evidencia.
+- [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura.
+- [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) · agente.
+- [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) · Microsoft 365.
+- [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) · pruebas.
+- [archivo/README.md](archivo/README.md) · histórico y retirados.

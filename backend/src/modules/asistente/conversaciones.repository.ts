@@ -4,6 +4,7 @@ import type {
   ContextoConversacionTipo,
   Conversacion,
   MensajeConversacion,
+  TipoMensaje,
 } from './conversaciones.model.js';
 
 export interface RepoConversaciones {
@@ -23,11 +24,19 @@ export interface RepoConversaciones {
   tocar(id: string): Promise<void>;
   renombrar(id: string, titulo: string): Promise<void>;
   archivar(id: string, usuarioId: string): Promise<boolean>;
+  actualizarContexto(
+    id: string,
+    usuarioId: string,
+    tipo: ContextoConversacionTipo,
+    contextoId: string | null,
+  ): Promise<boolean>;
   mensajes(conversacionId: string): Promise<MensajeConversacion[]>;
   agregarMensaje(datos: {
     conversacionId: string;
     rol: 'usuario' | 'asistente';
     texto: string;
+    tipo?: TipoMensaje;
+    metadata?: Record<string, unknown>;
     aviso?: string | null;
     modelo?: string | null;
   }): Promise<MensajeConversacion>;
@@ -47,7 +56,7 @@ const CAMPOS = `c.id, c.usuario_id as "usuarioId", c.titulo,
     limit 1) as "ultimoRol"`;
 
 const CAMPOS_MENSAJE = `id, conversacion_id as "conversacionId", rol, texto,
-  aviso, modelo, creado_en as "creadoEn"`;
+  tipo, metadata, aviso, modelo, creado_en as "creadoEn"`;
 
 export function crearRepoConversaciones(consultar: Consultar): RepoConversaciones {
   return {
@@ -119,6 +128,17 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
       return filas.length > 0;
     },
 
+    async actualizarContexto(id, usuarioId, tipo, contextoId) {
+      const filas = await consultar<{ id: string }>(
+        `update conversaciones
+            set contexto_tipo = $3, contexto_id = $4, actualizado_en = now()
+          where id = $1 and usuario_id = $2 and archivada_en is null
+          returning id`,
+        [id, usuarioId, tipo, contextoId],
+      );
+      return filas.length > 0;
+    },
+
     mensajes: (conversacionId) =>
       consultar<MensajeConversacion>(
         `select ${CAMPOS_MENSAJE}
@@ -130,10 +150,18 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
 
     async agregarMensaje(datos) {
       const [fila] = await consultar<MensajeConversacion>(
-        `insert into conversacion_mensajes (conversacion_id, rol, texto, aviso, modelo)
-         values ($1, $2, $3, $4, $5)
+        `insert into conversacion_mensajes (conversacion_id, rol, texto, tipo, metadata, aviso, modelo)
+         values ($1, $2, $3, $4, $5, $6, $7)
          returning ${CAMPOS_MENSAJE}`,
-        [datos.conversacionId, datos.rol, datos.texto, datos.aviso ?? null, datos.modelo ?? null],
+        [
+          datos.conversacionId,
+          datos.rol,
+          datos.texto,
+          datos.tipo ?? 'texto',
+          JSON.stringify(datos.metadata ?? {}),
+          datos.aviso ?? null,
+          datos.modelo ?? null,
+        ],
       );
       return fila;
     },

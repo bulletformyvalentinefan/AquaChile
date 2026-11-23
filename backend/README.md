@@ -19,7 +19,7 @@ El backend es la única capa que habla con PostgreSQL/Supabase. El frontend cons
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
 - Gestiona requisiciones, catálogos, perfiles de cargo y el portal de empleo.
 - Expone el expediente consolidado y el acceso tokenizado del candidato.
-- Encola y envía correos transaccionales por HTTP (Maddy/smtp2http) o los registra en logs.
+- Encola y envía correos transaccionales por HTTP con Brevo o los registra en logs.
 - Extrae texto de CV, entrevistas e informes para el asistente.
 - Expone indicadores calculados en SQL para el dashboard.
 - Lee y escribe Planner, SharePoint, Teams y Exchange desde Microsoft Graph, cuando el workspace está configurado.
@@ -108,6 +108,8 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `AZURE_TENANT_ID` | En producción | Directory (tenant) ID de la app registration de Microsoft Graph. |
 | `AZURE_CLIENT_ID` | En producción | Application (client) ID de la app registration. |
 | `AZURE_CLIENT_SECRET` | En producción | Client secret; no se guarda en la base ni se expone al frontend. |
+| `GRAPH_WEBHOOK_URL` | No | URL pública del webhook de Graph. Por defecto `CORS_ORIGIN/api/webhooks/graph`. |
+| `GRAPH_WEBHOOK_CLIENT_STATE` | No | Secreto compartido con la suscripción de Graph. Por defecto se deriva de `AZURE_TENANT_ID` y `AZURE_CLIENT_SECRET`. |
 
 El remitente de Exchange (`sender_email`) se configura por workspace desde `/m365`; no es una variable de entorno.
 
@@ -216,12 +218,20 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/m365/solicitudes/:id/generar-informe-ia` | Admin, analista, evaluador | Analiza el VTT con Salmi y genera un Excel con citas. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
+| GET | `/api/asistente/identidad` | Admin, analista | Identidad, rol, alcance y herramientas del agente. |
 | GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
 | GET | `/api/asistente/contexto` | Sesión | Contexto de una solicitud o candidato sin crear la conversación. |
-| POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación. |
-| GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación. |
-| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje. |
+| POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación (`general`, `solicitud`, `candidato`, `postulaciones`). |
+| PATCH | `/api/asistente/conversaciones/:id/contexto` | Sesión | Cambia la persona o la bandeja del hilo. |
+| GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación y sus propuestas pendientes. |
+| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje y devuelve trazas o una propuesta. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/confirmar` | Admin, analista | Ejecuta una propuesta con confirmación. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/cancelar` | Admin, analista | Cancela una propuesta sin ejecutarla. |
 | DELETE | `/api/asistente/conversaciones/:id` | Sesión | Archiva una conversación. |
+
+### Agente del dashboard
+
+El chat interno (`admin` y `analista`) puede consultar personas, fichas, carpetas, Planner, correos y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
 
 Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint. **Pendiente:** retención, auditoría de accesos e importación delta.
 
@@ -239,7 +249,7 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-21: **23 archivos y 112 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-23: **33 archivos y 189 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 

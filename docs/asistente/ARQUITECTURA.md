@@ -1,18 +1,19 @@
 # Asistente Salmi — arquitectura
 
-> Estado: implementación inicial (F1–F5). Datos de demostración.
+> Estado: implementación con agente operativo (2026-11-23). Datos de demostración.
 
-## Tres superficies
+## Superficies
 
 | Superficie | Dónde | Qué responde | Contexto que usa |
 |---|---|---|---|
 | Salmi público | Landing y páginas públicas | Cargos, empresa, áreas y proceso de postulación | FAQ pública + vacantes publicadas |
-| Asistente general | `/asistente` (pestaña General) | Consola interna, roles, estados, documentos y proceso | `CONOCIMIENTO_PANEL`; sin datos de candidatos |
-| Asistente con contexto | `/asistente` (pestaña Con contexto) | CV, carpeta de SharePoint, brechas y entrevista | Perfil autorizado y sanitizado de la solicitud |
+| Asistente general | `/asistente` (General) | Consola interna, roles, estados, documentos y proceso | `CONOCIMIENTO_PANEL`; sin datos de candidatos |
+| Asistente con contexto | `/asistente` (una persona) | Ficha, carpeta, CV, brechas y entrevista | Perfil autorizado y sanitizado de la solicitud |
+| Agente del dashboard | `/asistente` (cualquier hilo) | Consulta y **propone acciones**: estados, Planner, correos, entrevistas e informes | Identidad + herramientas + contexto |
 
-El pod elige el prompt según `modo` y la presencia de `perfil`; el backend no
-necesita un contrato nuevo. Una conversación `general` no envía perfil; una
-conversación de solicitud o candidato sí.
+El pod elige el prompt según `modo` y la presencia de `perfil`. Una conversación
+`general` no envía perfil; una de solicitud o candidato sí. En `modo: agente` el
+pod devuelve JSON y el backend ejecuta las herramientas.
 
 ## Componentes
 
@@ -32,21 +33,67 @@ aquachile-asistente (ClusterIP :8080)
   ├── sanitiza perfil (PII + prompt injection)
   ├── selecciona conocimiento público
   ├── construye prompt
-  ├── OpenRouter: Gemma → Dots3 → Xingchen
+  ├── OpenCode Go: DeepSeek V4.1 Flash 1017
+  ├── OpenRouter: GPT-4o mini → Gemma (respaldo)
   └── valida salida
         │
         ▼
-OpenRouter
+OpenCode Go / OpenRouter
 ```
 
 - El pod **no** tiene `DATABASE_URL` ni acceso a Supabase.
 - El navegador **nunca** envía el CV ni el contexto crudo: solo ids.
 - El backend resuelve el perfil con la misma autorización que `GET /api/solicitudes/:id`.
-- El pod no ejecuta herramientas: solo devuelve texto.
+- El pod no ejecuta herramientas: en modo agente devuelve un plan JSON y el backend lo valida, confirma y ejecuta.
 - **Limitación actual:** el CV del asistente es un fixture sintético
   (`backend/src/modules/asistente/cvDemo.ts`). La subida real de CVs y la
   integración con SharePoint están documentadas en
   [`docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](../arquitectura/DOCUMENTOS_Y_SHAREPOINT.md).
+
+## Agente operativo del dashboard
+
+El agente vive solo en el asistente interno. El pod nunca toca la base ni Graph.
+
+```
+Usuario del dashboard
+  └── /api/asistente/conversaciones/:id/mensajes
+        ├── identidad: nombre, rol, alcance
+        ├── catálogo de herramientas filtrado por rol
+        ├── pod: {"tipo":"respuesta"} o {"tipo":"herramienta", ...}
+        ├── lectura → backend ejecuta y vuelve a preguntar (máx. 6 pasos)
+        └── escritura → propuesta en asistente_acciones → Permitir / Denegar
+```
+
+Herramientas principales:
+
+- Lectura: `buscar_persona`, `ver_ficha`, `listar_postulaciones`,
+  `ver_carpeta`, `ver_correos`, `ver_planner`, `ver_estadisticas`,
+  `listar_usuarios`.
+- Escritura (con confirmación): `cambiar_estado`, `mover_planner`,
+  `asignar_responsable`, `aceptar_postulacion`, `rechazar_postulacion`,
+  `agendar_entrevista`, `enviar_correo`, `generar_informe`,
+  `generar_informe_ia`.
+
+Reglas:
+
+- El backend revalida rol, argumentos y pertenencia; no confía en el prompt.
+- Las propuestas expiran a los 10 minutos y se ejecutan una sola vez.
+- Cada propuesta, confirmación, cancelación y error queda en `eventos_auditoria`.
+- Cada mensaje guarda `metadata.resultados` con el JSON de las herramientas para que la UI muestre tablas y tarjetas sin parsear el texto.
+- El chat público no usa este modo ni ve herramientas.
+
+### Endpoints del agente
+
+```http
+GET  /api/asistente/identidad
+GET  /api/asistente/conversaciones
+POST /api/asistente/conversaciones          { tipo: "general" | "postulaciones" | ... }
+PATCH /api/asistente/conversaciones/:id/contexto
+POST /api/asistente/conversaciones/:id/mensajes
+POST /api/asistente/conversaciones/:id/acciones/:accionId/confirmar
+POST /api/asistente/conversaciones/:id/acciones/:accionId/cancelar
+DELETE /api/asistente/conversaciones/:id
+```
 
 ## Endpoints
 
@@ -110,19 +157,19 @@ También acepta `candidatoId` para la ficha `/candidatos/:id`:
 | Body inválido o campo desconocido | 400 |
 | Proveedor LLM caído | 503 “Asistente no disponible” |
 | Rate limit público | 429; el widget muestra un fallback determinístico con enlaces útiles |
-| Proveedor LLM caído | 503; el widget muestra un fallback determinístico |
 | Respuesta con recomendación de contratación | Se reemplaza por un fallback seguro |
 
 ## Configuración
 
 Variables no sensibles en `k8s/asistente/configmap.yaml`.
-Secretos en `aquachile-asistente-secrets`: `OPENROUTER_API_KEY` y
-`ASISTENTE_INTERNAL_TOKEN`. El backend solo recibe el token interno.
+Secretos en `aquachile-asistente-secrets`: `OPENCODE_API_KEY`,
+`OPENROUTER_API_KEY` (respaldo opcional) y `ASISTENTE_INTERNAL_TOKEN`. El
+backend solo recibe el token interno.
 
 ## Decisiones
 
 - Sin OpenRouteService ni mapas en esta versión.
 - Sin streaming en el MVP; se muestra “Salmi está pensando…”.
-- Sin persistencia de conversaciones en el servidor; el historial vive en `sessionStorage`.
+- Las conversaciones internas se persisten en `conversaciones` y `conversacion_mensajes`; el chat público mantiene el historial en `sessionStorage`.
 - Sin RAG vectorial: FAQ pequeño con búsqueda por palabras clave.
 - Sin decisiones de contratación: solo resumen, brechas y preguntas.

@@ -1,6 +1,6 @@
 // Planner: tablero único con tres etapas del proceso. Las tarjetas y columnas
 // vienen de Microsoft Planner; el detalle se abre en un panel lateral.
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
@@ -8,8 +8,10 @@ import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
+import { Modal } from '../components/Modal';
 import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
+import { normalizarBusqueda } from '../lib/busqueda';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
@@ -39,8 +41,9 @@ export function PlannerPage() {
   );
 
   const tareas = datos?.tareas ?? [];
+  const busqueda = normalizarBusqueda(q.trim());
   const visibles = tareas.filter((t) =>
-    (!q || `${t.candidatoNombre} ${t.cargo}`.toLowerCase().includes(q.toLowerCase())) &&
+    (!busqueda || normalizarBusqueda(`${t.candidatoNombre} ${t.cargo}`).includes(busqueda)) &&
     (!familia || t.familia === familia),
   );
   const familias = [...new Set(tareas.map((t) => t.familia))].sort();
@@ -172,13 +175,22 @@ export function PlannerPage() {
                     <article
                       key={t.id}
                       draggable
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Abrir detalle de ${t.candidatoNombre}`}
                       onDragStart={(e: DragEvent<HTMLElement>) => {
                         e.dataTransfer?.setData('text/plain', t.id);
                         setDragId(t.id);
                       }}
                       onDragEnd={() => setDragId(null)}
                       onClick={() => setDetalle(t)}
-                      className={`cursor-grab rounded-lg border border-l-[3px] border-line border-l-ink bg-paper p-3 shadow-sm transition hover:bg-surface ${dragId === t.id ? 'opacity-40' : ''}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setDetalle(t);
+                        }
+                      }}
+                      className={`cursor-grab rounded-lg border border-l-[3px] border-line border-l-ink bg-paper p-3 shadow-sm transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${dragId === t.id ? 'opacity-40' : ''}`}
                     >
                       <p className="text-sm font-semibold">{t.candidatoNombre} · {t.cargo}</p>
                       <p className="mt-1 text-[12px] text-muted">{t.familia}</p>
@@ -230,17 +242,6 @@ export function PlannerPage() {
         </Modal>
       )}
     </>
-  );
-}
-
-function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={cerrar}>
-      <div className="w-full max-w-md rounded-xl border border-line bg-paper p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="text-[15px] font-semibold">{titulo}</h2>
-        <div className="mt-4">{children}</div>
-      </div>
-    </div>
   );
 }
 

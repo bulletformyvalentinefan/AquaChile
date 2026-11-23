@@ -3,7 +3,7 @@
 > **Estado:** Vigente (diseño) · Fases 1–3 implementadas en Express (2026-11-20).
 > **Fecha:** 2026-10-26 (actualizado 2026-11-20).
 > **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
-> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `docs/arquitectura/ALCANCE_MVP.md` y `docs/arquitectura/ARQUITECTURA.md` conservan el contexto del MVP académico. La solicitud concreta de accesos está en [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md), las restricciones verificadas de Graph/Supabase en [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md).
+> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `docs/arquitectura/ARQUITECTURA.md` conserva el contexto del MVP académico. Las restricciones verificadas de Graph/Supabase están en [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md).
 > **Implementación:** la API y el worker reales son Node/Express, no Go. Las referencias a Go describen el diseño original; el estado implementado está en §22.
 > **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
 
@@ -564,7 +564,7 @@ Reglas:
 - **Graph API no cobra por llamada**, pero no todos los features están en Basic: Planner Premium no está en Graph, las transcripciones de Teams dependen de política + application access policy, y Purview/Defender no son APIs de Graph.
 - El asistente de entrevista es **pre-entrevista** (CV + descriptor + pauta); no hay análisis de audio en vivo. El VTT se procesa después de la reunión.
 
-El detalle de qué pedir a TI está en [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md).
+El detalle de qué pedir a TI se acuerda con el equipo de TI de AquaChile.
 
 ## 17. Hosting y costos
 
@@ -827,9 +827,6 @@ La integración se implementó en el backend Express y el frontend React. No se 
 
 Documentos internos:
 
-- [`docs/arquitectura/ALCANCE_MVP.md`](../arquitectura/ALCANCE_MVP.md)
 - [`docs/arquitectura/ARQUITECTURA.md`](../arquitectura/ARQUITECTURA.md)
 - [`docs/archivo/REQUERIMIENTOS_MVP.md`](../archivo/REQUERIMIENTOS_MVP.md)
-- [`CHECKLIST_ETAPA2.md`](./CHECKLIST_ETAPA2.md)
-- [`ACCESO_M365_AQUACHILE.md`](./ACCESO_M365_AQUACHILE.md)
 - [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md)

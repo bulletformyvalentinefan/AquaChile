@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, Chip, Empty, PageHeader, Select, toneEstado } from '../components/ui';
-import { useSesion } from '../context/SesionContext';
+import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import type { EstadoRequisicion } from '../lib/types';
 
@@ -11,7 +11,7 @@ export function RequisicionesPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
   const { datos, cargando, error, recargar } = useCarga(() => apiS1.requisiciones.listar(), []);
-  const puedeCrear = usuario?.rol === 'admin' || usuario?.rol === 'analista' || usuario?.rol === 'jefatura';
+  const puedeCrear = usuario ? puede(usuario.rol, 'gestionarRequisiciones') : false;
 
   return (
     <>
@@ -21,7 +21,7 @@ export function RequisicionesPage() {
         actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva requisición</Button> : undefined}
       />
       {error && <Alert tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>}
-      <Card className="p-0 overflow-x-auto">
+      {!error && <Card className="p-0 overflow-x-auto">
         {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay requisiciones.</Empty> : (
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11px] font-medium text-muted">
@@ -48,7 +48,7 @@ export function RequisicionesPage() {
             </tbody>
           </table>
         )}
-      </Card>
+      </Card>}
     </>
   );
 }
