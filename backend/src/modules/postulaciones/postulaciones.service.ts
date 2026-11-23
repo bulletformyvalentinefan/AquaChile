@@ -20,7 +20,7 @@ interface Deps {
   notificaciones?: ServicioNotificaciones;
   s1?: RepoS1;
   auditoria?: ServicioAuditoria;
-  m365?: Pick<ServicioM365, 'sincronizarSolicitud'>;
+  m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'encolarMoverCv'>;
 }
 
 function codigo(id: string): string {
@@ -107,14 +107,14 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         ].filter(Boolean).join('\n'),
       });
 
-      // La carpeta del postulante queda con el CV que envió en el formulario.
+      // La carpeta y el CV se preparan en segundo plano; la aceptación no espera a SharePoint.
+      await m365?.sincronizarSolicitud(solicitud.id);
       if (cv) {
-        await documentos.adjuntarCv(solicitud.id, cv);
+        await documentos.registrarCv(solicitud.id, cv);
+        await m365?.encolarMoverCv(solicitud.id, cv);
       } else if (postulacion.cvUrl) {
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
-      // Provisiona carpeta y tarjeta sin intervención manual.
-      await m365?.sincronizarSolicitud(solicitud.id);
 
       const actualizada = await actualizar(id, 'Aceptada');
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_aceptada', datos: { solicitudId: solicitud.id } });

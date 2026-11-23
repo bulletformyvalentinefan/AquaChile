@@ -6,6 +6,42 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Responsable en la ficha del candidato] — 2026-11-22
+
+### Changed
+- La edición del candidato permite cambiar el evaluador responsable del proceso más reciente.
+- La ficha del candidato muestra quién está a cargo.
+- El listado de candidatos agrega el enlace “Ver ficha”.
+
+### Verification
+- Frontend: 103 pruebas.
+
+---
+
+## [Transcripciones de Teams] — 2026-11-22
+
+### Fixed
+- La transcripción resuelve el id de la reunión online y el organizador (GUID) desde el enlace de Teams, en vez de usar el id del evento de calendario y el correo del organizador.
+
+### Verification
+- Backend: 140 pruebas.
+
+---
+
+## [Aceptación y agenda rápidas] — 2026-11-22
+
+### Changed
+- Aceptar ya no espera a SharePoint: registra el CV y encola la creación de la carpeta y el movimiento en el outbox.
+- Agendar una entrevista guarda fecha/hora al instante y encola la creación de la reunión de Teams, el movimiento en Planner y los correos.
+- El worker de Microsoft 365 procesa el outbox cada 5 segundos.
+- La UI mueve la tarjeta de inmediato y avisa que la carpeta, el CV y Teams se están preparando.
+
+### Verification
+- Backend: 140 pruebas.
+- Frontend: 103 pruebas.
+
+---
+
 ## [Carpetas de SharePoint por evaluador] — 2026-11-22
 
 ### Changed

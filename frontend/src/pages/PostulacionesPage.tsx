@@ -63,7 +63,7 @@ function Contenido() {
         setPorAceptar(null);
         const acceso = await apiPortal.crearAcceso(id);
         const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
-        setAviso(`Postulación aceptada. Link del candidato: ${enlace}`);
+        setAviso(`Postulación aceptada. Link del candidato: ${enlace}. La carpeta y el CV se están preparando en SharePoint.`);
       } else {
         const motivo = window.prompt('Motivo del rechazo') ?? '';
         if (!motivo.trim()) {

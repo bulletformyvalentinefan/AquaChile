@@ -94,6 +94,8 @@ export interface CarpetaSharePoint {
 export type OperacionOutbox =
   | 'crear_carpeta_sharepoint'
   | 'crear_tarea_planner'
+  | 'mover_cv'
+  | 'agendar_entrevista'
   | 'enviar_correo'
   | 'procesar_transcripcion'
   | 'generar_informe';
@@ -151,8 +153,8 @@ export interface ClienteM365 {
     workspace: WorkspaceM365,
     datos: { asunto: string; inicio: string; fin: string; invitados: string[]; organizador?: string },
   ): Promise<ReunionCreada>;
-  listarTranscripciones(workspace: WorkspaceM365, meetingId: string): Promise<TranscripcionTeams[]>;
-  descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string): Promise<string>;
+  listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]>;
+  descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string, joinWebUrl?: string | null): Promise<string>;
   escribirRangoExcel(
     workspace: WorkspaceM365,
     itemId: string,

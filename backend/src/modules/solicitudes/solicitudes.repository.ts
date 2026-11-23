@@ -12,7 +12,7 @@ export interface RepoSolicitudes {
   marcarReunion(id: string, datos: {
     fechaEntrevista: string;
     horaEntrevista: string;
-    teamsMeetingId: string;
+    teamsMeetingId: string | null;
     joinWebUrl: string | null;
   }): Promise<void>;
   marcarEntrevista(id: string, datos: {

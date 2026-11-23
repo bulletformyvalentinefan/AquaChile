@@ -28,9 +28,10 @@ export function ExpedientePage() {
           <Chip tone="exito">{e.proximaAccion}</Chip>
           <span className="text-[13px] text-muted">{e.solicitudes.length} procesos · {e.documentos.length} documentos</span>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Dato label="Correo">{e.candidato.correo}</Dato>
           <Dato label="Teléfono">{e.candidato.telefono}</Dato>
+          <Dato label="Responsable">{e.solicitudes[0]?.responsableNombre ?? 'Sin asignar'}</Dato>
           <Dato label="Registrado">{fecha(e.candidato.creadoEn)}</Dato>
         </div>
       </Card>
