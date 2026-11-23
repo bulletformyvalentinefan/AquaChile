@@ -1,7 +1,7 @@
 // Catálogo de herramientas del agente. El LLM elige; el backend valida
 // argumentos, rol, pertenencia y ejecuta con los servicios existentes.
 import { z } from 'zod';
-import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, type Rol } from '../../catalogos.js';
+import { ETAPAS_PLANNER, type Rol } from '../../catalogos.js';
 import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioDocumentos } from '../documentos/documentos.service.js';
@@ -95,11 +95,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
   return [
     {
       nombre: 'buscar_persona',
-      descripcion: 'Busca candidatos por nombre, correo o cargo y devuelve su última solicitud.',
+      descripcion: 'Busca candidatos por nombre o correo y devuelve su última solicitud.',
       argumentos: '{"q": string, "limite"?: number}',
       esquema: z.object({
         q: z.string().trim().min(2).max(120),
-        limite: z.number().int().min(1).max(20).default(10),
+        limite: z.coerce.number().int().min(1).max(20).default(10),
       }).strict(),
       roles: ROLES_INTERNOS,
       requiereConfirmacion: false,
@@ -140,7 +140,6 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
           ? args.candidatoId
           : (await solicitudDe(solicitudId!)).candidatoId;
         const exp = await deps.expediente.obtener(candidatoId, ctx.usuario.rol);
-        if (!exp) throw noEncontrado('Candidato');
         return {
           candidato: {
             id: exp.candidato.id, nombre: exp.candidato.nombre, correo: exp.candidato.correo,
@@ -165,7 +164,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       argumentos: '{"estado"?: "Pendiente" | "Aceptada" | "Rechazada", "limite"?: number}',
       esquema: z.object({
         estado: z.enum(['Pendiente', 'Aceptada', 'Rechazada']).optional(),
-        limite: z.number().int().min(1).max(50).default(20),
+        limite: z.coerce.number().int().min(1).max(50).default(20),
       }).strict(),
       roles: ROLES_INTERNOS,
       requiereConfirmacion: false,
@@ -256,11 +255,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'cambiar_estado',
-      descripcion: 'Cambia el estado de una solicitud (Pendiente, En proceso, Finalizada).',
-      argumentos: '{"solicitudId": uuid, "estado": "Pendiente" | "En proceso" | "Finalizada"}',
+      descripcion: 'Cambia el estado de una solicitud. Para finalizarla hay que completar la evaluación desde la consola.',
+      argumentos: '{"solicitudId": uuid, "estado": "Pendiente" | "En proceso"}',
       esquema: z.object({
         solicitudId: z.uuid(),
-        estado: z.enum(ESTADOS_SOLICITUD),
+        estado: z.enum(['Pendiente', 'En proceso']),
       }).strict(),
       roles: ROLES_INTERNOS,
       requiereConfirmacion: true,
@@ -352,7 +351,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       esquema: z.object({
         solicitudId: z.uuid(),
         fecha: z.iso.date(),
-        hora: z.string().regex(/^\d{2}:\d{2}$/),
+        hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       }).strict(),
       roles: ROLES_INTERNOS,
       requiereConfirmacion: true,

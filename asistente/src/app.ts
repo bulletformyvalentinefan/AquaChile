@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { z } from 'zod';
 import { config, llmConfigurado } from './config.js';
 import { seleccionarConocimiento } from './conocimiento.js';
-import { validarSalida } from './guardrails.js';
+import { validarSalida, validarSalidaAgente } from './guardrails.js';
 import { ErrorLlm, generar, type RespuestaLLm } from './llm.js';
 import { sanitizarPerfil } from './politicaPerfil.js';
 import { construirMensajes, construirMensajesAgente, type MensajeLlm } from './prompt.js';
@@ -59,7 +59,8 @@ const chatSchema = z
         z
           .object({
             rol: z.enum(['usuario', 'asistente']),
-            texto: z.string().max(2000),
+            // Los resultados de herramientas viajan en el historial del agente.
+            texto: z.string().max(12000),
           })
           .strict(),
       )
@@ -171,7 +172,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
       // aplican los fallbacks de texto plano, que romperían el contrato.
       if (esAgente) {
         res.json({
-          respuesta: texto,
+          respuesta: validarSalidaAgente(texto),
           modelo,
           ...(perfil?.inyeccionDetectada
             ? { aviso: 'Se descartó contenido no confiable del perfil antes de responder.' }

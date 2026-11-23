@@ -1006,11 +1006,12 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
 }
 
 // Acciones del agente en memoria para probar propuestas y confirmaciones.
-export function crearRepoAccionesFake(): RepoAcciones {
+export function crearRepoAccionesFake(): RepoAcciones & { datos: AccionAsistente[] } {
   const datos: AccionAsistente[] = [];
   let n = 0;
   const obtener = (id: string) => datos.find((a) => a.id === id);
   return {
+    datos,
     async crear(d) {
       n += 1;
       const accion: AccionAsistente = {
@@ -1036,8 +1037,22 @@ export function crearRepoAccionesFake(): RepoAcciones {
       const a = obtener(id);
       return a && a.usuarioId === usuarioId ? a : null;
     },
+    async reclamar(id, usuarioId) {
+      const a = obtener(id);
+      if (
+        !a ||
+        a.usuarioId !== usuarioId ||
+        a.estado !== 'propuesta' ||
+        a.confirmadoEn !== null ||
+        new Date(a.expiraEn).getTime() <= Date.now()
+      ) return null;
+      a.confirmadoEn = '2026-11-23T00:01:00Z';
+      return a;
+    },
     async listarPendientes(conversacionId) {
-      return datos.filter((a) => a.conversacionId === conversacionId && a.estado === 'propuesta');
+      return datos.filter(
+        (a) => a.conversacionId === conversacionId && a.estado === 'propuesta' && a.confirmadoEn === null,
+      );
     },
     async marcarEjecutada(id, resultado) {
       const a = obtener(id);
@@ -1050,14 +1065,14 @@ export function crearRepoAccionesFake(): RepoAcciones {
     },
     async marcarCancelada(id) {
       const a = obtener(id);
-      if (!a || a.estado !== 'propuesta') return null;
+      if (!a || a.estado !== 'propuesta' || a.confirmadoEn !== null) return null;
       a.estado = 'cancelada';
       a.confirmadoEn = '2026-11-23T00:01:00Z';
       return a;
     },
     async marcarError(id, error) {
       const a = obtener(id);
-      if (!a) return null;
+      if (!a || a.estado !== 'propuesta') return null;
       a.estado = 'error';
       a.error = error;
       return a;

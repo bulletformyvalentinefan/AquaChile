@@ -34,6 +34,9 @@ export interface NuevaAccion {
 export interface RepoAcciones {
   crear(datos: NuevaAccion): Promise<AccionAsistente>;
   obtener(id: string, usuarioId: string): Promise<AccionAsistente | null>;
+  // Reclama una propuesta de forma atómica antes de ejecutarla: solo una
+  // confirmación concurrente obtiene la fila. Evita duplicar correos o reuniones.
+  reclamar(id: string, usuarioId: string): Promise<AccionAsistente | null>;
   listarPendientes(conversacionId: string): Promise<AccionAsistente[]>;
   marcarEjecutada(id: string, resultado: Record<string, unknown>): Promise<AccionAsistente | null>;
   marcarCancelada(id: string): Promise<AccionAsistente | null>;
@@ -87,11 +90,24 @@ export function crearRepoAcciones(consultar: Consultar): RepoAcciones {
       return fila ?? null;
     },
 
+    async reclamar(id, usuarioId) {
+      const [fila] = await consultar<AccionAsistente>(
+        `update public.asistente_acciones
+            set confirmado_en = now()
+          where id = $1 and usuario_id = $2 and estado = 'propuesta'
+            and confirmado_en is null and expira_en > now()
+          returning ${CAMPOS}`,
+        [id, usuarioId],
+      );
+      return fila ?? null;
+    },
+
     listarPendientes: (conversacionId) =>
       consultar<AccionAsistente>(
         `select ${CAMPOS}
            from public.asistente_acciones
-          where conversacion_id = $1 and estado = 'propuesta' and expira_en > now()
+          where conversacion_id = $1 and estado = 'propuesta'
+            and confirmado_en is null and expira_en > now()
           order by creado_en desc
           limit 20`,
         [conversacionId],
@@ -115,7 +131,7 @@ export function crearRepoAcciones(consultar: Consultar): RepoAcciones {
       const [fila] = await consultar<AccionAsistente>(
         `update public.asistente_acciones
             set estado = 'cancelada', confirmado_en = now()
-          where id = $1 and estado = 'propuesta'
+          where id = $1 and estado = 'propuesta' and confirmado_en is null
           returning ${CAMPOS}`,
         [id],
       );
@@ -126,7 +142,7 @@ export function crearRepoAcciones(consultar: Consultar): RepoAcciones {
       const [fila] = await consultar<AccionAsistente>(
         `update public.asistente_acciones
             set estado = 'error', error = $2, confirmado_en = now()
-          where id = $1
+          where id = $1 and estado = 'propuesta'
           returning ${CAMPOS}`,
         [id, error],
       );

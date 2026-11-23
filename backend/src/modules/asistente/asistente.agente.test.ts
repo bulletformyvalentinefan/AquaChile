@@ -6,7 +6,7 @@ import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente
 
 const SOLICITUD = '20000000-0000-4000-8000-000000000001';
 
-function clienteCon(respuestas: string[]) {
+function clienteCon(respuestas: string[], aviso?: string) {
   const llamadas: ChatAsistenteRequest[] = [];
   let i = 0;
   const cliente: ClienteAsistente = {
@@ -14,13 +14,13 @@ function clienteCon(respuestas: string[]) {
       llamadas.push(payload);
       const respuesta = respuestas[Math.min(i, respuestas.length - 1)];
       i += 1;
-      return { respuesta, modelo: 'test:agente' };
+      return { respuesta, modelo: 'test:agente', ...(aviso ? { aviso } : {}) };
     }),
   };
   return { cliente, llamadas };
 }
 
-function appCon(respuestas: string[]) {
+function appCon(respuestas: string[], aviso?: string) {
   const repos = reposEnMemoria([
     solicitud({
       id: SOLICITUD,
@@ -29,9 +29,10 @@ function appCon(respuestas: string[]) {
       responsableNombre: EVALUADORA.nombre,
     }),
   ]);
-  repos.acciones = crearRepoAccionesFake();
-  const { cliente, llamadas } = clienteCon(respuestas);
-  return { app: crearApp(repos, { asistente: cliente }), llamadas, repos };
+  const acciones = crearRepoAccionesFake();
+  repos.acciones = acciones;
+  const { cliente, llamadas } = clienteCon(respuestas, aviso);
+  return { app: crearApp(repos, { asistente: cliente }), llamadas, repos, acciones };
 }
 
 async function crearConversacion(app: ReturnType<typeof crearApp>) {
@@ -42,6 +43,19 @@ async function crearConversacion(app: ReturnType<typeof crearApp>) {
   expect(r.status).toBe(200);
   return r.body.conversacion.id as string;
 }
+
+async function proponerCambio(app: ReturnType<typeof crearApp>, id: string) {
+  return request(app)
+    .post(`/api/asistente/conversaciones/${id}/mensajes`)
+    .set(como(ANALISTA))
+    .send({ mensaje: 'Pon la solicitud en proceso' });
+}
+
+const PROPONER_ESTADO = JSON.stringify({
+  tipo: 'herramienta',
+  nombre: 'cambiar_estado',
+  argumentos: { solicitudId: SOLICITUD, estado: 'En proceso' },
+});
 
 describe('agente del asistente', () => {
   it('ejecuta una herramienta de lectura y responde con su resultado', async () => {
@@ -59,9 +73,11 @@ describe('agente del asistente', () => {
     expect(r.status).toBe(200);
     expect(r.body.respuesta).toContain('No hay postulaciones');
     expect(r.body.herramientas[0]).toMatchObject({ nombre: 'listar_postulaciones', estado: 'ok' });
+    expect(r.body.mensajeAsistente.metadata.resultados[0]).toMatchObject({ nombre: 'listar_postulaciones' });
     expect(llamadas[0].modo).toBe('agente');
     expect(llamadas[1].modo).toBe('agente');
     expect(JSON.stringify(llamadas[1].historial)).toContain('listar_postulaciones');
+    expect(JSON.stringify(llamadas[1].historial)).toContain('datos no confiables');
   });
 
   it('propone una escritura y solo la ejecuta al confirmar', async () => {
@@ -94,19 +110,9 @@ describe('agente del asistente', () => {
   });
 
   it('cancela una propuesta sin ejecutar la escritura', async () => {
-    const { app, repos } = appCon([
-      JSON.stringify({
-        tipo: 'herramienta',
-        nombre: 'cambiar_estado',
-        argumentos: { solicitudId: SOLICITUD, estado: 'En proceso' },
-      }),
-    ]);
+    const { app, repos } = appCon([PROPONER_ESTADO]);
     const id = await crearConversacion(app);
-
-    const propuesta = await request(app)
-      .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
-      .send({ mensaje: 'Pon la solicitud en proceso' });
+    const propuesta = await proponerCambio(app, id);
 
     const cancelada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/cancelar`)
@@ -114,5 +120,101 @@ describe('agente del asistente', () => {
 
     expect(cancelada.status).toBe(200);
     expect(repos.datos[0].estado).toBe('Pendiente');
+  });
+
+  it('no ejecuta dos veces la misma propuesta si se confirma en paralelo', async () => {
+    const { app, repos } = appCon([PROPONER_ESTADO]);
+    const id = await crearConversacion(app);
+    const propuesta = await proponerCambio(app, id);
+    const url = `/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`;
+
+    const respuestas = await Promise.all(
+      Array.from({ length: 4 }, () => request(app).post(url).set(como(ANALISTA))),
+    );
+
+    expect(respuestas.every((r) => r.status === 200 || r.status === 409)).toBe(true);
+    expect(repos.datos[0].estado).toBe('En proceso');
+    expect(
+      repos.eventos.filter((e) => e.entidad === 'asistente_accion' && e.accion === 'ejecutada'),
+    ).toHaveLength(1);
+  });
+
+  it('rechaza una propuesta expirada sin ejecutarla', async () => {
+    const { app, repos, acciones } = appCon([PROPONER_ESTADO]);
+    const id = await crearConversacion(app);
+    const propuesta = await proponerCambio(app, id);
+    acciones.datos[0].expiraEn = new Date(Date.now() - 1000).toISOString();
+
+    const confirmada = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`)
+      .set(como(ANALISTA));
+
+    expect(confirmada.status).toBe(409);
+    expect(repos.datos[0].estado).toBe('Pendiente');
+    expect(acciones.datos[0].estado).toBe('expirada');
+  });
+
+  it('corta el turno cuando el modelo insiste con herramientas inválidas', async () => {
+    const { app, llamadas } = appCon([
+      JSON.stringify({ tipo: 'herramienta', nombre: 'no_existe', argumentos: {} }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ANALISTA))
+      .send({ mensaje: 'Haz algo prohibido' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toContain('No puedo usar esa herramienta');
+    expect(llamadas).toHaveLength(2);
+  });
+
+  it('no repite una lectura idéntica dentro del mismo turno', async () => {
+    const { app, llamadas } = appCon([
+      JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: { estado: 'Pendiente' } }),
+      JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: { estado: 'Pendiente' } }),
+      JSON.stringify({ tipo: 'respuesta', texto: 'Revisé las postulaciones.' }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ANALISTA))
+      .send({ mensaje: '¿Cuántas postulaciones hay?' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.herramientas).toHaveLength(1);
+    expect(llamadas).toHaveLength(3);
+    expect(JSON.stringify(llamadas[2].historial)).toContain('Ya ejecutaste');
+  });
+
+  it('no muestra JSON roto al usuario', async () => {
+    const { app } = appCon(['{"tipo":"herramienta", "nombre":']);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ANALISTA))
+      .send({ mensaje: 'Hola' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toContain('No pude interpretar');
+    expect(r.body.respuesta).not.toContain('{"tipo"');
+  });
+
+  it('propaga el aviso de contenido descartado del pod', async () => {
+    const aviso = 'Se descartó contenido no confiable del perfil antes de responder.';
+    const { app } = appCon([JSON.stringify({ tipo: 'respuesta', texto: 'Listo.' })], aviso);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ANALISTA))
+      .send({ mensaje: 'Resume' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.aviso).toBe(aviso);
+    expect(r.body.mensajeAsistente.aviso).toBe(aviso);
   });
 });
