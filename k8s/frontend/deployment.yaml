@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/bulletformyvalentinefan/aquachile-web:64 # {"$imagepolicy": "flux-system:aquachile-web-policy"}
+          image: ghcr.io/bulletformyvalentinefan/aquachile-web:65 # {"$imagepolicy": "flux-system:aquachile-web-policy"}
           imagePullPolicy: Always
           ports:
             - name: http
