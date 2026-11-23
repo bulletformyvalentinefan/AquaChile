@@ -95,6 +95,7 @@ export type OperacionOutbox =
   | 'crear_carpeta_sharepoint'
   | 'crear_tarea_planner'
   | 'mover_cv'
+  | 'agendar_entrevista'
   | 'enviar_correo'
   | 'procesar_transcripcion'
   | 'generar_informe';

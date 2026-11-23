@@ -65,6 +65,34 @@ describe('worker M365', () => {
     expect(repos.outboxDatos[0].status).toBe('ok');
   });
 
+  it('procesa el agendamiento de la entrevista', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'agendar_entrevista', {
+      fecha: '2026-11-25',
+      hora: '10:00',
+      organizador: 'reclutamiento@demo.cl',
+    });
+    const agendarEntrevista = vi.fn(async () => {});
+
+    const procesadas = await procesarLote({
+      cliente: clienteFalso(),
+      outbox: repos.outbox,
+      workspace: repos.m365,
+      guardarResultado: async () => {},
+      agendarEntrevista,
+    });
+
+    expect(procesadas).toBe(1);
+    expect(agendarEntrevista).toHaveBeenCalledWith(
+      '20000000-0000-4000-8000-000000000001',
+      '2026-11-25',
+      '10:00',
+      'reclutamiento@demo.cl',
+    );
+    expect(repos.outboxDatos[0].status).toBe('ok');
+  });
+
   it('no procesa sin workspace configurado', async () => {
     const repos = reposEnMemoria();
     await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'crear_carpeta_sharepoint', { nombre: 'X' });

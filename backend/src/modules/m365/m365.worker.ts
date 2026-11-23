@@ -11,6 +11,7 @@ export interface DepsWorker {
   workspace: RepoM365;
   guardarResultado: (aggregateId: string, cambios: Record<string, string>) => Promise<void>;
   moverCv?: (solicitudId: string, cv: CvPublico) => Promise<void>;
+  agendarEntrevista?: (solicitudId: string, fecha: string, hora: string, organizador?: string) => Promise<void>;
   limite?: number;
 }
 
@@ -21,7 +22,7 @@ export async function procesarLote(deps: DepsWorker): Promise<number> {
   const pendientes = await deps.outbox.reclamar(deps.limite ?? 10);
   for (const entrada of pendientes) {
     try {
-      await procesarEntrada(deps.cliente, workspace, deps.guardarResultado, deps.moverCv, entrada);
+      await procesarEntrada(deps.cliente, workspace, deps.guardarResultado, deps.moverCv, deps.agendarEntrevista, entrada);
       await deps.outbox.marcarOk(entrada.id);
     } catch (error) {
       await deps.outbox.marcarError(entrada.id, error instanceof Error ? error.message : 'Error desconocido');
@@ -35,6 +36,7 @@ async function procesarEntrada(
   workspace: WorkspaceM365,
   guardar: (aggregateId: string, cambios: Record<string, string>) => Promise<void>,
   moverCv: DepsWorker['moverCv'],
+  agendarEntrevista: DepsWorker['agendarEntrevista'],
   entrada: EntradaOutbox,
 ): Promise<void> {
   if (entrada.operation === 'crear_carpeta_sharepoint') {
@@ -79,6 +81,16 @@ async function procesarEntrada(
     if (!cv?.itemId) return;
     if (!moverCv) throw new Error('Falta el manejador para mover el CV');
     await moverCv(entrada.aggregateId, cv);
+    return;
+  }
+
+  if (entrada.operation === 'agendar_entrevista') {
+    const fecha = String(entrada.payload.fecha ?? '');
+    const hora = String(entrada.payload.hora ?? '');
+    const organizador = entrada.payload.organizador ? String(entrada.payload.organizador) : undefined;
+    if (!fecha || !hora) throw new Error('Falta la fecha u hora de la entrevista');
+    if (!agendarEntrevista) throw new Error('Falta el manejador para agendar la entrevista');
+    await agendarEntrevista(entrada.aggregateId, fecha, hora, organizador);
     return;
   }
 

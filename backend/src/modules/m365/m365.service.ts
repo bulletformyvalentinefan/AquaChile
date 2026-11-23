@@ -356,11 +356,26 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       });
     },
 
-    // Agenda la entrevista: crea el evento de Teams, guarda el enlace y encola
-    // la carpeta de SharePoint y la tarea de Planner.
+    // Agenda al instante: guarda fecha/hora y deja Teams en el outbox.
     async agendar(id: string, fecha: string, hora: string, organizador?: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
+
+      await solicitudes.marcarReunion(id, {
+        fechaEntrevista: fecha,
+        horaEntrevista: hora,
+        teamsMeetingId: null,
+        joinWebUrl: null,
+      });
+      await outbox.encolar(id, 'agendar_entrevista', { fecha, hora, organizador: organizador ?? null });
+      return { solicitud: await solicitudes.obtener(id), joinWebUrl: null };
+    },
+
+    // Worker: crea la reunión de Teams, mueve Planner y notifica.
+    async crearReunionEntrevista(id: string, fecha: string, hora: string, organizador?: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      if (solicitud.joinWebUrl) return;
       const candidato = await candidatos.obtener(solicitud.candidatoId);
       if (!candidato) throw noEncontrado('Candidato');
 

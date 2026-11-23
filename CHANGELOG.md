@@ -6,15 +6,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
-## [Aceptación rápida de postulaciones] — 2026-11-22
+## [Aceptación y agenda rápidas] — 2026-11-22
 
 ### Changed
 - Aceptar ya no espera a SharePoint: registra el CV y encola la creación de la carpeta y el movimiento en el outbox.
+- Agendar una entrevista guarda fecha/hora al instante y encola la creación de la reunión de Teams, el movimiento en Planner y los correos.
 - El worker de Microsoft 365 procesa el outbox cada 5 segundos.
-- La UI siempre muestra el link del candidato y avisa que la carpeta y el CV se están preparando en SharePoint.
+- La UI mueve la tarjeta de inmediato y avisa que la carpeta, el CV y Teams se están preparando.
 
 ### Verification
-- Backend: 138 pruebas.
+- Backend: 140 pruebas.
 - Frontend: 103 pruebas.
 
 ---

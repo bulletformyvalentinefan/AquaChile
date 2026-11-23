@@ -20,7 +20,7 @@ export function PlannerPage() {
   const rol = usuario?.rol ?? 'jefatura';
   const puedeAsignar = puede(rol, 'editarSolicitud');
   const puedeAgendar = puede(rol, 'agendarEntrevista');
-  const { datos, cargando, error, recargar } = useCarga(() => apiM365.tablero(), []);
+  const { datos, setDatos, cargando, error, recargar } = useCarga(() => apiM365.tablero(), []);
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
   const [limites, setLimites] = useState<Record<string, number>>({});
@@ -115,10 +115,16 @@ export function PlannerPage() {
     setGuardando(true);
     setErrorAccion('');
     try {
-      await apiM365.agendar(entrevista.tarea.solicitudId, fecha, hora);
+      const res = await apiM365.agendar(entrevista.tarea.solicitudId, fecha, hora);
+      const bucketId = datos?.buckets.find((b) => b.nombre === 'Entrevista Agendada')?.id ?? 'Entrevista Agendada';
+      setDatos((d) => d ? {
+        ...d,
+        tareas: d.tareas.map((t) => t.solicitudId === entrevista.tarea.solicitudId
+          ? { ...t, bucketId, bucketNombre: 'Entrevista Agendada', etapaPlanner: 'Entrevista Agendada', fechaEntrevista: fecha, horaEntrevista: hora, joinWebUrl: res.joinWebUrl }
+          : t),
+      } : d);
       setEntrevista(null);
       setDetalle(null);
-      await recargar();
     } catch (e) {
       setErrorAccion(mensajeError(e));
     } finally {

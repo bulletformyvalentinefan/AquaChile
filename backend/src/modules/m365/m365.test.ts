@@ -208,6 +208,20 @@ describe('/api/m365', () => {
     expect(r.body[0].urlReunion).toContain('teams.microsoft.com');
   });
 
+  it('agenda sin esperar a Teams y encola la reunión', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/agendar`)
+      .set(como(ANALISTA))
+      .send({ fecha: '2026-11-25', hora: '10:00' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.solicitud.etapaPlanner).toBe('Entrevista Agendada');
+    expect(repos.outboxDatos.map((o) => o.operation)).toContain('agendar_entrevista');
+  });
+
   it('encuela la creación de la carpeta de SharePoint de una solicitud', async () => {
     const repos = reposEnMemoria([solicitud({ responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre })]);
     const servidor = crearApp(repos, { clienteM365: clienteFalso() });

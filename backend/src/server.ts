@@ -123,6 +123,9 @@ const intervaloWorker = setInterval(() => {
     workspace: repoM365,
     guardarResultado,
     moverCv: (id, cv) => servicioM365.moverCv(id, cv),
+    agendarEntrevista: async (id, fecha, hora, organizador) => {
+      await servicioM365.crearReunionEntrevista(id, fecha, hora, organizador);
+    },
   }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 5_000);
 intervaloWorker.unref();
