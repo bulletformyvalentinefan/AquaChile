@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Panel
 > **Dueño:** Equipo
-> **Última revisión:** 2026-11-21
+> **Última revisión:** 2026-11-23
 > **Implementado en:** —
 > **Reemplaza / Reemplazado por:** —
 
@@ -13,18 +13,18 @@
 
 > **Fase 2 · Especificación de evolución** (2026-11-10) · **M365 Fases 1–3 implementadas** (2026-11-19)
 
-La documentación de la siguiente versión está especificada. La integración Microsoft 365 ya cubre lectura, escritura, reuniones, transcripciones e informes Excel; el resto de `docs/evolucion/` sigue sin implementar. El siguiente paso es **S0 · Fundación**.
+La documentación de la siguiente versión está especificada. La integración Microsoft 365 ya cubre lectura, escritura, reuniones, transcripciones e informes Excel; S1 y S2 tienen su primera vertical implementada. El siguiente paso es **cerrar S0** (auth real y E2E) y avanzar en **S3**.
 
 | Fase | Estado | Qué incluye |
 |---|---|---|
 | **0 · Fundación documental** | Completada | README, arquitectura, API, testing, despliegue y entregables |
 | **1 · Producto y mercado** | Completada | Estudio de mercado, plan profesional y tesis de producto |
 | **2 · Especificación de evolución** | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
-| **3 · Implementación S0** | Siguiente | Auth real, auditoría base, expediente shell, seed y E2E |
-| **4 · Implementación S1–S3** | Planificada | Requisiciones, expediente, evaluación e informe |
+| **3 · Implementación S0** | Parcial | Auth demo, auditoría base, expediente y seed; faltan auth real y E2E |
+| **4 · Implementación S1–S3** | Parcial | S1 y S2 iniciales implementadas; S3 pendiente |
 | **5 · Piloto y operación** | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
 
-**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación del producto. M365 ya está implementado en Express; las demás features **no**. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
+**Qué significa estar en Fase 2:** los documentos de `docs/evolucion/` son la especificación del producto. M365, S1 y S2 tienen implementación inicial; el resto de `docs/evolucion/` sigue como especificación. No se debe presentar como hecho lo que está en hoja de ruta. Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md).
 
 ---
 
@@ -32,7 +32,7 @@ La documentación de la siguiente versión está especificada. La integración M
 
 | Estado | Entradas | Qué son |
 |---|---:|---|
-| **Vigente** | 23 | Documentos que describen el código u operación actual |
+| **Vigente** | 24 | Documentos que describen el código u operación actual |
 | **Implementado** | 15 áreas | Features construidas, registradas en [`IMPLEMENTADO.md`](IMPLEMENTADO.md) |
 | **Implementado (parcial)** | 2 | Documentos que describen una feature parcial |
 | **En progreso** | 0 | No hay documentos en construcción |
@@ -41,7 +41,7 @@ La documentación de la siguiente versión está especificada. La integración M
 | **Histórico** | 2 | Referencia o contexto superado |
 | **Archivado** | 2 | Movidos a `docs/archivo/` |
 
-**Total de entradas de documentación:** 59 (incluye READMEs de código y paneles).
+**Total de entradas de documentación:** 60 (incluye READMEs de código y paneles).
 
 > Los conteos se actualizan a mano al cambiar el índice. Si agregas o archivas un documento, actualiza esta tabla y `docs/README.md`.
 
@@ -67,7 +67,7 @@ La documentación de la siguiente versión está especificada. La integración M
 | S1 Reclutamiento | Implementado (parcial) | `backend/src/modules/s1/`, `frontend/src/pages/Requisiciones*`, `Empleos*` |
 | S2 Expediente | Implementado (parcial) | `backend/src/modules/expediente/`, `auditoria/`, `portal/`, `frontend/src/pages/ExpedientePage.tsx` |
 | Notificaciones | Implementado | `backend/src/modules/notificaciones/`, migración `20261120120000` |
-| Testing | Implementado | 54 archivos, 241 pruebas |
+| Testing | Implementado | 76 archivos, 404 pruebas |
 | Documentación | Implementado | Este índice y guías |
 
 **Parcial:** auth real, RLS, retención de documentos, auditoría de accesos, notificaciones entrantes, M365 (validación con tenant real, SSO, plantillas/cell mapping e importación delta), S1 (adjuntos públicos, knockout y aprobación finanzas) y S2 (retención, export y derechos resueltos).
@@ -116,7 +116,8 @@ Ver [`IMPLEMENTADO.md`](IMPLEMENTADO.md) para el detalle y la evidencia.
 | 2026-11-21 | Reconciliación documental | README, estado, implementado y referencias alineados con el código |
 | 2026-11-21 | S1/S2 inicial | Requisiciones, perfiles, portal, expediente, auditoría y notificaciones |
 | 2026-11-21 | SharePoint/Planner únicos | Archivos y Planner leen Graph; carpetas y tarjetas automáticas |
-| — | 3 · Implementación S0 | Pendiente |
+| 2026-11-23 | Agente Salmi | OpenCode Go, agente con herramientas y confirmación; conteos de pruebas al día |
+| — | 3 · Implementación S0 | Parcial: faltan auth real y E2E |
 
 ---
 

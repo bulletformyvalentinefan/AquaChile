@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 - Identidad del usuario en el chat, conversaciones de nuevas postulaciones y cambio de contexto.
 - Migración `asistente_acciones`, tipos de mensaje y contexto `postulaciones`.
 - Frontend: chip de identidad, trazas de herramientas, tarjetas de propuesta y botón global Salmi.
+- `metadata.resultados` en cada mensaje para que la UI renderice fichas, tablas y carpetas sin parsear texto.
 
 ### Verification
 - Backend: 166 pruebas. Frontend: 116. Asistente: 38.

@@ -3,6 +3,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 const duracion = Number(process.argv[2] ?? 300) * 1000;
+if (!Number.isFinite(duracion) || duracion <= 0) {
+  console.error('Uso: node scripts/monitor-flujo.mjs [segundos > 0]');
+  process.exit(2);
+}
 const objetivos = [
   { nombre: 'pod-asistente', url: 'http://localhost:8080/salud/ready' },
   { nombre: 'api-local', url: 'http://localhost:3000/api/salud' },
@@ -59,7 +63,7 @@ const timer = setInterval(() => {
     clearInterval(timer);
     console.log('\nREPORTE DEL MONITOR');
     console.log(errores.length ? JSON.stringify(errores.slice(-50), null, 2) : 'Sin errores detectados.');
-    process.exit(0);
+    process.exit(errores.length ? 1 : 0);
   }
   void revisar();
 }, 10_000);

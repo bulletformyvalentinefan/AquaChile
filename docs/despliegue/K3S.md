@@ -20,7 +20,7 @@ Traefik Ingress (k3s)
    ├── /       → aquachile-web  (nginx, :8080)
    └── /api    → aquachile-api  (Express, :3000) → PostgreSQL Supabase
                      │
-                     └── interno → aquachile-asistente (ClusterIP, :8080) → OpenRouter
+                     └── interno → aquachile-asistente (ClusterIP, :8080) → OpenCode Go / OpenRouter
 ```
 
 El pod `aquachile-asistente` no tiene Ingress: solo lo llama `aquachile-api`.
@@ -44,7 +44,7 @@ Publica:
 - `ghcr.io/bulletformyvalentinefan/aquachile-web`
 - `ghcr.io/bulletformyvalentinefan/aquachile-asistente`
 
-Cada imagen queda con dos tags: `latest` y el SHA del commit.
+Cada imagen queda con tres tags: el SHA del commit, el número de ejecución y `latest`.
 
 Si el repositorio o los paquetes son privados, necesitarás un secreto de pull en
 el clúster (PAT con permiso `read:packages`). El comando está en el paso 2,
@@ -96,12 +96,15 @@ Crea los secretos del asistente (las claves reales no se suben al repo):
 
 ```bash
 sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
+  --from-literal=OPENCODE_API_KEY='oc_sk_...' \
   --from-literal=OPENROUTER_API_KEY='sk-or-v1-...' \
   --from-literal=ASISTENTE_INTERNAL_TOKEN="$(openssl rand -hex 32)"
 ```
 
-El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe la
-API key de OpenRouter.
+`OPENROUTER_API_KEY` es opcional si la cadena solo usa OpenCode Go.
+
+El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe las
+API keys de los proveedores.
 
 Si los paquetes de GHCR son privados, crea también el secreto de pull:
 
@@ -116,7 +119,7 @@ unset GHCR_USER GHCR_PAT
 ```
 
 El `CORS_ORIGIN` y el resto de variables no sensibles están en
-`k8s/configmap.yaml`.
+`k8s/backend/configmap.yaml`.
 
 ## 3. Aplicar los manifiestos
 
@@ -146,7 +149,7 @@ curl http://localhost:8080/salud
 curl http://localhost:8080/salud/ready
 ```
 
-`/salud/ready` responde `503` si falta `OPENROUTER_API_KEY`.
+`/salud/ready` responde `503` si no hay ninguna API key de LLM configurada.
 
 
 Si `/api/salud/ready` responde `503`, revisa los logs:
@@ -172,14 +175,7 @@ futuro quitas `hostNetwork`, cambia el servicio a
 El Ingress no define TLS: Cloudflare termina el TLS y el túnel entra por HTTP
 al clúster.
 
-## 6. Actualizar una versión
-
-Si Flux esta instalado, Git es la fuente de verdad: no usar `set image` ni
-editar ConfigMaps a mano como cambio permanente. Flux puede revertirlos. Los
-comandos imperativos de esta seccion son para instalaciones sin Flux o una
-intervencion coordinada con la reconciliacion.
-
-### IP de cliente y cuotas
+## 5.1 IP de cliente y cuotas
 
 `TRUST_PROXY` acepta IP/CIDR separados por coma, no un número de saltos.
 Antes de desplegar, completar `k8s/backend/configmap.yaml` con las direcciones de los
@@ -225,15 +221,25 @@ su propia cuota. Para el despliegue de una réplica se mantiene este comportamie
 antes de escalar, o si las cuotas deben sobrevivir reinicios, usar un store
 compartido persistente. No se garantiza una cuota diaria durable con memoria local.
 
-### Índices de búsqueda
+## 5.2 Índices de búsqueda
 
 La migración `supabase/migrations/20261102180000_indices_busqueda.sql` agrega
-`pg_trgm` e índices GIN para búsquedas parciales de candidatos y cargos.
-Aplicarla mediante el flujo habitual de migraciones de Supabase antes de medir
-rendimiento. Los tests unitarios verifican consultas y límites, no el plan de
-ejecución en la base remota. Las APIs devuelven arrays con `limit` (1–200, por
-defecto 200) y `offset` (por defecto 0); recorrer páginas para obtener más filas.
-Esto incluye postulaciones; su bandeja muestra 50 filas por pagina.
+`pg_trgm` e índices GIN para búsquedas parciales de candidatos y cargos. La
+migración `20261123200000_endurecer_rls_e_indices.sql` habilita RLS en las tablas
+de S1 y agrega índices para duplicados de postulación, requisiciones propias,
+cuota de correo y recordatorios. Aplicarlas mediante el flujo habitual de
+migraciones de Supabase antes de medir rendimiento. Los tests unitarios verifican
+consultas y límites, no el plan de ejecución en la base remota. Las APIs devuelven
+arrays con `limit` (1–200, por defecto 200) y `offset` (por defecto 0); recorrer
+páginas para obtener más filas. Esto incluye postulaciones; su bandeja muestra 50
+filas por pagina.
+
+## 6. Actualizar una versión
+
+Si Flux esta instalado, Git es la fuente de verdad: no usar `set image` ni
+editar ConfigMaps a mano como cambio permanente. Flux puede revertirlos. Los
+comandos imperativos de esta seccion son para instalaciones sin Flux o una
+intervencion coordinada con la reconciliacion.
 
 El workflow publica la imagen con el SHA del commit. Para fijar una versión:
 
@@ -243,7 +249,7 @@ sudo kubectl -n aquachile set image deployment/aquachile-api \
 sudo kubectl -n aquachile rollout status deployment/aquachile-api
 ```
 
-Para volver a `latest`:
+Para volver a `latest` (solo sin Flux):
 
 ```bash
 sudo kubectl -n aquachile set image deployment/aquachile-api \

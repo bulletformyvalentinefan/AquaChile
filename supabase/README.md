@@ -34,7 +34,7 @@ El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es l
 | `acceso_candidato` | Tokens hasheados del portal del candidato. |
 | `solicitudes_derecho` | Solicitudes de acceso, rectificación o supresión. |
 
-Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres.
+Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase queda denegada por defecto y solo accede el backend con su conexión Postgres. La migración `20261123200000_endurecer_rls_e_indices.sql` completa las tablas de S1.
 
 ## Estructura
 
@@ -73,7 +73,7 @@ El seed **reinicia la base de demo desde cero**: vacía las tablas de la aplicac
 
 Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 60 solicitudes (20 por cada estado del proceso), 40 evaluaciones (20 borradores y 20 completadas), 180 documentos (metadatos de CV, entrevista e informe), 60 postulaciones (20 por estado del triaje) y 20 conversaciones del asistente.
 
-> **Pendiente:** `seed.sql` todavía inserta la columna `documentos.contenido`, eliminada por la migración `20261119140000_m365_documentos.sql`. Hay que actualizarlo antes de volver a cargar la demo.
+Los documentos del seed usan un enlace ficticio (`example.invalid`) porque el binario vive en SharePoint. Para probar la descarga hay que cargar archivos reales desde la app y configurar el workspace M365.
 
 ```bash
 npx supabase db query --remote --yes --file supabase/seed.sql

@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aquachile-asistente-ingress
+  namespace: aquachile
+spec:
+  podSelector:
+    matchLabels:
+      app: aquachile-asistente
+  policyTypes:
+    - Ingress
+  ingress:
+    # Solo la API usa este Service; el token interno valida además cada request.
+    - from:
+        - podSelector:
+            matchLabels:
+              app: aquachile-api
+      ports:
+        - protocol: TCP
+          port: 8080

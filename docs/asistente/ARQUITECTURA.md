@@ -34,7 +34,7 @@ aquachile-asistente (ClusterIP :8080)
   ├── selecciona conocimiento público
   ├── construye prompt
   ├── OpenCode Go: DeepSeek V4.1 Flash 1017
-  ├── OpenRouter: Gemma → Dots3 (respaldo)
+  ├── OpenRouter: GPT-4o mini → Gemma (respaldo)
   └── valida salida
         │
         ▼
@@ -79,6 +79,7 @@ Reglas:
 - El backend revalida rol, argumentos y pertenencia; no confía en el prompt.
 - Las propuestas expiran a los 10 minutos y se ejecutan una sola vez.
 - Cada propuesta, confirmación, cancelación y error queda en `eventos_auditoria`.
+- Cada mensaje guarda `metadata.resultados` con el JSON de las herramientas para que la UI muestre tablas y tarjetas sin parsear el texto.
 - El chat público no usa este modo ni ve herramientas.
 
 ### Endpoints del agente
@@ -156,19 +157,19 @@ También acepta `candidatoId` para la ficha `/candidatos/:id`:
 | Body inválido o campo desconocido | 400 |
 | Proveedor LLM caído | 503 “Asistente no disponible” |
 | Rate limit público | 429; el widget muestra un fallback determinístico con enlaces útiles |
-| Proveedor LLM caído | 503; el widget muestra un fallback determinístico |
 | Respuesta con recomendación de contratación | Se reemplaza por un fallback seguro |
 
 ## Configuración
 
 Variables no sensibles en `k8s/asistente/configmap.yaml`.
-Secretos en `aquachile-asistente-secrets`: `OPENROUTER_API_KEY` y
-`ASISTENTE_INTERNAL_TOKEN`. El backend solo recibe el token interno.
+Secretos en `aquachile-asistente-secrets`: `OPENCODE_API_KEY`,
+`OPENROUTER_API_KEY` (respaldo opcional) y `ASISTENTE_INTERNAL_TOKEN`. El
+backend solo recibe el token interno.
 
 ## Decisiones
 
 - Sin OpenRouteService ni mapas en esta versión.
 - Sin streaming en el MVP; se muestra “Salmi está pensando…”.
-- Sin persistencia de conversaciones en el servidor; el historial vive en `sessionStorage`.
+- Las conversaciones internas se persisten en `conversaciones` y `conversacion_mensajes`; el chat público mantiene el historial en `sessionStorage`.
 - Sin RAG vectorial: FAQ pequeño con búsqueda por palabras clave.
 - Sin decisiones de contratación: solo resumen, brechas y preguntas.

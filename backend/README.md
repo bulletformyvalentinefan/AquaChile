@@ -19,7 +19,7 @@ El backend es la única capa que habla con PostgreSQL/Supabase. El frontend cons
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
 - Gestiona requisiciones, catálogos, perfiles de cargo y el portal de empleo.
 - Expone el expediente consolidado y el acceso tokenizado del candidato.
-- Encola y envía correos transaccionales por HTTP (Maddy/smtp2http) o los registra en logs.
+- Encola y envía correos transaccionales por HTTP con Brevo o los registra en logs.
 - Extrae texto de CV, entrevistas e informes para el asistente.
 - Expone indicadores calculados en SQL para el dashboard.
 - Lee y escribe Planner, SharePoint, Teams y Exchange desde Microsoft Graph, cuando el workspace está configurado.
@@ -108,6 +108,8 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `AZURE_TENANT_ID` | En producción | Directory (tenant) ID de la app registration de Microsoft Graph. |
 | `AZURE_CLIENT_ID` | En producción | Application (client) ID de la app registration. |
 | `AZURE_CLIENT_SECRET` | En producción | Client secret; no se guarda en la base ni se expone al frontend. |
+| `GRAPH_WEBHOOK_URL` | No | URL pública del webhook de Graph. Por defecto `CORS_ORIGIN/api/webhooks/graph`. |
+| `GRAPH_WEBHOOK_CLIENT_STATE` | No | Secreto compartido con la suscripción de Graph. Por defecto se deriva de `AZURE_TENANT_ID` y `AZURE_CLIENT_SECRET`. |
 
 El remitente de Exchange (`sender_email`) se configura por workspace desde `/m365`; no es una variable de entorno.
 
@@ -247,7 +249,7 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-21: **23 archivos y 112 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-23: **33 archivos y 186 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 

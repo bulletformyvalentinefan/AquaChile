@@ -14,7 +14,7 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
-> **Fase de documentación:** 2 · Especificación de evolución (2026-11-21) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Fase de documentación:** 2 · Especificación de evolución (2026-11-23) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 ---
 
@@ -84,15 +84,15 @@ Cuentas de demostración (sin contraseña):
 
 ## Estado del producto y de la documentación
 
-**Fase de documentación:** 2 · Especificación de evolución (2026-11-21) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+**Fase de documentación:** 2 · Especificación de evolución (2026-11-23) · [Panel de documentación](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 | Fase | Estado | Qué incluye |
 |---|---|---|
 | 0 · Fundación documental | Completada | README, arquitectura, API, testing, despliegue y entregables |
 | 1 · Producto y mercado | Completada | Estudio de mercado, plan profesional y tesis de producto |
 | 2 · Especificación de evolución | **Actual** | Features, pantallas, roles, flujo, datos, M365, IA y roadmap |
-| 3 · Implementación S0 | Siguiente | Auth real, auditoría base, expediente, seed y E2E |
-| 4 · Implementación S1–S3 | Planificada | Requisiciones, expediente, evaluación e informe |
+| 3 · Implementación S0 | Parcial | Auth demo, auditoría base, expediente y seed; faltan auth real y E2E |
+| 4 · Implementación S1–S3 | Parcial | S1 y S2 iniciales implementadas; S3 pendiente |
 | 5 · Piloto y operación | Futura | SSO, validación con tenant, datos reales, soporte y métricas |
 
 ### Implementado
@@ -102,9 +102,9 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas, Salmi, roles demo y operación en k3s.
 - S1: requisiciones, catálogos, perfiles versionados, portal de empleo y postulación por vacante.
 - S2: auditoría, expediente consolidado, comunicaciones y portal tokenizado del candidato.
-- Notificaciones por correo con cola en Postgres y proveedor HTTP compatible con Maddy/smtp2http.
+- Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Integración Microsoft 365: carpetas automáticas en SharePoint, tarjetas automáticas en Planner, reuniones de Teams, transcripción VTT e informe IA escrito en Excel dentro de la carpeta.
-- 54 archivos y 241 pruebas; CI por paquete.
+- 76 archivos y 404 pruebas; CI por paquete y docs:check.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Parcial
@@ -113,7 +113,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 
 ### Hoja de ruta
 
-- Requisiciones, perfil de cargo, portal de empleo, portal del candidato, batería de tests, entrevistas con scorecard, informes PDF, retención y IA con evidencia.
+- Batería de tests, entrevistas con scorecard, informes PDF, retención, IA con evidencia y cierre de S3.
 - Detalle: [docs/evolucion/](docs/evolucion/README.md). El estado de sprints está en [SPRINTS.md](docs/entregas/SPRINTS.md) y en el [Project #4](https://github.com/users/bulletformyvalentinefan/projects/4).
 
 ## Arquitectura
@@ -135,7 +135,7 @@ flowchart LR
   API --> DB[(PostgreSQL · Supabase)]
   API -->|interno| IA
   API -->|opcional| M365[Microsoft Graph]
-  IA --> LLM[OpenRouter]
+  IA --> LLM[OpenCode Go / OpenRouter]
 
   CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
   GHCR --> K3S
@@ -147,7 +147,7 @@ flowchart LR
 |---|---|---|
 | Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
 | Servicios | Node.js, Express 5 y Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
+| Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
@@ -183,10 +183,10 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **54 archivos y 241 pruebas en verde** al 2026-11-21.
-- **Frontend:** 24 archivos y 94 pruebas con Vitest y Testing Library.
-- **Backend:** 23 archivos y 112 pruebas con Vitest y Supertest.
-- **Asistente:** 7 archivos y 35 pruebas de sanitización, inyección, fallback y contrato.
+- **76 archivos y 404 pruebas en verde** al 2026-11-23.
+- **Frontend:** 36 archivos y 180 pruebas con Vitest y Testing Library.
+- **Backend:** 33 archivos y 186 pruebas con Vitest y Supertest.
+- **Asistente:** 7 archivos y 38 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
 

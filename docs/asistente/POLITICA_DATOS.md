@@ -10,6 +10,7 @@
 | Salmi público | Mensaje e historial; nunca perfil de candidato |
 | Asistente general | Mensaje, historial y FAQ de la consola; nunca perfil |
 | Asistente con contexto | Mensaje, historial y perfil sanitizado de la solicitud |
+| Agente del dashboard | Mensaje, historial, identidad (nombre y rol), catálogo de herramientas y resultados de lecturas autorizadas |
 
 Dentro del modo con contexto:
 
