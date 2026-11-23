@@ -22,17 +22,41 @@ const BTN_GHOST: Record<Look, string> = {
   public: 'bg-transparent text-ink border border-ink hover:bg-linen',
 };
 
+// Spinner local: hereda el color del texto; aria-busy del botón ya anuncia el estado.
+function Spinner() {
+  return (
+    <span
+      aria-hidden
+      className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+    />
+  );
+}
+
 export function Button({
   variant = 'solid',
   sm = false,
   look = 'panel',
   className = '',
+  loading = false,
+  disabled,
+  children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; sm?: boolean; look?: Look }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; sm?: boolean; look?: Look; loading?: boolean }) {
   const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition disabled:opacity-40 disabled:cursor-not-allowed ${BTN_BASE[look]}`;
   const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
   const styles = variant === 'solid' ? BTN_SOLID[look] : BTN_GHOST[look];
-  return <button type="button" className={`${base} ${size} ${styles} ${className}`} {...rest} />;
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`${base} ${size} ${styles} ${className}`}
+      {...rest}
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
+  );
 }
 
 export function Card({ look = 'panel', className = '', children }: { look?: Look; className?: string; children: ReactNode }) {

@@ -7,6 +7,11 @@ import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
 import { Alert, Button, Card, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { DatosHerramienta } from '../components/asistente/DatosHerramienta';
+import { IdentidadChip } from '../components/asistente/IdentidadChip';
+import { PropuestaCard } from '../components/asistente/PropuestaCard';
+import { SugerenciasChat } from '../components/asistente/SugerenciasChat';
+import { TrazaHerramientas } from '../components/asistente/TrazaHerramientas';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { horaCorta } from '../lib/fechas';
 import type {
@@ -16,6 +21,7 @@ import type {
   ConversacionDetalle,
   MensajeConversacion,
   PropuestaAccion,
+  ResultadoHerramienta,
   TrazaHerramienta,
 } from '../lib/tiposAsistente';
 import { useCarga } from '../lib/useCarga';
@@ -500,7 +506,7 @@ export function AsistentePage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="truncate font-semibold text-ink">{tituloChat}</h2>
-                    {identidad && <Chip>{identidad.nombre} · {identidad.rol}</Chip>}
+                    {identidad && <IdentidadChip identidad={identidad} />}
                   </div>
                   <p className="mt-0.5 truncate text-[12px] text-muted">
                     {esPostulaciones
@@ -556,6 +562,7 @@ export function AsistentePage() {
                 {mensajes.map((m) => {
                   const propuesta = (m.metadata?.propuesta ?? null) as PropuestaAccion | null;
                   const trazas = (m.metadata?.herramientas ?? []) as TrazaHerramienta[];
+                  const resultados = (m.metadata?.resultados ?? []) as ResultadoHerramienta[];
                   const propuestaEstado = m.metadata?.propuestaEstado as string | undefined;
                   const pendiente = Boolean(propuesta) &&
                     !propuestaEstado &&
@@ -570,26 +577,14 @@ export function AsistentePage() {
                         }`}
                       >
                         {m.rol === 'asistente' ? <Markdown texto={m.texto} /> : m.texto}
-                        {trazas.length > 0 && (
-                          <details className="mt-2 border-t border-line pt-2">
-                            <summary className="cursor-pointer text-[11px] text-muted">
-                              Herramientas usadas ({trazas.length})
-                            </summary>
-                            <ul className="mt-1 space-y-1">
-                              {trazas.map((t, i) => (
-                                <li key={`${t.nombre}-${i}`} className="text-[11px] leading-snug text-muted">
-                                  <span className="font-medium text-ink">{t.nombre}</span>
-                                  {' · '}{t.estado === 'ok' ? 'ok' : 'error'}{' · '}{t.resumen}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
+                        {resultados.length > 0 && <DatosHerramienta resultados={resultados} />}
+                        <TrazaHerramientas trazas={trazas} />
                         {propuesta && (
                           <PropuestaCard
                             propuesta={propuesta}
                             pendiente={pendiente}
                             resolviendo={resolviendo === propuesta.accionId}
+                            estado={propuestaEstado}
                             onResolver={(permitir) => void resolverPropuesta(m.id, propuesta.accionId, permitir)}
                           />
                         )}
@@ -623,18 +618,12 @@ export function AsistentePage() {
                 className="border-t border-line p-3"
               >
                 {mensajes.length === 0 && (
-                  <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Preguntas frecuentes">
-                    {sugerencias.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        disabled={enviando}
-                        onClick={() => void enviar(s)}
-                        className="rounded-full border border-line bg-paper px-2.5 py-1 text-left text-[11px] text-ink transition hover:border-ink hover:bg-surface disabled:opacity-40"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                  <div className="mb-2">
+                    <SugerenciasChat
+                      sugerencias={sugerencias}
+                      onElegir={(s) => void enviar(s)}
+                      disabled={enviando}
+                    />
                   </div>
                 )}
                 <div className="flex items-end gap-2">
@@ -770,40 +759,4 @@ function FilaConversacion({
   );
 }
 
-// Tarjeta de una acción propuesta: el usuario decide si se ejecuta.
-function PropuestaCard({
-  propuesta,
-  pendiente,
-  resolviendo,
-  onResolver,
-}: {
-  propuesta: PropuestaAccion;
-  pendiente: boolean;
-  resolviendo: boolean;
-  onResolver: (permitir: boolean) => void;
-}) {
-  return (
-    <div className="mt-2 rounded-xl border border-line bg-surface p-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-          Acción propuesta
-        </p>
-        <Chip>{pendiente ? 'Pendiente' : 'Resuelta'}</Chip>
-      </div>
-      <p className="mt-1 text-[13px] font-medium text-ink">{propuesta.resumen}</p>
-      <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap text-[10px] leading-snug text-muted">
-        {JSON.stringify(propuesta.detalle, null, 2)}
-      </pre>
-      {pendiente && (
-        <div className="mt-2 flex gap-2">
-          <Button sm disabled={resolviendo} onClick={() => onResolver(true)}>
-            Permitir
-          </Button>
-          <Button sm variant="ghost" disabled={resolviendo} onClick={() => onResolver(false)}>
-            Denegar
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
+

@@ -36,6 +36,11 @@ export interface TrazaHerramienta {
   resumen: string;
 }
 
+export interface ResultadoHerramienta {
+  nombre: string;
+  resultado: Record<string, unknown>;
+}
+
 export interface PropuestaAccion {
   accionId: string;
   herramienta: string;

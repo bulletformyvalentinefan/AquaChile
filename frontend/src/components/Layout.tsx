@@ -149,10 +149,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => navigate('/asistente')}
+          title="Abrir Salmi"
           aria-label="Abrir Salmi"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition hover:bg-[#23211f] active:scale-[.97]"
+          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition animate-pop-in hover:bg-[#23211f] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
-          <span className="material-symbols-rounded text-[20px]" aria-hidden>
+          <span className="material-symbols-rounded text-[20px] animate-pulse-soft" aria-hidden>
             smart_toy
           </span>
           Salmi

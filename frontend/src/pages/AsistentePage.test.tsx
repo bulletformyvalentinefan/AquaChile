@@ -275,4 +275,36 @@ describe('AsistentePage', () => {
     expect(api.confirmarAccion).toHaveBeenCalledWith('c1', 'a1');
     expect(await screen.findByText('Listo. Acción ejecutada.')).toBeInTheDocument();
   });
+
+  it('abre la bandeja de nuevas postulaciones', async () => {
+    const bandeja: ConversacionDetalle = {
+      conversacion: {
+        ...general,
+        id: 'c3',
+        titulo: 'Nuevas postulaciones',
+        contextoTipo: 'postulaciones',
+        contextoId: null,
+        ultimoMensaje: null,
+        ultimoRol: null,
+      },
+      mensajes: [],
+      contexto: {
+        tipo: 'postulaciones',
+        id: null,
+        etiqueta: 'Nuevas postulaciones',
+        detalles: [],
+        archivos: [],
+      },
+      acciones: [],
+    };
+    api.abrirConversacion.mockResolvedValue(bandeja);
+
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevas postulaciones' }));
+
+    expect(api.abrirConversacion).toHaveBeenCalledWith({ tipo: 'postulaciones', nueva: true });
+    expect(await screen.findByText('Bandeja de nuevas postulaciones')).toBeInTheDocument();
+  });
 });
