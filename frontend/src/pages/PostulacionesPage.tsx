@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
@@ -42,6 +42,7 @@ function Contenido() {
   );
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [solicitudAceptada, setSolicitudAceptada] = useState<{ id: string; nombre: string } | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [porAceptar, setPorAceptar] = useState<Postulacion | null>(null);
   const [responsableId, setResponsableId] = useState('');
@@ -58,12 +59,14 @@ function Contenido() {
   async function ejecutar(id: string, aceptar: boolean, evaluadorId?: string) {
     setAccion(id);
     setAviso(null);
+    setSolicitudAceptada(null);
     setErrorAccion(null);
     try {
       if (aceptar) {
         if (!evaluadorId) return;
-        await apiPostulaciones.aceptar(id, evaluadorId);
+        const aceptada = await apiPostulaciones.aceptar(id, evaluadorId);
         setPorAceptar(null);
+        if (aceptada.solicitudId) setSolicitudAceptada({ id: aceptada.solicitudId, nombre: aceptada.nombre });
         const acceso = await apiPortal.crearAcceso(id);
         const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
         setAviso(`Postulación aceptada. Link del candidato: ${enlace}. La carpeta y el CV se están preparando en SharePoint.`);
@@ -91,7 +94,16 @@ function Contenido() {
         title="Postulaciones"
         subtitle={!cargando && !error && datos ? `${datos.length} ${estadoPlural} en esta página` : undefined}
       />
-      {aviso && <Alert>{aviso}</Alert>}
+      {aviso && (
+        <Alert>
+          <span>{aviso}</span>
+          {solicitudAceptada && (
+            <Link to={`/solicitudes/${solicitudAceptada.id}`} className="ml-1 font-medium underline">
+              Abrir solicitud de {solicitudAceptada.nombre}
+            </Link>
+          )}
+        </Alert>
+      )}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
       {error && (
         <Alert tone="err">
@@ -166,7 +178,12 @@ function Contenido() {
                           <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-muted">{p.estado}</span>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-[11px] text-muted">{p.estado}</span>
+                          {p.estado === 'Aceptada' && p.solicitudId && (
+                            <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>

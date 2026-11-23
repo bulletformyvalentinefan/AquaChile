@@ -133,7 +133,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         postulacionId: postulacion.id,
         datos: { nombre: postulacion.nombre, cargo: postulacion.cargo },
       });
-      return actualizada;
+      // El enlace directo a la solicitud evita buscarla a mano en /solicitudes.
+      return actualizada ? { ...actualizada, solicitudId: solicitud.id } : actualizada;
     },
 
     async rechazar(id: string, motivo?: string) {

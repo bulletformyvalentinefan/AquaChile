@@ -26,6 +26,17 @@ describe('postulaciones', () => {
     expect((await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones })).status).toBe(200);
   });
 
+  it('devuelve la solicitud creada al aceptar para abrirla desde la postulación', async () => {
+    const repos = reposEnMemoria();
+    repos.postulacionesDatos.push(postulacion());
+    const r = await request(crearApp(repos))
+      .patch(`/api/postulaciones/${repos.postulacionesDatos[0].id}/aceptar`)
+      .set(como(ANALISTA))
+      .send({ responsableId: EVALUADORA.id });
+    expect(r.status).toBe(200);
+    expect(r.body.solicitudId).toBe(repos.datos[0].id);
+  });
+
   it('crea una postulación pública con CV y devuelve un código', async () => {
     const repos = reposEnMemoria();
     const registro: string[] = [];

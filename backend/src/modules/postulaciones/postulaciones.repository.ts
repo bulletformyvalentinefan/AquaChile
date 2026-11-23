@@ -19,10 +19,19 @@ const SELECT = `
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
          resp.responsable_nombre as "responsableNombre",
+         sol.solicitud_id as "solicitudId",
          p.estado, p.consentimiento_en as "consentimientoEn",
          p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
     from postulaciones p
     left join requisiciones r on r.id = p.requisicion_id
+    left join lateral (
+      select a.datos->>'solicitudId' as solicitud_id
+        from public.eventos_auditoria a
+       where a.entidad = 'postulacion' and a.entidad_id = p.id
+         and a.accion = 'postulacion_aceptada' and a.datos ? 'solicitudId'
+       order by a.creado_en desc
+       limit 1
+    ) sol on true
     left join lateral (
       select u.nombre as responsable_nombre
         from public.solicitudes s

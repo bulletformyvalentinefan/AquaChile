@@ -113,6 +113,7 @@ export interface Postulacion {
   cvUrl: string | null;
   cvNombre: string | null;
   responsableNombre?: string | null;
+  solicitudId?: string | null;
   estado: EstadoPostulacion;
   creadoEn: string;
   actualizadoEn: string;

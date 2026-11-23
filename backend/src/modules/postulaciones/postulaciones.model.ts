@@ -23,6 +23,8 @@ export interface Postulacion {
   cvNombre: string | null;
   // Último responsable de la solicitud creada para este correo, si existe.
   responsableNombre?: string | null;
+  // Solicitud creada al aceptar esta postulación (registrada en auditoría).
+  solicitudId?: string | null;
   estado: EstadoPostulacion;
   consentimientoEn: string;
   creadoEn: string;
