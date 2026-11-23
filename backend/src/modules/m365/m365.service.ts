@@ -61,6 +61,11 @@ function siguienteDia(fecha: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+// SharePoint no acepta : / \ * ? " < > | en el nombre del archivo.
+function nombreArchivoSeguro(valor: string): string {
+  return valor.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'candidato';
+}
+
 // El tablero de reclutamiento solo muestra estas tres etapas.
 const ETAPAS_TABLERO = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'] as const;
 type EtapaTablero = (typeof ETAPAS_TABLERO)[number];
@@ -523,7 +528,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
       const { workspace, folderId } = await carpetaDe(id);
-      const nombre = `Informe - ${solicitud.candidatoNombre}.xlsx`;
+      const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
 
@@ -659,7 +664,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
       const { workspace, folderId } = await carpetaDe(id);
-      const nombre = `Informe - ${solicitud.candidatoNombre}.xlsx`;
+      const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
       await solicitudes.marcarInformeIa(id, 'listo');
