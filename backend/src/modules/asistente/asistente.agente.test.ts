@@ -74,6 +74,8 @@ describe('agente del asistente', () => {
     expect(r.body.respuesta).toContain('No hay postulaciones');
     expect(r.body.herramientas[0]).toMatchObject({ nombre: 'listar_postulaciones', estado: 'ok' });
     expect(r.body.mensajeAsistente.metadata.resultados[0]).toMatchObject({ nombre: 'listar_postulaciones' });
+    expect(r.body.sugerencias).toContain('Abre la primera');
+    expect(r.body.mensajeAsistente.metadata.sugerencias).toContain('Abre la primera');
     expect(llamadas[0].modo).toBe('agente');
     expect(llamadas[1].modo).toBe('agente');
     expect(JSON.stringify(llamadas[1].historial)).toContain('listar_postulaciones');
@@ -216,5 +218,51 @@ describe('agente del asistente', () => {
     expect(r.status).toBe(200);
     expect(r.body.aviso).toBe(aviso);
     expect(r.body.mensajeAsistente.aviso).toBe(aviso);
+  });
+
+  it('genera un título corto para chats generales y sugerencias del panel', async () => {
+    const { app } = appCon([
+      JSON.stringify({ tipo: 'herramienta', nombre: 'ver_estadisticas', argumentos: {} }),
+      JSON.stringify({ tipo: 'respuesta', texto: 'Hay 60 solicitudes.' }),
+    ]);
+    const creada = await request(app)
+      .post('/api/asistente/conversaciones')
+      .set(como(ANALISTA))
+      .send({ tipo: 'general' });
+    const id = creada.body.conversacion.id as string;
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ANALISTA))
+      .send({ mensaje: 'cuantas solicitudes hay' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.sugerencias).toContain('Muéstrame las postulaciones pendientes');
+    const detalle = await request(app)
+      .get(`/api/asistente/conversaciones/${id}`)
+      .set(como(ANALISTA));
+    expect(detalle.body.conversacion.titulo).toMatch(/^Indicadores del panel · /);
+  });
+
+  it('renombra y elimina una conversación', async () => {
+    const { app } = appCon([JSON.stringify({ tipo: 'respuesta', texto: 'Hola' })]);
+    const id = await crearConversacion(app);
+
+    const renombrada = await request(app)
+      .patch(`/api/asistente/conversaciones/${id}`)
+      .set(como(ANALISTA))
+      .send({ titulo: 'Mi chat' });
+    expect(renombrada.status).toBe(200);
+    expect(renombrada.body.titulo).toBe('Mi chat');
+
+    const eliminada = await request(app)
+      .delete(`/api/asistente/conversaciones/${id}`)
+      .set(como(ANALISTA));
+    expect(eliminada.status).toBe(204);
+
+    const inexistente = await request(app)
+      .get(`/api/asistente/conversaciones/${id}`)
+      .set(como(ANALISTA));
+    expect(inexistente.status).toBe(404);
   });
 });

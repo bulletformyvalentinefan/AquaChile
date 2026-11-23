@@ -75,6 +75,14 @@ export const cambiarContextoSchema = z
 
 export type CambiarContexto = z.infer<typeof cambiarContextoSchema>;
 
+export const renombrarConversacionSchema = z
+  .object({
+    titulo: z.string().trim().min(1, { error: 'Escribe un título' }).max(200, { error: 'Máximo 200 caracteres' }),
+  })
+  .strict();
+
+export type RenombrarConversacion = z.infer<typeof renombrarConversacionSchema>;
+
 export const contextoConversacionSchema = z
   .object({
     solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),

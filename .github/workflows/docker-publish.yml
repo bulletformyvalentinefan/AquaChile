@@ -77,6 +77,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # El dist del asistente se compila en el runner nativo; el Dockerfile
+      # solo instala dependencias de producción y copia dist.
+      - uses: pnpm/action-setup@v4
+        if: matrix.image == 'aquachile-asistente'
+
+      - uses: actions/setup-node@v4
+        if: matrix.image == 'aquachile-asistente'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Compilar asistente
+        if: matrix.image == 'aquachile-asistente'
+        run: |
+          pnpm install --frozen-lockfile --filter asistente
+          pnpm --filter asistente build
+
       - uses: docker/setup-qemu-action@v3
 
       - uses: docker/setup-buildx-action@v3

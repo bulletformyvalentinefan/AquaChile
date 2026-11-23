@@ -9,6 +9,7 @@ import {
   contextoConversacionSchema,
   crearConversacionSchema,
   enviarMensajeSchema,
+  renombrarConversacionSchema,
 } from './asistente.model.js';
 import type { ServicioAsistente } from './asistente.service.js';
 
@@ -54,8 +55,13 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     res.json(await servicio.enviarEnConversacion(usuario(res), leerId(req.params.id), mensaje));
   };
 
-  const archivarConversacion: RequestHandler = async (req, res) => {
-    await servicio.archivarConversacion(usuario(res).id, leerId(req.params.id));
+  const renombrar: RequestHandler = async (req, res) => {
+    const { titulo } = renombrarConversacionSchema.parse(req.body);
+    res.json(await servicio.renombrarConversacion(usuario(res).id, leerId(req.params.id), titulo));
+  };
+
+  const eliminar: RequestHandler = async (req, res) => {
+    await servicio.eliminarConversacion(usuario(res).id, leerId(req.params.id));
     res.status(204).end();
   };
 
@@ -95,7 +101,8 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
     previsualizarConversacion,
     obtenerConversacion,
     enviarMensaje,
-    archivarConversacion,
+    renombrar,
+    eliminar,
     identidad,
     cambiarContexto,
     confirmarAccion,

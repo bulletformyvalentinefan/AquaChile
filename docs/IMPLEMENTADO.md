@@ -41,7 +41,7 @@ Si una feature no está aquí, puede estar en:
 | Asistente | Salmi público, general, con contexto y agente del dashboard: herramientas, propuestas Permitir/Denegar, auditoría e identidad | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/pages/AsistentePage.tsx`, 49 pruebas del pod; agente cubierto en backend | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 76 archivos y 418 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 76 archivos y 421 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---

@@ -40,30 +40,39 @@ Reglas de dependencia:
 ## 2. Jerarquía visual
 
 ```
-Card Conversaciones (260 px, solo escritorio)
-└── búsqueda + filtro + grupos por fecha
+Card Conversaciones (280 px, solo escritorio)
+├── + Nuevo chat (chat general / nuevas postulaciones / buscar persona)
+├── búsqueda + filtro + grupos por fecha
+└── fila: título, fecha, tipo, último mensaje y menú ⋯
 
 Section hilo (flex-1)
-├── header: título, identidad (nombre · rol), contexto, acciones
-├── mensajes (scroll, aria-live)
-│   ├── burbuja usuario   → alineada a la derecha, fondo ink
-│   └── burbuja asistente → alineada a la izquierda, Markdown
-│       ├── TarjetaHerramienta (una por resultado, colapsable)
-│       ├── TarjetaPropuesta (si hay escritura pendiente)
-│       └── aviso / modelo
+├── header: toggle historial · título · chip de contexto · identidad · menú ⋯
+├── mensajes (scroll)
+│   ├── usuario → burbuja derecha
+│   └── Salmi → avatar + Markdown + datos + actividad + propuesta + sugerencias
 ├── indicador "Salmi está pensando…"
-└── Composer: sugerencias + textarea + Enviar
-
-Card Contexto de Salmi (280 px, solo con candidato)
-└── etiqueta, detalles y archivos
+└── Composer: textarea + enviar
 ```
 
-- El hilo es el foco. Historial y contexto son columnas de apoyo y desaparecen
-  en modo ampliado (`enfocado`).
-- En móvil hay una sola columna: el historial se abre como panel superior y el
-  hilo ocupa el ancho completo.
-- Una burbuja de asistente nunca supera `max-w-[88%]`; una tabla de herramienta
-  puede usar todo el ancho interno con scroll horizontal propio.
+- El contexto vive en un chip del header; no hay columna lateral.
+- El historial se oculta con el icono de panel y el hilo ocupa el ancho.
+- En móvil hay una sola columna: el historial queda arriba y el hilo ocupa el ancho.
+- Las tablas de herramienta usan todo el ancho interno con scroll horizontal propio.
+
+### Acciones del chat
+
+- El menú `⋯` del header y de cada fila ofrece **Renombrar** y **Eliminar**.
+- **Eliminar** pide confirmación y borra conversación, mensajes y propuestas.
+  No existe “Archivar” en la interfaz.
+- **Nuevo chat** ofrece chat general, nuevas postulaciones o buscar una persona.
+- El chip de contexto permite abrir un chat general, la bandeja o buscar una persona;
+  el contexto no se cambia a la fuerza en un hilo abierto.
+
+### Sugerencias
+
+- La bienvenida muestra sugerencias según el contexto.
+- Cada respuesta del agente puede traer `metadata.sugerencias` y se muestran
+  debajo del último mensaje; al elegirlas se envían como nuevo mensaje.
 
 ## 3. Estados
 
@@ -177,9 +186,9 @@ Reglas:
 | Ancho | Comportamiento |
 |---|---|
 | `< 640 px` | Widget a pantalla casi completa (`left-3 right-3`, alto `calc(100vh - 2rem)`); hilo único; historial colapsado; tarjetas apiladas |
-| `640–1023 px` | Widget de 390 px; workspace con una columna y contexto debajo |
-| `≥ 1024 px` | Workspace de 3 columnas con contexto; widget flotante de 390 px |
-| Modo ampliado | Se ocultan historial y contexto; el hilo ocupa el ancho |
+| `640–1023 px` | Widget de 390 px; workspace en una columna |
+| `≥ 1024 px` | Sidebar de historial + hilo (2 columnas); widget flotante de 390 px |
+| Modo ampliado | Se oculta el historial; el hilo ocupa el ancho |
 
 - El composer mantiene el textarea visible con teclado móvil abierto.
 - Las tablas de herramienta tienen `overflow-x-auto` y una pista visual de scroll.

@@ -72,6 +72,7 @@ export interface RespuestaAgente {
   mensajeUsuario: MensajeConversacion;
   mensajeAsistente: MensajeConversacion;
   herramientas: TrazaHerramienta[];
+  sugerencias: string[];
   propuesta?: PropuestaAccion;
 }
 
@@ -212,6 +213,53 @@ function tituloConversacion(nombre: string | null, cargo: string | null): string
 function tituloDesdeMensaje(texto: string): string {
   const limpio = texto.replace(/\s+/g, ' ').trim();
   return limpio.length > 80 ? `${limpio.slice(0, 80).trimEnd()}…` : limpio;
+}
+
+const TITULOS_HERRAMIENTA: Record<string, string> = {
+  ver_estadisticas: 'Indicadores del panel',
+  listar_postulaciones: 'Postulaciones',
+  buscar_persona: 'Búsqueda de personas',
+  ver_ficha: 'Ficha de candidato',
+  ver_carpeta: 'Carpeta del candidato',
+  ver_correos: 'Correos',
+  ver_planner: 'Planner',
+};
+
+// Título corto y único para chats generales: intención + hora local.
+function tituloDeRespuesta(trazas: TrazaHerramienta[], texto: string): string {
+  const base = TITULOS_HERRAMIENTA[trazas.at(-1)?.nombre ?? ''] ?? tituloDesdeMensaje(texto);
+  const hora = new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'America/Santiago',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date());
+  return `${base} · ${hora}`.slice(0, 200);
+}
+
+const SUGERENCIAS_HERRAMIENTA: Record<string, string[]> = {
+  ver_estadisticas: [
+    'Muéstrame las postulaciones pendientes',
+    '¿Qué solicitudes no tienen responsable?',
+    'Últimas 5 postulaciones',
+  ],
+  listar_postulaciones: ['Abre la primera', '¿Cuántas están pendientes?', 'Busca a una persona'],
+  buscar_persona: ['Abre la primera', 'Muéstrame su ficha'],
+  ver_ficha: ['Agenda una entrevista', 'Revisa la carpeta', 'Genera el informe'],
+  ver_carpeta: ['Revisa los correos', 'Genera el informe'],
+  ver_correos: ['Agenda una entrevista', 'Revisa la ficha'],
+  ver_planner: ['Muéstrame las pendientes', 'Abre una solicitud'],
+};
+
+function sugerenciasDe(trazas: TrazaHerramienta[], contexto: ContextoResuelto): string[] {
+  const ultima = trazas.at(-1)?.nombre;
+  if (ultima && SUGERENCIAS_HERRAMIENTA[ultima]) return SUGERENCIAS_HERRAMIENTA[ultima];
+  if (contexto.tipo === 'postulaciones') {
+    return ['¿Cuántas pendientes hay?', 'Muéstrame las 5 más recientes', 'Busca a una persona'];
+  }
+  if (contexto.tipo === 'solicitud' || contexto.tipo === 'candidato') {
+    return ['Resume la experiencia', 'Brechas frente al cargo', 'Revisa la carpeta'];
+  }
+  return ['¿Cuántas postulaciones hay?', 'Últimas 5 postulaciones', 'Busca a una persona'];
 }
 
 function contextoGeneral(): ContextoResuelto {
@@ -489,7 +537,7 @@ export function crearServicioAsistente({
     });
     await conversaciones.tocar(conversacion.id);
 
-    return { ...respuesta, mensajeUsuario, mensajeAsistente, herramientas: [] as TrazaHerramienta[], usuarioId: usuario.id };
+    return { ...respuesta, mensajeUsuario, mensajeAsistente, herramientas: [] as TrazaHerramienta[], sugerencias: [] as string[], usuarioId: usuario.id };
   }
 
   async function crearAccion(
@@ -534,6 +582,7 @@ export function crearServicioAsistente({
 
     const catalogo = catalogoParaRol(herramientas, usuario.rol);
     const previos = await conversaciones.mensajes(conversacion.id);
+    const primeraVez = previos.length === 0;
     const historialBase = previos.slice(-12).map((m) => ({ rol: m.rol, texto: m.texto }));
 
     const mensajeUsuario = await conversaciones.agregarMensaje({
@@ -541,14 +590,6 @@ export function crearServicioAsistente({
       rol: 'usuario',
       texto,
     });
-
-    if (
-      previos.length === 0 &&
-      conversacion.contextoTipo === 'general' &&
-      conversacion.titulo === TITULO_GENERAL
-    ) {
-      await conversaciones.renombrar(conversacion.id, tituloDesdeMensaje(texto));
-    }
 
     const trazas: TrazaHerramienta[] = [];
     const resultados: { nombre: string; resultado: Record<string, unknown> }[] = [];
@@ -565,9 +606,17 @@ export function crearServicioAsistente({
       tipo: 'texto' | 'resultado' | 'error' | 'propuesta',
       propuesta?: PropuestaAccion,
     ): Promise<RespuestaAgente> {
-      const metadata = propuesta
-        ? { herramientas: trazas, resultados, modelo, propuesta }
-        : { herramientas: trazas, resultados, modelo };
+      const sugerencias = propuesta ? [] : sugerenciasDe(trazas, contexto);
+      if (primeraVez && conversacion.contextoTipo === 'general') {
+        await conversaciones.renombrar(conversacion.id, tituloDeRespuesta(trazas, final));
+      }
+      const metadata = {
+        herramientas: trazas,
+        resultados,
+        sugerencias,
+        modelo,
+        ...(propuesta ? { propuesta } : {}),
+      };
       const mensajeAsistente = await conversaciones.agregarMensaje({
         conversacionId: conversacion.id,
         rol: 'asistente',
@@ -585,6 +634,7 @@ export function crearServicioAsistente({
         mensajeUsuario,
         mensajeAsistente,
         herramientas: trazas,
+        sugerencias,
         ...(propuesta ? { propuesta } : {}),
       };
     }
@@ -704,9 +754,16 @@ export function crearServicioAsistente({
     return responderLegacy(usuario, conversacion, contexto, texto);
   }
 
-  async function archivarConversacion(usuarioId: string, id: string): Promise<void> {
-    const archivada = await conversaciones.archivar(id, usuarioId);
-    if (!archivada) throw noEncontrado('Conversación');
+  async function renombrarConversacion(usuarioId: string, id: string, titulo: string) {
+    const conversacion = await conversaciones.obtener(id, usuarioId);
+    if (!conversacion) throw noEncontrado('Conversación');
+    await conversaciones.renombrar(id, titulo.trim());
+    return (await conversaciones.obtener(id, usuarioId)) ?? { ...conversacion, titulo: titulo.trim() };
+  }
+
+  async function eliminarConversacion(usuarioId: string, id: string): Promise<void> {
+    const eliminada = await conversaciones.eliminar(id, usuarioId);
+    if (!eliminada) throw noEncontrado('Conversación');
   }
 
   function identidad(usuario: Usuario) {
@@ -855,7 +912,8 @@ export function crearServicioAsistente({
     previsualizarConversacion,
     obtenerConversacion,
     enviarEnConversacion,
-    archivarConversacion,
+    renombrarConversacion,
+    eliminarConversacion,
     identidad,
     confirmarAccion,
     cancelarAccion,
