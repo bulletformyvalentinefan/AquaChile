@@ -31,6 +31,18 @@ describe('EvaluacionSeccion', () => {
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ solicitudId: 's1', resultado: 'Recomendado' })));
   });
 
+  it('explica que el evaluador aún no registra la evaluación', async () => {
+    const s = solicitud({ estado: 'En proceso', responsableId: 'u-1', responsableNombre: 'Camila Fuentes' });
+    renderEn(<EvaluacionSeccion solicitud={s} />, { rol: 'analista' });
+    expect(await screen.findByText(/Camila Fuentes.*aún no registra/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar Evaluación' })).not.toBeInTheDocument();
+  });
+
+  it('pide asignar un responsable si la solicitud no tiene', async () => {
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'analista' });
+    expect(await screen.findByText(/Asigna un responsable en Gestión/)).toBeInTheDocument();
+  });
+
   it('muestra una evaluación en modo lectura', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion({ resultado: 'No recomendado', observaciones: 'Faltó experiencia.' })]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'jefatura' });

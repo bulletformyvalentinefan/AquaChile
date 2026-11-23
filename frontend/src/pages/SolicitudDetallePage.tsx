@@ -54,7 +54,7 @@ export function SolicitudDetallePage() {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
-  const { datos: mensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
+  const { datos: mensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
 
@@ -169,7 +169,9 @@ export function SolicitudDetallePage() {
         )}
 
         {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargar} />}
-        {pestana === 'comunicaciones' && <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} />}
+        {pestana === 'comunicaciones' && (
+          <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} recargar={recargarMensajes} />
+        )}
       </div>
     </>
   );
@@ -330,26 +332,160 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   );
 }
 
-function Comunicaciones({ mensajes, errores }: { mensajes: Mensaje[]; errores: number }) {
+// Traduce el error técnico de la cola a una causa accionable.
+function explicarError(error: string | null): string {
+  if (!error) return 'El envío falló sin detalle registrado.';
+  if (/fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|timeout|network|socket/i.test(error)) {
+    return 'No se pudo conectar con Brevo. Revisa la red del servidor.';
+  }
+  if (/Brevo 401|Brevo 403/.test(error)) return 'Brevo rechazó las credenciales o el remitente.';
+  if (/Brevo 402/.test(error)) return 'La cuenta de Brevo no tiene créditos disponibles.';
+  if (/Brevo 408/.test(error)) return 'Brevo no respondió a tiempo. Reintenta en unos minutos.';
+  if (/Brevo 429/.test(error)) return 'Brevo limitó los envíos. Reintenta más tarde.';
+  if (/Brevo 4\d\d/.test(error)) return 'Brevo rechazó el envío. Revisa el destinatario.';
+  if (/Brevo 5\d\d/.test(error)) return 'Brevo no está disponible. Reintenta en unos minutos.';
+  return error;
+}
+
+function Comunicaciones({ mensajes, errores, recargar }: { mensajes: Mensaje[]; errores: number; recargar: () => Promise<void> }) {
+  const { usuario } = useSesion();
+  const puedeReenviar = puede(usuario?.rol ?? 'jefatura', 'editarSolicitud');
   const [todos, setTodos] = useState(false);
-  const visibles = todos ? mensajes : mensajes.slice(0, 5);
+  const [reintentando, setReintentando] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
+
+  // Los errores primero; dentro de cada grupo, lo más reciente arriba.
+  const ordenados = [...mensajes].sort((a, b) =>
+    Number(b.estado === 'error') - Number(a.estado === 'error') || b.creadoEn.localeCompare(a.creadoEn),
+  );
+  const visibles = todos ? ordenados : ordenados.slice(0, 5);
+  const conError = ordenados.filter((m) => m.estado === 'error');
+
+  async function reenviar(id: string) {
+    setReintentando(id);
+    setErrorAccion(null);
+    setAviso(null);
+    try {
+      await apiNotificaciones.reenviar(id);
+      setAviso('Envío encolado. Se procesará en los próximos segundos.');
+      await recargar();
+    } catch (e) {
+      setErrorAccion(mensajeError(e));
+    } finally {
+      setReintentando(null);
+    }
+  }
+
+  async function reenviarTodos() {
+    if (!window.confirm(`Se reintentarán ${conError.length} correo(s). Verifica que los destinatarios sean reales.`)) return;
+    setReintentando('todos');
+    setErrorAccion(null);
+    setAviso(null);
+    let fallidos = 0;
+    for (const m of conError) {
+      try {
+        await apiNotificaciones.reenviar(m.id);
+      } catch {
+        fallidos += 1;
+      }
+    }
+    await recargar();
+    setAviso(
+      fallidos
+        ? `${fallidos} correo(s) no se pudieron reencolar.`
+        : `${conError.length} correo(s) en cola.`,
+    );
+    setReintentando(null);
+  }
 
   return (
     <Card>
-      <CardTitle title="Comunicaciones" description="Correos encolados para esta solicitud." />
-      {errores > 0 && <Alert tone="err">{errores} correo(s) con error de envío.</Alert>}
+      <CardTitle
+        title="Comunicaciones"
+        description="Correos encolados para esta solicitud."
+        actions={
+          <Button sm variant="ghost" onClick={() => void recargar()}>
+            <span className="material-symbols-rounded text-[15px]" aria-hidden>refresh</span>
+            Actualizar
+          </Button>
+        }
+      />
+
+      {errores > 0 && (
+        <Alert tone="err">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <b className="font-semibold">{errores} correo(s) con error de envío.</b>{' '}
+              Revisa el detalle antes de reenviar.
+            </span>
+            {puedeReenviar && (
+              <Button sm disabled={reintentando !== null} onClick={() => void reenviarTodos()}>
+                {reintentando === 'todos' && (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-paper/40 border-t-paper" aria-hidden />
+                )}
+                {reintentando === 'todos' ? 'Reintentando…' : `Reintentar los ${errores}`}
+              </Button>
+            )}
+          </div>
+        </Alert>
+      )}
+
+      {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
+      {aviso && (
+        <p role="status" className="mb-3 inline-flex items-center gap-1.5 text-[12px] text-muted">
+          <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+          {aviso}
+        </p>
+      )}
+
       {!mensajes.length ? (
         <Empty>Sin mensajes.</Empty>
       ) : (
         <>
           <div className="mt-3 space-y-2 text-[13px]">
             {visibles.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
-                <span className="min-w-0">{m.asunto}</span>
-                <span className="flex items-center gap-2">
-                  <span className="text-muted">{m.destinatario}</span>
+              <div key={m.id} className="rounded-lg border border-line p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium">{m.asunto}</p>
+                    <p className="mt-0.5 text-[12px] text-muted">
+                      {m.destinatario} · {new Date(m.creadoEn).toLocaleString('es-CL')}
+                    </p>
+                  </div>
                   <Chip tone={toneEstado(m.estado)}>{m.estado}</Chip>
-                </span>
+                </div>
+
+                {m.estado === 'error' && (
+                  <div className="mt-2 rounded-md border-l-2 border-l-danger bg-danger-bg px-3 py-2 text-[12px] text-danger">
+                    <p>{explicarError(m.ultimoError)}</p>
+                    <p className="mt-0.5 text-[11px] opacity-80">Intentos: {m.intentos}/5</p>
+                    {m.ultimoError && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-[11px]">Detalle técnico</summary>
+                        <code className="mt-1 block break-all text-[11px]">{m.ultimoError}</code>
+                      </details>
+                    )}
+                    {puedeReenviar && (
+                      <Button
+                        sm
+                        variant="ghost"
+                        className="mt-2"
+                        aria-label={`Reintentar envío a ${m.destinatario}`}
+                        disabled={reintentando !== null}
+                        onClick={() => void reenviar(m.id)}
+                      >
+                        {reintentando === m.id && (
+                          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink" aria-hidden />
+                        )}
+                        {reintentando === m.id ? 'Reintentando…' : 'Reintentar'}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {m.estado === 'pendiente' && <p className="mt-1 text-[11px] text-muted">En cola.</p>}
+                {m.estado === 'procesando' && <p className="mt-1 text-[11px] text-muted">Procesando envío.</p>}
               </div>
             ))}
           </div>

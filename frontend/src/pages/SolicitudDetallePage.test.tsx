@@ -1,19 +1,40 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mensaje } from '../lib/types';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
 import { SolicitudDetallePage } from './SolicitudDetallePage';
 
 const api = vi.hoisted(() => ({ obtener: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
-const notificaciones = vi.hoisted(() => ({ listar: vi.fn() }));
+const notificaciones = vi.hoisted(() => ({ listar: vi.fn(), reenviar: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 vi.mock('../api/evaluaciones', () => ({ apiEvaluaciones: evaluaciones }));
 vi.mock('../api/notificaciones', () => ({ apiNotificaciones: notificaciones }));
 
 const ruta = { ruta: '/x/s1', patron: '/x/:id' };
+
+const mensaje = (extra: Partial<Mensaje> = {}): Mensaje => ({
+  id: 'm1',
+  candidatoId: null,
+  solicitudId: 's1',
+  postulacionId: null,
+  destinatario: 'ana@correo.test',
+  plantilla: 'entrevista_agendada',
+  asunto: 'Entrevista agendada',
+  cuerpo: 'Hola Ana',
+  estado: 'error',
+  intentos: 5,
+  proximoIntento: '2026-11-23T00:00:00Z',
+  ultimoError: 'fetch failed',
+  metadata: {},
+  creadoEn: '2026-11-23T00:00:00Z',
+  enviadoEn: null,
+  ...extra,
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.obtener.mockResolvedValue(solicitud({ responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre }));
@@ -21,6 +42,11 @@ beforeEach(() => {
   usuarios.listar.mockResolvedValue([EVALUADORA]);
   evaluaciones.listarPorSolicitud.mockResolvedValue([]);
   notificaciones.listar.mockResolvedValue([]);
+  notificaciones.reenviar.mockResolvedValue({ ok: true });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('SolicitudDetallePage', () => {
@@ -74,6 +100,31 @@ describe('SolicitudDetallePage', () => {
     expect(await screen.findByRole('heading', { name: 'Evaluación' })).toBeInTheDocument();
     await u.click(screen.getByRole('tab', { name: 'Comunicaciones' }));
     expect(await screen.findByRole('heading', { name: 'Comunicaciones' })).toBeInTheDocument();
+  });
+
+  it('explica el error de correo y permite reenviarlo', async () => {
+    notificaciones.listar.mockResolvedValue([mensaje()]);
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: /Comunicaciones/ }));
+    expect(await screen.findByText(/No se pudo conectar con Brevo/)).toBeInTheDocument();
+    expect(screen.getByText(/Intentos: 5\/5/)).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Reintentar envío a ana@correo.test' }));
+    await waitFor(() => expect(notificaciones.reenviar).toHaveBeenCalledWith('m1'));
+    expect(await screen.findByText(/Envío encolado/)).toBeInTheDocument();
+  });
+
+  it('reintenta todos los correos con error', async () => {
+    notificaciones.listar.mockResolvedValue([
+      mensaje({ id: 'm1' }),
+      mensaje({ id: 'm2', destinatario: 'otro@correo.test' }),
+    ]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: /Comunicaciones/ }));
+    await u.click(await screen.findByRole('button', { name: 'Reintentar los 2' }));
+    await waitFor(() => expect(notificaciones.reenviar).toHaveBeenCalledTimes(2));
   });
 
   it('no edita una solicitud finalizada', async () => {
