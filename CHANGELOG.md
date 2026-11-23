@@ -13,10 +13,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 - Agendar la entrevista de Teams y asignar responsable siguen siendo acciones de admin/analista.
 
 ### Fixed
-- La bandeja de postulaciones muestra primero las más recientes y con fecha y hora de recepción.
+- Las bandejas de postulaciones y candidatos muestran primero los registros más recientes; las postulaciones incluyen fecha y hora de recepción.
 
 ### Verification
-- Backend: 135 pruebas.
+- Backend: 136 pruebas.
 - Frontend: 102 pruebas.
 
 ---
