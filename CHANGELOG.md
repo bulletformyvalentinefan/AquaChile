@@ -6,6 +6,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Chat del asistente tipo copiloto] — 2026-11-23
+
+### Changed
+- Sidebar con “Nuevo chat”: general, nuevas postulaciones o buscar persona.
+- Menú `⋯` por conversación con **Renombrar** y **Eliminar**; se elimina “Archivar” de la interfaz.
+- Eliminar pide confirmación y borra conversación, mensajes y propuestas.
+- Títulos únicos para chats generales y sugerencias por mensaje.
+- UI de conversación con avatar de Salmi, datos integrados y composer limpio.
+
+### Fixed
+- Build arm64 del asistente sin ejecutar pnpm/tsc bajo QEMU.
+
+### Verification
+- 76 archivos y 421 pruebas (backend 191, frontend 181, asistente 49).
+- `pnpm build` y `pnpm docs:check` en verde.
+
+---
+
 ## [Agente operativo del dashboard] — 2026-11-23
 
 ### Added

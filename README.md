@@ -96,7 +96,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **76 archivos y 418 pruebas**; CI por paquete y `docs:check`.
+- **76 archivos y 421 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -173,9 +173,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **76 archivos y 418 pruebas en verde** al 2026-11-23.
-- **Frontend:** 36 archivos y 180 pruebas con Vitest y Testing Library.
-- **Backend:** 33 archivos y 189 pruebas con Vitest y Supertest.
+- **76 archivos y 421 pruebas en verde** al 2026-11-23.
+- **Frontend:** 36 archivos y 181 pruebas con Vitest y Testing Library.
+- **Backend:** 33 archivos y 191 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** verificación de documentación y jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.

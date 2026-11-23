@@ -82,6 +82,12 @@ export const apiAsistente = {
       body: JSON.stringify(contexto),
     }),
 
-  archivarConversacion: (id: string) =>
+  renombrarConversacion: (id: string, titulo: string) =>
+    pedir<Conversacion>(`/api/asistente/conversaciones/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ titulo }),
+    }),
+
+  eliminarConversacion: (id: string) =>
     pedir<void>(`/api/asistente/conversaciones/${id}`, { method: 'DELETE' }),
 };

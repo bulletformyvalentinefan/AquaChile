@@ -438,6 +438,15 @@ export function reposEnMemoria(
         c.archivadaEn = '2026-11-04T00:02:00Z';
         return true;
       },
+      async eliminar(id, usuarioId) {
+        const i = conversacionesDatos.findIndex((c) => c.id === id && c.usuarioId === usuarioId);
+        if (i < 0) return false;
+        conversacionesDatos.splice(i, 1);
+        for (let j = mensajesDatos.length - 1; j >= 0; j -= 1) {
+          if (mensajesDatos[j].conversacionId === id) mensajesDatos.splice(j, 1);
+        }
+        return true;
+      },
       async actualizarContexto(id, usuarioId, tipo, contextoId) {
         const c = conversacionesDatos.find((x) => x.id === id && x.usuarioId === usuarioId && !x.archivadaEn);
         if (!c) return false;

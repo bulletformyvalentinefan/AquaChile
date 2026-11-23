@@ -24,6 +24,7 @@ export interface RepoConversaciones {
   tocar(id: string): Promise<void>;
   renombrar(id: string, titulo: string): Promise<void>;
   archivar(id: string, usuarioId: string): Promise<boolean>;
+  eliminar(id: string, usuarioId: string): Promise<boolean>;
   actualizarContexto(
     id: string,
     usuarioId: string,
@@ -122,6 +123,16 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
         `update conversaciones
             set archivada_en = now(), actualizado_en = now()
           where id = $1 and usuario_id = $2 and archivada_en is null
+          returning id`,
+        [id, usuarioId],
+      );
+      return filas.length > 0;
+    },
+
+    async eliminar(id, usuarioId) {
+      const filas = await consultar<{ id: string }>(
+        `delete from conversaciones
+          where id = $1 and usuario_id = $2
           returning id`,
         [id, usuarioId],
       );

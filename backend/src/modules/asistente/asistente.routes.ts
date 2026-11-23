@@ -21,11 +21,12 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
   r.post('/conversaciones', exigirRol('admin', 'analista'), c.crearConversacion);
   r.get('/contexto', exigirRol('admin', 'analista'), c.previsualizarConversacion);
   r.get('/conversaciones/:id', exigirRol('admin', 'analista'), c.obtenerConversacion);
+  r.patch('/conversaciones/:id', exigirRol('admin', 'analista'), c.renombrar);
   r.patch('/conversaciones/:id/contexto', exigirRol('admin', 'analista'), c.cambiarContexto);
   r.post('/conversaciones/:id/mensajes', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.enviarMensaje);
   r.post('/conversaciones/:id/acciones/:accionId/confirmar', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.confirmarAccion);
   r.post('/conversaciones/:id/acciones/:accionId/cancelar', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.cancelarAccion);
-  r.delete('/conversaciones/:id', exigirRol('admin', 'analista'), c.archivarConversacion);
+  r.delete('/conversaciones/:id', exigirRol('admin', 'analista'), c.eliminar);
 
   return r;
 }

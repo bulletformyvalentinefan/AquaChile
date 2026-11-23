@@ -118,6 +118,7 @@ export interface RespuestaMensaje extends RespuestaAsistente {
   mensajeUsuario: MensajeConversacion;
   mensajeAsistente: MensajeConversacion;
   herramientas?: TrazaHerramienta[];
+  sugerencias?: string[];
   propuesta?: PropuestaAccion;
 }
 
