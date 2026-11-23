@@ -26,6 +26,7 @@ describe('dashboard', () => {
         finalizadas: 1,
         postulacionesPendientes: 0,
         sinResponsable: 1,
+        estancadas: 0,
       },
     });
   });
@@ -41,6 +42,7 @@ describe('dashboard', () => {
         finalizadas: 0,
         postulacionesPendientes: 0,
         sinResponsable: 0,
+        estancadas: 0,
       },
     });
   });

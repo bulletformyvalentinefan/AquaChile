@@ -9,10 +9,12 @@ const api = vi.hoisted(() => ({ obtener: vi.fn(), cambiarEstado: vi.fn(), actual
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
 const notificaciones = vi.hoisted(() => ({ listar: vi.fn(), reenviar: vi.fn() }));
+const documentos = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 vi.mock('../api/evaluaciones', () => ({ apiEvaluaciones: evaluaciones }));
 vi.mock('../api/notificaciones', () => ({ apiNotificaciones: notificaciones }));
+vi.mock('../api/documentos', () => ({ apiDocumentos: documentos }));
 
 const ruta = { ruta: '/x/s1', patron: '/x/:id' };
 
@@ -43,6 +45,7 @@ beforeEach(() => {
   evaluaciones.listarPorSolicitud.mockResolvedValue([]);
   notificaciones.listar.mockResolvedValue([]);
   notificaciones.reenviar.mockResolvedValue({ ok: true });
+  documentos.listar.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -147,5 +150,27 @@ describe('SolicitudDetallePage', () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'jefatura' });
     expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).not.toBeInTheDocument();
+  });
+
+  it('muestra el checklist de documentos del proceso', async () => {
+    documentos.listar.mockResolvedValue([
+      {
+        id: 'd1',
+        solicitudId: 's1',
+        tipo: 'cv',
+        nombreOriginal: 'cv-pedro.pdf',
+        mime: 'application/pdf',
+        bytes: 10,
+        url: null,
+        proveedor: 'base',
+        itemId: null,
+        creadoEn: '2026-11-20T00:00:00Z',
+      },
+    ]);
+    renderEn(<SolicitudDetallePage />, ruta);
+    expect(await screen.findByText('Documentos del proceso')).toBeInTheDocument();
+    expect(screen.getByTitle('cv-pedro.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Ver')).toBeInTheDocument();
+    expect(screen.getAllByText('Cargar')).toHaveLength(2);
   });
 });

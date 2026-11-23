@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiNotificaciones } from '../api/notificaciones';
+import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
@@ -24,7 +25,7 @@ import {
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
-import type { EstadoSolicitud, Mensaje, Solicitud } from '../lib/types';
+import type { EstadoSolicitud, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 type Pestana = 'resumen' | 'evaluacion' | 'comunicaciones';
@@ -41,7 +42,7 @@ const ACCION_PRIMARIA =
   'inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-ink px-3 text-[12px] font-medium text-paper transition hover:bg-[#23211f] active:scale-[.98]';
 
 // Devuelve los estados a los que se puede pasar desde el estado actual.
-// El cierre ocurre al completar la evaluacion, no mediante un cambio manual.
+// El cierre ocurre al mover la solicitud a "Informe enviado".
 function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
   if (estado === 'Pendiente') return ['En proceso'];
   if (estado === 'En proceso') return ['Pendiente'];
@@ -55,6 +56,7 @@ export function SolicitudDetallePage() {
   const rol = usuario?.rol ?? 'jefatura';
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const { datos: mensajes, error: errorMensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
+  const { datos: documentos } = useCarga(() => apiDocumentos.listar(id), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
 
@@ -138,6 +140,7 @@ export function SolicitudDetallePage() {
         {pestana === 'resumen' && (
           <>
             <Accesos solicitud={s} />
+            <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} />
             <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
               <Card>
                 <CardTitle title="Evaluación" description="Resultado profesional y cierre del proceso." />
@@ -157,7 +160,7 @@ export function SolicitudDetallePage() {
                 ) : (
                   <>
                     <p className="text-[13px] leading-relaxed text-muted">
-                      Registra el resultado y guarda la evaluación como <b className="font-medium text-ink">Completada</b> para cerrar el proceso.
+                      Registra el resultado y guarda la evaluación como <b className="font-medium text-ink">Completada</b>; el proceso cierra al marcar el informe como enviado.
                     </p>
                     <Button sm className="mt-4" onClick={() => setPestana('evaluacion')}>
                       <span className="material-symbols-rounded text-[16px]" aria-hidden>assignment</span>
@@ -213,6 +216,40 @@ function Accesos({ solicitud: s }: { solicitud: Solicitud }) {
         </>
       )}
     </div>
+  );
+}
+
+// Checklist mínimo del expediente: qué falta antes de cerrar el proceso.
+const DOCS: { tipo: TipoDocumento; label: string }[] = [
+  { tipo: 'cv', label: 'CV' },
+  { tipo: 'entrevista', label: 'Entrevista' },
+  { tipo: 'informe', label: 'Informe' },
+];
+
+function ChecklistDocumentos({ solicitudId, documentos }: { solicitudId: string; documentos: { tipo: TipoDocumento; nombreOriginal: string }[] }) {
+  return (
+    <Card className="mb-4">
+      <CardTitle title="Documentos del proceso" description="Lo que debe estar cargado antes de cerrar." />
+      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+        {DOCS.map(({ tipo, label }) => {
+          const doc = documentos.find((d) => d.tipo === tipo);
+          return (
+            <li key={tipo} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px]">
+              <span className={`material-symbols-rounded text-[18px] ${doc ? 'text-ink' : 'text-muted'}`} aria-hidden>
+                {doc ? 'check_circle' : 'radio_button_unchecked'}
+              </span>
+              <span className="font-medium" title={doc?.nombreOriginal}>
+                {label}
+              </span>
+              <span className="sr-only">{doc ? 'cargado' : 'pendiente'}</span>
+              <Link to={`/archivos/${solicitudId}`} className="ml-auto text-[12px] underline">
+                {doc ? 'Ver' : 'Cargar'}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 
@@ -349,7 +386,7 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
 
       {s.estado === 'En proceso' && (
         <p className="mt-4 text-[12px] leading-relaxed text-muted">
-          Para finalizar la solicitud, guarda su evaluación como Completada.
+          Para finalizar la solicitud, completa la evaluación y envía el informe.
         </p>
       )}
 

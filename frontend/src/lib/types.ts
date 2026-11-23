@@ -86,8 +86,11 @@ export interface FiltrosSolicitud {
   offset?: number;
   q?: string;
   estado?: EstadoSolicitud | '';
+  etapa?: EtapaPlanner | '';
   familia?: FamiliaCargo | '';
   responsableId?: string;
+  sinResponsable?: 'true' | 'false' | '';
+  estancadas?: 'true' | 'false' | '';
   desde?: string;
   hasta?: string;
 }
@@ -109,6 +112,7 @@ export interface Postulacion {
   mensaje: string;
   cvUrl: string | null;
   cvNombre: string | null;
+  responsableNombre?: string | null;
   estado: EstadoPostulacion;
   creadoEn: string;
   actualizadoEn: string;
@@ -312,6 +316,7 @@ export interface IndicadoresGlobales {
   finalizadas: number;
   postulacionesPendientes: number;
   sinResponsable: number;
+  estancadas: number;
 }
 
 export interface IndicadoresEvaluador {
@@ -335,7 +340,7 @@ export type PanelDashboard =
   | { alcance: 'asignado'; indicadores: IndicadoresEvaluador }
   | {
       alcance: 'jefatura';
-      indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable'>;
+      indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable' | 'estancadas'>;
       requisiciones: {
         total: number;
         enRevision: number;

@@ -5,6 +5,7 @@ import { noEncontrado } from '../../errores.js';
 import type { Usuario } from '../usuarios/usuarios.repository.js';
 import {
   actualizarSolicitudSchema,
+  asignarMasivoSchema,
   cambiarEstadoSchema,
   confirmacionSchema,
   crearSolicitudSchema,
@@ -43,16 +44,23 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     res.json(await servicio.obtener(id));
   };
   const crear: RequestHandler = async (req, res) => {
-    res.status(201).json(await servicio.crear(crearSolicitudSchema.parse(req.body)));
+    res.status(201).json(await servicio.crear(crearSolicitudSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const actualizar: RequestHandler = async (req, res) => {
-    res.json(await servicio.actualizar(leerId(req.params.id), actualizarSolicitudSchema.parse(req.body)));
+    res.json(await servicio.actualizar(leerId(req.params.id), actualizarSolicitudSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const cambiarEstado: RequestHandler = async (req, res) => {
     const { estado } = cambiarEstadoSchema.parse(req.body);
     const id = leerId(req.params.id);
     await exigirAsignada(id, res.locals.usuario as Usuario);
-    res.json(await servicio.cambiarEstado(id, estado));
+    res.json(await servicio.cambiarEstado(id, estado, res.locals.usuario as Usuario));
+  };
+  const carga: RequestHandler = async (_req, res) => {
+    res.json(await servicio.carga());
+  };
+  const asignarMasivo: RequestHandler = async (req, res) => {
+    const datos = asignarMasivoSchema.parse(req.body);
+    res.json(await servicio.asignarMasivo(datos.ids, datos, res.locals.usuario as Usuario));
   };
   const moverPlanner: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
@@ -63,23 +71,23 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
   const registrarEntrevista: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
     await exigirAsignada(id, res.locals.usuario as Usuario);
-    res.json(await servicio.registrarEntrevista(id, registrarEntrevistaSchema.parse(req.body)));
+    res.json(await servicio.registrarEntrevista(id, registrarEntrevistaSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const cancelarEntrevista: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
     await exigirAsignada(id, res.locals.usuario as Usuario);
-    res.json(await servicio.cancelarEntrevista(id));
+    res.json(await servicio.cancelarEntrevista(id, res.locals.usuario as Usuario));
   };
   const solicitarInformacion: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
     await exigirAsignada(id, res.locals.usuario as Usuario);
-    res.status(202).json(await servicio.solicitarInformacion(id, solicitarInformacionSchema.parse(req.body)));
+    res.status(202).json(await servicio.solicitarInformacion(id, solicitarInformacionSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const marcarConfirmacion: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
     await exigirAsignada(id, res.locals.usuario as Usuario);
     const { confirmacion } = confirmacionSchema.parse(req.body);
-    res.json(await servicio.marcarConfirmacion(id, confirmacion));
+    res.json(await servicio.marcarConfirmacion(id, confirmacion, res.locals.usuario as Usuario));
   };
-  return { listar, obtener, crear, actualizar, cambiarEstado, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
+  return { listar, obtener, crear, actualizar, cambiarEstado, carga, asignarMasivo, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
 }

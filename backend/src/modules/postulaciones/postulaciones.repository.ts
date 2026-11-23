@@ -18,10 +18,20 @@ const SELECT = `
          p.fuente, p.consentimiento_version as "consentimientoVersion",
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
+         resp.responsable_nombre as "responsableNombre",
          p.estado, p.consentimiento_en as "consentimientoEn",
          p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
     from postulaciones p
-    left join requisiciones r on r.id = p.requisicion_id`;
+    left join requisiciones r on r.id = p.requisicion_id
+    left join lateral (
+      select u.nombre as responsable_nombre
+        from public.solicitudes s
+        join public.candidatos c on c.id = s.candidato_id
+        left join public.usuarios u on u.id = s.responsable_id
+       where lower(c.correo) = lower(p.correo)
+       order by s.creado_en desc
+       limit 1
+    ) resp on true`;
 
 export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones {
   const repo: RepoPostulaciones = {

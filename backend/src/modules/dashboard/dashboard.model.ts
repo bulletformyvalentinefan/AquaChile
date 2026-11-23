@@ -8,6 +8,7 @@ export interface IndicadoresGlobales {
   finalizadas: number;
   postulacionesPendientes: number;
   sinResponsable: number;
+  estancadas: number;
 }
 
 export interface IndicadoresEvaluador {
@@ -38,7 +39,7 @@ export interface DashboardEvaluador {
 
 export interface DashboardJefatura {
   alcance: 'jefatura';
-  indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable'>;
+  indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable' | 'estancadas'>;
   requisiciones: {
     total: number;
     enRevision: number;

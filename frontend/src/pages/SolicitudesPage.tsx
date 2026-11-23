@@ -1,18 +1,20 @@
 // Listado de solicitudes con búsqueda y filtros (RF06, RF07).
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
-import { Alert, Button, Card, Empty, EstadoChip, Input, PageHeader, Select } from '../components/ui';
+import { mensajeError } from '../api/cliente';
+import { Alert, Button, Card, Empty, EstadoChip, Field, Input, PageHeader, Select } from '../components/ui';
+import { Modal } from '../components/Modal';
 import { puede, useSesion } from '../context/SesionContext';
-import { ESTADOS_SOLICITUD, FAMILIAS_CARGO } from '../lib/catalogos';
+import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, FAMILIAS_CARGO } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
-const CLAVES = ['q', 'estado', 'familia', 'responsableId', 'desde', 'hasta'] as const;
+const CLAVES = ['q', 'estado', 'etapa', 'familia', 'responsableId', 'sinResponsable', 'estancadas', 'desde', 'hasta'] as const;
 
 // Etiqueta visible del filtro; el control conserva su nombre accesible.
 function Campo({ label, children }: { label: string; children: ReactNode }) {
@@ -38,6 +40,16 @@ export function SolicitudesPage() {
     () => (puedeAsignar ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
     [puedeAsignar],
   );
+  const { datos: cargas } = useCarga(
+    () => (puedeAsignar ? apiSolicitudes.carga() : Promise.resolve([])),
+    [puedeAsignar],
+  );
+  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [modalAsignar, setModalAsignar] = useState(false);
+  const [responsableAsignar, setResponsableAsignar] = useState('');
+  const [rotar, setRotar] = useState(false);
+  const [asignando, setAsignando] = useState(false);
+  const [resultado, setResultado] = useState<string | null>(null);
 
   // Aplica un filtro en la URL y vuelve a la primera página.
   const setFiltro = (k: string, v: string) => {
@@ -45,9 +57,46 @@ export function SolicitudesPage() {
     p.delete('offset');
     if (v) p.set(k, v);
     else p.delete(k);
+    setSeleccion([]);
     setParams(p, { replace: true });
   };
   const hayFiltros = CLAVES.some((k) => params.get(k));
+
+  const visibles = solicitudes?.map((s) => s.id) ?? [];
+  const todosSeleccionados = visibles.length > 0 && visibles.every((id) => seleccion.includes(id));
+
+  function alternar(id: string) {
+    setSeleccion((actual) => actual.includes(id) ? actual.filter((x) => x !== id) : [...actual, id]);
+  }
+
+  function alternarTodos() {
+    setSeleccion(todosSeleccionados ? [] : visibles);
+  }
+
+  async function asignar() {
+    if (!seleccion.length) return;
+    setAsignando(true);
+    setResultado(null);
+    try {
+      const r = await apiSolicitudes.asignarMasivo(
+        seleccion,
+        rotar ? { rotacion: true } : { responsableId: responsableAsignar },
+      );
+      const errores = r.errores.length ? ` · ${r.errores.length} con error: ${r.errores[0].error}` : '';
+      setResultado(
+        `${r.asignadas.length} ${r.asignadas.length === 1 ? 'solicitud asignada' : 'solicitudes asignadas'}${errores}`,
+      );
+      setSeleccion([]);
+      setModalAsignar(false);
+      setResponsableAsignar('');
+      setRotar(false);
+      await recargar();
+    } catch (e) {
+      setResultado(mensajeError(e));
+    } finally {
+      setAsignando(false);
+    }
+  }
 
   return (
     <>
@@ -75,6 +124,27 @@ export function SolicitudesPage() {
               {ESTADOS_SOLICITUD.map((e) => (
                 <option key={e}>{e}</option>
               ))}
+            </Select>
+          </Campo>
+          <Campo label="Etapa">
+            <Select aria-label="Filtrar por etapa" value={filtros.etapa} onChange={(e) => setFiltro('etapa', e.target.value)}>
+              <option value="">Todas las etapas</option>
+              {ETAPAS_PLANNER.map((e) => (
+                <option key={e}>{e}</option>
+              ))}
+            </Select>
+          </Campo>
+          <Campo label="Asignación">
+            <Select aria-label="Filtrar por asignación" value={filtros.sinResponsable} onChange={(e) => setFiltro('sinResponsable', e.target.value)}>
+              <option value="">Todos</option>
+              <option value="true">Sin responsable</option>
+              <option value="false">Con responsable</option>
+            </Select>
+          </Campo>
+          <Campo label="Atención">
+            <Select aria-label="Filtrar por atención" value={filtros.estancadas} onChange={(e) => setFiltro('estancadas', e.target.value)}>
+              <option value="">Todas</option>
+              <option value="true">Estancadas 7+ días</option>
             </Select>
           </Campo>
           <Campo label="Familia">
@@ -113,6 +183,32 @@ export function SolicitudesPage() {
         </Alert>
       )}
 
+      {resultado && <Alert tone={resultado.includes('error') ? 'err' : 'info'}>{resultado}</Alert>}
+
+      {puedeAsignar && cargas && cargas.length > 0 && (
+        <Card className="mb-4">
+          <details>
+            <summary className="cursor-pointer text-[13px] font-semibold text-ink">Carga por evaluador</summary>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {cargas.map((c) => (
+                <span key={c.id} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-muted">
+                  {c.nombre}: <b className="text-ink tabular-nums">{c.activas}</b> activas
+                </span>
+              ))}
+            </div>
+          </details>
+        </Card>
+      )}
+
+      {puedeAsignar && seleccion.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+          <p className="text-[12px] font-medium text-ink">{seleccion.length} seleccionadas</p>
+          <Button sm onClick={() => setModalAsignar(true)}>
+            Asignar responsable
+          </Button>
+        </div>
+      )}
+
       {!error && <Card className="p-0 overflow-x-auto">
         {cargando ? (
           <Empty>Cargando…</Empty>
@@ -122,18 +218,39 @@ export function SolicitudesPage() {
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11px] font-medium text-muted">
               <tr className="border-b border-line">
+                {puedeAsignar && (
+                  <th className="w-8 px-2 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todas"
+                      checked={todosSeleccionados}
+                      onChange={alternarTodos}
+                    />
+                  </th>
+                )}
                 <th className="px-4 py-3 font-medium">Candidato</th>
                 <th className="px-4 py-3 font-medium">Cargo</th>
                 <th className="px-4 py-3 font-medium hidden lg:table-cell">Familia</th>
                 <th className="px-4 py-3 font-medium hidden md:table-cell">Responsable</th>
                 <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="px-4 py-3 font-medium hidden xl:table-cell">Etapa</th>
                 <th className="sticky right-0 bg-paper border-l border-line px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {solicitudes.map((s) => (
-                <tr key={s.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                <tr key={s.id} className={`border-b border-line last:border-0 transition hover:bg-surface ${seleccion.includes(s.id) ? 'bg-surface' : ''}`}>
+                  {puedeAsignar && (
+                    <td className="w-8 px-2 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${s.candidatoNombre}`}
+                        checked={seleccion.includes(s.id)}
+                        onChange={() => alternar(s.id)}
+                      />
+                    </td>
+                  )}
                   <td className="px-4 py-3">
                     <Link to={`/solicitudes/${s.id}`} className="font-medium hover:underline">
                       {s.candidatoNombre}
@@ -146,6 +263,7 @@ export function SolicitudesPage() {
                   <td className="px-4 py-3">
                     <EstadoChip estado={s.estado} />
                   </td>
+                  <td className="px-4 py-3 hidden xl:table-cell text-muted">{s.etapaPlanner}</td>
                   <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
                     <Link
                       to={`/archivos/${s.id}`}
@@ -165,8 +283,58 @@ export function SolicitudesPage() {
       <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
         const p = new URLSearchParams(params);
         p.set('offset', String(nuevo));
+        setSeleccion([]);
         setParams(p);
       }} />
+
+      {modalAsignar && (
+        <Modal
+          titulo={`Asignar ${seleccion.length} solicitudes`}
+          cerrar={() => {
+            setModalAsignar(false);
+            setResponsableAsignar('');
+            setRotar(false);
+          }}
+        >
+          <label className="flex items-center gap-2 text-[12px] text-ink">
+            <input type="checkbox" checked={rotar} onChange={(e) => setRotar(e.target.checked)} />
+            Rotar por carga entre evaluadores
+          </label>
+          <Field label="Evaluador" htmlFor="asignar-responsable" required className="mt-3">
+            <Select
+              id="asignar-responsable"
+              value={responsableAsignar}
+              onChange={(e) => setResponsableAsignar(e.target.value)}
+              disabled={rotar}
+            >
+              <option value="">Selecciona…</option>
+              {cargas?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre} ({c.activas} activas)
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setModalAsignar(false);
+                setResponsableAsignar('');
+                setRotar(false);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              disabled={asignando || (!rotar && !responsableAsignar)}
+              onClick={() => void asignar()}
+            >
+              {asignando ? 'Asignando…' : `Asignar ${seleccion.length}`}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, EVALUADORA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { EstadoSolicitud } from '../../catalogos.js';
 
 describe('transiciones de solicitudes', () => {
@@ -129,5 +129,99 @@ describe('correos del flujo de entrevista', () => {
 
     expect(r.status).toBe(400);
     expect(r.body.campos.hora).toBeDefined();
+  });
+});
+
+describe('asignación masiva de responsables', () => {
+  const OTRA = {
+    id: '00000000-0000-4000-8000-000000000004',
+    nombre: 'Otro Evaluador',
+    correo: 'evaluador2@demo.cl',
+    rol: 'evaluador' as const,
+  };
+  const segunda = solicitud({ id: '20000000-0000-4000-8000-000000000099' });
+
+  it('asigna a un evaluador y audita al actor', async () => {
+    const repos = reposEnMemoria([solicitud(), segunda]);
+    const r = await request(crearApp(repos))
+      .patch('/api/solicitudes/asignar')
+      .set(como(ANALISTA))
+      .send({ ids: repos.datos.map((s) => s.id), responsableId: EVALUADORA.id });
+
+    expect(r.status).toBe(200);
+    expect(r.body.asignadas).toHaveLength(2);
+    expect(repos.datos.every((s) => s.responsableId === EVALUADORA.id)).toBe(true);
+    expect(repos.eventos.at(-1)).toMatchObject({
+      accion: 'responsable_asignado',
+      actorId: ANALISTA.id,
+      actorRol: 'analista',
+    });
+  });
+
+  it('rota al evaluador con menos solicitudes activas', async () => {
+    const repos = reposEnMemoria([
+      solicitud({ id: '20000000-0000-4000-8000-000000000010', responsableId: EVALUADORA.id }),
+      solicitud({ id: '20000000-0000-4000-8000-000000000011' }),
+      solicitud({ id: '20000000-0000-4000-8000-000000000012' }),
+    ]);
+    repos.usuariosDatos.push(OTRA);
+
+    const r = await request(crearApp(repos))
+      .patch('/api/solicitudes/asignar')
+      .set(como(ANALISTA))
+      .send({ ids: ['20000000-0000-4000-8000-000000000011', '20000000-0000-4000-8000-000000000012'], rotacion: true });
+
+    expect(r.status).toBe(200);
+    // La primera va a quien está libre; la segunda equilibra al otro.
+    expect(repos.datos[1].responsableId).toBe(OTRA.id);
+    expect(new Set([repos.datos[1].responsableId, repos.datos[2].responsableId])).toEqual(
+      new Set([EVALUADORA.id, OTRA.id]),
+    );
+  });
+
+  it('reporta las finalizadas sin frenar al resto', async () => {
+    const repos = reposEnMemoria([
+      solicitud(),
+      segunda,
+      solicitud({ id: '20000000-0000-4000-8000-000000000013', estado: 'Finalizada' }),
+    ]);
+
+    const r = await request(crearApp(repos))
+      .patch('/api/solicitudes/asignar')
+      .set(como(ANALISTA))
+      .send({ ids: repos.datos.map((s) => s.id), responsableId: EVALUADORA.id });
+
+    expect(r.status).toBe(200);
+    expect(r.body.asignadas).toHaveLength(2);
+    expect(r.body.errores).toEqual([{ id: '20000000-0000-4000-8000-000000000013', error: 'La solicitud está finalizada' }]);
+    expect(repos.datos[2].responsableId).toBeNull();
+  });
+
+  it('solo la abre admin o analista', async () => {
+    for (const usuario of [JEFATURA, EVALUADORA]) {
+      const repos = reposEnMemoria([solicitud()]);
+      const r = await request(crearApp(repos))
+        .patch('/api/solicitudes/asignar')
+        .set(como(usuario))
+        .send({ ids: [repos.datos[0].id], responsableId: EVALUADORA.id });
+      expect(r.status).toBe(403);
+    }
+  });
+
+  it('devuelve la carga activa por evaluador', async () => {
+    const repos = reposEnMemoria([
+      solicitud({ responsableId: EVALUADORA.id }),
+      solicitud({ id: segunda.id, estado: 'Finalizada', responsableId: EVALUADORA.id }),
+    ]);
+
+    const r = await request(crearApp(repos)).get('/api/solicitudes/carga').set(como(ANALISTA));
+
+    expect(r.status).toBe(200);
+    expect(r.body).toContainEqual({
+      id: EVALUADORA.id,
+      nombre: EVALUADORA.nombre,
+      correo: EVALUADORA.correo,
+      activas: 1,
+    });
   });
 });

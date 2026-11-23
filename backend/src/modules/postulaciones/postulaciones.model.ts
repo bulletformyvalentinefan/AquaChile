@@ -21,6 +21,8 @@ export interface Postulacion {
   mensaje: string;
   cvUrl: string | null;
   cvNombre: string | null;
+  // Último responsable de la solicitud creada para este correo, si existe.
+  responsableNombre?: string | null;
   estado: EstadoPostulacion;
   consentimientoEn: string;
   creadoEn: string;

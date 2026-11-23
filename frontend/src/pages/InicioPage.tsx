@@ -41,7 +41,8 @@ function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
     { label: 'Solicitudes En Proceso', value: i?.enProceso, icon: 'pending_actions', to: '/solicitudes?estado=En%20proceso' },
     { label: 'Evaluaciones Completadas', value: i?.finalizadas, icon: 'task_alt', to: '/solicitudes?estado=Finalizada' },
     { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox', to: '/postulaciones' },
-    { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late' },
+    { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
+    { label: 'Solicitudes Estancadas', value: i?.estancadas, icon: 'schedule', to: '/solicitudes?estancadas=true' },
   ];
 }
 

@@ -15,6 +15,12 @@ function aCuerpo(d: NuevaSolicitud) {
 
 export const apiSolicitudes = {
   listar: (filtros: FiltrosSolicitud = {}) => pedir<Solicitud[]>(`/api/solicitudes${query(filtros)}`),
+  carga: () => pedir<{ id: string; nombre: string; correo: string; activas: number }[]>('/api/solicitudes/carga'),
+  asignarMasivo: (ids: string[], datos: { responsableId?: string; rotacion?: boolean }) =>
+    pedir<{ asignadas: { id: string; responsableId: string; responsableNombre: string }[]; errores: { id: string; error: string }[] }>(
+      '/api/solicitudes/asignar',
+      { method: 'PATCH', body: JSON.stringify({ ids, ...datos }) },
+    ),
   obtener: (id: string) => pedir<Solicitud>(`/api/solicitudes/${id}`),
   crear: (datos: NuevaSolicitud) => pedir<Solicitud>('/api/solicitudes', { method: 'POST', body: JSON.stringify(aCuerpo(datos)) }),
   actualizar: (id: string, cambios: Partial<Pick<Solicitud, 'cargo' | 'familia' | 'responsableId' | 'observaciones'>>) =>

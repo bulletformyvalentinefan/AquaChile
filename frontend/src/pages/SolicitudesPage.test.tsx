@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
 import { SolicitudesPage } from './SolicitudesPage';
 
-const api = vi.hoisted(() => ({ listar: vi.fn() }));
+const api = vi.hoisted(() => ({ listar: vi.fn(), carga: vi.fn(), asignarMasivo: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: api }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
@@ -12,6 +12,8 @@ vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 beforeEach(() => {
   vi.clearAllMocks();
   api.listar.mockResolvedValue([solicitud(), solicitud({ id: 's2', candidatoNombre: 'María Ejemplo', estado: 'Finalizada' })]);
+  api.carga.mockResolvedValue([{ ...EVALUADORA, activas: 0 }]);
+  api.asignarMasivo.mockResolvedValue({ asignadas: [{ id: 's1', responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre }], errores: [] });
   usuarios.listar.mockResolvedValue([EVALUADORA]);
 });
 
@@ -61,5 +63,16 @@ describe('SolicitudesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
+  });
+
+  it('asigna en bloque la selección a un evaluador', async () => {
+    renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar Pedro Ficticio' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar responsable' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Evaluador/), EVALUADORA.id);
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar 1' }));
+
+    expect(api.asignarMasivo).toHaveBeenCalledWith(['s1'], { responsableId: EVALUADORA.id });
+    expect(await screen.findByText('1 solicitud asignada')).toBeInTheDocument();
   });
 });

@@ -8,7 +8,7 @@ import { Modal } from '../components/Modal';
 import { Alert, Button, Card, Chip, Empty, Field, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
-import type { Postulacion } from '../lib/types';
+import type { EstadoPostulacion, Postulacion } from '../lib/types';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 // Valida que la URL del CV sea http(s) para evitar enlaces peligrosos.
@@ -35,8 +35,10 @@ export function PostulacionesPage() {
 function Contenido() {
   const [params, setParams] = useSearchParams();
   const offset = offsetValido(params.get('offset'));
+  const estado = (params.get('estado') ?? 'Pendiente') as EstadoPostulacion;
+  const estadoPlural = estado === 'Pendiente' ? 'pendientes' : `${estado.toLowerCase()}s`;
   const { datos, cargando, error, recargar } = useCarga(
-    () => apiPostulaciones.listar('Pendiente', { limit: TAMANO_PAGINA, offset }), [offset],
+    () => apiPostulaciones.listar(estado, { limit: TAMANO_PAGINA, offset }), [offset, estado],
   );
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -87,7 +89,7 @@ function Contenido() {
     <>
       <PageHeader
         title="Postulaciones"
-        subtitle={!cargando && !error && datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} en esta página` : undefined}
+        subtitle={!cargando && !error && datos ? `${datos.length} ${estadoPlural} en esta página` : undefined}
       />
       {aviso && <Alert>{aviso}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
@@ -98,12 +100,31 @@ function Contenido() {
         </Alert>
       )}
 
+      <Card className="mb-4">
+        <Field label="Estado" htmlFor="estado-postulacion">
+          <Select
+            id="estado-postulacion"
+            value={estado}
+            onChange={(e) => {
+              const p = new URLSearchParams(params);
+              p.set('estado', e.target.value);
+              p.delete('offset');
+              setParams(p);
+            }}
+          >
+            <option>Pendiente</option>
+            <option>Aceptada</option>
+            <option>Rechazada</option>
+          </Select>
+        </Field>
+      </Card>
+
       {!error && (
         <Card className="p-0 overflow-x-auto">
           {cargando ? (
             <Empty>Cargando…</Empty>
           ) : !datos?.length ? (
-            <Empty>No hay postulaciones pendientes.</Empty>
+            <Empty>No hay postulaciones {estadoPlural}.</Empty>
           ) : (
             <table className="w-full text-[13px]">
               <thead className="text-left text-[11px] font-medium text-muted">
@@ -111,6 +132,7 @@ function Contenido() {
                   <th className="px-4 py-3 font-medium">Nombre</th>
                   <th className="px-4 py-3 font-medium">Contacto</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
+                  <th className="px-4 py-3 font-medium hidden lg:table-cell">Responsable</th>
                   <th className="px-4 py-3 font-medium">Antecedentes</th>
                   <th className="px-4 py-3 font-medium hidden md:table-cell">Familia</th>
                   <th className="px-4 py-3 font-medium hidden sm:table-cell">Recibida</th>
@@ -126,6 +148,7 @@ function Contenido() {
                       <div className="text-muted tabular-nums">{p.telefono}</div>
                     </td>
                     <td className="px-4 py-3">{p.cargo}</td>
+                    <td className="px-4 py-3 hidden lg:table-cell">{p.responsableNombre ?? <span className="text-muted">Sin asignar</span>}</td>
                     <td className="px-4 py-3">
                       {enlaceCv(p.cvUrl) ? (
                         <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
@@ -137,10 +160,14 @@ function Contenido() {
                       {new Date(p.creadoEn).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex gap-2 justify-end">
-                        <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
-                        <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
-                      </div>
+                      {p.estado === 'Pendiente' ? (
+                        <div className="flex gap-2 justify-end">
+                          <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
+                          <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-muted">{p.estado}</span>
+                      )}
                     </td>
                   </tr>
                 ))}
