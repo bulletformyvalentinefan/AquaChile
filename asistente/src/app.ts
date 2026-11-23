@@ -24,7 +24,7 @@ const perfilSchema = z
 const chatSchema = z
   .object({
     modo: z.enum(['publico', 'interno']),
-    mensaje: z.string().trim().min(1).max(1000),
+    mensaje: z.string().trim().min(1).max(20000),
     historial: z
       .array(
         z
@@ -38,7 +38,13 @@ const chatSchema = z
       .default([]),
     perfil: perfilSchema.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((datos, ctx) => {
+    // El informe IA manda la transcripción completa; el chat público se mantiene corto.
+    if (datos.modo === 'publico' && datos.mensaje.length > 1000) {
+      ctx.addIssue({ code: 'custom', path: ['mensaje'], message: 'Máximo 1000 caracteres' });
+    }
+  });
 
 export interface OpcionesAppAsistente {
   generarLlm?: (mensajes: MensajeLlm[]) => Promise<RespuestaLLm>;
