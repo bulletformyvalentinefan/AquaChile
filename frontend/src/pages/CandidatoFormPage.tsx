@@ -3,6 +3,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
+import { apiExpediente } from '../api/expediente';
+import { apiSolicitudes } from '../api/solicitudes';
+import { apiUsuarios } from '../api/usuarios';
 import { Alert, Button, Card, Empty, Field, Input, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
@@ -19,7 +22,18 @@ export function CandidatoFormPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
+  const permitido = puede(rol, 'editarCandidato');
   const { datos, cargando, error } = useCarga(() => (id ? apiCandidatos.obtener(id) : Promise.resolve(null)), [id]);
+  const { datos: expediente } = useCarga(
+    () => (id && permitido ? apiExpediente.obtener(id) : Promise.resolve(null)),
+    [id, permitido],
+  );
+  const { datos: evaluadores } = useCarga(
+    () => (id && permitido ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
+    [id, permitido],
+  );
+  const ultima = expediente?.solicitudes[0] ?? null;
+  const [responsableId, setResponsableId] = useState('');
 
   const [form, setForm] = useState<NuevoCandidato>(VACIO);
   const [intentado, setIntentado] = useState(false);
@@ -39,7 +53,11 @@ export function CandidatoFormPage() {
     });
   }, [datos]);
 
-  if (!puede(rol, 'editarCandidato')) {
+  useEffect(() => {
+    if (ultima) setResponsableId(ultima.responsableId ?? '');
+  }, [ultima?.id, ultima?.responsableId]);
+
+  if (!permitido) {
     return (
       <Alert tone="err">
         No tienes permisos para registrar o editar candidatos.{' '}
@@ -84,8 +102,14 @@ export function CandidatoFormPage() {
     setEnviando(true);
     setErrorServidor(null);
     try {
-      if (id) await apiCandidatos.actualizar(id, form);
-      else await apiCandidatos.crear(form);
+      if (id) {
+        await apiCandidatos.actualizar(id, form);
+        if (ultima && ultima.estado !== 'Finalizada' && responsableId !== (ultima.responsableId ?? '')) {
+          await apiSolicitudes.actualizar(ultima.id, { responsableId: responsableId || null });
+        }
+      } else {
+        await apiCandidatos.crear(form);
+      }
       navigate('/candidatos');
     } catch (err) {
       setErrorServidor(mensajeError(err));
@@ -150,11 +174,34 @@ export function CandidatoFormPage() {
             </Select>
           </Field>
 
+          {editando && (
+            <div className="md:col-span-2 border-t border-line pt-5">
+              <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Asignación</h2>
+              <p className="mt-1 text-[12px] text-muted">Profesional a cargo del proceso de evaluación más reciente.</p>
+              {!ultima ? (
+                <p className="mt-3 text-[13px] text-muted">Sin proceso de evaluación. El responsable se asigna al crear la solicitud.</p>
+              ) : ultima.estado === 'Finalizada' ? (
+                <p className="mt-3 text-[13px] text-muted">Proceso finalizado · Responsable: {ultima.responsableNombre ?? 'Sin asignar'}</p>
+              ) : (
+                <Field label="Responsable" htmlFor="responsableId" className="mt-3">
+                  <Select id="responsableId" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
+                    <option value="">Sin asignar</option>
+                    {ultima.responsableId && !evaluadores?.some((u) => u.id === ultima.responsableId) && (
+                      <option value={ultima.responsableId}>{ultima.responsableNombre ?? 'Responsable actual'}</option>
+                    )}
+                    {evaluadores?.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+                  </Select>
+                </Field>
+              )}
+              {ultima && <p className="mt-2 text-[12px] text-muted">Proceso: {ultima.cargo} · {ultima.estado}</p>}
+            </div>
+          )}
+
           <div className="md:col-span-2 flex gap-3 justify-end border-t border-line pt-5">
             <Button variant="ghost" onClick={() => navigate(-1)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={enviando}>
+            <Button type="submit" disabled={enviando || Boolean(ultima?.estado === 'En proceso' && !responsableId)}>
               {enviando ? 'Guardando…' : 'Guardar Candidato'}
             </Button>
           </div>

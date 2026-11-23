@@ -6,6 +6,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Responsable en la ficha del candidato] — 2026-11-22
+
+### Changed
+- La edición del candidato permite cambiar el evaluador responsable del proceso más reciente.
+- La ficha del candidato muestra quién está a cargo.
+- El listado de candidatos agrega el enlace “Ver ficha”.
+
+### Verification
+- Frontend: 103 pruebas.
+
+---
+
 ## [Transcripciones de Teams] — 2026-11-22
 
 ### Fixed
