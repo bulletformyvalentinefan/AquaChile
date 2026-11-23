@@ -157,7 +157,9 @@ async function perfilDeSolicitud(
       estado: solicitud.estado,
       responsable: solicitud.responsableNombre,
       observaciones: solicitud.observaciones,
-      cvTexto,
+      // El pod valida y recorta de nuevo; acotar aquí evita cuerpos enormes y
+      // rechazos de Zod cuando el PDF trae mucho texto.
+      cvTexto: cvTexto ? cvTexto.slice(0, 30000) : null,
       documentos: `Archivos en la carpeta:\n${archivos}${otrosTextos ? `\n\nTexto de los documentos:\n${otrosTextos}` : ''}`.slice(0, 25000),
     },
     archivos: lista.map((d) => d.nombreOriginal),
@@ -659,9 +661,9 @@ export function crearServicioAsistente({
         if (repeticiones >= INTENTOS_INVALIDOS) return cerrar(FALLBACK_AGENTE, 'error');
         historial = [
           ...historial,
-          { rol: 'asistente', texto: `Ya ejecutaste ${def.nombre} con esos argumentos; usa el resultado anterior.` },
+          { rol: 'asistente', texto: `Ya intentaste ${def.nombre} con esos argumentos en este turno; no la repitas.` },
         ];
-        mensaje = 'Ya tienes ese resultado. Responde al usuario sin repetir la herramienta.';
+        mensaje = 'Ya tienes el resultado o el error anterior. Responde al usuario sin repetir la herramienta.';
         continue;
       }
       ejecutadas.add(clave);
@@ -744,6 +746,8 @@ export function crearServicioAsistente({
 
     // Reclamo atómico: dos confirmaciones simultáneas no ejecutan dos veces el
     // correo, la reunión o el cambio de estado.
+    // shortcut: si el proceso cae entre el reclamo y marcarEjecutada, la
+    // propuesta queda reclamada y no se reintenta sola; se prioriza no duplicar.
     const reclamada = await acciones.reclamar(accion.id, usuario.id);
     if (!reclamada) {
       const actual = await acciones.obtener(accionId, usuario.id);
@@ -758,7 +762,7 @@ export function crearServicioAsistente({
     }
 
     try {
-      const resultado = await def.ejecutar({ usuario, conversacionId, accionId: accion.id }, argumentos);
+      const resultado = await def.ejecutar({ usuario, conversacionId }, argumentos);
       const actualizada = (await acciones.marcarEjecutada(accion.id, resultado)) ?? reclamada;
       await auditoria?.registrar({
         actorId: usuario.id,

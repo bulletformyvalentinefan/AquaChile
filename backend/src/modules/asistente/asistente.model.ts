@@ -23,7 +23,11 @@ export const chatInternoSchema = z
     solicitudId: z.uuid({ error: 'Solicitud inválida' }).optional(),
     candidatoId: z.uuid({ error: 'Candidato inválido' }).optional(),
   })
-  .strict();
+  .strict()
+  .refine((d) => !(d.solicitudId && d.candidatoId), {
+    error: 'Indica una solicitud o un candidato, no ambos',
+    path: ['solicitudId'],
+  });
 
 export const chatPublicoSchema = z
   .object({

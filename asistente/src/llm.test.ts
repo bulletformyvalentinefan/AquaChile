@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorLlm, generar } from './llm.js';
 
 const mensajes = [{ role: 'user' as const, content: 'hola' }];
@@ -7,6 +7,28 @@ const respuesta = (texto: string) =>
 const opciones = (fetchImpl: ReturnType<typeof vi.fn>) => fetchImpl.mock.calls[0] as [string, RequestInit];
 
 describe('generar', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('aplica el timeout como presupuesto total y no uno por proveedor', async () => {
+    vi.useFakeTimers();
+    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise((_resolver, rechazar) => {
+      init?.signal?.addEventListener('abort', () => rechazar(new Error('abortado')));
+    }));
+    const promesa = generar(mensajes, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      cadena: 'groq:a,openrouter:b,openrouter:c',
+      claves: { groq: 'g', openrouter: 'o' },
+      timeoutMs: 30,
+    });
+    const rechazo = expect(promesa).rejects.toBeInstanceOf(ErrorLlm);
+
+    await vi.advanceTimersByTimeAsync(31);
+    await rechazo;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('usa el segundo proveedor cuando el primero devuelve 429', async () => {
     const fetchImpl = vi.fn().mockResolvedValueOnce(new Response('', { status: 429 })).mockResolvedValueOnce(respuesta('respaldo'));
     const r = await generar(mensajes, { fetchImpl: fetchImpl as unknown as typeof fetch, cadena: 'groq:a,openrouter:b', claves: { groq: 'g', openrouter: 'o' } });

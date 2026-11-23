@@ -18,7 +18,6 @@ import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 export interface ContextoHerramienta {
   usuario: Usuario;
   conversacionId: string;
-  accionId?: string;
 }
 
 export interface DefinicionHerramienta {
@@ -228,7 +227,18 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       roles: ROLES_INTERNOS,
       requiereConfirmacion: false,
       resumir: () => 'Revisar el tablero de Planner',
-      ejecutar: async (ctx) => deps.m365.tablero(ctx.usuario) as unknown as Record<string, unknown>,
+      ejecutar: async (ctx) => {
+        const tablero = await deps.m365.tablero(ctx.usuario);
+        // Un tablero grande no debe inflar el mensaje ni el prompt del modelo.
+        // shortcut: la vista de chat muestra hasta 100 tareas; totalTareas da el total.
+        const totalTareas = tablero.tareas.length;
+        return {
+          ...tablero,
+          tareas: tablero.tareas.slice(0, 100),
+          totalTareas,
+          truncado: totalTareas > 100,
+        };
+      },
     },
 
     {

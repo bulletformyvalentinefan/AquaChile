@@ -186,7 +186,7 @@ describe('agente del asistente', () => {
     expect(r.status).toBe(200);
     expect(r.body.herramientas).toHaveLength(1);
     expect(llamadas).toHaveLength(3);
-    expect(JSON.stringify(llamadas[2].historial)).toContain('Ya ejecutaste');
+    expect(JSON.stringify(llamadas[2].historial)).toContain('Ya intentaste');
   });
 
   it('no muestra JSON roto al usuario', async () => {

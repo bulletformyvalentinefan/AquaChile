@@ -109,8 +109,14 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
   const timeoutMs = opciones.timeoutMs ?? config.timeoutMs;
   const maxTokens = opciones.maxTokens ?? config.maxTokens;
   const detalles: string[] = [];
+  const inicio = Date.now();
 
   for (const intento of intentos) {
+    const restante = timeoutMs - (Date.now() - inicio);
+    if (restante <= 0) {
+      detalles.push('tiempo agotado antes del siguiente proveedor');
+      break;
+    }
     const { proveedor, modelos } = intento;
     const cfg = proveedorConfig(proveedor, opciones);
     if (!cfg) {
@@ -123,7 +129,9 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
     }
 
     const controlador = new AbortController();
-    const temporizador = setTimeout(() => controlador.abort(), timeoutMs);
+    // El timeout es un presupuesto total del turno, no uno por proveedor: así
+    // la cadena no duplica el tiempo de espera y el backend no aborta antes.
+    const temporizador = setTimeout(() => controlador.abort(), Math.max(1, restante));
 
     try {
       const cuerpoPeticion: Record<string, unknown> = {
