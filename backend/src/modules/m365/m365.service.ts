@@ -587,20 +587,27 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const respuesta = await asistente.chat({
         modo: 'interno',
         mensaje: [
-          'Analiza la transcripción de esta entrevista psicolaboral.',
+          'Analiza la transcripción de la entrevista que viene en los documentos del perfil.',
           'Devuelve SOLO JSON válido, sin markdown, con este schema:',
           '{"sintesis":"3-4 frases","fortalezas":[{"texto":"...","cita":"00:00:00 --> 00:00:00"}],',
           '"brechas":[{"texto":"...","cita":"..."}],',
-          '"competencias":[{"nombre":"...","escala_1_5":4,"justificacion":"...","cita":"..."}],',
+          '"competencias":[{"nombre":"...","evidencia":"...","cita":"..."}],',
           '"preguntas":[{"pregunta":"...","respuesta":"...","cita":"..."}],',
-          '"ajuste_cargo":"ALTO|MEDIO|BAJO","categoria_sugerida":"Recomendado|Recomendado con observaciones|No recomendado",',
           '"evidencia_insuficiente":["..."]}',
-          'Si no hay evidencia para una afirmación, no la inventes: agrégala a evidencia_insuficiente.',
+          'No emitas recomendaciones de contratación ni puntajes. Si no hay evidencia, no la inventes: agrégala a evidencia_insuficiente.',
           `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
-          'Transcripción VTT:',
-          solicitud.transcriptText,
         ].join('\n'),
         historial: [],
+        perfil: {
+          candidatoNombre: solicitud.candidatoNombre,
+          cargo: solicitud.cargo,
+          familiaCargo: solicitud.familia,
+          estado: solicitud.estado,
+          responsable: solicitud.responsableNombre,
+          observaciones: solicitud.observaciones,
+          cvTexto: null,
+          documentos: `Transcripción de la entrevista (VTT):\n${solicitud.transcriptText}`,
+        },
       });
 
       const texto = respuesta.respuesta;
@@ -610,9 +617,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       let datos: {
         sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
         brechas?: Array<{ texto?: string; cita?: string }>;
-        competencias?: Array<{ nombre?: string; escala_1_5?: number; justificacion?: string; cita?: string }>;
+        competencias?: Array<{ nombre?: string; evidencia?: string; cita?: string }>;
         preguntas?: Array<{ pregunta?: string; respuesta?: string; cita?: string }>;
-        ajuste_cargo?: string; categoria_sugerida?: string; evidencia_insuficiente?: string[];
+        evidencia_insuficiente?: string[];
       };
       try {
         datos = JSON.parse(texto.slice(inicio, fin + 1));
@@ -629,8 +636,6 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         ['Familia', solicitud.familia],
         ['Fecha', new Date().toISOString().slice(0, 10)],
         ['Síntesis', datos.sintesis ?? ''],
-        ['Ajuste al cargo', datos.ajuste_cargo ?? ''],
-        ['Categoría sugerida', datos.categoria_sugerida ?? ''],
         [],
         ['Fortalezas'],
         ...(datos.fortalezas ?? []).map((f) => [f.texto ?? '', f.cita ?? '']),
@@ -642,9 +647,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
       ]), 'Resumen');
       XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
-        ['Competencia', 'Escala 1-5', 'Justificación', 'Cita'],
-        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.escala_1_5 ?? '', c.justificacion ?? '', c.cita ?? '']),
-      ]), 'Puntajes');
+        ['Competencia', 'Evidencia', 'Cita'],
+        ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.evidencia ?? '', c.cita ?? '']),
+      ]), 'Competencias');
       XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
         ['Pregunta', 'Respuesta', 'Cita'],
         ...(datos.preguntas ?? []).map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
