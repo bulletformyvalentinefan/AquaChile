@@ -124,6 +124,26 @@ export interface TranscripcionTeams {
   creadaEn: string | null;
 }
 
+export interface SuscripcionGraph {
+  id: string;
+  expirationDateTime: string;
+}
+
+export interface DatosSuscripcionGraph {
+  resource: string;
+  notificationUrl: string;
+  clientState: string;
+  expirationDateTime: string;
+}
+
+export interface NotificacionGraph {
+  subscriptionId?: string;
+  clientState?: string;
+  changeType?: string;
+  resource?: string;
+  tenantId?: string;
+}
+
 export interface PlantillaFamilia {
   familia: string;
   templateExcelItemId: string | null;
@@ -155,6 +175,16 @@ export interface ClienteM365 {
   ): Promise<ReunionCreada>;
   listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]>;
   descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string, joinWebUrl?: string | null): Promise<string>;
+  obtenerOnlineMeetingId(workspace: WorkspaceM365, joinWebUrl: string): Promise<string>;
+  actualizarReunionOnline(
+    workspace: WorkspaceM365,
+    meetingId: string,
+    datos: { allowRecording?: boolean; allowTranscription?: boolean; recordAutomatically?: boolean },
+    joinWebUrl?: string | null,
+  ): Promise<void>;
+  crearSuscripcion(datos: DatosSuscripcionGraph): Promise<SuscripcionGraph>;
+  renovarSuscripcion(subscriptionId: string, expirationDateTime: string): Promise<SuscripcionGraph>;
+  eliminarSuscripcion(subscriptionId: string): Promise<void>;
   escribirRangoExcel(
     workspace: WorkspaceM365,
     itemId: string,

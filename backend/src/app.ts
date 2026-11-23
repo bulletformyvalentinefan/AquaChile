@@ -29,6 +29,8 @@ import type { RepoOutbox } from './modules/m365/outbox.repository.js';
 import { rutasM365 } from './modules/m365/m365.routes.js';
 import { crearServicioM365 } from './modules/m365/m365.service.js';
 import type { ServicioM365 } from './modules/m365/m365.service.js';
+import { rutasWebhooksGraph } from './modules/m365/webhooks.routes.js';
+import type { ServicioSuscripcionesGraph } from './modules/m365/suscripciones.service.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
 import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.js';
@@ -81,6 +83,7 @@ export interface OpcionesApp {
   clienteM365?: ClienteM365;
   notificaciones?: ServicioNotificaciones;
   m365?: ServicioM365;
+  suscripciones?: ServicioSuscripcionesGraph;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -111,6 +114,11 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const jsonChico = express.json({ limit: '100kb' });
   const jsonCv = express.json({ limit: '7mb' });
   app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/public/postulaciones' ? jsonCv : jsonChico)(req, res, next));
+
+  // Graph valida este endpoint sin sesión; el clientState se verifica en el servicio.
+  if (opciones.suscripciones) {
+    app.use('/api/webhooks/graph', rutasWebhooksGraph(opciones.suscripciones));
+  }
 
   // Log mínimo para `kubectl logs`. Se omiten los health checks para no llenar
   // el log con las probes de Kubernetes.

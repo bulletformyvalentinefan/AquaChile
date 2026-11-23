@@ -20,6 +20,15 @@ function clienteFalso(): ClienteM365 {
     async crearBucket() { return { id: 'b1', name: 'x' }; },
     async crearTareaPlanner() { return { id: 't1' }; },
     async enviarCorreo() {},
+    async obtenerOnlineMeetingId() { return 'online-1'; },
+    async actualizarReunionOnline() {},
+    async crearSuscripcion(datos: { expirationDateTime: string }) {
+      return { id: 'sub-1', expirationDateTime: datos.expirationDateTime };
+    },
+    async renovarSuscripcion(id: string, expirationDateTime: string) {
+      return { id, expirationDateTime };
+    },
+    async eliminarSuscripcion() {},
   };
 }
 
@@ -90,6 +99,28 @@ describe('worker M365', () => {
       '10:00',
       'reclutamiento@demo.cl',
     );
+    expect(repos.outboxDatos[0].status).toBe('ok');
+  });
+
+  it('procesa el aviso de transcripción', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    await repos.outbox.encolar('meeting-1', 'procesar_transcripcion', {
+      onlineMeetingId: 'meeting-1',
+      transcriptId: 'transcript-1',
+    });
+    const procesarTranscripcion = vi.fn(async () => {});
+
+    const procesadas = await procesarLote({
+      cliente: clienteFalso(),
+      outbox: repos.outbox,
+      workspace: repos.m365,
+      guardarResultado: async () => {},
+      procesarTranscripcion,
+    });
+
+    expect(procesadas).toBe(1);
+    expect(procesarTranscripcion).toHaveBeenCalledWith('meeting-1', 'transcript-1');
     expect(repos.outboxDatos[0].status).toBe('ok');
   });
 

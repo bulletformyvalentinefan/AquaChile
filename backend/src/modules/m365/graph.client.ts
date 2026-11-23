@@ -5,10 +5,12 @@ import type {
   CarpetaSharePoint,
   ClienteM365,
   Comprobacion,
+  DatosSuscripcionGraph,
   ItemDrive,
   ResultadoConexion,
   ReunionCreada,
   ReunionTeams,
+  SuscripcionGraph,
   TareaPlanner,
   TranscripcionTeams,
   WorkspaceM365,
@@ -614,6 +616,49 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return datos.value?.[0]?.id ?? meetingId;
   }
 
+  async function obtenerOnlineMeetingId(workspace: WorkspaceM365, joinWebUrl: string): Promise<string> {
+    const id = await idReunionOnline(workspace, '', joinWebUrl);
+    if (!id) throw new HttpError(404, 'No se encontró la reunión online de Teams');
+    return id;
+  }
+
+  async function actualizarReunionOnline(
+    workspace: WorkspaceM365,
+    meetingId: string,
+    datos: { allowRecording?: boolean; allowTranscription?: boolean; recordAutomatically?: boolean },
+    joinWebUrl?: string | null,
+  ): Promise<void> {
+    const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
+    await graphFetch(`/users/${codificar(userId)}/onlineMeetings/${codificar(meetingId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    });
+  }
+
+  async function crearSuscripcion(datos: DatosSuscripcionGraph): Promise<SuscripcionGraph> {
+    return graphEscribir<SuscripcionGraph>('/subscriptions', {
+      changeType: 'created',
+      notificationUrl: datos.notificationUrl,
+      resource: datos.resource,
+      clientState: datos.clientState,
+      expirationDateTime: datos.expirationDateTime,
+    });
+  }
+
+  async function renovarSuscripcion(subscriptionId: string, expirationDateTime: string): Promise<SuscripcionGraph> {
+    const respuesta = await graphFetch(`/subscriptions/${codificar(subscriptionId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expirationDateTime }),
+    });
+    return (await respuesta.json()) as SuscripcionGraph;
+  }
+
+  async function eliminarSuscripcion(subscriptionId: string): Promise<void> {
+    await graphFetch(`/subscriptions/${codificar(subscriptionId)}`, { method: 'DELETE' });
+  }
+
   async function listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]> {
     const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
     const onlineId = await idReunionOnline(workspace, meetingId, joinWebUrl);
@@ -665,6 +710,15 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
   return {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, eliminarItem, moverArchivo, subirArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
-    crearReunion, listarTranscripciones, descargarTranscripcion, escribirRangoExcel, deltaDrive,
+    crearReunion,
+    listarTranscripciones,
+    descargarTranscripcion,
+    obtenerOnlineMeetingId,
+    actualizarReunionOnline,
+    crearSuscripcion,
+    renovarSuscripcion,
+    eliminarSuscripcion,
+    escribirRangoExcel,
+    deltaDrive,
   };
 }

@@ -397,10 +397,24 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         reunion = await cliente.crearReunion(workspace, datosReunion);
       }
 
+      let onlineMeetingId = reunion.id;
+      if (reunion.joinUrl) {
+        try {
+          onlineMeetingId = await cliente.obtenerOnlineMeetingId(workspace, reunion.joinUrl);
+          await cliente.actualizarReunionOnline(workspace, onlineMeetingId, {
+            allowRecording: true,
+            allowTranscription: true,
+            recordAutomatically: true,
+          }, reunion.joinUrl);
+        } catch (error) {
+          console.warn('No se pudo configurar grabación/transcripción automática:', error instanceof Error ? error.message : error);
+        }
+      }
+
       await solicitudes.marcarReunion(id, {
         fechaEntrevista: fecha,
         horaEntrevista: hora,
-        teamsMeetingId: reunion.id,
+        teamsMeetingId: onlineMeetingId,
         joinWebUrl: reunion.joinUrl,
       });
       await this.moverTareaPlanner(id, 'Entrevista Agendada');
@@ -449,13 +463,21 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     // Worker automático: busca transcripciones nuevas y genera el informe IA.
     async procesarPendientes() {
       const lista = await solicitudes.listar({ limit: 500 });
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
       let procesadas = 0;
       for (const solicitud of lista) {
         if (!solicitud.teamsMeetingId && !solicitud.joinWebUrl) continue;
         if (solicitud.transcriptStatus === 'pendiente') {
           try {
             const resultado = await this.procesarTranscripcion(solicitud.id);
-            if (resultado.estado === 'pendiente') continue;
+            if (resultado.estado === 'pendiente') {
+              // shortcut: si la reunión fue antes de hoy y no hay transcript,
+              // se asume que no se transcribió; no reintentar para siempre.
+              if (solicitud.fechaEntrevista && solicitud.fechaEntrevista < hoy) {
+                await solicitudes.marcarTranscripcion(solicitud.id, { status: 'sin_transcripcion', url: null });
+              }
+              continue;
+            }
           } catch (error) {
             console.error('Transcripción M365:', error instanceof Error ? error.message : error);
             continue;
@@ -536,6 +558,22 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });
       return { estado: 'disponible' as const, url: item.url };
+    },
+
+    // Procesa el aviso de Graph: descarga el VTT y lo guarda de inmediato.
+    async procesarTranscripcionNotificada(onlineMeetingId: string, transcriptId: string) {
+      const solicitud = await solicitudes.obtenerPorMeetingId(onlineMeetingId);
+      if (!solicitud) {
+        console.warn(`Transcripción recibida para una reunión sin solicitud: ${onlineMeetingId}`);
+        return;
+      }
+      if (solicitud.transcriptStatus === 'disponible') return;
+
+      const workspace = await exigirWorkspace();
+      const vtt = await cliente.descargarTranscripcion(workspace, onlineMeetingId, transcriptId, solicitud.joinWebUrl);
+      const { folderId } = await carpetaDe(solicitud.id);
+      const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
+      await solicitudes.marcarTranscripcion(solicitud.id, { status: 'disponible', url: item.url, texto: vtt });
     },
 
     // Analiza el VTT con Salmi y genera un Excel con síntesis, fortalezas,

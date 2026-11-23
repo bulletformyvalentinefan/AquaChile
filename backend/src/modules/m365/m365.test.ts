@@ -85,6 +85,15 @@ function clienteFalso(tareas: TareaPlanner[] = [TAREA]): ClienteM365 {
     async crearTareaPlanner() { return { id: 't1' }; },
     async moverTareaPlanner() {},
     async enviarCorreo() {},
+    async obtenerOnlineMeetingId() { return 'online-1'; },
+    async actualizarReunionOnline() {},
+    async crearSuscripcion(datos: { expirationDateTime: string }) {
+      return { id: 'sub-1', expirationDateTime: datos.expirationDateTime };
+    },
+    async renovarSuscripcion(id: string, expirationDateTime: string) {
+      return { id, expirationDateTime };
+    },
+    async eliminarSuscripcion() {},
   };
 }
 
