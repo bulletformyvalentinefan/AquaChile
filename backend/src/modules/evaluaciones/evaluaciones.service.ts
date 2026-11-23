@@ -21,15 +21,16 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
     return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === '23505';
   }
 
-  // Al completar la evaluación, la solicitud se cierra.
+  // Completar la evaluación no cierra el proceso: deja la solicitud en
+  // Entrevista Realizada. El cierre ocurre al moverla a Informe enviado, paso
+  // que envía el correo del informe.
   async function finalizarSolicitud(solicitudId: string) {
     const solicitud = await solicitudes.obtener(solicitudId);
-    // El trigger de la base ya cierra la solicitud; igual aseguramos la etapa
-    // para que el Planner quede consistente si el trigger no la actualizó.
-    if (solicitud && (solicitud.estado !== 'Finalizada' || solicitud.etapaPlanner !== 'Informe enviado')) {
+    if (!solicitud || solicitud.estado === 'Finalizada') return;
+    if (solicitud.etapaPlanner !== 'Entrevista Realizada') {
       const actualizada = await solicitudes.actualizar(
         solicitudId,
-        { estado: 'Finalizada', etapaPlanner: 'Informe enviado' },
+        { estado: 'En proceso', etapaPlanner: 'Entrevista Realizada' },
         solicitud,
       );
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de completar la evaluación');

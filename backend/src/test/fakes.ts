@@ -271,7 +271,7 @@ export function reposEnMemoria(
             },
           };
         }
-        return { alcance: 'global' as const, indicadores: { ...global, postulacionesPendientes: postulacionesDatos.filter((p) => p.estado === 'Pendiente').length, sinResponsable: datos.filter((s) => !s.responsableId).length } };
+        return { alcance: 'global' as const, indicadores: { ...global, postulacionesPendientes: postulacionesDatos.filter((p) => p.estado === 'Pendiente').length, sinResponsable: datos.filter((s) => !s.responsableId).length, estancadas: 0 } };
       },
     },
     estadisticas: {
@@ -472,6 +472,7 @@ export function reposEnMemoria(
         return m;
       },
     },
+    usuariosDatos: usuarios,
     usuarios: {
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,

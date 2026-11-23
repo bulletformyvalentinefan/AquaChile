@@ -110,8 +110,13 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
         );
       }
       if (f.estado) condiciones.push(`s.estado = ${p(f.estado)}`);
+      if (f.etapa) condiciones.push(`s.etapa_planner = ${p(f.etapa)}`);
       if (f.familia) condiciones.push(`s.familia = ${p(f.familia)}`);
       if (f.responsableId) condiciones.push(`s.responsable_id = ${p(f.responsableId)}`);
+      if (f.sinResponsable === 'true') condiciones.push('s.responsable_id is null');
+      if (f.estancadas === 'true') {
+        condiciones.push(`s.estado <> 'Finalizada' and s.actualizado_en < now() - interval '7 days'`);
+      }
       if (f.desde) condiciones.push(`s.fecha_solicitud >= ${p(f.desde)}`);
       if (f.hasta) condiciones.push(`s.fecha_solicitud <= ${p(f.hasta)}`);
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';

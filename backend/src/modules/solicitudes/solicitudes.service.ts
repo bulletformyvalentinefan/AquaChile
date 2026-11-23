@@ -96,7 +96,78 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     obtenerUltimaPorCandidato: (candidatoId: string) => solicitudes.obtenerUltimaPorCandidato(candidatoId),
 
-    async crear(datos: NuevaSolicitud) {
+    // shortcut: la carga cuenta hasta 500 solicitudes abiertas; si el volumen
+    // supera ese tope, conviene agregar el conteo en SQL.
+    async carga() {
+      const evaluadores = await usuarios.listar('evaluador');
+      const lista = await solicitudes.listar({ limit: 500 });
+      const abiertas = lista.filter((s) => s.estado !== 'Finalizada');
+      return evaluadores.map((u) => ({
+        id: u.id,
+        nombre: u.nombre,
+        correo: u.correo,
+        activas: abiertas.filter((s) => s.responsableId === u.id).length,
+      }));
+    },
+
+    async asignarMasivo(
+      ids: string[],
+      datos: { responsableId?: string; rotacion?: boolean },
+      usuario: Usuario,
+    ) {
+      const evaluadores = await usuarios.listar('evaluador');
+      const cargas = new Map(
+        evaluadores.map((e) => [e.id, 0]),
+      );
+      const abiertas = (await solicitudes.listar({ limit: 500 })).filter(
+        (s) => s.estado !== 'Finalizada' && !ids.includes(s.id),
+      );
+      for (const s of abiertas) {
+        if (s.responsableId && cargas.has(s.responsableId)) {
+          cargas.set(s.responsableId, (cargas.get(s.responsableId) ?? 0) + 1);
+        }
+      }
+
+      const asignadas: { id: string; responsableId: string; responsableNombre: string }[] = [];
+      const errores: { id: string; error: string }[] = [];
+
+      for (const id of ids) {
+        try {
+          const actual = await obtener(id);
+          if (actual.estado === 'Finalizada') {
+            throw new HttpError(409, 'La solicitud está finalizada');
+          }
+          const responsable = datos.responsableId
+            ? evaluadores.find((e) => e.id === datos.responsableId)
+            : [...evaluadores].sort((a, b) => (cargas.get(a.id) ?? 0) - (cargas.get(b.id) ?? 0))[0];
+          if (!responsable) throw new HttpError(400, 'No hay evaluadores disponibles');
+          await validarResponsable(responsable.id);
+          const actualizada = await solicitudes.actualizar(id, { responsableId: responsable.id }, actual);
+          if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de asignar');
+          if (actualizada.responsableId !== actual.responsableId) {
+            await m365?.reubicarCarpeta(id).catch((error) => {
+              console.warn('No se pudo mover la carpeta del evaluador:', error instanceof Error ? error.message : error);
+            });
+          }
+          await auditoria?.registrar({
+            actorId: usuario.id,
+            actorRol: usuario.rol,
+            entidad: 'solicitud',
+            entidadId: id,
+            accion: 'responsable_asignado',
+            datos: { responsableId: responsable.id, responsableNombre: responsable.nombre, masivo: true },
+          });
+          asignadas.push({ id, responsableId: responsable.id, responsableNombre: responsable.nombre });
+          cargas.set(responsable.id, (cargas.get(responsable.id) ?? 0) + 1);
+        } catch (error) {
+          errores.push({ id, error: error instanceof Error ? error.message : 'Error desconocido' });
+        }
+      }
+
+      return { asignadas, errores };
+    },
+
+    async crear(datos: NuevaSolicitud, usuario?: Usuario) {
       const candidato = await candidatos.obtener(datos.candidatoId);
       if (!candidato) {
         throw new HttpError(400, 'Datos inválidos', { candidatoId: 'El candidato no existe' });
@@ -104,7 +175,14 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       await validarResponsable(datos.responsableId);
       const creada = await solicitudes.crear(datos);
       await m365?.sincronizarSolicitud(creada.id);
-      await auditoria?.registrar({ entidad: 'solicitud', entidadId: creada.id, accion: 'solicitud_creada', datos: { cargo: creada.cargo } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: creada.id,
+        accion: 'solicitud_creada',
+        datos: { cargo: creada.cargo },
+      });
       const responsable = datos.responsableId ? await usuarios.obtener(datos.responsableId) : null;
       await notificaciones?.encolar({
         plantilla: 'solicitud_creada',
@@ -125,7 +203,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       return creada;
     },
 
-    async actualizar(id: string, cambios: CambiosSolicitud) {
+    async actualizar(id: string, cambios: CambiosSolicitud, usuario?: Usuario) {
       const actual = await obtener(id);
       if (actual.estado === 'Finalizada') throw new HttpError(409, 'Una solicitud finalizada no se puede editar');
       if (actual.estado === 'En proceso' && cambios.responsableId === null) {
@@ -140,13 +218,21 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
           console.warn('No se pudo mover la carpeta del evaluador:', error instanceof Error ? error.message : error);
         });
       }
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'solicitud_actualizada',
+        datos: cambios,
+      });
       return actualizada;
     },
 
-    async cambiarEstado(id: string, estado: EstadoSolicitud) {
+    async cambiarEstado(id: string, estado: EstadoSolicitud, usuario?: Usuario) {
       const actual = await obtener(id);
       if (estado === 'Finalizada') {
-        throw new HttpError(409, 'Para finalizar la solicitud, guarda su evaluación como Completada');
+        throw new HttpError(409, 'Para finalizar la solicitud, completa la evaluación y marca el informe como enviado');
       }
       if (!transicionPermitida(actual.estado, estado)) {
         throw new HttpError(409, `No se puede pasar de "${actual.estado}" a "${estado}"`);
@@ -158,7 +244,14 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       const etapaPlanner = estado === 'Pendiente' ? 'Evaluación Recibida' : 'Entrevista Agendada';
       const actualizada = await solicitudes.actualizar(id, { estado, etapaPlanner }, actual);
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de cambiar el estado');
-      await auditoria?.registrar({ entidad: 'solicitud', entidadId: id, accion: 'estado_cambiado', datos: { estado } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'estado_cambiado',
+        datos: { estado },
+      });
       return actualizada;
     },
 
@@ -176,7 +269,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista) {
           await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
         }
-        return actualizarPlanner(actual, etapa, fechaEntrevista);
+        return actualizarPlanner(actual, etapa, fechaEntrevista, usuario);
       }
 
       if (destino < origen && usuario.rol !== 'admin') {
@@ -204,11 +297,11 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista && fechaEntrevista !== actual.fechaEntrevista) {
         await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
       }
-      return actualizarPlanner(actual, etapa, fechaEntrevista);
+      return actualizarPlanner(actual, etapa, fechaEntrevista, usuario);
     },
 
     // Guarda una entrevista agendada fuera de Teams (Google Calendar o solo Planner).
-    async registrarEntrevista(id: string, datos: RegistrarEntrevista) {
+    async registrarEntrevista(id: string, datos: RegistrarEntrevista, usuario?: Usuario) {
       const actual = await obtener(id);
       if (!actual.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
       const reagenda = Boolean(actual.fechaEntrevista);
@@ -220,6 +313,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         googleEventId: datos.eventId ?? null,
       });
       await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
         entidad: 'solicitud',
         entidadId: id,
         accion: reagenda ? 'entrevista_reagendada' : 'entrevista_agendada',
@@ -279,7 +374,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     },
 
     // Anula la entrevista: avisa al candidato con un .ics METHOD:CANCEL.
-    async cancelarEntrevista(id: string) {
+    async cancelarEntrevista(id: string, usuario?: Usuario) {
       const actual = await obtener(id);
       if (!actual.fechaEntrevista || !actual.horaEntrevista) {
         throw new HttpError(409, 'La solicitud no tiene una entrevista agendada');
@@ -322,6 +417,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         });
       }
       await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
         entidad: 'solicitud',
         entidadId: id,
         accion: 'entrevista_cancelada',
@@ -331,15 +428,22 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     },
 
     // El analista registra la respuesta del candidato a la invitación.
-    async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']) {
+    async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion'], usuario?: Usuario) {
       await obtener(id);
       await solicitudes.marcarConfirmacion(id, confirmacion);
-      await auditoria?.registrar({ entidad: 'solicitud', entidadId: id, accion: 'confirmacion_actualizada', datos: { confirmacion } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'confirmacion_actualizada',
+        datos: { confirmacion },
+      });
       return obtener(id);
     },
 
     // El analista pide antecedentes extra: correo desde documentacion@.
-    async solicitarInformacion(id: string, datos: SolicitarInformacion) {
+    async solicitarInformacion(id: string, datos: SolicitarInformacion, usuario?: Usuario) {
       const actual = await obtener(id);
       const candidato = await candidatos.obtener(actual.candidatoId);
       if (!candidato) throw noEncontrado('Candidato');
@@ -356,6 +460,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         },
       });
       await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
         entidad: 'solicitud',
         entidadId: id,
         accion: 'informacion_solicitada',
@@ -365,7 +471,12 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     },
   };
 
-  async function actualizarPlanner(actual: Awaited<ReturnType<typeof obtener>>, etapa: MoverPlanner['etapa'], fechaEntrevista: MoverPlanner['fechaEntrevista']) {
+  async function actualizarPlanner(
+    actual: Awaited<ReturnType<typeof obtener>>,
+    etapa: MoverPlanner['etapa'],
+    fechaEntrevista: MoverPlanner['fechaEntrevista'],
+    usuario?: Usuario,
+  ) {
     const estado: EstadoSolicitud =
       etapa === 'Informe enviado' ? 'Finalizada' : etapa === 'Evaluación Recibida' ? 'Pendiente' : 'En proceso';
     const actualizada = await solicitudes.actualizar(
@@ -375,6 +486,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     );
     if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de moverla');
     await auditoria?.registrar({
+      actorId: usuario?.id ?? null,
+      actorRol: usuario?.rol ?? null,
       entidad: 'solicitud',
       entidadId: actualizada.id,
       accion: 'planner_movido',

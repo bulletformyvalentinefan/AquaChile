@@ -113,14 +113,31 @@ export const filtrosSchema = z.object({
   ...paginacion,
   q: z.string().trim().max(120).optional(),
   estado: z.enum(ESTADOS_SOLICITUD).optional(),
+  etapa: z.enum(ETAPAS_PLANNER).optional(),
   familia: z.enum(FAMILIAS_CARGO).optional(),
   responsableId: z.uuid().optional(),
+  sinResponsable: z.enum(['true', 'false']).optional(),
+  estancadas: z.enum(['true', 'false']).optional(),
   desde: z.iso.date().optional(),
   hasta: z.iso.date().optional(),
 });
 export type FiltrosSolicitud = z.infer<typeof filtrosSchema>;
 
-// Transiciones manuales. Completar la evaluacion finaliza la solicitud;
+export const asignarMasivoSchema = z
+  .object({
+    ids: z.array(z.uuid({ error: 'Solicitud inválida' })).min(1, { error: 'Selecciona al menos una solicitud' }).max(100),
+    responsableId: z.uuid({ error: 'Evaluador inválido' }).optional(),
+    rotacion: z.boolean().optional(),
+  })
+  .strict()
+  .refine((d) => d.responsableId || d.rotacion, {
+    error: 'Elige un evaluador o activa la rotación',
+    path: ['responsableId'],
+  });
+export type AsignarMasivo = z.infer<typeof asignarMasivoSchema>;
+
+// Transiciones manuales. Completar la evaluación deja la solicitud en
+// Entrevista Realizada; el envío del informe la finaliza.
 // una solicitud finalizada no se reabre.
 export function transicionPermitida(desde: EstadoSolicitud, hasta: EstadoSolicitud): boolean {
   if (desde === 'Pendiente') return hasta === 'En proceso';

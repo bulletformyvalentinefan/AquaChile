@@ -19,7 +19,9 @@ const GLOBAL = `
     (select count(*) from solicitudes where estado = 'En proceso')::int as "enProceso",
     (select count(*) from evaluaciones where estado = 'Completada')::int as "finalizadas",
     (select count(*) from postulaciones where estado = 'Pendiente')::int as "postulacionesPendientes",
-    (select count(*) from solicitudes where responsable_id is null)::int as "sinResponsable"`;
+    (select count(*) from solicitudes where responsable_id is null)::int as "sinResponsable",
+    (select count(*) from solicitudes
+      where estado <> 'Finalizada' and actualizado_en < now() - interval '7 days')::int as "estancadas"`;
 
 const ASIGNADO = `
   select
