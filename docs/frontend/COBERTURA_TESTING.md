@@ -2,7 +2,7 @@
 
 **Última verificación:** 2026-11-23.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 76 archivos y 436 pruebas en verde.
+**Resultado:** 76 archivos y 442 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 36 | 187 |
-| Backend | Vitest, Supertest, repositorios en memoria | 33 | 200 |
+| Frontend | Vitest, Testing Library, jsdom | 36 | 189 |
+| Backend | Vitest, Supertest, repositorios en memoria | 33 | 204 |
 | Asistente | Vitest, Supertest | 7 | 49 |
-| **Total** | | **76** | **436** |
+| **Total** | | **76** | **442** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -67,7 +67,7 @@ pnpm --filter frontend test:coverage
 | `src/pages/PostularPage.test.tsx` | Formulario público, validaciones y consentimiento. |
 | `src/pages/PlannerPage.test.tsx` | Tablero, filtros y movimiento de etapas. |
 | `src/pages/ArchivosPage.test.tsx` | Carpetas, carga y descarga de documentos. |
-| `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión y evaluación. |
+| `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión, evaluación y confirmación de entrevista. |
 | `src/pages/SolicitudesPage.test.tsx` | Listado, filtros y enlaces. |
 | `src/pages/SolicitudNuevaPage.test.tsx` | Creación de solicitudes y validaciones. |
 | `src/pages/AsistentePage.test.tsx` | Pantalla del asistente interno. |
@@ -115,7 +115,7 @@ pnpm --filter backend test
 | `src/modules/asistente/asistente.cliente.test.ts` | Timeout, errores y fallback del cliente interno. |
 | `src/modules/candidatos/candidatos.test.ts` | Validaciones, duplicados y recursos inexistentes. |
 | `src/modules/candidatos/candidatos.repository.test.ts` | Búsqueda por correo e índices. |
-| `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, roles y conflictos. |
+| `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, confirmación de entrevista, roles y conflictos. |
 | `src/modules/solicitudes/solicitudes.planner.test.ts` | Movimiento de etapas y fecha de entrevista. |
 | `src/modules/usuarios/usuarios.repository.test.ts` | Búsqueda por correo e índices. |
 | `src/paginacion.test.ts` | Límites, orden estable y SQL parametrizado. |

@@ -5,7 +5,7 @@ import type { Mensaje } from '../lib/types';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
 import { SolicitudDetallePage } from './SolicitudDetallePage';
 
-const api = vi.hoisted(() => ({ obtener: vi.fn(), eventos: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn() }));
+const api = vi.hoisted(() => ({ obtener: vi.fn(), eventos: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn(), marcarConfirmacion: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
 const notificaciones = vi.hoisted(() => ({ listar: vi.fn(), reenviar: vi.fn() }));
@@ -95,6 +95,38 @@ describe('SolicitudDetallePage', () => {
     expect(within(etapas).getByText('Entrevista Agendada').closest('li')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByRole('progressbar', { name: 'Avance del proceso' })).toHaveAttribute('aria-valuenow', '2');
     expect(within(etapas).getByText(/nov 2026/)).toBeInTheDocument();
+  });
+
+  it('registra la confirmación del candidato', async () => {
+    const agendada = solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2026-11-20',
+      horaEntrevista: '10:30',
+    });
+    api.obtener.mockResolvedValue(agendada);
+    api.marcarConfirmacion.mockResolvedValue({ ...agendada, confirmacion: 'confirmada' });
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+
+    expect(await screen.findByText('Sin confirmar')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmada' }));
+
+    await waitFor(() => expect(api.marcarConfirmacion).toHaveBeenCalledWith('s1', 'confirmada'));
+    expect(await screen.findByText('Confirmación registrada.')).toBeInTheDocument();
+  });
+
+  it('el evaluador ve la confirmación sin poder cambiarla', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2026-11-20',
+      horaEntrevista: '10:30',
+      confirmacion: 'confirmada',
+    }));
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
+
+    expect(await screen.findByText('Confirmada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechazada' })).not.toBeInTheDocument();
   });
 
   it('muestra el historial con actor y detalle del cambio', async () => {

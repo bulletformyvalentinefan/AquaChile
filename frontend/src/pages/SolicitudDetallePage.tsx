@@ -25,7 +25,7 @@ import {
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
-import type { EstadoSolicitud, EventoAuditoria, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
+import type { ConfirmacionEntrevista, EstadoSolicitud, EventoAuditoria, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 type Pestana = 'resumen' | 'evaluacion' | 'historial' | 'comunicaciones';
@@ -35,6 +35,14 @@ const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'evaluacion', label: 'Evaluación' },
   { id: 'historial', label: 'Historial' },
   { id: 'comunicaciones', label: 'Comunicaciones' },
+];
+
+// Respuesta del candidato a la invitación de entrevista.
+const CONFIRMACIONES: { id: ConfirmacionEntrevista; label: string; tone: 'pendiente' | 'proceso' | 'exito' | 'rechazo' }[] = [
+  { id: 'pendiente', label: 'Sin confirmar', tone: 'pendiente' },
+  { id: 'confirmada', label: 'Confirmada', tone: 'exito' },
+  { id: 'rechazada', label: 'Rechazada', tone: 'rechazo' },
+  { id: 'reagendar', label: 'Pide reagendar', tone: 'proceso' },
 ];
 
 const ACCION =
@@ -292,9 +300,27 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [actualizado, setActualizado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [confirmacionGuardada, setConfirmacionGuardada] = useState(false);
 
   const paso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
   const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
+  const puedeConfirmar = puede(rol, 'agendarEntrevista');
+  const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
+
+  async function confirmar(respuesta: ConfirmacionEntrevista) {
+    setConfirmando(true);
+    setError(null);
+    setConfirmacionGuardada(false);
+    try {
+      onCambio(await apiSolicitudes.marcarConfirmacion(s.id, respuesta));
+      setConfirmacionGuardada(true);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setConfirmando(false);
+    }
+  }
 
   async function cambiar(estado: EstadoSolicitud) {
     setGuardando(true);
@@ -388,6 +414,28 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
           );
         })}
       </ol>
+
+      {s.fechaEntrevista && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
+          <span className="text-[12px] text-muted">Confirmación del candidato</span>
+          <Chip tone={confirmacion.tone}>{confirmacion.label}</Chip>
+          {puedeConfirmar && s.estado !== 'Finalizada' && (
+            <div className="flex flex-wrap gap-1.5 sm:ml-auto">
+              {CONFIRMACIONES.filter((c) => c.id !== s.confirmacion).map((c) => (
+                <Button key={c.id} sm variant="ghost" disabled={confirmando} onClick={() => void confirmar(c.id)}>
+                  {c.label}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {confirmacionGuardada && (
+        <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-muted">
+          <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+          Confirmación registrada.
+        </p>
+      )}
 
       {s.estado === 'En proceso' && (
         <p className="mt-4 text-[12px] leading-relaxed text-muted">

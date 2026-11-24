@@ -145,6 +145,6 @@ pnpm -r build
 
 ## Estado actual
 
-Al 2026-11-23 la suite suma **76 archivos y 436 pruebas en verde**: 36 archivos y 187 pruebas de frontend, 33 y 200 de backend, y 7 y 49 del asistente. Las pantallas tienen entre 2 y 5 pruebas según su complejidad; no se fuerza un número fijo. `passWithNoTests` ya no está activo: si no hay tests, el comando falla.
+Al 2026-11-23 la suite suma **76 archivos y 442 pruebas en verde**: 36 archivos y 189 pruebas de frontend, 33 y 204 de backend, y 7 y 49 del asistente. Las pantallas tienen entre 2 y 5 pruebas según su complejidad; no se fuerza un número fijo. `passWithNoTests` ya no está activo: si no hay tests, el comando falla.
 
 El detalle por archivo está en [COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md). Las pruebas antiguas quedaron en el historial de Git (commit `c1c105d`) por si hay que recuperar algún caso.

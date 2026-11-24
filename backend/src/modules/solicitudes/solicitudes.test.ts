@@ -52,6 +52,50 @@ describe('historial de la solicitud', () => {
   });
 });
 
+describe('confirmación de entrevista', () => {
+  it('el analista registra la respuesta y queda auditada', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+    const app = crearApp(repos);
+
+    const r = await request(app).patch(`/api/solicitudes/${s.id}/confirmacion`).set(como(ANALISTA)).send({ confirmacion: 'confirmada' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.confirmacion).toBe('confirmada');
+    expect(repos.datos[0].confirmacion).toBe('confirmada');
+    const eventos = await request(app).get(`/api/solicitudes/${s.id}/eventos`).set(como(ANALISTA));
+    expect(eventos.body).toEqual([
+      expect.objectContaining({ accion: 'confirmacion_actualizada', actorNombre: ANALISTA.nombre, datos: { confirmacion: 'confirmada' } }),
+    ]);
+  });
+
+  it('el evaluador no puede registrar la respuesta', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/confirmacion`).set(como(EVALUADORA)).send({ confirmacion: 'confirmada' });
+    expect(r.status).toBe(403);
+    expect(repos.datos[0].confirmacion).toBe('pendiente');
+  });
+
+  it('rechaza una respuesta inválida', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/confirmacion`).set(como(ANALISTA)).send({ confirmacion: 'quizás' });
+    expect(r.status).toBe(400);
+    expect(repos.datos[0].confirmacion).toBe('pendiente');
+  });
+
+  it('exige una entrevista agendada y una solicitud vigente', async () => {
+    const sinFecha = reposEnMemoria([solicitud({ responsableId: EVALUADORA.id })]);
+    const r1 = await request(crearApp(sinFecha)).patch(`/api/solicitudes/${sinFecha.datos[0].id}/confirmacion`).set(como(ANALISTA)).send({ confirmacion: 'confirmada' });
+    expect(r1.status).toBe(409);
+
+    const finalizada = reposEnMemoria([solicitud({ estado: 'Finalizada', fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' })]);
+    const r2 = await request(crearApp(finalizada)).patch(`/api/solicitudes/${finalizada.datos[0].id}/confirmacion`).set(como(ANALISTA)).send({ confirmacion: 'confirmada' });
+    expect(r2.status).toBe(409);
+  });
+});
+
 describe('responsable de solicitudes activas', () => {
   it('rechaza un responsable no habilitado', async () => {
     const s = solicitud();

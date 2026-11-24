@@ -437,7 +437,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     // El analista registra la respuesta del candidato a la invitación.
     async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion'], usuario?: Usuario) {
-      await obtener(id);
+      const actual = await obtener(id);
+      if (actual.estado === 'Finalizada') throw new HttpError(409, 'La solicitud está finalizada');
+      if (!actual.fechaEntrevista) throw new HttpError(409, 'La entrevista aún no está agendada');
       await solicitudes.marcarConfirmacion(id, confirmacion);
       await auditoria?.registrar({
         actorId: usuario?.id ?? null,

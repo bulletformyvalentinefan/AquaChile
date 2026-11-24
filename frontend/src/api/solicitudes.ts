@@ -1,4 +1,4 @@
-import type { EstadoSolicitud, EtapaPlanner, EventoAuditoria, FiltrosSolicitud, NuevaSolicitud, Solicitud } from '../lib/types';
+import type { ConfirmacionEntrevista, EstadoSolicitud, EtapaPlanner, EventoAuditoria, FiltrosSolicitud, NuevaSolicitud, Solicitud } from '../lib/types';
 import { pedir, query } from './cliente';
 
 // Convierte el formulario al formato de la API (vacíos → null/omitidos).
@@ -40,5 +40,10 @@ export const apiSolicitudes = {
     pedir<Solicitud>(`/api/solicitudes/${id}/entrevista`, {
       method: 'PATCH',
       body: JSON.stringify(datos),
+    }),
+  marcarConfirmacion: (id: string, confirmacion: ConfirmacionEntrevista) =>
+    pedir<Solicitud>(`/api/solicitudes/${id}/confirmacion`, {
+      method: 'PATCH',
+      body: JSON.stringify({ confirmacion }),
     }),
 };
