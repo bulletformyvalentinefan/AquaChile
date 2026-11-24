@@ -55,6 +55,9 @@ Section hilo (flex-1)
 ```
 
 - El contexto vive en un chip del header; no hay columna lateral.
+- El hilo activo se guarda en `sessionStorage` y la URL queda limpia (`/asistente`),
+  sin IDs de conversación. Los enlaces antiguos con `?c=` se aceptan una vez y se limpian.
+- El contexto desde una ficha viaja en el estado de navegación, no en la URL.
 - El historial se oculta con el icono de panel y el hilo ocupa el ancho.
 - En móvil hay una sola columna: el historial queda arriba y el hilo ocupa el ancho.
 - Las tablas de herramienta usan todo el ancho interno con scroll horizontal propio.

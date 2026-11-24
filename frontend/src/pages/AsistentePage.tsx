@@ -1,8 +1,8 @@
 // Workspace interno de Salmi: un solo historial y el hilo activo manda.
 // - General: dudas sobre la consola y el proceso, sin datos de candidatos.
 // - Con contexto: el CV y los archivos de la carpeta del candidato.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
@@ -100,6 +100,9 @@ const CONTEXTO_GENERAL: ContextoConversacion = {
 
 type FiltroHistorial = 'todas' | 'general' | 'contexto' | 'postulaciones';
 
+// El hilo activo no se escribe en la URL: se restaura en la misma pestaña.
+const CLAVE_ACTIVA = 'aquachile.asistente.activa';
+
 // Agrupa el historial sin depender de la zona horaria del servidor.
 function grupoFecha(iso: string): string {
   const d = new Date(iso);
@@ -133,6 +136,14 @@ function nuevoIdLocal(): string {
 // Espacio de trabajo de Salmi: historial, hilo activo y contexto del candidato.
 export function AsistentePage() {
   const [params, setParams] = useSearchParams();
+  const ubicacion = useLocation();
+  const [activaId, setActivaId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem(CLAVE_ACTIVA);
+    } catch {
+      return null;
+    }
+  });
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const esGestion = puede(rol, 'revisarPostulaciones');
@@ -161,79 +172,103 @@ export function AsistentePage() {
   const [filtro, setFiltro] = useState<FiltroHistorial>('todas');
   const [busqueda, setBusqueda] = useState('');
   const pedido = useRef(0);
+  const falloActiva = useRef(false);
   const finRef = useRef<HTMLDivElement>(null);
 
   const consulta = params.toString();
-  const activaId = params.get('c');
 
-  // Abre el hilo pedido en la URL, o previsualiza la ficha/carpeta de origen.
-  useEffect(() => {
-    const id = params.get('c');
-    const solicitudId = params.get('solicitud') ?? undefined;
-    const candidatoId = params.get('candidato') ?? undefined;
-
-    if (id) {
-      if (detalle?.conversacion.id === id) return;
-      const actual = ++pedido.current;
-      setError(null);
-      setDetalle(null);
-      setCargandoHilo(true);
-      setBorrador(null);
-      setForzarNueva(false);
-      (async () => {
-        try {
-          const datos = await apiAsistente.obtenerConversacion(id);
-          if (actual === pedido.current) setDetalle(datos);
-        } catch (e) {
-          if (actual !== pedido.current) return;
-          setError(mensajeError(e));
-          setDetalle(null);
-          const p = new URLSearchParams(params);
-          p.delete('c');
-          setParams(p, { replace: true });
-        } finally {
-          if (actual === pedido.current) setCargandoHilo(false);
-        }
-      })();
-      return;
+  const fijarActiva = useCallback((id: string | null) => {
+    setActivaId(id);
+    try {
+      if (id) sessionStorage.setItem(CLAVE_ACTIVA, id);
+      else sessionStorage.removeItem(CLAVE_ACTIVA);
+    } catch {
+      // Navegador sin sessionStorage: el hilo sigue solo en memoria.
     }
+  }, []);
 
-    if (!solicitudId && !candidatoId) return;
+  const limpiarUrl = useCallback(() => {
+    setParams({}, { replace: true });
+  }, [setParams]);
 
+  async function cargarConversacion(id: string) {
     const actual = ++pedido.current;
     setError(null);
     setDetalle(null);
     setCargandoHilo(true);
     setBorrador(null);
     setForzarNueva(false);
-    (async () => {
-      try {
-        const preview = await apiAsistente.previsualizarConversacion({ solicitudId, candidatoId });
-        if (actual !== pedido.current) return;
-        if (preview.conversacion) {
-          setDetalle({ conversacion: preview.conversacion, mensajes: preview.mensajes, contexto: preview.contexto });
-          // El hilo existente pasa a la URL estable; el contexto queda adentro.
-          setParams({ c: preview.conversacion.id }, { replace: true });
-        } else {
-          setBorrador(preview.contexto);
-        }
-      } catch (e) {
-        if (actual === pedido.current) setError(mensajeError(e));
-      } finally {
-        if (actual === pedido.current) setCargandoHilo(false);
-      }
-    })();
-    // `consulta` resume los cambios de la URL; el resto se lee por valor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consulta]);
+    try {
+      const datos = await apiAsistente.obtenerConversacion(id);
+      if (actual !== pedido.current) return;
+      falloActiva.current = false;
+      setDetalle(datos);
+    } catch (e) {
+      if (actual !== pedido.current) return;
+      falloActiva.current = true;
+      setError(mensajeError(e));
+      setDetalle(null);
+      fijarActiva(null);
+      limpiarUrl();
+    } finally {
+      if (actual === pedido.current) setCargandoHilo(false);
+    }
+  }
 
-  // Sin selección explícita, retoma el hilo más reciente.
+  async function previsualizar(solicitudId?: string, candidatoId?: string) {
+    const actual = ++pedido.current;
+    setError(null);
+    setDetalle(null);
+    setCargandoHilo(true);
+    setBorrador(null);
+    setForzarNueva(false);
+    try {
+      const preview = await apiAsistente.previsualizarConversacion({ solicitudId, candidatoId });
+      if (actual !== pedido.current) return;
+      if (preview.conversacion) {
+        setDetalle({ conversacion: preview.conversacion, mensajes: preview.mensajes, contexto: preview.contexto });
+        fijarActiva(preview.conversacion.id);
+      } else {
+        setBorrador(preview.contexto);
+      }
+    } catch (e) {
+      if (actual === pedido.current) setError(mensajeError(e));
+    } finally {
+      if (actual === pedido.current) setCargandoHilo(false);
+    }
+  }
+
+  // Los enlaces antiguos con IDs en la URL se aceptan una vez y se limpian.
+  const inicio = useRef(false);
   useEffect(() => {
-    if (activaId || params.get('solicitud') || params.get('candidato')) return;
-    if (detalle || borrador || !lista?.length) return;
-    setParams({ c: lista[0].id }, { replace: true });
+    if (inicio.current) return;
+    inicio.current = true;
+    const estado = (ubicacion.state ?? {}) as { solicitudId?: string; candidatoId?: string };
+    const id = params.get('c');
+    const solicitudId = params.get('solicitud') ?? estado.solicitudId;
+    const candidatoId = params.get('candidato') ?? estado.candidatoId;
+    if (consulta) limpiarUrl();
+    if (id) {
+      fijarActiva(id);
+      void cargarConversacion(id);
+      return;
+    }
+    if (activaId) {
+      void cargarConversacion(activaId);
+      return;
+    }
+    if (solicitudId || candidatoId) void previsualizar(solicitudId, candidatoId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, detalle, borrador, consulta]);
+  }, []);
+
+  // Sin selección explícita, retoma el hilo más reciente. Si falla, no reintenta.
+  useEffect(() => {
+    if (falloActiva.current || activaId || detalle || borrador || !lista?.length) return;
+    const primera = lista[0].id;
+    fijarActiva(primera);
+    void cargarConversacion(primera);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lista, activaId, detalle, borrador, fijarActiva]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
@@ -258,12 +293,10 @@ export function AsistentePage() {
 
   function seleccionar(id: string) {
     if (id === activaId) return;
-    setError(null);
-    setDetalle(null);
-    setCargandoHilo(true);
-    setBorrador(null);
-    setForzarNueva(false);
-    setParams({ c: id }, { replace: true });
+    falloActiva.current = false;
+    fijarActiva(id);
+    limpiarUrl();
+    void cargarConversacion(id);
   }
 
   // Borrador nuevo: general, o el mismo contexto del hilo que se está viendo.
@@ -276,7 +309,9 @@ export function AsistentePage() {
     const mantenerContexto = esContexto && !esPostulaciones;
     setForzarNueva(mantenerContexto);
     setBorrador(mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL);
-    setParams({}, { replace: true });
+    falloActiva.current = false;
+    fijarActiva(null);
+    limpiarUrl();
   }
 
   async function nuevaPostulaciones() {
@@ -292,7 +327,9 @@ export function AsistentePage() {
       const creada = await apiAsistente.abrirConversacion({ tipo: 'postulaciones', nueva: true });
       if (actual !== pedido.current) return;
       setDetalle(creada);
-      setParams({ c: creada.conversacion.id }, { replace: true });
+      fijarActiva(creada.conversacion.id);
+      limpiarUrl();
+      falloActiva.current = false;
       void recargar();
     } catch (e) {
       if (actual === pedido.current) setError(mensajeError(e));
@@ -351,7 +388,9 @@ export function AsistentePage() {
         setDetalle(creada);
         setBorrador(null);
         setForzarNueva(false);
-        setParams({ c: conversacionId }, { replace: true });
+        fijarActiva(conversacionId);
+        limpiarUrl();
+        falloActiva.current = false;
         void recargar();
       }
 
@@ -452,7 +491,9 @@ export function AsistentePage() {
         setDetalle((d) => d?.conversacion.id === conversacion.id ? null : d);
         setBorrador(null);
         setForzarNueva(false);
-        setParams({}, { replace: true });
+        falloActiva.current = false;
+        fijarActiva(null);
+        limpiarUrl();
       }
       setEliminando(null);
       await recargar();
@@ -472,7 +513,9 @@ export function AsistentePage() {
       setBorrador(null);
       setForzarNueva(false);
       setPersonaAbierta(false);
-      setParams({ c: creada.conversacion.id }, { replace: true });
+      fijarActiva(creada.conversacion.id);
+      limpiarUrl();
+      falloActiva.current = false;
       void recargar();
     } catch (e) {
       if (actual === pedido.current) setError(mensajeError(e));

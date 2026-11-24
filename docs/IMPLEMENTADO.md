@@ -42,7 +42,7 @@ Si una feature no está aquí, puede estar en:
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
 | Datos de validación | Seed sintético de alta fidelidad, CV e informes reales en SharePoint y verificación automática | Implementado | `supabase/seed.sql`, `backend/scripts/cvs-demo.mjs`, `verificar-demo.mjs`, `simular-informe.mjs` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
-| Calidad | 80 archivos y 459 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 80 archivos y 478 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---

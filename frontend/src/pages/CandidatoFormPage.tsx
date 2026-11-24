@@ -126,7 +126,8 @@ export function CandidatoFormPage() {
         actions={
           editando && datos ? (
             <Link
-              to={`/asistente?candidato=${datos.id}`}
+              to="/asistente"
+              state={{ candidatoId: datos.id }}
               className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
             >
               Abrir En Salmi
