@@ -4,6 +4,7 @@ import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from './evaluacio
 
 export interface RepoEvaluaciones {
   listar(solicitudId?: string): Promise<Evaluacion[]>;
+  listarPorResponsable(responsableId: string): Promise<Evaluacion[]>;
   obtener(id: string): Promise<Evaluacion | null>;
   crear(datos: NuevaEvaluacion): Promise<Evaluacion>;
   actualizar(id: string, cambios: CambiosEvaluacion): Promise<Evaluacion | null>;
@@ -29,6 +30,14 @@ export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
     async listar(solicitudId) {
       const where = solicitudId ? ' where solicitud_id = $1' : '';
       return consultar<Evaluacion>(`${SELECT}${where} order by creado_en desc`, solicitudId ? [solicitudId] : []);
+    },
+
+    async listarPorResponsable(responsableId) {
+      return consultar<Evaluacion>(
+        `${SELECT} join solicitudes s on s.id = evaluaciones.solicitud_id
+          where s.responsable_id = $1 order by evaluaciones.creado_en desc`,
+        [responsableId],
+      );
     },
 
     async obtener(id) {

@@ -30,6 +30,24 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
     return requisicion;
   }
 
+  // DTO público de una vacante: sin UUID ni nombres de personal interno.
+  // Evita que `x-usuario-id` se use con IDs filtrados desde el portal público.
+  function requisicionPublica(r: Requisicion) {
+    return {
+      id: r.id,
+      codigo: r.codigo,
+      titulo: r.titulo,
+      plantaNombre: r.plantaNombre,
+      cargo: r.cargo,
+      familia: r.familia,
+      headcount: r.headcount,
+      prioridad: r.prioridad,
+      fechaRequerida: r.fechaRequerida,
+      descripcion: r.descripcion,
+      estado: r.estado,
+    };
+  }
+
   async function cambiarEstado(requisicion: Requisicion, accion: string, motivo?: string) {
     const destino = TRANSICIONES[accion]?.[0];
     if (!destino) throw new HttpError(400, 'Acción inválida');
@@ -81,14 +99,15 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
 
     listarRequisiciones: (filtros: FiltrosRequisicion, usuario?: Usuario) =>
       repo.listarRequisiciones(filtros, false, usuario?.rol === 'jefatura' ? usuario.id : undefined),
-    listarPublicas: (filtros: FiltrosRequisicion) => repo.listarRequisiciones(filtros, true),
+    listarPublicas: async (filtros: FiltrosRequisicion) =>
+      (await repo.listarRequisiciones(filtros, true)).map(requisicionPublica),
 
     obtenerRequisicion,
 
     async obtenerPublica(id: string) {
       const requisicion = await obtenerRequisicion(id);
       if (requisicion.estado !== 'publicada') throw noEncontrado('Vacante');
-      return requisicion;
+      return requisicionPublica(requisicion);
     },
 
     async crearRequisicion(datos: NuevaRequisicion, usuario: Usuario) {

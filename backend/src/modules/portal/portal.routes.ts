@@ -25,10 +25,14 @@ export function rutasPortalPrivadas(servicio: ServicioPortal): Router {
 
 export function rutasPortalPublicas(servicio: ServicioPortal): Router {
   const miPostulacion: RequestHandler = async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     res.json(await servicio.miPostulacion(String(req.params.token)));
   };
   const pedirDerecho: RequestHandler = async (req, res) => {
     const datos = derechoSchema.parse(req.body);
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     res.status(201).json(await servicio.pedirDerecho(String(req.params.token), datos.tipo, datos.detalle));
   };
   const r = Router();

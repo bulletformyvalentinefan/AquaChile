@@ -28,6 +28,12 @@ describe('S1 requisiciones', () => {
     const publicas = await request(app).get('/api/public/empleos');
     expect(publicas.body).toHaveLength(1);
     expect(publicas.body[0]).toMatchObject({ titulo: cuerpo.titulo, estado: 'publicada' });
+    // No expone identificadores ni nombres del personal interno.
+    expect(publicas.body[0]).not.toHaveProperty('solicitanteId');
+    expect(publicas.body[0]).not.toHaveProperty('solicitanteNombre');
+    expect(publicas.body[0]).not.toHaveProperty('analistaId');
+    expect(publicas.body[0]).not.toHaveProperty('analistaNombre');
+    expect(publicas.body[0]).not.toHaveProperty('motivoRechazo');
   });
 
   it('exige motivo al rechazar y no publica sin aprobación', async () => {

@@ -91,7 +91,7 @@ export interface OpcionesApp {
 
 // El token del portal va en la URL: no debe quedar en los logs.
 export function rutaParaLog(ruta: string): string {
-  return ruta.startsWith('/api/public/mi-postulacion/') ? '/api/public/mi-postulacion/:token' : ruta;
+  return /^\/api\/public\/mi-postulacion\//i.test(ruta) ? '/api/public/mi-postulacion/:token' : ruta;
 }
 
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
@@ -184,6 +184,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       timeoutMs: config.mailTimeoutMs,
     }),
     maxDiario: config.mailMaxDiario,
+    solicitudes: repos.solicitudes,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
   const s1 = crearServicioS1(repos.s1, auditoria);

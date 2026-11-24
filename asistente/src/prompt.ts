@@ -127,8 +127,8 @@ REGLAS:
 4. No recomiendes contratar ni rechazar, no asignes puntajes ni rankings.
    "recomendacion_apuntes" son apuntes neutros para el evaluador.
 5. No uses datos sensibles (salud, religión, política, edad, estado civil,
-   etnia) como criterio de evaluación. Si aparecen, regístralos solo en
-   "observacion_proceso" cuando corresponda.
+   etnia) como criterio de evaluación ni los registres en ninguna parte de la
+   salida: omítelos por completo.
 6. Español de Chile, profesional y breve. Máximo 4 fortalezas, 3 brechas y
    5 competencias; cada respuesta de la pauta en 2-3 frases.
 7. En "preguntas", copia el texto de la pauta sin agregar numeración ni prefijos.
@@ -254,7 +254,7 @@ export function construirMensajes({
   mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos));
   mensajes.push({
     role: 'user',
-    content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).slice(0, limiteMensaje)}\n</mensaje_usuario>`,
+    content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').slice(0, limiteMensaje)}\n</mensaje_usuario>`,
   });
 
   return mensajes;
@@ -363,7 +363,7 @@ ${catalogo}
   mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos, 4000));
   mensajes.push({
     role: 'user',
-    content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).slice(0, 12000)}\n</mensaje_usuario>`,
+    content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').slice(0, 12000)}\n</mensaje_usuario>`,
   });
 
   return mensajes;

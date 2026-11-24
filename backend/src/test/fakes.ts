@@ -305,6 +305,8 @@ export function reposEnMemoria(
     },
     evaluaciones: {
       listar: async (solicitudId) => evaluacionesDatos.filter((e) => !solicitudId || e.solicitudId === solicitudId),
+      listarPorResponsable: async (responsableId) =>
+        evaluacionesDatos.filter((e) => datos.find((s) => s.id === e.solicitudId)?.responsableId === responsableId),
       obtener: async (id) => evaluacionesDatos.find((e) => e.id === id) ?? null,
       async crear(d: NuevaEvaluacion) {
         nEvaluacion += 1;

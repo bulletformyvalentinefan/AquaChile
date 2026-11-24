@@ -7,8 +7,8 @@ import type { ServicioEvaluaciones } from './evaluaciones.service.js';
 export function rutasEvaluaciones(servicio: ServicioEvaluaciones): Router {
   const c = crearControladorEvaluaciones(servicio);
   const r = Router();
-  r.get('/', c.listar);
-  r.get('/:id', c.obtener);
+  r.get('/', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.listar);
+  r.get('/:id', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.obtener);
   r.post('/', exigirRol('admin', 'evaluador'), c.crear);
   r.put('/:id', exigirRol('admin', 'evaluador'), c.actualizar);
   return r;

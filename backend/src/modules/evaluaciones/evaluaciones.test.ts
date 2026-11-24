@@ -1,13 +1,13 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 const cuerpo = (solicitudId: string, extra: object = {}) => ({ solicitudId, resultado: 'Recomendado', estado: 'Borrador', ...extra });
 
 describe('evaluaciones', () => {
   it('lista las evaluaciones de una solicitud', async () => {
-    const repos = reposEnMemoria([solicitud({ estado: 'En proceso' })]);
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
     repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id }));
     const r = await request(crearApp(repos)).get(`/api/evaluaciones?solicitudId=${repos.datos[0].id}`).set(como(EVALUADORA));
     expect(r.status).toBe(200);
@@ -16,7 +16,7 @@ describe('evaluaciones', () => {
 
   it('solo permite evaluar una solicitud En proceso', async () => {
     for (const estado of ['Pendiente', 'Finalizada'] as const) {
-      const repos = reposEnMemoria([solicitud({ estado })]);
+      const repos = reposEnMemoria([solicitud({ estado, responsableId: EVALUADORA.id })]);
       expect((await request(crearApp(repos)).post('/api/evaluaciones').set(como(EVALUADORA)).send(cuerpo(repos.datos[0].id))).status).toBe(409);
     }
   });
@@ -43,7 +43,7 @@ describe('evaluaciones', () => {
   });
 
   it('no retrocede la etapa de una evaluación ya completada', async () => {
-    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', etapaPlanner: 'Entrevista Realizada' })]);
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', etapaPlanner: 'Entrevista Realizada', responsableId: EVALUADORA.id })]);
     repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id }));
     const app = crearApp(repos);
     const r = await request(app)
@@ -55,7 +55,7 @@ describe('evaluaciones', () => {
   });
 
   it('actualiza la evaluación y no permite volver a Borrador', async () => {
-    const repos = reposEnMemoria([solicitud({ estado: 'En proceso' })]);
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
     repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id }));
     const app = crearApp(repos);
     const id = repos.evaluacionesDatos[0].id;
@@ -63,6 +63,15 @@ describe('evaluaciones', () => {
     expect(repos.datos[0].estado).toBe('En proceso');
     expect(repos.datos[0].etapaPlanner).toBe('Entrevista Realizada');
     expect((await request(app).put(`/api/evaluaciones/${id}`).set(como(EVALUADORA)).send({ estado: 'Borrador' })).status).toBe(409);
+  });
+
+  it('el evaluador no ve ni modifica evaluaciones de solicitudes ajenas', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: ADMIN.id })]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id }));
+    const app = crearApp(repos);
+    const id = repos.evaluacionesDatos[0].id;
+    expect((await request(app).get(`/api/evaluaciones?solicitudId=${repos.datos[0].id}`).set(como(EVALUADORA))).status).toBe(404);
+    expect((await request(app).put(`/api/evaluaciones/${id}`).set(como(EVALUADORA)).send({ estado: 'Completada' })).status).toBe(404);
   });
 
   it('exige sesión y rol evaluador o admin', async () => {

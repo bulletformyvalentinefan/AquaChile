@@ -311,6 +311,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     // Guarda una entrevista agendada fuera de Teams (Google Calendar o solo Planner).
     async registrarEntrevista(id: string, datos: RegistrarEntrevista, usuario?: Usuario) {
       const actual = await obtener(id);
+      if (actual.estado === 'Finalizada') throw new HttpError(409, 'Una solicitud finalizada no se puede reagendar');
       if (!actual.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
       const reagenda = Boolean(actual.fechaEntrevista);
       await solicitudes.marcarEntrevista(id, {
