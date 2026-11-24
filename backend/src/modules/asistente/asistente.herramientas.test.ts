@@ -23,8 +23,12 @@ describe('catálogo del agente', () => {
     ]));
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('aceptar_postulacion');
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toEqual(expect.arrayContaining([
-      'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner', 'ver_estadisticas',
+      'buscar_persona', 'ver_ficha', 'ver_estadisticas',
     ]));
+    // Jefatura es consulta y seguimiento: sin carpetas, correos, Planner ni escrituras.
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_carpeta');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_correos');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_planner');
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('cambiar_estado');
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('mover_planner');
   });

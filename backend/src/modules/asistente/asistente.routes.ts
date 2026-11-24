@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import {
   limitadorAsistenteInterno,
+  limitadorAsistenteInternoDia,
   limitadorAsistentePublicoDia,
   limitadorAsistentePublicoMinuto,
 } from '../../middleware/limitadores.js';
@@ -15,7 +16,7 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
 
   r.post('/publico/chat', limitadorAsistentePublicoMinuto, limitadorAsistentePublicoDia, c.publico);
   const roles = ['admin', 'analista', 'evaluador', 'jefatura'] as const;
-  r.post('/chat', exigirRol(...roles), limitadorAsistenteInterno, c.interno);
+  r.post('/chat', exigirRol(...roles), limitadorAsistenteInterno, limitadorAsistenteInternoDia, c.interno);
 
   r.get('/identidad', exigirRol(...roles), c.identidad);
   r.get('/conversaciones', exigirRol(...roles), c.listarConversaciones);
@@ -24,9 +25,9 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
   r.get('/conversaciones/:id', exigirRol(...roles), c.obtenerConversacion);
   r.patch('/conversaciones/:id', exigirRol(...roles), c.renombrar);
   r.patch('/conversaciones/:id/contexto', exigirRol(...roles), c.cambiarContexto);
-  r.post('/conversaciones/:id/mensajes', exigirRol(...roles), limitadorAsistenteInterno, c.enviarMensaje);
-  r.post('/conversaciones/:id/acciones/:accionId/confirmar', exigirRol(...roles), limitadorAsistenteInterno, c.confirmarAccion);
-  r.post('/conversaciones/:id/acciones/:accionId/cancelar', exigirRol(...roles), limitadorAsistenteInterno, c.cancelarAccion);
+  r.post('/conversaciones/:id/mensajes', exigirRol(...roles), limitadorAsistenteInterno, limitadorAsistenteInternoDia, c.enviarMensaje);
+  r.post('/conversaciones/:id/acciones/:accionId/confirmar', exigirRol(...roles), limitadorAsistenteInterno, limitadorAsistenteInternoDia, c.confirmarAccion);
+  r.post('/conversaciones/:id/acciones/:accionId/cancelar', exigirRol(...roles), limitadorAsistenteInterno, limitadorAsistenteInternoDia, c.cancelarAccion);
   r.delete('/conversaciones/:id', exigirRol(...roles), c.eliminar);
 
   return r;

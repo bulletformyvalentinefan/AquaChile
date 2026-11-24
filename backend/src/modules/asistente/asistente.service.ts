@@ -605,7 +605,16 @@ export function crearServicioAsistente({
     const catalogo = catalogoParaRol(herramientas, usuario.rol);
     const previos = await conversaciones.mensajes(conversacion.id);
     const primeraVez = previos.length === 0;
-    const historialBase = previos.slice(-12).map((m) => ({ rol: m.rol, texto: m.texto }));
+    // El historial y el contexto del agente se enmascaran antes del LLM: los
+    // nombres del candidato y del responsable nunca viajan al proveedor.
+    const nombres = contexto.nombres;
+    const historialBase = previos.slice(-12).map((m) => ({ rol: m.rol, texto: enmascararNombres(m.texto, nombres) }));
+    const contextoPublico = {
+      ...contexto.publico,
+      etiqueta: enmascararNombres(contexto.publico.etiqueta, nombres),
+      detalles: contexto.publico.detalles.map((d) => ({ ...d, valor: enmascararNombres(d.valor, nombres) })),
+      archivos: contexto.publico.archivos.map((a) => enmascararNombres(a, nombres)),
+    };
 
     const mensajeUsuario = await conversaciones.agregarMensaje({
       conversacionId: conversacion.id,
@@ -616,7 +625,7 @@ export function crearServicioAsistente({
     const trazas: TrazaHerramienta[] = [];
     const resultados: { nombre: string; resultado: Record<string, unknown> }[] = [];
     const ejecutadas = new Set<string>();
-    let mensaje = texto;
+    let mensaje = enmascararNombres(texto, nombres);
     let historial = historialBase;
     let modelo = '';
     let aviso: string | undefined;
@@ -668,13 +677,13 @@ export function crearServicioAsistente({
         historial,
         sesion: conversacion.id,
         identidad: { nombre: usuario.nombre, rol: usuario.rol },
-        contexto: contexto.publico,
+        contexto: contextoPublico,
         herramientas: catalogo,
         ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
       });
       modelo = respuesta.modelo;
       aviso = respuesta.aviso ?? aviso;
-      if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto }];
+      if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto: mensaje }];
 
       const plan = parsearPlan(respuesta.respuesta);
       if (!plan) {

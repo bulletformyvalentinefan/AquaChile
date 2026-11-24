@@ -54,8 +54,16 @@ const ROLES_LECTURA: Rol[] = ['admin', 'analista', 'evaluador', 'jefatura'];
 const ROLES_GESTION: Rol[] = ['admin', 'analista'];
 const ROLES_EVALUACION: Rol[] = ['admin', 'analista', 'evaluador'];
 const ROLES_ESTADO: Rol[] = ['admin', 'analista', 'evaluador'];
+// Jefatura es "consulta y seguimiento": no navega carpetas, correos ni Planner
+// ajeno (igual que las rutas HTTP), y no recibe contacto ni observaciones.
+const ROLES_ARCHIVOS: Rol[] = ['admin', 'analista', 'evaluador'];
+const ROLES_PLANNER: Rol[] = ['admin', 'analista', 'evaluador'];
 
-function compact(s: Solicitud) {
+function esJefatura(usuario: Usuario): boolean {
+  return usuario.rol === 'jefatura';
+}
+
+function compact(s: Solicitud, sinEnlaces = false) {
   return {
     id: s.id,
     cargo: s.cargo,
@@ -65,8 +73,8 @@ function compact(s: Solicitud) {
     responsable: s.responsableNombre,
     fechaEntrevista: s.fechaEntrevista,
     horaEntrevista: s.horaEntrevista,
-    joinWebUrl: s.joinWebUrl,
-    carpeta: s.sharepointFolderUrl,
+    joinWebUrl: sinEnlaces ? '' : s.joinWebUrl,
+    carpeta: sinEnlaces ? '' : s.sharepointFolderUrl,
     plannerTaskId: s.plannerTaskId,
     transcriptStatus: s.transcriptStatus,
     informeIaEstado: s.informeIaEstado,
@@ -132,11 +140,13 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
             })),
           };
         }
+        const jefatura = esJefatura(ctx.usuario);
         const candidatos = await deps.candidatos.listar({ q, limit: limite });
         const resultados = await Promise.all(candidatos.map(async (c) => {
           const s = await deps.solicitudes.obtenerUltimaPorCandidato(c.id);
           return {
-            candidatoId: c.id, nombre: c.nombre, correo: c.correo,
+            candidatoId: c.id, nombre: c.nombre,
+            ...(jefatura ? {} : { correo: c.correo }),
             cargo: c.cargo, familia: c.familia,
             solicitudId: s?.id ?? null, estado: s?.estado ?? null,
             etapaPlanner: s?.etapaPlanner ?? null,
@@ -169,22 +179,26 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
           ? exp.solicitudes.filter((s) => puedeVerSolicitud(ctx.usuario, s))
           : exp.solicitudes;
         if (ctx.usuario.rol === 'evaluador' && propias.length === 0) throw noEncontrado('Candidato');
+        const jefatura = esJefatura(ctx.usuario);
         const ids = new Set(propias.map((s) => s.id));
         return {
           candidato: {
-            id: exp.candidato.id, nombre: exp.candidato.nombre, correo: exp.candidato.correo,
-            telefono: exp.candidato.telefono, cargo: exp.candidato.cargo, familia: exp.candidato.familia,
+            id: exp.candidato.id, nombre: exp.candidato.nombre,
+            correo: jefatura ? '' : exp.candidato.correo,
+            telefono: jefatura ? '' : exp.candidato.telefono,
+            cargo: exp.candidato.cargo, familia: exp.candidato.familia,
           },
-          solicitudes: propias.map(compact),
+          solicitudes: propias.map((s) => compact(s, jefatura)),
           evaluaciones: exp.evaluaciones
             .filter((e) => ids.has(e.solicitudId))
             .map((e) => ({
               id: e.id, solicitudId: e.solicitudId, fecha: e.fechaEvaluacion,
-              resultado: e.resultado, estado: e.estado, observaciones: e.observaciones,
+              resultado: e.resultado, estado: e.estado,
+              observaciones: jefatura ? '' : e.observaciones,
             })),
           documentos: exp.documentos
             .filter((d) => ids.has(d.solicitudId))
-            .map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: d.url })),
+            .map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: jefatura ? '' : d.url })),
           proximaAccion: exp.proximaAccion,
         };
       },
@@ -214,7 +228,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Revisa la carpeta de SharePoint de una solicitud y sus documentos.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_LECTURA,
+      roles: ROLES_ARCHIVOS,
       requiereConfirmacion: false,
       resumir: (a) => `Revisar la carpeta de la solicitud ${String(a.solicitudId)}`,
       ejecutar: async (ctx, args) => {
@@ -238,7 +252,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Lista los correos enviados o pendientes de una solicitud.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_LECTURA,
+      roles: ROLES_ARCHIVOS,
       requiereConfirmacion: false,
       resumir: (a) => `Revisar los correos de la solicitud ${String(a.solicitudId)}`,
       ejecutar: async (ctx, args) => {
@@ -258,7 +272,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Muestra el tablero de Planner y las tareas visibles para el usuario.',
       argumentos: '{}',
       esquema: vacio,
-      roles: ROLES_LECTURA,
+      roles: ROLES_PLANNER,
       requiereConfirmacion: false,
       resumir: () => 'Revisar el tablero de Planner',
       ejecutar: async (ctx) => {

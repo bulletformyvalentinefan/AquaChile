@@ -53,13 +53,30 @@ export const limitadorAsistentePublicoDia = rateLimit({
   message: { error: 'Alcanzaste el límite diario del asistente. Intenta mañana o revisa las preguntas frecuentes.' },
 });
 
-// El asistente interno se limita por usuario, no por IP compartida.
+// El asistente interno se limita por usuario autenticado (no por el header, que
+// el cliente puede rotar). Se usa el id resuelto por cargarSesion/exigirRol.
+function usuarioDeSesion(req: Request): string {
+  const usuario = (req.res as { locals?: { usuario?: { id?: string } } } | undefined)?.locals?.usuario;
+  return usuario?.id?.trim() || '';
+}
+
 export const limitadorAsistenteInterno = rateLimit({
   windowMs: 60 * 1000,
   limit: 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: omitirEnTests,
-  keyGenerator: (req: Request) => req.get('x-usuario-id')?.trim() || claveCliente(req),
+  keyGenerator: (req: Request) => usuarioDeSesion(req) || claveCliente(req),
   message: { error: 'Demasiadas consultas al asistente. Espera un momento.' },
+});
+
+// Tope diario por usuario para no agotar el presupuesto del LLM desde un rol.
+export const limitadorAsistenteInternoDia = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 200,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: omitirEnTests,
+  keyGenerator: (req: Request) => usuarioDeSesion(req) || claveCliente(req),
+  message: { error: 'Alcanzaste el límite diario del asistente. Intenta mañana.' },
 });

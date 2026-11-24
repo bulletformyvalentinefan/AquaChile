@@ -28,6 +28,21 @@ const ETIQUETAS: Record<string, string> = {
   motivo: 'Motivo',
 };
 
+// Nombre legible de la herramienta: el usuario debe saber qué acción confirma.
+const NOMBRES: Record<string, string> = {
+  cambiar_estado: 'Cambiar estado',
+  mover_planner: 'Mover en Planner',
+  asignar_responsable: 'Asignar responsable',
+  aceptar_postulacion: 'Aceptar postulación',
+  rechazar_postulacion: 'Rechazar postulación',
+  agendar_entrevista: 'Agendar entrevista',
+  enviar_correo: 'Enviar correo',
+  generar_informe: 'Generar informe',
+  generar_informe_ia: 'Generar informe IA',
+};
+
+const DESTRUCTIVAS = new Set(['rechazar_postulacion', 'enviar_correo', 'cambiar_estado', 'generar_informe_ia']);
+
 function humanizar(clave: string): string {
   const texto = clave.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : clave;
@@ -83,6 +98,9 @@ export function PropuestaCard({
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
               Acción propuesta
             </p>
+            <span className="inline-flex items-center rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-medium text-ink">
+              {NOMBRES[propuesta.herramienta] ?? propuesta.herramienta}
+            </span>
             <span
               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                 accionable
@@ -118,8 +136,10 @@ export function PropuestaCard({
 
       {accionable ? (
         <>
-          <p className="mt-2 text-[11px] leading-snug text-muted">
-            Esto modificará datos del proceso.
+          <p className={`mt-2 text-[11px] leading-snug ${DESTRUCTIVAS.has(propuesta.herramienta) ? 'font-medium text-rechazo' : 'text-muted'}`}>
+            {DESTRUCTIVAS.has(propuesta.herramienta)
+              ? 'Acción con efectos externos o irreversibles. Revisa el detalle antes de permitir.'
+              : 'Esto modificará datos del proceso.'}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
