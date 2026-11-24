@@ -269,6 +269,8 @@ REGLAS:
 9. Nunca digas que ejecutaste una acción: solo el sistema la ejecuta después de la confirmación.
 10. Si faltan datos obligatorios, pídelos antes de proponer una herramienta.
 11. Usa exactamente las claves de "argumentos" del catálogo; no agregues claves extra ni inventes ids.
+12. Si falta un dato no crítico y puedes usar un valor razonable (por ejemplo, el cargo como título de una requisición), propón la acción sin preguntar de más.
+13. Para conteos, listados, estados o cualquier dato actual, usa una herramienta de lectura; nunca respondas de memoria.
 
 FORMATO DE SALIDA (solo JSON válido, sin markdown ni texto extra):
 {"tipo":"respuesta","texto":"..."}
@@ -281,6 +283,20 @@ ${catalogo}
 `.trim();
 
   const mensajes: MensajeLlm[] = [{ role: 'system', content: sistema }];
+
+  mensajes.push({
+    role: 'system',
+    content: `CONTEXTO DE LA CONSOLA:\n${CONOCIMIENTO_PANEL.slice(0, maxContextChars)}`,
+  });
+
+  if (contexto?.tipo === 'postulaciones') {
+    mensajes.push({
+      role: 'system',
+      content:
+        'CONTEXTO ACTIVO: se están revisando postulaciones. Para buscar a una persona que aún no fue aceptada usa buscar_postulante; ' +
+        'para contar o listar usa listar_postulaciones; para aceptar o rechazar usa el postulacionId que devuelve esa herramienta o listar_postulaciones.',
+    });
+  }
 
   if (identidad) {
     mensajes.push({
@@ -324,7 +340,9 @@ ${catalogo}
     });
   }
 
-  mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos, 4000));
+  // Los resultados de herramientas pueden ser largos; el tope de 12k evita
+  // cortar el JSON a la mitad. Si un resultado excede, la herramienta lo resume.
+  mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos, 12000));
   mensajes.push({
     role: 'user',
     content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).slice(0, 12000)}\n</mensaje_usuario>`,

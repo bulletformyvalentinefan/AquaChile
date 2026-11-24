@@ -66,17 +66,31 @@ Usuario del dashboard
 
 Herramientas principales:
 
-- Lectura: `buscar_persona`, `ver_ficha`, `listar_postulaciones`,
-  `ver_carpeta`, `ver_correos`, `ver_planner`, `ver_estadisticas`,
-  `listar_usuarios`.
+- Lectura: `buscar_persona`, `buscar_postulante`, `listar_candidatos`,
+  `listar_solicitudes`, `ver_ficha`, `listar_postulaciones`, `ver_carpeta`,
+  `ver_correos`, `ver_planner`, `ver_estadisticas`, `listar_usuarios`,
+  `ver_catalogos`, `ver_perfiles`, `listar_requisiciones`, `ver_requisicion`.
 - Escritura (con confirmación): `cambiar_estado`, `mover_planner`,
+  `registrar_entrevista`, `registrar_evaluacion`, `actualizar_evaluacion`,
   `asignar_responsable`, `aceptar_postulacion`, `rechazar_postulacion`,
-  `agendar_entrevista`, `enviar_correo`, `generar_informe`,
-  `generar_informe_ia`.
+  `agendar_entrevista`, `cancelar_entrevista`, `solicitar_datos`,
+  `marcar_confirmacion`, `enviar_correo`, `generar_informe`,
+  `generar_informe_ia`, `crear_solicitud`, `crear_requisicion`,
+  `editar_requisicion`, `accion_requisicion`.
+
+Alcance por rol:
+
+| Rol | Alcance |
+|---|---|
+| Admin | Catálogo completo. |
+| Analista | Reclutamiento, postulaciones, candidatos, solicitudes, requisiciones y perfiles; sin `cambiar_estado` ni evaluación. |
+| Evaluador | Solo sus solicitudes asignadas; evaluación en **Borrador** y nunca `Completada`. |
+| Jefatura | Solo sus requisiciones y métricas; sin fichas, candidatos ni PII. |
 
 Reglas:
 
 - El backend revalida rol, argumentos y pertenencia; no confía en el prompt.
+- El evaluador solo opera solicitudes con `responsableId` propio; la jefatura no abre contextos de solicitud, candidato ni postulaciones.
 - Las propuestas expiran a los 10 minutos y se ejecutan una sola vez.
 - Cada propuesta, confirmación, cancelación y error queda en `eventos_auditoria`.
 - Cada mensaje guarda `metadata.resultados` con el JSON de las herramientas para que la UI muestre tablas y tarjetas sin parsear el texto.

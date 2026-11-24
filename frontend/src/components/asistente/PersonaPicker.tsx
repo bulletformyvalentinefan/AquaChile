@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiCandidatos } from '../../api/candidatos';
 import { mensajeError } from '../../api/cliente';
 import { apiSolicitudes } from '../../api/solicitudes';
+import { useSesion } from '../../context/SesionContext';
 import type { Candidato, Solicitud } from '../../lib/types';
 import { Modal } from '../Modal';
 import { Button, Input } from '../ui';
@@ -19,6 +20,8 @@ export function PersonaPicker({
   cerrar: () => void;
   onElegir: (persona: PersonaElegida) => void;
 }) {
+  const { usuario } = useSesion();
+  const veCandidatos = usuario?.rol === 'admin' || usuario?.rol === 'analista';
   const [q, setQ] = useState('');
   const [candidatos, setCandidatos] = useState<Candidato[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -32,7 +35,7 @@ export function PersonaPicker({
       setError('');
       try {
         const [cs, ss] = await Promise.all([
-          apiCandidatos.listar(q, { limit: 6 }),
+          veCandidatos ? apiCandidatos.listar(q, { limit: 6 }) : Promise.resolve([]),
           apiSolicitudes.listar({ q, limit: 6 }),
         ]);
         if (!activo) return;
@@ -49,7 +52,7 @@ export function PersonaPicker({
       activo = false;
       clearTimeout(temporizador);
     };
-  }, [q]);
+  }, [q, veCandidatos]);
 
   return (
     <Modal titulo="Abrir chat con una persona" cerrar={cerrar}>
@@ -62,7 +65,9 @@ export function PersonaPicker({
           autoFocus
         />
         <p className="text-[11px] leading-snug text-muted">
-          Elige un candidato o una solicitud. Se abrirá un chat nuevo con ese contexto.
+          {veCandidatos
+            ? 'Elige un candidato o una solicitud. Se abrirá un chat nuevo con ese contexto.'
+            : 'Elige una de tus solicitudes. Se abrirá un chat nuevo con ese contexto.'}
         </p>
         {error && <p className="text-[12px] text-danger">{error}</p>}
         {cargando && <p className="text-[12px] text-muted">Buscando…</p>}

@@ -14,11 +14,19 @@ const herramientas = crearHerramientas({} as DepsHerramientas);
 const def = (nombre: string) => buscarHerramienta(herramientas, nombre)!;
 
 describe('catálogo del agente', () => {
-  it('solo expone herramientas a admin y analista', () => {
+  it('expone un catálogo distinto por rol', () => {
     expect(catalogoParaRol(herramientas, 'admin').length).toBe(herramientas.length);
-    expect(catalogoParaRol(herramientas, 'analista').length).toBe(herramientas.length);
-    expect(catalogoParaRol(herramientas, 'evaluador')).toHaveLength(0);
-    expect(catalogoParaRol(herramientas, 'jefatura')).toHaveLength(0);
+    expect(catalogoParaRol(herramientas, 'analista').length).toBeGreaterThan(0);
+    expect(catalogoParaRol(herramientas, 'analista').length).toBeLessThan(herramientas.length);
+    expect(catalogoParaRol(herramientas, 'evaluador').length).toBeGreaterThan(0);
+    expect(catalogoParaRol(herramientas, 'jefatura').length).toBeGreaterThan(0);
+
+    const evaluador = catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre);
+    const jefatura = catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre);
+    expect(evaluador).toContain('registrar_evaluacion');
+    expect(evaluador).not.toContain('listar_postulaciones');
+    expect(jefatura).toContain('crear_requisicion');
+    expect(jefatura).not.toContain('ver_ficha');
   });
 
   it('no promete búsquedas por cargo que el repositorio no hace', () => {

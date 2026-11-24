@@ -78,7 +78,7 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verArchivos':
       return rol === 'admin' || rol === 'analista';
     case 'verAsistente':
-      return rol === 'admin' || rol === 'analista';
+      return true;
     case 'crearSolicitud':
     case 'editarSolicitud':
     case 'crearCandidato':

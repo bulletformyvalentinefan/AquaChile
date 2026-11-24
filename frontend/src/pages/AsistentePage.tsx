@@ -16,6 +16,7 @@ import { PropuestaCard } from '../components/asistente/PropuestaCard';
 import { SalmiAvatar } from '../components/asistente/SalmiAvatar';
 import { SugerenciasChat } from '../components/asistente/SugerenciasChat';
 import { TrazaHerramientas } from '../components/asistente/TrazaHerramientas';
+import { useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { horaCorta } from '../lib/fechas';
 import type {
@@ -33,12 +34,32 @@ import { useCarga } from '../lib/useCarga';
 const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
 
-const SUGERENCIAS_GENERAL = [
-  '¿Cuántas postulaciones hay?',
-  'Últimas 5 postulaciones',
-  'Busca a una persona',
-  '¿Qué documentos subo?',
-];
+const SUGERENCIAS_GENERAL: Record<string, string[]> = {
+  admin: [
+    '¿Cuántas postulaciones hay?',
+    'Lista las solicitudes sin responsable',
+    'Busca a una persona',
+    '¿Qué documentos subo?',
+  ],
+  analista: [
+    '¿Cuántas postulaciones hay?',
+    'Lista las solicitudes sin responsable',
+    'Busca a una persona',
+    '¿Qué documentos subo?',
+  ],
+  evaluador: [
+    'Mis solicitudes asignadas',
+    '¿Qué entrevistas tengo esta semana?',
+    '¿Cómo registro una evaluación?',
+    '¿Qué documentos subo?',
+  ],
+  jefatura: [
+    'Mis requisiciones',
+    '¿Qué requisiciones están pendientes?',
+    '¿Cómo creo una requisición?',
+    'Resumen del proceso',
+  ],
+};
 
 const SUGERENCIAS_CONTEXTO = [
   'Resume la experiencia',
@@ -47,12 +68,23 @@ const SUGERENCIAS_CONTEXTO = [
   'Agenda una entrevista',
 ];
 
+const SUGERENCIAS_CONTEXTO_EVALUADOR = [
+  'Resume la experiencia',
+  'Brechas frente al cargo',
+  'Revisa la carpeta',
+  'Registra la evaluación',
+];
+
 const SUGERENCIAS_POSTULACIONES = [
   '¿Cuántas postulaciones nuevas hay?',
   'Muéstrame las postulaciones pendientes',
-  'Busca a una persona por nombre',
+  'Busca un postulante por nombre',
   '¿Qué documentos subo?',
 ];
+
+function sugerenciasGenerales(rol: string | undefined): string[] {
+  return SUGERENCIAS_GENERAL[rol ?? 'analista'] ?? SUGERENCIAS_GENERAL.analista;
+}
 
 const CONTEXTO_GENERAL: ContextoConversacion = {
   tipo: 'general',
@@ -96,6 +128,11 @@ function nuevoIdLocal(): string {
 
 // Espacio de trabajo de Salmi: historial, hilo activo y contexto del candidato.
 export function AsistentePage() {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol;
+  const esGestion = rol === 'admin' || rol === 'analista';
+  const esEvaluador = rol === 'evaluador';
+  const esJefatura = rol === 'jefatura';
   const [params, setParams] = useSearchParams();
   const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
   const { datos: identidad } = useCarga(() => apiAsistente.identidad(), []);
@@ -213,7 +250,22 @@ export function AsistentePage() {
     setParams({}, { replace: true });
   }
 
+  const itemsNuevoChat = [
+    { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
+    ...(esGestion
+      ? [{ etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() }]
+      : []),
+    ...(!esJefatura
+      ? [{
+          etiqueta: esEvaluador ? 'Buscar solicitud' : 'Buscar persona',
+          icono: 'person_search',
+          onClick: () => setPersonaAbierta(true),
+        }]
+      : []),
+  ];
+
   async function nuevaPostulaciones() {
+    if (!esGestion) return;
     ++pedido.current;
     setError(null);
     setEntrada('');
@@ -432,8 +484,8 @@ export function AsistentePage() {
   const sugerencias = esPostulaciones
     ? SUGERENCIAS_POSTULACIONES
     : esContexto
-      ? SUGERENCIAS_CONTEXTO
-      : SUGERENCIAS_GENERAL;
+      ? (esEvaluador ? SUGERENCIAS_CONTEXTO_EVALUADOR : SUGERENCIAS_CONTEXTO)
+      : sugerenciasGenerales(rol);
   const contextoEtiqueta = esPostulaciones
     ? 'Nuevas postulaciones'
     : esContexto
@@ -469,11 +521,7 @@ export function AsistentePage() {
                   </>
                 }
                 triggerClassName="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3 text-[12px] font-semibold text-paper transition hover:bg-[#23211f]"
-                items={[
-                  { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
-                  { etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() },
-                  { etiqueta: 'Buscar persona', icono: 'person_search', onClick: () => setPersonaAbierta(true) },
-                ]}
+                items={itemsNuevoChat}
               />
               <Chip>{historial.length}</Chip>
             </div>
@@ -541,12 +589,16 @@ export function AsistentePage() {
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <Button onClick={nueva}>Chat general</Button>
-                  <Button variant="ghost" onClick={() => void nuevaPostulaciones()}>
-                    Nuevas postulaciones
-                  </Button>
-                  <Button variant="ghost" onClick={() => setPersonaAbierta(true)}>
-                    Buscar persona
-                  </Button>
+                  {esGestion && (
+                    <Button variant="ghost" onClick={() => void nuevaPostulaciones()}>
+                      Nuevas postulaciones
+                    </Button>
+                  )}
+                  {!esJefatura && (
+                    <Button variant="ghost" onClick={() => setPersonaAbierta(true)}>
+                      {esEvaluador ? 'Buscar solicitud' : 'Buscar persona'}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -578,11 +630,7 @@ export function AsistentePage() {
                           </>
                         }
                         triggerClassName="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-muted transition hover:border-ink hover:text-ink"
-                        items={[
-                          { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
-                          { etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() },
-                          { etiqueta: 'Buscar persona', icono: 'person_search', onClick: () => setPersonaAbierta(true) },
-                        ]}
+                        items={itemsNuevoChat}
                       />
                       {identidad && <IdentidadChip identidad={identidad} />}
                     </div>
@@ -625,10 +673,14 @@ export function AsistentePage() {
                     <h3 className="mt-3 text-[16px] font-semibold text-ink">¿En qué te ayudo?</h3>
                     <p className="mt-1 max-w-md text-[12px] leading-relaxed text-muted">
                       {esPostulaciones
-                        ? 'Revisa la bandeja, busca personas o pide una acción.'
+                        ? 'Revisa la bandeja, busca postulantes o pide una acción.'
                         : esContexto
                           ? 'Pregunta por su experiencia, su carpeta o el siguiente paso.'
-                          : 'Pregunta por la consola, las postulaciones o una persona.'}
+                          : esEvaluador
+                            ? 'Pregunta por tus solicitudes, entrevistas o evaluaciones.'
+                            : esJefatura
+                              ? 'Consulta tus requisiciones y el resumen del proceso.'
+                              : 'Pregunta por la consola, las postulaciones o una persona.'}
                     </p>
                     <div className="mt-4 w-full max-w-xl">
                       <SugerenciasChat

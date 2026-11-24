@@ -27,7 +27,7 @@ function usuario(res: Response): Usuario {
 
 export function crearControladorAsistente(servicio: ServicioAsistente) {
   const interno: RequestHandler = async (req, res) => {
-    res.json(await servicio.interno(chatInternoSchema.parse(req.body)));
+    res.json(await servicio.interno(chatInternoSchema.parse(req.body), usuario(res)));
   };
 
   const publico: RequestHandler = async (req, res) => {
@@ -39,15 +39,15 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
   };
 
   const crearConversacion: RequestHandler = async (req, res) => {
-    res.json(await servicio.crearConversacion(usuario(res).id, crearConversacionSchema.parse(req.body)));
+    res.json(await servicio.crearConversacion(usuario(res), crearConversacionSchema.parse(req.body)));
   };
 
   const previsualizarConversacion: RequestHandler = async (req, res) => {
-    res.json(await servicio.previsualizarConversacion(usuario(res).id, contextoConversacionSchema.parse(req.query)));
+    res.json(await servicio.previsualizarConversacion(usuario(res), contextoConversacionSchema.parse(req.query)));
   };
 
   const obtenerConversacion: RequestHandler = async (req, res) => {
-    res.json(await servicio.obtenerConversacion(usuario(res).id, leerId(req.params.id)));
+    res.json(await servicio.obtenerConversacion(usuario(res), leerId(req.params.id)));
   };
 
   const enviarMensaje: RequestHandler = async (req, res) => {
@@ -71,7 +71,7 @@ export function crearControladorAsistente(servicio: ServicioAsistente) {
 
   const cambiarContexto: RequestHandler = async (req, res) => {
     res.json(await servicio.cambiarContexto(
-      usuario(res).id,
+      usuario(res),
       leerId(req.params.id),
       cambiarContextoSchema.parse(req.body),
     ));

@@ -239,6 +239,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
         usuarios: repos.usuarios,
         expediente,
         dashboard: repos.dashboard,
+        evaluaciones: servicioEvaluaciones,
+        s1,
       })
     : undefined;
   const servicioAsistente = crearServicioAsistente({

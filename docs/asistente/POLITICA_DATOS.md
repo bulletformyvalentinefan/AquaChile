@@ -34,7 +34,8 @@ El módulo `asistente/src/politicaPerfil.ts`:
 2. Descarta secciones personales (`Datos personales`, `Contacto`, `Referencias`).
 3. Descarta líneas con campos sensibles (`RUT:`, `Correo:`, `Teléfono:`, etc.).
 4. Descarta líneas que empiezan con un identificador numérico de 5+ dígitos.
-5. Enmascara correos, teléfonos, RUT, URLs y nombres.
+5. Enmascara correos, teléfonos, RUT, URLs y nombres. Los UUID internos de
+   herramientas se conservan: son referencias de proceso, no datos personales.
 6. Conserva experiencia, funciones, logros, habilidades, formación y certificaciones.
 7. Detecta y neutraliza instrucciones dentro del documento.
 

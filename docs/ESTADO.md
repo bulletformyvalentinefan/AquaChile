@@ -23,9 +23,10 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 2. Agente del dashboard
 
-- Chat interno para `admin` y `analista`.
-- Herramientas de lectura: personas, fichas, carpetas, postulaciones, Planner, correos, indicadores y evaluadores.
-- Herramientas de escritura con **Permitir/Denegar**: estado, Planner, responsable, aceptar/rechazar postulación, entrevista, correo e informes.
+- Chat interno para `admin`, `analista`, `evaluador` y `jefatura`, con catálogo y alcance separados por rol.
+- Herramientas de lectura: personas, postulantes, solicitudes, fichas, carpetas, postulaciones, Planner, correos, indicadores, perfiles, catálogos y requisiciones.
+- Herramientas de escritura con **Permitir/Denegar**: estado, Planner, responsable, aceptar/rechazar postulación, entrevista, correo, informes, evaluación en borrador, solicitud, requisiciones y datos adicionales.
+- El evaluador solo opera sus solicitudes y nunca completa la evaluación desde el asistente; la jefatura solo gestiona sus requisiciones y no ve fichas ni PII.
 - Propuestas con expiración de 10 minutos, idempotencia y auditoría.
 - Conversaciones general, por persona y de nuevas postulaciones.
 - El chat público sigue aislado, sin herramientas ni datos internos.
@@ -41,9 +42,9 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **76 archivos y 428 pruebas en verde** (2026-11-23).
+- **76 archivos y 430 pruebas en verde** (2026-11-23).
 - Backend: 33 archivos, 196 pruebas.
-- Frontend: 36 archivos, 183 pruebas.
+- Frontend: 36 archivos, 185 pruebas.
 - Asistente: 7 archivos, 49 pruebas.
 
 ```bash

@@ -30,7 +30,6 @@ describe('alcance por rol', () => {
     ['/api/postulaciones', EVALUADORA],
     ['/api/estadisticas', EVALUADORA],
     ['/api/usuarios', EVALUADORA],
-    ['/api/asistente/conversaciones', EVALUADORA],
     ['/api/m365/estado', EVALUADORA],
     ['/api/solicitudes', JEFATURA],
     ['/api/candidatos', JEFATURA],

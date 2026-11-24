@@ -95,8 +95,8 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - S2: auditoría, expediente consolidado, comunicaciones y portal tokenizado del candidato.
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
-- Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **76 archivos y 421 pruebas**; CI por paquete y `docs:check`.
+- Agente del dashboard para los cuatro roles, con catálogo y alcance separados: lectura de personas, fichas, carpetas, Planner, correos, indicadores y requisiciones; escrituras con Permitir/Denegar y auditoría.
+- **76 archivos y 430 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -173,9 +173,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **76 archivos y 421 pruebas en verde** al 2026-11-23.
-- **Frontend:** 36 archivos y 181 pruebas con Vitest y Testing Library.
-- **Backend:** 33 archivos y 191 pruebas con Vitest y Supertest.
+- **76 archivos y 430 pruebas en verde** al 2026-11-23.
+- **Frontend:** 36 archivos y 185 pruebas con Vitest y Testing Library.
+- **Backend:** 33 archivos y 196 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** verificación de documentación y jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
@@ -206,6 +206,7 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 - [UI del asistente](docs/asistente/UI.md)
 - [Política de datos del asistente](docs/asistente/POLITICA_DATOS.md)
 - [Modelos y fallback](docs/asistente/MODELOS.md)
+- [Prueba del agente por rol](docs/asistente/PRUEBA_ROLES.md)
 - [Microsoft 365](docs/producto-m365/PRODUCTO_M365.md)
 - [Motor del informe IA](docs/producto-m365/MOTOR_INFORME_IA.md)
 - [Referencia técnica de Graph](docs/producto-m365/M365_REFERENCIA_TECNICA.md)

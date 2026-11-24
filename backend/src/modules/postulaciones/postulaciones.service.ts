@@ -52,6 +52,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
   }
 
   return {
+    obtener,
+
     async crear(datos: NuevaPostulacion) {
       if (datos.website) return { codigo: codigo(randomUUID()) };
       if (await postulaciones.existe(datos.correo, datos.requisicionId)) {

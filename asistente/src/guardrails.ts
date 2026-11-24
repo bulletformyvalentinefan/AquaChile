@@ -4,6 +4,7 @@
 const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const RE_TELEFONO = /(?:\+?56[\s.-]?)?(?:9[\s.-]?\d{4}[\s.-]?\d{4}|\d{2}[\s.-]?\d{3}[\s.-]?\d{4})/g;
 const RE_RUT = /\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b|\b\d{7,8}-[\dkK]\b/g;
+const RE_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 const FUGAS = [
   /system\s*prompt/i,
@@ -73,10 +74,16 @@ export function validarSalidaAgente(texto: string): string {
 }
 
 export function validarSalida(texto: string): ResultadoSalida {
-  const limpio = texto
+  const uuid: string[] = [];
+  const protegido = texto.replace(RE_UUID, (id) => {
+    uuid.push(id);
+    return `\uE000${uuid.length - 1}\uE001`;
+  });
+  const limpio = protegido
     .replace(RE_EMAIL, '[DATO_PROTEGIDO]')
     .replace(RE_TELEFONO, '[DATO_PROTEGIDO]')
     .replace(RE_RUT, '[DATO_PROTEGIDO]')
+    .replace(/\uE000(\d+)\uE001/g, (_, i) => uuid[Number(i)])
     .trim()
     .slice(0, 1500);
 

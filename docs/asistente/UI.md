@@ -64,13 +64,16 @@ Section hilo (flex-1)
 - El menú `⋯` del header y de cada fila ofrece **Renombrar** y **Eliminar**.
 - **Eliminar** pide confirmación y borra conversación, mensajes y propuestas.
   No existe “Archivar” en la interfaz.
-- **Nuevo chat** ofrece chat general, nuevas postulaciones o buscar una persona.
-- El chip de contexto permite abrir un chat general, la bandeja o buscar una persona;
-  el contexto no se cambia a la fuerza en un hilo abierto.
+- **Nuevo chat** ofrece chat general y, según el rol, nuevas postulaciones,
+  buscar postulante, buscar persona o buscar una solicitud. La jefatura solo
+  abre el chat general.
+- El chip de contexto permite abrir un chat general, la bandeja o buscar una
+  persona o solicitud; el contexto no se cambia a la fuerza en un hilo abierto.
 
 ### Sugerencias
 
-- La bienvenida muestra sugerencias según el contexto.
+- La bienvenida muestra sugerencias según el rol y el contexto: gestión,
+  evaluador o jefatura; solo se muestran acciones que el catálogo permite.
 - Cada respuesta del agente puede traer `metadata.sugerencias` y se muestran
   debajo del último mensaje; al elegirlas se envían como nuevo mensaje.
 

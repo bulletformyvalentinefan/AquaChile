@@ -18,7 +18,10 @@ evaluación, los documentos y la coordinación con Microsoft 365.
 - /archivos: biblioteca de SharePoint organizada por responsable, mes y
   postulante. Ahí se suben el CV, la entrevista y el informe.
 - /m365: configuración del workspace de Microsoft 365, solo para admin.
-- /asistente: Salmi en modo general y en modo con contexto.
+- /requisiciones: flujo borrador → pendiente → aprobada → publicada → cerrada.
+  La jefatura crea y edita las suyas; admin y analista las gestionan.
+- /administracion/perfiles: versiones de competencias, tests y preguntas por cargo.
+- /asistente: Salmi general, con contexto y agente; el catálogo depende del rol.
 
 ## Roles
 admin, analista, evaluador y jefatura. La interfaz y el backend aplican los
@@ -35,7 +38,9 @@ PostgreSQL conserva los metadatos, el enlace y el texto extraído.
 
 ## Qué puede hacer Salmi
 Explicar la consola y el proceso, resumir un CV o una carpeta cuando se abre
-con contexto, señalar brechas y sugerir preguntas de entrevista. No crea ni
-modifica registros, no ve candidatos sin contexto, no recomienda contratar ni
-rechazar y no asigna puntajes.
+con contexto, señalar brechas y sugerir preguntas de entrevista. En el agente
+del dashboard puede proponer acciones sobre solicitudes, postulaciones,
+Planner, requisiciones y evaluaciones; el usuario siempre debe confirmarlas
+con Permitir. No ejecuta nada solo, no recomienda contratar ni rechazar y no
+asigna puntajes. La evaluación psicolaboral solo se completa a mano.
 `.trim();

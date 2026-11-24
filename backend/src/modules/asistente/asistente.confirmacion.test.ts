@@ -54,7 +54,7 @@ function montar() {
 }
 
 async function proponer(servicio: ReturnType<typeof crearServicioAsistente>) {
-  const { conversacion } = await servicio.crearConversacion(ANALISTA.id, { nueva: true });
+  const { conversacion } = await servicio.crearConversacion(ANALISTA, { nueva: true });
   await servicio.enviarEnConversacion(ANALISTA, conversacion.id, 'Hazlo');
   return { conversacionId: conversacion.id };
 }

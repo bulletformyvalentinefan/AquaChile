@@ -9,6 +9,9 @@ const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const RE_TELEFONO = /(?:\+?56[\s.-]?)?(?:9[\s.-]?\d{4}[\s.-]?\d{4}|\d{2}[\s.-]?\d{3}[\s.-]?\d{4})/g;
 const RE_RUT = /\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b|\b\d{7,8}-[\dkK]\b/g;
 const RE_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
+// Los UUID se usan para encadenar herramientas. El patrón de teléfono los
+// confunde con números, así que se protegen antes de enmascarar.
+const RE_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 // Líneas que empiezan con un identificador numérico (RUT, fono, ID).
 // No confundir con "3 años de experiencia", que sí se conserva.
@@ -198,14 +201,20 @@ export function sanitizarTexto(
 
 // Enmascarado ligero para mensajes del usuario e historial. No intenta
 // interpretar secciones: solo evita que correos, teléfonos, RUT o IDs viajen
-// al proveedor del LLM.
+// al proveedor del LLM. Los UUID se conservan: son referencias internas, no PII.
 export function enmascararDatosSensibles(texto: string): string {
-  return limpiarInvisibles(texto)
+  const uuid: string[] = [];
+  const protegido = limpiarInvisibles(texto).replace(RE_UUID, (id) => {
+    uuid.push(id);
+    return `\uE000${uuid.length - 1}\uE001`;
+  });
+  const limpio = protegido
     .replace(RE_EMAIL, '[CONTACTO]')
     .replace(RE_TELEFONO, '[CONTACTO]')
     .replace(RE_RUT, '[ID]')
     .replace(RE_LINEA_IDENTIFICADOR, '[ID] ')
     .replace(RE_URL, '[ENLACE]');
+  return limpio.replace(/\uE000(\d+)\uE001/g, (_, i) => uuid[Number(i)]);
 }
 
 function campoLimpiado(valor: string | null | undefined, max = 160): string {

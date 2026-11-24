@@ -38,6 +38,7 @@
 | [asistente/UI.md](asistente/UI.md) | Componentes, estados, botones y presentación de datos |
 | [asistente/POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | PII, prompt injection y límites de la IA |
 | [asistente/MODELOS.md](asistente/MODELOS.md) | OpenCode Go, DeepSeek y fallback |
+| [asistente/PRUEBA_ROLES.md](asistente/PRUEBA_ROLES.md) | Smoke live del agente por rol y límites |
 
 ## Microsoft 365
 

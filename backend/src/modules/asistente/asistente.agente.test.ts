@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, como, crearRepoAccionesFake, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, como, crearRepoAccionesFake, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 
 const SOLICITUD = '20000000-0000-4000-8000-000000000001';
@@ -35,10 +35,10 @@ function appCon(respuestas: string[], aviso?: string) {
   return { app: crearApp(repos, { asistente: cliente }), llamadas, repos, acciones };
 }
 
-async function crearConversacion(app: ReturnType<typeof crearApp>) {
+async function crearConversacion(app: ReturnType<typeof crearApp>, usuario = ANALISTA) {
   const r = await request(app)
     .post('/api/asistente/conversaciones')
-    .set(como(ANALISTA))
+    .set(como(usuario))
     .send({ tipo: 'postulaciones' });
   expect(r.status).toBe(200);
   return r.body.conversacion.id as string;
@@ -47,7 +47,7 @@ async function crearConversacion(app: ReturnType<typeof crearApp>) {
 async function proponerCambio(app: ReturnType<typeof crearApp>, id: string) {
   return request(app)
     .post(`/api/asistente/conversaciones/${id}/mensajes`)
-    .set(como(ANALISTA))
+    .set(como(ADMIN))
     .send({ mensaje: 'Pon la solicitud en proceso' });
 }
 
@@ -90,11 +90,11 @@ describe('agente del asistente', () => {
         argumentos: { solicitudId: SOLICITUD, estado: 'En proceso' },
       }),
     ]);
-    const id = await crearConversacion(app);
+    const id = await crearConversacion(app, ADMIN);
 
     const propuesta = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'Pon la solicitud en proceso' });
 
     expect(propuesta.status).toBe(200);
@@ -103,7 +103,7 @@ describe('agente del asistente', () => {
 
     const confirmada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(confirmada.status).toBe(200);
     expect(confirmada.body.resultado.solicitud.estado).toBe('En proceso');
@@ -113,12 +113,12 @@ describe('agente del asistente', () => {
 
   it('cancela una propuesta sin ejecutar la escritura', async () => {
     const { app, repos } = appCon([PROPONER_ESTADO]);
-    const id = await crearConversacion(app);
+    const id = await crearConversacion(app, ADMIN);
     const propuesta = await proponerCambio(app, id);
 
     const cancelada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/cancelar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(cancelada.status).toBe(200);
     expect(repos.datos[0].estado).toBe('Pendiente');
@@ -126,12 +126,12 @@ describe('agente del asistente', () => {
 
   it('no ejecuta dos veces la misma propuesta si se confirma en paralelo', async () => {
     const { app, repos } = appCon([PROPONER_ESTADO]);
-    const id = await crearConversacion(app);
+    const id = await crearConversacion(app, ADMIN);
     const propuesta = await proponerCambio(app, id);
     const url = `/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`;
 
     const respuestas = await Promise.all(
-      Array.from({ length: 4 }, () => request(app).post(url).set(como(ANALISTA))),
+      Array.from({ length: 4 }, () => request(app).post(url).set(como(ADMIN))),
     );
 
     expect(respuestas.every((r) => r.status === 200 || r.status === 409)).toBe(true);
@@ -143,13 +143,13 @@ describe('agente del asistente', () => {
 
   it('rechaza una propuesta expirada sin ejecutarla', async () => {
     const { app, repos, acciones } = appCon([PROPONER_ESTADO]);
-    const id = await crearConversacion(app);
+    const id = await crearConversacion(app, ADMIN);
     const propuesta = await proponerCambio(app, id);
     acciones.datos[0].expiraEn = new Date(Date.now() - 1000).toISOString();
 
     const confirmada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(confirmada.status).toBe(409);
     expect(repos.datos[0].estado).toBe('Pendiente');
