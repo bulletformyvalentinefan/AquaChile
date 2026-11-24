@@ -52,6 +52,14 @@ describe('PostulacionesPage', () => {
     expect(await screen.findByRole('link', { name: 'Abrir solicitud de Camila Rojas' })).toHaveAttribute('href', '/solicitudes/s1');
   });
 
+  it('señala un posible duplicado y advierte antes de aceptarlo', async () => {
+    api.listar.mockResolvedValue([postulacion({ posibleDuplicado: true })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    expect(await screen.findByText('Posible duplicado')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    expect(screen.getByText(/Ya hay una postulación pendiente o una solicitud vigente/)).toBeInTheDocument();
+  });
+
   it('muestra el acceso a la solicitud en una postulación aceptada', async () => {
     api.listar.mockResolvedValue([postulacion({ estado: 'Aceptada', solicitudId: 's1' })]);
     renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });

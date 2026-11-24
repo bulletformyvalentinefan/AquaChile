@@ -25,6 +25,8 @@ export interface Postulacion {
   responsableNombre?: string | null;
   // Solicitud creada al aceptar esta postulación (registrada en auditoría).
   solicitudId?: string | null;
+  // Hay otra postulación pendiente o una solicitud vigente del mismo correo y cargo.
+  posibleDuplicado?: boolean;
   estado: EstadoPostulacion;
   consentimientoEn: string;
   creadoEn: string;

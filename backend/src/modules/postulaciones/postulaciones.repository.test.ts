@@ -24,4 +24,19 @@ describe('repo de postulaciones', () => {
 
     expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en desc, p.id desc');
   });
+
+  it('marca posibles duplicados por correo y cargo normalizado solo en pendientes', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', { limit: 50, offset: 0 });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    expect(sql).toContain('as "posibleDuplicado"');
+    expect(sql).toContain("p.estado = 'Pendiente'");
+    expect(sql).toContain("d.estado = 'Pendiente'");
+    expect(sql).toContain("s.estado in ('Pendiente', 'En proceso')");
+    expect(sql).toContain("translate(trim(d.cargo), 'áéíóúüÁÉÍÓÚÜñÑ', 'aeiouuAEIOUUnn')");
+    expect(sql).not.toContain("d.estado = 'Rechazada'");
+  });
 });

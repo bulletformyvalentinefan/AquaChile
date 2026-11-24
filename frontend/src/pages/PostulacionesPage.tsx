@@ -154,7 +154,12 @@ function Contenido() {
               <tbody>
                 {datos.map((p) => (
                   <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
-                    <td className="px-4 py-3 font-medium">{p.nombre}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium">{p.nombre}</div>
+                      {p.posibleDuplicado && (
+                        <Chip tone="pendiente" className="mt-1">Posible duplicado</Chip>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div>{p.correo}</div>
                       <div className="text-muted tabular-nums">{p.telefono}</div>
@@ -200,6 +205,12 @@ function Contenido() {
           <p className="text-[13px] text-muted">
             Elige al evaluador responsable. La carpeta del candidato se creará dentro de su carpeta en SharePoint.
           </p>
+          {porAceptar.posibleDuplicado && (
+            <p className="mt-3 text-[13px] text-danger">
+              Ya hay una postulación pendiente o una solicitud vigente de este correo para el mismo cargo.
+              Revisa el antecedente antes de aceptar; no se fusiona ni elimina nada automáticamente.
+            </p>
+          )}
           <Field label="Evaluador" htmlFor="evaluador" required className="mt-4">
             <Select id="evaluador" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
               <option value="">Selecciona…</option>

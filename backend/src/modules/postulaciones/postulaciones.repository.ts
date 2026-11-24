@@ -12,6 +12,9 @@ export interface RepoPostulaciones {
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
 }
 
+const cargoNormalizado = (columna: string) =>
+  `regexp_replace(lower(translate(trim(${columna}), 'áéíóúüÁÉÍÓÚÜñÑ', 'aeiouuAEIOUUnn')), '\\s+', ' ', 'g')`;
+
 const SELECT = `
   select p.id, p.nombre, p.correo, p.telefono, p.cargo, p.familia,
          p.requisicion_id as "requisicionId", r.titulo as "requisicionTitulo",
@@ -20,6 +23,21 @@ const SELECT = `
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
          resp.responsable_nombre as "responsableNombre",
          sol.solicitud_id as "solicitudId",
+         (p.estado = 'Pendiente' and (
+           exists (
+             select 1 from public.postulaciones d
+              where d.id <> p.id and d.estado = 'Pendiente'
+                and lower(d.correo) = lower(p.correo)
+                and ${cargoNormalizado('d.cargo')} = ${cargoNormalizado('p.cargo')}
+           )
+           or exists (
+             select 1 from public.candidatos c
+               join public.solicitudes s on s.candidato_id = c.id
+              where lower(c.correo) = lower(p.correo)
+                and s.estado in ('Pendiente', 'En proceso')
+                and ${cargoNormalizado('s.cargo')} = ${cargoNormalizado('p.cargo')}
+           )
+         )) as "posibleDuplicado",
          p.estado, p.consentimiento_en as "consentimientoEn",
          p.creado_en as "creadoEn", p.actualizado_en as "actualizadoEn"
     from postulaciones p

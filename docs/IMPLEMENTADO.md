@@ -25,7 +25,7 @@ Si una feature no está aquí, puede estar en:
 | Área | Feature | Estado | Evidencia | Documento |
 |---|---|---|---|---|
 | Captación | Formulario público con consentimiento y CV opcional | Implementado | `frontend/src/pages/PostularPage.tsx`, `backend/src/modules/postulaciones/`, migración `20261031150517_esquema_inicial.sql` | [README](../README.md) |
-| Triaje | Bandeja, aceptar/rechazar y convertir a candidato/solicitud | Implementado | `frontend/src/pages/PostulacionesPage.tsx`, `backend/src/modules/postulaciones/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| Triaje | Bandeja, aceptar/rechazar y convertir a candidato/solicitud; marca posibles duplicados por correo y cargo | Implementado | `frontend/src/pages/PostulacionesPage.tsx`, `backend/src/modules/postulaciones/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Candidatos | Listado, búsqueda, alta y edición | Implementado | `frontend/src/pages/CandidatosPage.tsx`, `CandidatoFormPage.tsx`, `backend/src/modules/candidatos/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Solicitudes | Listado, creación, detalle, filtros, asignación masiva con rotación por carga, estados e historial de cambios con actor | Implementado | `frontend/src/pages/SolicitudesPage.tsx`, `SolicitudNuevaPage.tsx`, `SolicitudDetallePage.tsx`, `backend/src/modules/solicitudes/`, `backend/src/modules/auditoria/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Evaluaciones | Registro de fecha, resultado, observaciones y cierre al enviar el informe | Implementado | `frontend/src/components/EvaluacionSeccion.tsx`, `backend/src/modules/evaluaciones/`, migración `20261123210000_cierre_con_informe.sql` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
@@ -41,7 +41,7 @@ Si una feature no está aquí, puede estar en:
 | Asistente | Salmi público, general, con contexto y agente del dashboard: herramientas, propuestas Permitir/Denegar, auditoría e identidad | Implementado | `asistente/`, `backend/src/modules/asistente/`, `frontend/src/pages/AsistentePage.tsx`, 49 pruebas del pod; agente cubierto en backend | [Asistente](asistente/ARQUITECTURA.md) |
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
-| Calidad | 76 archivos y 434 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 76 archivos y 436 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---
