@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLocation } from 'react-router-dom';
 import { AsistentePage } from './AsistentePage';
 import { renderEn } from '../test/utils';
 import type { Conversacion, ConversacionDetalle } from '../lib/tiposAsistente';
@@ -119,6 +120,7 @@ function respuesta(id: string, texto: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   api.conversaciones.mockResolvedValue([general, conversacion]);
   api.identidad.mockResolvedValue({
     id: 'u1',
@@ -142,6 +144,16 @@ beforeEach(() => {
   }));
   api.eliminarConversacion.mockResolvedValue(undefined);
 });
+
+function RutaVisible() {
+  const ubicacion = useLocation();
+  return (
+    <>
+      <span data-testid="url">{`${ubicacion.pathname}${ubicacion.search}`}</span>
+      <AsistentePage />
+    </>
+  );
+}
 
 describe('AsistentePage', () => {
   it('abre en el hilo más reciente y muestra el historial sin duplicar acciones', async () => {
@@ -362,5 +374,23 @@ describe('AsistentePage', () => {
     expect(await screen.findByRole('button', { name: 'Cambiar contexto' })).toHaveTextContent(
       'Nuevas postulaciones',
     );
+  });
+
+  it('abre un enlace antiguo con c y limpia el ID de la URL', async () => {
+    renderEn(<RutaVisible />, { ruta: '/asistente?c=c1', patron: '/asistente' });
+    expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('/asistente'));
+    expect(screen.getByTestId('url').textContent).toBe('/asistente');
+    expect(sessionStorage.getItem('aquachile.asistente.activa')).toBe('c1');
+  });
+
+  it('cambia de hilo sin escribir el ID en la URL', async () => {
+    renderEn(<RutaVisible />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Lucas Prueba/ }));
+
+    expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
+    expect(screen.getByTestId('url').textContent).toBe('/asistente');
   });
 });
