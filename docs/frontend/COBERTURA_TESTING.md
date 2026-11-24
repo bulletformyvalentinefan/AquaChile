@@ -2,7 +2,7 @@
 
 **Última verificación:** 2026-11-23.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 76 archivos y 428 pruebas en verde.
+**Resultado:** 76 archivos y 436 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 36 | 183 |
-| Backend | Vitest, Supertest, repositorios en memoria | 33 | 191 |
+| Frontend | Vitest, Testing Library, jsdom | 36 | 187 |
+| Backend | Vitest, Supertest, repositorios en memoria | 33 | 200 |
 | Asistente | Vitest, Supertest | 7 | 49 |
-| **Total** | | **76** | **428** |
+| **Total** | | **76** | **436** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
