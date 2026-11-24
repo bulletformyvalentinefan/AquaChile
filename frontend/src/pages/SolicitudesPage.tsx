@@ -9,6 +9,13 @@ import { Modal } from '../components/Modal';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, FAMILIAS_CARGO } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
+import {
+  agregarFiltroGuardado,
+  eliminarFiltroGuardado,
+  leerFiltrosGuardados,
+  MAX_NOMBRE,
+  type FiltroGuardado,
+} from '../lib/filtrosGuardados';
 import type { FiltrosSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { BusquedaInput } from '../components/BusquedaInput';
@@ -50,6 +57,9 @@ export function SolicitudesPage() {
   const [rotar, setRotar] = useState(false);
   const [asignando, setAsignando] = useState(false);
   const [resultado, setResultado] = useState<string | null>(null);
+  const [guardados, setGuardados] = useState<FiltroGuardado[]>(leerFiltrosGuardados);
+  const [nombreVista, setNombreVista] = useState('');
+  const [avisoVista, setAvisoVista] = useState<string | null>(null);
 
   // Aplica un filtro en la URL y vuelve a la primera página.
   const setFiltro = (k: string, v: string) => {
@@ -61,6 +71,27 @@ export function SolicitudesPage() {
     setParams(p, { replace: true });
   };
   const hayFiltros = CLAVES.some((k) => params.get(k));
+  const hayFiltrosGuardables = CLAVES.some((k) => k !== 'q' && params.get(k));
+
+  function guardarVista() {
+    const lista = agregarFiltroGuardado(nombreVista, filtros);
+    setGuardados(lista);
+    setAvisoVista(lista.length ? 'Vista guardada en este navegador.' : 'Agrega al menos un filtro para guardar la vista.');
+    if (lista.some((f) => f.nombre === nombreVista.trim())) setNombreVista('');
+  }
+
+  function aplicarVista(vista: FiltroGuardado) {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(vista.filtros)) if (v) p.set(k, String(v));
+    setSeleccion([]);
+    setAvisoVista(null);
+    setParams(p, { replace: true });
+  }
+
+  function borrarVista(nombre: string) {
+    setGuardados(eliminarFiltroGuardado(nombre));
+    setAvisoVista(`Vista "${nombre}" eliminada.`);
+  }
 
   const visibles = solicitudes?.map((s) => s.id) ?? [];
   const todosSeleccionados = visibles.length > 0 && visibles.every((id) => seleccion.includes(id));
@@ -172,6 +203,45 @@ export function SolicitudesPage() {
             <Input aria-label="Hasta" type="date" value={filtros.hasta} onChange={(e) => setFiltro('hasta', e.target.value)} />
           </Campo>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+          <Campo label="Guardar filtros actuales como">
+            <Input
+              aria-label="Nombre de la vista"
+              placeholder="Ej: Mis pendientes"
+              maxLength={MAX_NOMBRE}
+              value={nombreVista}
+              onChange={(e) => setNombreVista(e.target.value)}
+              className="w-56"
+            />
+          </Campo>
+          <Button sm variant="ghost" disabled={!hayFiltrosGuardables || !nombreVista.trim()} onClick={guardarVista}>
+            Guardar vista
+          </Button>
+          <span className="pb-2 text-[11px] text-muted">
+            Solo en este navegador; no guarda la búsqueda por nombre.
+          </span>
+        </div>
+
+        {guardados.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Vistas guardadas">
+            {guardados.map((vista) => (
+              <span key={vista.nombre} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px]">
+                <button className="font-medium text-ink hover:underline" onClick={() => aplicarVista(vista)}>
+                  {vista.nombre}
+                </button>
+                <button
+                  aria-label={`Eliminar vista ${vista.nombre}`}
+                  className="text-muted hover:text-danger"
+                  onClick={() => borrarVista(vista.nombre)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {avisoVista && <p className="mt-2 text-[11px] text-muted" role="status">{avisoVista}</p>}
       </Card>
 
       {error && (

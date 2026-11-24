@@ -25,15 +25,24 @@ import {
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
-import type { EstadoSolicitud, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
+import type { ConfirmacionEntrevista, EstadoSolicitud, EventoAuditoria, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
-type Pestana = 'resumen' | 'evaluacion' | 'comunicaciones';
+type Pestana = 'resumen' | 'evaluacion' | 'historial' | 'comunicaciones';
 
 const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'evaluacion', label: 'Evaluación' },
+  { id: 'historial', label: 'Historial' },
   { id: 'comunicaciones', label: 'Comunicaciones' },
+];
+
+// Respuesta del candidato a la invitación de entrevista.
+const CONFIRMACIONES: { id: ConfirmacionEntrevista; label: string; tone: 'pendiente' | 'proceso' | 'exito' | 'rechazo' }[] = [
+  { id: 'pendiente', label: 'Sin confirmar', tone: 'pendiente' },
+  { id: 'confirmada', label: 'Confirmada', tone: 'exito' },
+  { id: 'rechazada', label: 'Rechazada', tone: 'rechazo' },
+  { id: 'reagendar', label: 'Pide reagendar', tone: 'proceso' },
 ];
 
 const ACCION =
@@ -57,6 +66,7 @@ export function SolicitudDetallePage() {
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const { datos: mensajes, error: errorMensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(id), [id]);
+  const { datos: eventos, error: errorEventos, recargar: recargarEventos } = useCarga(() => apiSolicitudes.eventos(id), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
 
@@ -175,6 +185,9 @@ export function SolicitudDetallePage() {
         )}
 
         {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargar} />}
+        {pestana === 'historial' && (
+          <Historial eventos={eventos ?? []} error={errorEventos} recargar={recargarEventos} />
+        )}
         {pestana === 'comunicaciones' && (
           <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} error={errorMensajes} recargar={recargarMensajes} />
         )}
@@ -287,9 +300,27 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [actualizado, setActualizado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [confirmacionGuardada, setConfirmacionGuardada] = useState(false);
 
   const paso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
   const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
+  const puedeConfirmar = puede(rol, 'agendarEntrevista');
+  const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
+
+  async function confirmar(respuesta: ConfirmacionEntrevista) {
+    setConfirmando(true);
+    setError(null);
+    setConfirmacionGuardada(false);
+    try {
+      onCambio(await apiSolicitudes.marcarConfirmacion(s.id, respuesta));
+      setConfirmacionGuardada(true);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setConfirmando(false);
+    }
+  }
 
   async function cambiar(estado: EstadoSolicitud) {
     setGuardando(true);
@@ -384,6 +415,28 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
         })}
       </ol>
 
+      {s.fechaEntrevista && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
+          <span className="text-[12px] text-muted">Confirmación del candidato</span>
+          <Chip tone={confirmacion.tone}>{confirmacion.label}</Chip>
+          {puedeConfirmar && s.estado !== 'Finalizada' && (
+            <div className="flex flex-wrap gap-1.5 sm:ml-auto">
+              {CONFIRMACIONES.filter((c) => c.id !== s.confirmacion).map((c) => (
+                <Button key={c.id} sm variant="ghost" disabled={confirmando} onClick={() => void confirmar(c.id)}>
+                  {c.label}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {confirmacionGuardada && (
+        <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-muted">
+          <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+          Confirmación registrada.
+        </p>
+      )}
+
       {s.estado === 'En proceso' && (
         <p className="mt-4 text-[12px] leading-relaxed text-muted">
           Para finalizar la solicitud, completa la evaluación y envía el informe.
@@ -403,6 +456,99 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
         <div key={error} className="mt-3 animate-shake">
           <Alert tone="err">{error}</Alert>
         </div>
+      )}
+    </Card>
+  );
+}
+
+const ETIQUETAS_EVENTO: Record<string, string> = {
+  solicitud_creada: 'Solicitud creada',
+  solicitud_actualizada: 'Datos de la solicitud actualizados',
+  responsable_asignado: 'Responsable asignado',
+  estado_cambiado: 'Estado cambiado',
+  planner_movido: 'Etapa del Planner actualizada',
+  entrevista_agendada: 'Entrevista agendada',
+  entrevista_reagendada: 'Entrevista reagendada',
+  entrevista_cancelada: 'Entrevista cancelada',
+  confirmacion_actualizada: 'Confirmación de entrevista actualizada',
+  informacion_solicitada: 'Antecedentes solicitados',
+};
+
+// Resume solo datos conocidos del evento; nunca vuelca el JSON completo.
+function detalleEvento(evento: EventoAuditoria): string | null {
+  const datos = evento.datos;
+  const texto = (valor: unknown) => (typeof valor === 'string' && valor ? valor : null);
+  switch (evento.accion) {
+    case 'estado_cambiado':
+      return texto(datos.estado) ? `Nuevo estado: ${texto(datos.estado)}` : null;
+    case 'planner_movido':
+      return texto(datos.etapa) ? `Etapa: ${texto(datos.etapa)}` : null;
+    case 'responsable_asignado':
+      return texto(datos.responsableNombre) ? `Responsable: ${texto(datos.responsableNombre)}` : null;
+    case 'entrevista_agendada':
+    case 'entrevista_reagendada':
+    case 'entrevista_cancelada': {
+      const fecha = [texto(datos.fecha), texto(datos.hora)].filter(Boolean).join(' · ');
+      return fecha || null;
+    }
+    case 'confirmacion_actualizada':
+      return texto(datos.confirmacion) ? `Confirmación: ${texto(datos.confirmacion)}` : null;
+    case 'informacion_solicitada':
+      return Array.isArray(datos.documentos) && datos.documentos.length
+        ? `Documentos: ${datos.documentos.join(', ')}`
+        : null;
+    case 'solicitud_creada':
+      return texto(datos.cargo) ? `Cargo: ${texto(datos.cargo)}` : null;
+    default:
+      return null;
+  }
+}
+
+function Historial({
+  eventos,
+  error,
+  recargar,
+}: {
+  eventos: EventoAuditoria[];
+  error: string | null;
+  recargar: () => Promise<void>;
+}) {
+  return (
+    <Card>
+      <CardTitle
+        title="Historial"
+        description="Cambios registrados en esta solicitud, del más reciente al más antiguo."
+        actions={
+          <Button sm variant="ghost" onClick={() => void recargar()}>
+            <span className="material-symbols-rounded text-[15px]" aria-hidden>refresh</span>
+            Actualizar
+          </Button>
+        }
+      />
+      {error && (
+        <Alert tone="err">
+          {error}{' '}
+          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+        </Alert>
+      )}
+      {error ? null : !eventos.length ? (
+        <Empty>Sin cambios registrados.</Empty>
+      ) : (
+        <ol className="mt-3 space-y-3 text-[13px]">
+          {eventos.map((evento) => {
+            const detalle = detalleEvento(evento);
+            return (
+              <li key={evento.id} className="border-b border-line pb-3 last:border-0 last:pb-0">
+                <p className="font-medium">{ETIQUETAS_EVENTO[evento.accion] ?? evento.accion}</p>
+                <p className="mt-0.5 text-[12px] text-muted">
+                  {evento.actorNombre ?? (evento.actorRol ? `Rol: ${evento.actorRol}` : 'Sistema')} ·{' '}
+                  {new Date(evento.creadoEn).toLocaleString('es-CL')}
+                </p>
+                {detalle && <p className="mt-1 text-[12px]">{detalle}</p>}
+              </li>
+            );
+          })}
+        </ol>
       )}
     </Card>
   );

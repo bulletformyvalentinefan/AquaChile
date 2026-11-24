@@ -13,6 +13,7 @@ const base: Solicitud = {
   etapaPlanner: 'Evaluación Recibida',
   fechaEntrevista: null,
   horaEntrevista: null,
+  confirmacion: 'pendiente',
   teamsMeetingId: null,
   joinWebUrl: null,
   calendarioTipo: null,

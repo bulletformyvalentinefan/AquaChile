@@ -75,4 +75,37 @@ describe('SolicitudesPage', () => {
     expect(api.asignarMasivo).toHaveBeenCalledWith(['s1'], { responsableId: EVALUADORA.id });
     expect(await screen.findByText('1 solicitud asignada')).toBeInTheDocument();
   });
+
+  it('guarda, aplica y elimina una vista de filtros sin la búsqueda por nombre', async () => {
+    renderEn(<SolicitudesPage />, { ruta: '/solicitudes?q=Pedro&estado=En proceso&familia=Operativo' });
+    await screen.findByText('2 solicitudes en esta página');
+
+    await userEvent.type(screen.getByLabelText('Nombre de la vista'), 'En proceso operativo');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar vista' }));
+    expect(await screen.findByText('Vista guardada en este navegador.')).toBeInTheDocument();
+    expect(localStorage.getItem('aquachile.solicitudes.filtros')).toContain('En proceso operativo');
+    expect(localStorage.getItem('aquachile.solicitudes.filtros')).not.toContain('Pedro');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar Filtros' }));
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.not.objectContaining({ estado: 'En proceso' })));
+
+    await userEvent.click(screen.getByRole('button', { name: 'En proceso operativo' }));
+    await waitFor(() =>
+      expect(api.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ estado: 'En proceso', familia: 'Operativo' }),
+      ),
+    );
+    expect(api.listar.mock.lastCall?.[0]).not.toHaveProperty('q', 'Pedro');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar vista En proceso operativo' }));
+    expect(screen.queryByRole('button', { name: 'En proceso operativo' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('aquachile.solicitudes.filtros')).toBe('[]');
+  });
+
+  it('no permite guardar una vista con solo búsqueda por nombre', async () => {
+    renderEn(<SolicitudesPage />, { ruta: '/solicitudes?q=Pedro' });
+    await screen.findByText('2 solicitudes en esta página');
+    await userEvent.type(screen.getByLabelText('Nombre de la vista'), 'Solo nombre');
+    expect(screen.getByRole('button', { name: 'Guardar vista' })).toBeDisabled();
+  });
 });

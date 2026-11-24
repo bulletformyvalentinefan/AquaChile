@@ -92,7 +92,7 @@ export function ExpedientePage() {
               {e.timeline.map((ev) => (
                 <li key={ev.id} className="border-b border-line pb-2 last:border-0">
                   <span className="font-medium">{ev.accion}</span>
-                  <span className="text-muted"> · {fecha(ev.creadoEn)}</span>
+                  <span className="text-muted"> · {ev.actorNombre ?? ev.actorRol ?? 'Sistema'} · {fecha(ev.creadoEn)}</span>
                 </li>
               ))}
             </ol>

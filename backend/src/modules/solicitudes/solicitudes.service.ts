@@ -49,7 +49,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
   // Cambia la fecha de una entrevista ya agendada: mueve el evento de Teams,
   // sube SEQUENCE y reinicia el recordatorio.
-  async function reagendar(actual: Solicitud, fecha: string, hora: string) {
+  async function reagendar(actual: Solicitud, fecha: string, hora: string, usuario?: Usuario) {
     try {
       await m365?.moverReunionEntrevista(actual.id, fecha, hora);
     } catch (error) {
@@ -82,6 +82,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       },
     });
     await auditoria?.registrar({
+      actorId: usuario?.id ?? null,
+      actorRol: usuario?.rol ?? null,
       entidad: 'solicitud',
       entidadId: actual.id,
       accion: 'entrevista_reagendada',
@@ -95,6 +97,12 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     obtener,
 
     obtenerUltimaPorCandidato: (candidatoId: string) => solicitudes.obtenerUltimaPorCandidato(candidatoId),
+
+    // Historial de la ficha: quién hizo qué, en orden descendente.
+    async eventos(id: string) {
+      await obtener(id);
+      return auditoria?.listar('solicitud', id) ?? [];
+    },
 
     // shortcut: la carga cuenta hasta 500 solicitudes abiertas; si el volumen
     // supera ese tope, conviene agregar el conteo en SQL.
@@ -267,7 +275,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       if (origen === destino) {
         if (fechaEntrevista === undefined || fechaEntrevista === actual.fechaEntrevista) return actual;
         if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista) {
-          await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
+          await reagendar(actual, fechaEntrevista, actual.horaEntrevista, usuario);
         }
         return actualizarPlanner(actual, etapa, fechaEntrevista, usuario);
       }
@@ -295,7 +303,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       // El tablero es la vista de Planner: el cambio de bucket se escribe allá.
       await m365?.moverTareaPlanner(id, etapa);
       if (fechaEntrevista && actual.fechaEntrevista && actual.horaEntrevista && fechaEntrevista !== actual.fechaEntrevista) {
-        await reagendar(actual, fechaEntrevista, actual.horaEntrevista);
+        await reagendar(actual, fechaEntrevista, actual.horaEntrevista, usuario);
       }
       return actualizarPlanner(actual, etapa, fechaEntrevista, usuario);
     },
@@ -429,7 +437,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     // El analista registra la respuesta del candidato a la invitación.
     async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion'], usuario?: Usuario) {
-      await obtener(id);
+      const actual = await obtener(id);
+      if (actual.estado === 'Finalizada') throw new HttpError(409, 'La solicitud está finalizada');
+      if (!actual.fechaEntrevista) throw new HttpError(409, 'La entrevista aún no está agendada');
       await solicitudes.marcarConfirmacion(id, confirmacion);
       await auditoria?.registrar({
         actorId: usuario?.id ?? null,

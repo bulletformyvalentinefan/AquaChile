@@ -10,6 +10,7 @@ import type {
 export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
 export type EtapaPlanner = (typeof ETAPAS_PLANNER)[number];
+export type ConfirmacionEntrevista = 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
 export type ResultadoEvaluacion = (typeof RESULTADOS_EVALUACION)[number];
 export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[number];
 export type Rol = (typeof ROLES)[number];
@@ -51,6 +52,7 @@ export interface Solicitud {
   etapaPlanner: EtapaPlanner;
   fechaEntrevista: string | null; // YYYY-MM-DD
   horaEntrevista: string | null; // HH:mm
+  confirmacion: ConfirmacionEntrevista;
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
   calendarioTipo: 'teams' | 'google' | 'local' | null;
@@ -113,6 +115,8 @@ export interface Postulacion {
   cvUrl: string | null;
   cvNombre: string | null;
   responsableNombre?: string | null;
+  solicitudId?: string | null;
+  posibleDuplicado?: boolean;
   estado: EstadoPostulacion;
   creadoEn: string;
   actualizadoEn: string;
@@ -231,6 +235,7 @@ export interface Mensaje {
 export interface EventoAuditoria {
   id: string;
   actorId: string | null;
+  actorNombre: string | null;
   actorRol: string | null;
   entidad: string;
   entidadId: string | null;

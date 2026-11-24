@@ -2,7 +2,7 @@
 
 **Última verificación:** 2026-11-23.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 76 archivos y 428 pruebas en verde.
+**Resultado:** 77 archivos y 449 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 36 | 183 |
-| Backend | Vitest, Supertest, repositorios en memoria | 33 | 191 |
+| Frontend | Vitest, Testing Library, jsdom | 37 | 196 |
+| Backend | Vitest, Supertest, repositorios en memoria | 33 | 204 |
 | Asistente | Vitest, Supertest | 7 | 49 |
-| **Total** | | **76** | **428** |
+| **Total** | | **77** | **449** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -56,6 +56,7 @@ pnpm --filter frontend test:coverage
 | `src/lib/useCarga.test.tsx` | Respuestas fuera de orden, errores obsoletos y recargas concurrentes. |
 | `src/lib/validaciones.test.ts` | Fecha de Chile, teléfonos y formato enviado a la API. |
 | `src/lib/expedientes.test.ts` | Agrupación por responsable, mes y postulante. |
+| `src/lib/filtrosGuardados.test.ts` | Vistas de filtros en el navegador: criterios permitidos, reemplazo, límite y datos inválidos. |
 | `src/lib/resultadosAsistente.test.ts` | Interpretación de resultados del agente. |
 | `src/pages/CandidatoFormPage.test.tsx` | Alta, edición, validaciones y permisos. |
 | `src/pages/CandidatosPage.test.tsx` | Listado, búsqueda, paginación y roles. |
@@ -67,8 +68,8 @@ pnpm --filter frontend test:coverage
 | `src/pages/PostularPage.test.tsx` | Formulario público, validaciones y consentimiento. |
 | `src/pages/PlannerPage.test.tsx` | Tablero, filtros y movimiento de etapas. |
 | `src/pages/ArchivosPage.test.tsx` | Carpetas, carga y descarga de documentos. |
-| `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión y evaluación. |
-| `src/pages/SolicitudesPage.test.tsx` | Listado, filtros y enlaces. |
+| `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión, evaluación y confirmación de entrevista. |
+| `src/pages/SolicitudesPage.test.tsx` | Listado, filtros, vistas guardadas, asignación masiva y enlaces. |
 | `src/pages/SolicitudNuevaPage.test.tsx` | Creación de solicitudes y validaciones. |
 | `src/pages/AsistentePage.test.tsx` | Pantalla del asistente interno. |
 | `src/components/m365/PanelesM365.test.tsx` | Paneles de Planner, SharePoint y Teams. |
@@ -115,7 +116,7 @@ pnpm --filter backend test
 | `src/modules/asistente/asistente.cliente.test.ts` | Timeout, errores y fallback del cliente interno. |
 | `src/modules/candidatos/candidatos.test.ts` | Validaciones, duplicados y recursos inexistentes. |
 | `src/modules/candidatos/candidatos.repository.test.ts` | Búsqueda por correo e índices. |
-| `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, roles y conflictos. |
+| `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, confirmación de entrevista, roles y conflictos. |
 | `src/modules/solicitudes/solicitudes.planner.test.ts` | Movimiento de etapas y fecha de entrevista. |
 | `src/modules/usuarios/usuarios.repository.test.ts` | Búsqueda por correo e índices. |
 | `src/paginacion.test.ts` | Límites, orden estable y SQL parametrizado. |
