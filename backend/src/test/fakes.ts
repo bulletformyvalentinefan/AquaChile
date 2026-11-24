@@ -740,6 +740,7 @@ export function reposEnMemoria(
         eventos.push({
           id: `f0000000-0000-4000-8000-${String(eventos.length + 1).padStart(12, '0')}`,
           actorId: evento.actorId ?? null,
+          actorNombre: usuarios.find((u) => u.id === evento.actorId)?.nombre ?? null,
           actorRol: evento.actorRol ?? null,
           entidad: evento.entidad,
           entidadId: evento.entidadId ?? null,

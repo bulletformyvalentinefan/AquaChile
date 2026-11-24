@@ -5,7 +5,7 @@ import type { Mensaje } from '../lib/types';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
 import { SolicitudDetallePage } from './SolicitudDetallePage';
 
-const api = vi.hoisted(() => ({ obtener: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn() }));
+const api = vi.hoisted(() => ({ obtener: vi.fn(), eventos: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
 const notificaciones = vi.hoisted(() => ({ listar: vi.fn(), reenviar: vi.fn() }));
@@ -40,6 +40,7 @@ const mensaje = (extra: Partial<Mensaje> = {}): Mensaje => ({
 beforeEach(() => {
   vi.clearAllMocks();
   api.obtener.mockResolvedValue(solicitud({ responsableId: EVALUADORA.id, responsableNombre: EVALUADORA.nombre }));
+  api.eventos.mockResolvedValue([]);
   api.cambiarEstado.mockResolvedValue(solicitud({ estado: 'En proceso' }));
   usuarios.listar.mockResolvedValue([EVALUADORA]);
   evaluaciones.listarPorSolicitud.mockResolvedValue([]);
@@ -96,7 +97,28 @@ describe('SolicitudDetallePage', () => {
     expect(within(etapas).getByText(/nov 2026/)).toBeInTheDocument();
   });
 
-  it('cambia entre resumen, evaluación y comunicaciones', async () => {
+  it('muestra el historial con actor y detalle del cambio', async () => {
+    api.eventos.mockResolvedValue([
+      {
+        id: 'a1',
+        actorId: 'u1',
+        actorNombre: 'Ana Analista',
+        actorRol: 'analista',
+        entidad: 'solicitud',
+        entidadId: 's1',
+        accion: 'estado_cambiado',
+        datos: { estado: 'En proceso' },
+        creadoEn: '2026-11-23T10:30:00Z',
+      },
+    ]);
+    renderEn(<SolicitudDetallePage />, ruta);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Historial' }));
+    expect(await screen.findByText('Estado cambiado')).toBeInTheDocument();
+    expect(screen.getByText(/Ana Analista/)).toBeInTheDocument();
+    expect(screen.getByText('Nuevo estado: En proceso')).toBeInTheDocument();
+  });
+
+  it('cambia entre resumen, evaluación, historial y comunicaciones', async () => {
     renderEn(<SolicitudDetallePage />, ruta);
     const u = userEvent.setup();
     await u.click(await screen.findByRole('tab', { name: 'Evaluación' }));

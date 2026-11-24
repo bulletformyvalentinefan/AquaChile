@@ -232,6 +232,7 @@ export interface Mensaje {
 export interface EventoAuditoria {
   id: string;
   actorId: string | null;
+  actorNombre: string | null;
   actorRol: string | null;
   entidad: string;
   entidadId: string | null;

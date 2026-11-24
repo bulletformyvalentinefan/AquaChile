@@ -4,6 +4,7 @@ import type { Consultar } from '../../db.js';
 export interface EventoAuditoria {
   id: string;
   actorId: string | null;
+  actorNombre: string | null;
   actorRol: string | null;
   entidad: string;
   entidadId: string | null;
@@ -27,9 +28,10 @@ export interface RepoAuditoria {
 }
 
 const SELECT = `
-  select id, actor_id as "actorId", actor_rol as "actorRol",
-         entidad, entidad_id as "entidadId", accion, datos, creado_en as "creadoEn"
-    from public.eventos_auditoria`;
+  select e.id, e.actor_id as "actorId", u.nombre as "actorNombre", e.actor_rol as "actorRol",
+         e.entidad, e.entidad_id as "entidadId", e.accion, e.datos, e.creado_en as "creadoEn"
+    from public.eventos_auditoria e
+    left join public.usuarios u on u.id = e.actor_id`;
 
 export function crearRepoAuditoria(consultar: Consultar): RepoAuditoria {
   return {
@@ -50,7 +52,7 @@ export function crearRepoAuditoria(consultar: Consultar): RepoAuditoria {
 
     listar: (entidad, entidadId) =>
       consultar<EventoAuditoria>(
-        `${SELECT} where entidad = $1 and entidad_id = $2 order by creado_en desc limit 200`,
+        `${SELECT} where e.entidad = $1 and e.entidad_id = $2 order by e.creado_en desc limit 200`,
         [entidad, entidadId],
       ),
   };

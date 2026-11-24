@@ -43,6 +43,11 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     await exigirAsignada(id, res.locals.usuario as Usuario);
     res.json(await servicio.obtener(id));
   };
+  const eventos: RequestHandler = async (req, res) => {
+    const id = leerId(req.params.id);
+    await exigirAsignada(id, res.locals.usuario as Usuario);
+    res.json(await servicio.eventos(id));
+  };
   const crear: RequestHandler = async (req, res) => {
     res.status(201).json(await servicio.crear(crearSolicitudSchema.parse(req.body), res.locals.usuario as Usuario));
   };
@@ -89,5 +94,5 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     const { confirmacion } = confirmacionSchema.parse(req.body);
     res.json(await servicio.marcarConfirmacion(id, confirmacion, res.locals.usuario as Usuario));
   };
-  return { listar, obtener, crear, actualizar, cambiarEstado, carga, asignarMasivo, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
+  return { listar, obtener, eventos, crear, actualizar, cambiarEstado, carga, asignarMasivo, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
 }

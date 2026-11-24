@@ -142,7 +142,7 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx` 
 | Autenticación real con contraseña/JWT | La sesión actual se puede falsificar con un UUID. |
 | RLS por usuario/asignación | El backend tiene acceso privilegiado a toda la base. |
 | Supabase Storage y retención | Los archivos viven en SharePoint; falta política de purga y auditoría de accesos. |
-| Auditoría y notificaciones | No hay historial de eventos ni avisos persistentes. |
+| Auditoría y notificaciones | Hay historial por solicitud y en el expediente; faltan avisos persistentes y auditoría de accesos. |
 | Integración M365 | Lectura y escritura implementadas; faltan validación con tenant real, SSO, plantillas/cell mapping e importación delta. |
 | Pruebas E2E del flujo persistido | La suite actual es de componentes y API. |
 

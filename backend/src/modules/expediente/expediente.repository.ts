@@ -101,12 +101,13 @@ export function crearRepoExpediente(consultar: Consultar): RepoExpediente {
           [candidatoId, solicitudIds],
         ),
         consultar<EventoAuditoria>(
-          `select id, actor_id as "actorId", actor_rol as "actorRol", entidad, entidad_id as "entidadId",
-                  accion, datos, creado_en as "creadoEn"
-             from public.eventos_auditoria
-            where (entidad = 'candidato' and entidad_id = $1)
-               or (entidad = 'solicitud' and entidad_id = any($2::uuid[]))
-            order by creado_en desc limit 200`,
+          `select e.id, e.actor_id as "actorId", u.nombre as "actorNombre", e.actor_rol as "actorRol",
+                  e.entidad, e.entidad_id as "entidadId", e.accion, e.datos, e.creado_en as "creadoEn"
+             from public.eventos_auditoria e
+             left join public.usuarios u on u.id = e.actor_id
+            where (e.entidad = 'candidato' and e.entidad_id = $1)
+               or (e.entidad = 'solicitud' and e.entidad_id = any($2::uuid[]))
+            order by e.creado_en desc limit 200`,
           [candidatoId, solicitudIds],
         ),
       ]);

@@ -29,6 +29,29 @@ describe('transiciones de solicitudes', () => {
   });
 });
 
+describe('historial de la solicitud', () => {
+  it('lista los eventos con el nombre del actor', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const app = crearApp(repos);
+    await request(app).patch(`/api/solicitudes/${s.id}/estado`).set(como(EVALUADORA)).send({ estado: 'En proceso' });
+
+    const r = await request(app).get(`/api/solicitudes/${s.id}/eventos`).set(como(EVALUADORA));
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual([
+      expect.objectContaining({ accion: 'estado_cambiado', actorNombre: EVALUADORA.nombre, actorRol: 'evaluador' }),
+    ]);
+  });
+
+  it('oculta el historial de una solicitud no asignada al evaluador', async () => {
+    const s = solicitud();
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).get(`/api/solicitudes/${s.id}/eventos`).set(como(EVALUADORA));
+    expect(r.status).toBe(404);
+  });
+});
+
 describe('responsable de solicitudes activas', () => {
   it('rechaza un responsable no habilitado', async () => {
     const s = solicitud();
