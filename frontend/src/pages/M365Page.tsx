@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { mensajeError } from '../api/cliente';
 import { apiM365 } from '../api/m365';
-import { Alert, Button, Card, CardTitle, Chip, Field, Input, PageHeader } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Chip, Empty, Field, Input, PageHeader } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import type {
   ComprobacionM365,
@@ -218,23 +218,40 @@ export function M365Page() {
         </Alert>
       )}
 
-      {estado.error && <Alert tone="err">{estado.error}</Alert>}
+      {estado.error && (
+        <Alert tone="err">
+          {estado.error}{' '}
+          <button className="underline" onClick={() => void estado.recargar()}>
+            Reintentar
+          </button>
+        </Alert>
+      )}
 
-      <Card>
-        <CardTitle
-          title="Workspace"
-          description="Identificadores de SharePoint, Planner y Teams. Los secretos no se guardan aquí."
-        />
-        <FormularioWorkspace workspace={workspace} onGuardado={() => void estado.recargar()} />
-        <div className="mt-4 border-t border-line pt-4">
-          <Button onClick={probar} disabled={probando || !workspace} variant="ghost" sm>
-            {probando ? 'Probando…' : 'Probar conexión'}
-          </Button>
-          {!workspace && <span className="ml-2 text-[12px] text-muted">Guarda el workspace primero.</span>}
-          {errorPrueba && <Alert tone="err">{errorPrueba}</Alert>}
-          {resultado && <ListaComprobaciones resultado={resultado} />}
-        </div>
-      </Card>
+      {estado.cargando ? (
+        <Card>
+          <Empty>Cargando configuración…</Empty>
+        </Card>
+      ) : estado.error && !estado.datos ? (
+        <Card>
+          <Empty>No se pudo cargar el workspace. Reintenta antes de guardar cambios.</Empty>
+        </Card>
+      ) : (
+        <Card>
+          <CardTitle
+            title="Workspace"
+            description="Identificadores de SharePoint, Planner y Teams. Los secretos no se guardan aquí."
+          />
+          <FormularioWorkspace workspace={workspace} onGuardado={() => void estado.recargar()} />
+          <div className="mt-4 border-t border-line pt-4">
+            <Button onClick={probar} disabled={probando || !workspace} variant="ghost" sm>
+              {probando ? 'Probando…' : 'Probar conexión'}
+            </Button>
+            {!workspace && <span className="ml-2 text-[12px] text-muted">Guarda el workspace primero.</span>}
+            {errorPrueba && <Alert tone="err">{errorPrueba}</Alert>}
+            {resultado && <ListaComprobaciones resultado={resultado} />}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

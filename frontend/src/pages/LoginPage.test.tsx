@@ -11,13 +11,14 @@ const api = vi.hoisted(() => ({ login: vi.fn() }));
 vi.mock('../api/auth', () => ({ apiAuth: api }));
 const ADMIN: Usuario = { id: '1', nombre: 'Administrador', correo: 'admin@demo.cl', rol: 'admin' };
 
-function renderLogin(usuario?: Usuario) {
+function renderLogin(usuario?: Usuario, desde?: string) {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[{ pathname: '/login', state: desde ? { desde } : null }]}>
       <SesionProvider usuario={usuario}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/panel" element={<p>Panel</p>} />
+          <Route path="/solicitudes/:id" element={<p>Detalle abierto</p>} />
         </Routes>
       </SesionProvider>
     </MemoryRouter>,
@@ -33,6 +34,13 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Panel')).toBeInTheDocument();
     expect(api.login).toHaveBeenCalledWith('admin@demo.cl');
+  });
+
+  it('vuelve a la ruta protegida después de iniciar sesión', async () => {
+    api.login.mockResolvedValue(ADMIN);
+    renderLogin(undefined, '/solicitudes/s1?estado=En%20proceso');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    expect(await screen.findByText('Detalle abierto')).toBeInTheDocument();
   });
 
   it('muestra el error de acceso', async () => {

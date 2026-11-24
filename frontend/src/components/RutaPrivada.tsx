@@ -6,6 +6,7 @@ export function RutaPrivada({ children }: { children: ReactNode }) {
   const { usuario } = useSesion();
   const location = useLocation();
 
-  if (!usuario) return <Navigate to="/login" replace state={{ desde: location.pathname }} />;
+  const desde = `${location.pathname}${location.search}${location.hash}`;
+  if (!usuario) return <Navigate to="/login" replace state={{ desde }} />;
   return <>{children}</>;
 }

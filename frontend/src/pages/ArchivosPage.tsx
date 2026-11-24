@@ -17,7 +17,7 @@ function migas(ruta: string[]): { label: string; ruta: string[] }[] {
 export function ArchivosPage() {
   const { solicitudId } = useParams();
   const [ruta, setRuta] = useState<string[]>([]);
-  const { datos: solicitud } = useCarga(
+  const { datos: solicitud, error: errorSolicitud } = useCarga(
     () => (solicitudId ? apiSolicitudes.obtener(solicitudId) : Promise.resolve(null)),
     [solicitudId],
   );
@@ -25,6 +25,11 @@ export function ArchivosPage() {
     () => apiM365.archivos(ruta.join('/')),
     [ruta.join('/')],
   );
+
+  // Al cambiar de solicitud o volver a la raíz, la ruta anterior no se conserva.
+  useEffect(() => {
+    setRuta([]);
+  }, [solicitudId]);
 
   // Si se llega desde una ficha, abre la carpeta vinculada.
   useEffect(() => {
@@ -58,8 +63,9 @@ export function ArchivosPage() {
           {error} <button className="underline" onClick={() => void recargar()}>Reintentar</button>
         </Alert>
       )}
+      {errorSolicitud && <Alert tone="err">{errorSolicitud}</Alert>}
 
-      {!error && <Card>
+      {!error && !errorSolicitud && <Card>
         {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Carpeta vacía.</Empty> : (
           <div className="divide-y divide-line">
             {datos.map((item) => (

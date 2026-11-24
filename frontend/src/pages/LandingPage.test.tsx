@@ -24,6 +24,11 @@ describe('LandingPage', () => {
     expect(screen.getAllByRole('link', { name: 'Ver oferta ↗' })).toHaveLength(VACANTES.length);
   });
 
+  it('advierte que es una demostración con datos ficticios', () => {
+    renderEn(<LandingPage />, { ruta: '/' });
+    expect(screen.getByRole('note')).toHaveTextContent('No envíes datos personales reales');
+  });
+
   it('mantiene el acceso interno', () => {
     renderEn(<LandingPage />, { ruta: '/' });
     expect(screen.getAllByRole('link', { name: 'Acceso interno' })[0]).toHaveAttribute('href', '/login');

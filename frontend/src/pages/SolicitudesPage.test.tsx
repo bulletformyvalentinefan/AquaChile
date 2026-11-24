@@ -29,6 +29,13 @@ describe('SolicitudesPage', () => {
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'En proceso' })));
   });
 
+  it('oculta los accesos a Archivos a roles sin permiso', async () => {
+    renderEn(<SolicitudesPage />, { ruta: '/solicitudes', rol: 'evaluador' });
+    expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Ver Archivos de / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
+  });
+
   it('filtra por familia y ofrece limpiar los filtros', async () => {
       renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
 

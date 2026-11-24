@@ -16,8 +16,10 @@ import { PropuestaCard } from '../components/asistente/PropuestaCard';
 import { SalmiAvatar } from '../components/asistente/SalmiAvatar';
 import { SugerenciasChat } from '../components/asistente/SugerenciasChat';
 import { TrazaHerramientas } from '../components/asistente/TrazaHerramientas';
+import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { horaCorta } from '../lib/fechas';
+import type { Rol } from '../lib/types';
 import type {
   AccionAsistente,
   ContextoConversacion,
@@ -33,18 +35,52 @@ import { useCarga } from '../lib/useCarga';
 const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
 
-const SUGERENCIAS_GENERAL = [
-  '¿Cuántas postulaciones hay?',
-  'Últimas 5 postulaciones',
-  'Busca a una persona',
-  '¿Qué documentos subo?',
-];
+const SUGERENCIAS_GENERAL: Record<Rol, string[]> = {
+  admin: [
+    '¿Cuántas postulaciones hay?',
+    'Últimas 5 postulaciones',
+    'Busca a una persona',
+    '¿Qué documentos subo?',
+  ],
+  analista: [
+    '¿Cuántas postulaciones hay?',
+    'Últimas 5 postulaciones',
+    'Busca a una persona',
+    '¿Qué documentos subo?',
+  ],
+  evaluador: [
+    'Mis solicitudes asignadas',
+    '¿Qué entrevistas tengo esta semana?',
+    '¿Cómo registro una evaluación?',
+    '¿Qué documentos subo?',
+  ],
+  jefatura: [
+    'Resumen del proceso',
+    '¿Qué solicitudes hay?',
+    '¿Cómo funciona la evaluación?',
+    '¿Qué documentos subo?',
+  ],
+};
 
 const SUGERENCIAS_CONTEXTO = [
   'Resume la experiencia',
   'Brechas frente al cargo',
   'Revisa la carpeta',
   'Agenda una entrevista',
+];
+
+const SUGERENCIAS_CONTEXTO_EVALUADOR = [
+  'Resume la experiencia',
+  'Brechas frente al cargo',
+  'Revisa la carpeta',
+  'Registra la evaluación',
+];
+
+const SUGERENCIAS_CONTEXTO_JEFATURA = [
+  'Resume la experiencia',
+  'Brechas frente al cargo',
+  'Revisa la carpeta',
+  '¿Cuál es el siguiente paso?',
 ];
 
 const SUGERENCIAS_POSTULACIONES = [
@@ -97,9 +133,18 @@ function nuevoIdLocal(): string {
 // Espacio de trabajo de Salmi: historial, hilo activo y contexto del candidato.
 export function AsistentePage() {
   const [params, setParams] = useSearchParams();
-  const { datos: lista, recargar } = useCarga(() => apiAsistente.conversaciones(), []);
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const esGestion = puede(rol, 'revisarPostulaciones');
+  const esEvaluador = rol === 'evaluador';
+  const esJefatura = rol === 'jefatura';
+  const { datos: lista, cargando: cargandoLista, error: errorLista, recargar } = useCarga(
+    () => apiAsistente.conversaciones(),
+    [],
+  );
   const { datos: identidad } = useCarga(() => apiAsistente.identidad(), []);
   const [detalle, setDetalle] = useState<ConversacionDetalle | null>(null);
+  const [cargandoHilo, setCargandoHilo] = useState(false);
   // Contexto sin conversación creada: el hilo nace al enviar el primer mensaje.
   const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
   // "Nueva conversación" sobre un candidato debe abrir un hilo nuevo, no reusar el último.
@@ -131,6 +176,8 @@ export function AsistentePage() {
       if (detalle?.conversacion.id === id) return;
       const actual = ++pedido.current;
       setError(null);
+      setDetalle(null);
+      setCargandoHilo(true);
       setBorrador(null);
       setForzarNueva(false);
       (async () => {
@@ -144,6 +191,8 @@ export function AsistentePage() {
           const p = new URLSearchParams(params);
           p.delete('c');
           setParams(p, { replace: true });
+        } finally {
+          if (actual === pedido.current) setCargandoHilo(false);
         }
       })();
       return;
@@ -154,6 +203,7 @@ export function AsistentePage() {
     const actual = ++pedido.current;
     setError(null);
     setDetalle(null);
+    setCargandoHilo(true);
     setBorrador(null);
     setForzarNueva(false);
     (async () => {
@@ -169,6 +219,8 @@ export function AsistentePage() {
         }
       } catch (e) {
         if (actual === pedido.current) setError(mensajeError(e));
+      } finally {
+        if (actual === pedido.current) setCargandoHilo(false);
       }
     })();
     // `consulta` resume los cambios de la URL; el resto se lee por valor.
@@ -192,10 +244,23 @@ export function AsistentePage() {
   const esPostulaciones = contexto?.tipo === 'postulaciones';
   const enChat = Boolean(detalle || borrador);
   const mensajes = detalle?.mensajes ?? [];
+  const itemsNuevoChat = [
+    { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
+    ...(esGestion
+      ? [{ etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() }]
+      : []),
+    {
+      etiqueta: puede(rol, 'verCandidatos') ? 'Buscar persona' : 'Buscar solicitud',
+      icono: 'person_search',
+      onClick: () => setPersonaAbierta(true),
+    },
+  ];
 
   function seleccionar(id: string) {
     if (id === activaId) return;
     setError(null);
+    setDetalle(null);
+    setCargandoHilo(true);
     setBorrador(null);
     setForzarNueva(false);
     setParams({ c: id }, { replace: true });
@@ -207,6 +272,7 @@ export function AsistentePage() {
     setError(null);
     setEntrada('');
     setDetalle(null);
+    setCargandoHilo(false);
     const mantenerContexto = esContexto && !esPostulaciones;
     setForzarNueva(mantenerContexto);
     setBorrador(mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL);
@@ -214,31 +280,37 @@ export function AsistentePage() {
   }
 
   async function nuevaPostulaciones() {
-    ++pedido.current;
+    if (!esGestion) return;
+    const actual = ++pedido.current;
     setError(null);
     setEntrada('');
     setDetalle(null);
+    setCargandoHilo(true);
     setBorrador(null);
     setForzarNueva(false);
     try {
       const creada = await apiAsistente.abrirConversacion({ tipo: 'postulaciones', nueva: true });
+      if (actual !== pedido.current) return;
       setDetalle(creada);
       setParams({ c: creada.conversacion.id }, { replace: true });
       void recargar();
     } catch (e) {
-      setError(mensajeError(e));
+      if (actual === pedido.current) setError(mensajeError(e));
+    } finally {
+      if (actual === pedido.current) setCargandoHilo(false);
     }
   }
 
   async function resolverPropuesta(mensajeId: string, accionId: string, permitir: boolean) {
     if (!detalle) return;
+    const conversacionId = detalle.conversacion.id;
     setResolviendo(accionId);
     setError(null);
     try {
       const respuesta = permitir
-        ? await apiAsistente.confirmarAccion(detalle.conversacion.id, accionId)
-        : await apiAsistente.cancelarAccion(detalle.conversacion.id, accionId);
-      setDetalle((d) => d ? {
+        ? await apiAsistente.confirmarAccion(conversacionId, accionId)
+        : await apiAsistente.cancelarAccion(conversacionId, accionId);
+      setDetalle((d) => d && d.conversacion.id === conversacionId ? {
         ...d,
         mensajes: [
           ...d.mensajes.map((m) => m.id === mensajeId
@@ -259,7 +331,7 @@ export function AsistentePage() {
   // Crea la conversación recién con el primer mensaje.
   async function enviar(texto: string) {
     const limpio = texto.trim();
-    if (!limpio || enviando) return;
+    if (!limpio || enviando || cargandoHilo) return;
 
     let conversacionId = detalle?.conversacion.id ?? '';
     setError(null);
@@ -295,7 +367,9 @@ export function AsistentePage() {
         modelo: null,
         creadoEn: new Date().toISOString(),
       };
-      setDetalle((d) => (d ? { ...d, mensajes: [...d.mensajes, temporal] } : d));
+      setDetalle((d) => d && d.conversacion.id === conversacionId
+        ? { ...d, mensajes: [...d.mensajes, temporal] }
+        : d);
 
       const respuesta = await apiAsistente.enviarMensaje(conversacionId, limpio);
       const accionNueva: AccionAsistente | null = respuesta.propuesta
@@ -326,7 +400,7 @@ export function AsistentePage() {
       if (e instanceof ErrorApi && (e.status === 429 || e.status === 503) && conversacionId) {
         const aviso = e.status === 429 ? 'Límite de uso alcanzado.' : 'Asistente no disponible.';
         setDetalle((d) =>
-          d
+          d && d.conversacion.id === conversacionId
             ? {
                 ...d,
                 mensajes: [
@@ -371,11 +445,11 @@ export function AsistentePage() {
 
   async function eliminar(conversacion: Conversacion) {
     setError(null);
+    const eraActiva = detalle?.conversacion.id === conversacion.id;
     try {
       await apiAsistente.eliminarConversacion(conversacion.id);
-      const esActiva = detalle?.conversacion.id === conversacion.id;
-      if (esActiva) {
-        setDetalle(null);
+      if (eraActiva) {
+        setDetalle((d) => d?.conversacion.id === conversacion.id ? null : d);
         setBorrador(null);
         setForzarNueva(false);
         setParams({}, { replace: true });
@@ -388,9 +462,12 @@ export function AsistentePage() {
   }
 
   async function abrirPersona(persona: { candidatoId?: string; solicitudId?: string }) {
+    const actual = ++pedido.current;
     setError(null);
+    setCargandoHilo(true);
     try {
       const creada = await apiAsistente.abrirConversacion({ ...persona, nueva: true });
+      if (actual !== pedido.current) return;
       setDetalle(creada);
       setBorrador(null);
       setForzarNueva(false);
@@ -398,7 +475,9 @@ export function AsistentePage() {
       setParams({ c: creada.conversacion.id }, { replace: true });
       void recargar();
     } catch (e) {
-      setError(mensajeError(e));
+      if (actual === pedido.current) setError(mensajeError(e));
+    } finally {
+      if (actual === pedido.current) setCargandoHilo(false);
     }
   }
 
@@ -432,24 +511,43 @@ export function AsistentePage() {
   const sugerencias = esPostulaciones
     ? SUGERENCIAS_POSTULACIONES
     : esContexto
-      ? SUGERENCIAS_CONTEXTO
-      : SUGERENCIAS_GENERAL;
+      ? esEvaluador
+        ? SUGERENCIAS_CONTEXTO_EVALUADOR
+        : esJefatura
+          ? SUGERENCIAS_CONTEXTO_JEFATURA
+          : SUGERENCIAS_CONTEXTO
+      : (SUGERENCIAS_GENERAL[rol] ?? SUGERENCIAS_GENERAL.analista);
   const contextoEtiqueta = esPostulaciones
     ? 'Nuevas postulaciones'
     : esContexto
       ? (contexto?.etiqueta ?? 'Persona')
       : 'General';
+  const subtitulo = esGestion
+    ? 'Tu copiloto de reclutamiento. Pregunta, busca personas y ejecuta acciones con confirmación.'
+    : esEvaluador
+      ? 'Consulta tus solicitudes, entrevistas y evaluaciones con confirmación.'
+      : 'Consulta el proceso, tus solicitudes y los indicadores disponibles.';
+  const descripcionInicial = esGestion
+    ? 'Puedo revisar postulaciones, abrir la ficha de una persona, mirar su carpeta, agendar una entrevista o preparar un informe.'
+    : esEvaluador
+      ? 'Puedo revisar tus solicitudes asignadas, la ficha del candidato, su carpeta y el estado de la evaluación.'
+      : 'Puedo resumir el proceso, revisar solicitudes e indicadores y orientarte sobre la documentación.';
   const columnas = enfocado
     ? 'grid gap-4 items-start'
     : 'grid gap-4 items-start lg:grid-cols-[280px_minmax(0,1fr)]';
 
   return (
     <div>
-      <PageHeader
-        title="Asistente"
-        subtitle="Tu copiloto de reclutamiento. Pregunta, busca personas y ejecuta acciones con confirmación."
-      />
+      <PageHeader title="Asistente" subtitle={subtitulo} />
 
+      {errorLista && (
+        <Alert tone="err">
+          {errorLista}{' '}
+          <button className="underline" onClick={() => void recargar()}>
+            Reintentar
+          </button>
+        </Alert>
+      )}
       {error && <Alert tone="err">{error}</Alert>}
 
       <div className={columnas}>
@@ -469,11 +567,7 @@ export function AsistentePage() {
                   </>
                 }
                 triggerClassName="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3 text-[12px] font-semibold text-paper transition hover:bg-[#23211f]"
-                items={[
-                  { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
-                  { etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() },
-                  { etiqueta: 'Buscar persona', icono: 'person_search', onClick: () => setPersonaAbierta(true) },
-                ]}
+                items={itemsNuevoChat}
               />
               <Chip>{historial.length}</Chip>
             </div>
@@ -494,14 +588,18 @@ export function AsistentePage() {
                 <option value="todas">Todas</option>
                 <option value="general">Generales</option>
                 <option value="contexto">Con contexto</option>
-                <option value="postulaciones">Postulaciones</option>
+                {esGestion && <option value="postulaciones">Postulaciones</option>}
               </Select>
             </div>
             {!historial.length ? (
               <Empty>
-                {busqueda || filtro !== 'todas'
-                  ? 'No hay conversaciones que coincidan.'
-                  : 'Aún no hay conversaciones.'}
+                {cargandoLista
+                  ? 'Cargando conversaciones…'
+                  : errorLista
+                    ? 'No se pudo cargar el historial.'
+                    : busqueda || filtro !== 'todas'
+                      ? 'No hay conversaciones que coincidan.'
+                      : 'Aún no hay conversaciones.'}
               </Empty>
             ) : (
               <div className="max-h-[calc(100vh-390px)] overflow-y-auto pr-1">
@@ -531,21 +629,27 @@ export function AsistentePage() {
         )}
 
         <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
-          {!enChat ? (
+          {cargandoHilo && !enChat ? (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <Empty>Cargando conversación…</Empty>
+            </div>
+          ) : !enChat ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <div className="max-w-lg text-center">
                 <SalmiAvatar size={56} className="mx-auto" />
                 <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em] text-ink">¿En qué te ayudo?</h2>
                 <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-                  Puedo revisar postulaciones, abrir la ficha de una persona, mirar su carpeta, agendar una entrevista o preparar un informe.
+                  {descripcionInicial}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <Button onClick={nueva}>Chat general</Button>
-                  <Button variant="ghost" onClick={() => void nuevaPostulaciones()}>
-                    Nuevas postulaciones
-                  </Button>
+                  {esGestion && (
+                    <Button variant="ghost" onClick={() => void nuevaPostulaciones()}>
+                      Nuevas postulaciones
+                    </Button>
+                  )}
                   <Button variant="ghost" onClick={() => setPersonaAbierta(true)}>
-                    Buscar persona
+                    {puede(rol, 'verCandidatos') ? 'Buscar persona' : 'Buscar solicitud'}
                   </Button>
                 </div>
               </div>
@@ -578,11 +682,7 @@ export function AsistentePage() {
                           </>
                         }
                         triggerClassName="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-muted transition hover:border-ink hover:text-ink"
-                        items={[
-                          { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
-                          { etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() },
-                          { etiqueta: 'Buscar persona', icono: 'person_search', onClick: () => setPersonaAbierta(true) },
-                        ]}
+                        items={itemsNuevoChat}
                       />
                       {identidad && <IdentidadChip identidad={identidad} />}
                     </div>
@@ -618,23 +718,31 @@ export function AsistentePage() {
                 </div>
               </header>
 
-              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
+              <div
+                className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5"
+                aria-live="polite"
+                aria-busy={enviando}
+              >
                 {mensajes.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <SalmiAvatar size={48} />
                     <h3 className="mt-3 text-[16px] font-semibold text-ink">¿En qué te ayudo?</h3>
                     <p className="mt-1 max-w-md text-[12px] leading-relaxed text-muted">
                       {esPostulaciones
-                        ? 'Revisa la bandeja, busca personas o pide una acción.'
+                        ? 'Revisa la bandeja, busca solicitudes o pide una acción.'
                         : esContexto
                           ? 'Pregunta por su experiencia, su carpeta o el siguiente paso.'
-                          : 'Pregunta por la consola, las postulaciones o una persona.'}
+                          : esEvaluador
+                            ? 'Pregunta por tus solicitudes, entrevistas o evaluaciones.'
+                            : esJefatura
+                              ? 'Consulta el proceso, tus solicitudes y los indicadores disponibles.'
+                              : 'Pregunta por la consola, las postulaciones o una persona.'}
                     </p>
                     <div className="mt-4 w-full max-w-xl">
                       <SugerenciasChat
                         sugerencias={sugerencias}
                         onElegir={(s) => void enviar(s)}
-                        disabled={enviando}
+                        disabled={enviando || cargandoHilo}
                       />
                     </div>
                   </div>
@@ -688,7 +796,7 @@ export function AsistentePage() {
                             <SugerenciasChat
                               sugerencias={sugerenciasMensaje}
                               onElegir={(s) => void enviar(s)}
-                              disabled={enviando}
+                              disabled={enviando || cargandoHilo}
                             />
                           </div>
                         )}
@@ -728,6 +836,7 @@ export function AsistentePage() {
                     rows={1}
                     value={entrada}
                     maxLength={1000}
+                    disabled={cargandoHilo}
                     onChange={(e) => setEntrada(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
@@ -751,7 +860,7 @@ export function AsistentePage() {
                     </span>
                     <Button
                       type="submit"
-                      disabled={enviando || !entrada.trim()}
+                      disabled={enviando || cargandoHilo || !entrada.trim()}
                       aria-label="Enviar mensaje"
                       className="h-8 px-3"
                     >

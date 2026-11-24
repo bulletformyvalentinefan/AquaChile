@@ -37,6 +37,7 @@ function Campo({ label, children }: { label: string; children: ReactNode }) {
 export function SolicitudesPage() {
   const { usuario } = useSesion();
   const puedeAsignar = usuario ? puede(usuario.rol, 'editarSolicitud') : false;
+  const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
   const clave = params.toString();
@@ -305,7 +306,9 @@ export function SolicitudesPage() {
                 <th className="px-4 py-3 font-medium hidden sm:table-cell">Fecha</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
                 <th className="px-4 py-3 font-medium hidden xl:table-cell">Etapa</th>
-                <th className="sticky right-0 bg-paper border-l border-line px-4 py-3 font-medium text-right">Acciones</th>
+                {puedeVerArchivos && (
+                  <th className="sticky right-0 bg-paper border-l border-line px-4 py-3 font-medium text-right">Acciones</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -334,15 +337,17 @@ export function SolicitudesPage() {
                     <EstadoChip estado={s.estado} />
                   </td>
                   <td className="px-4 py-3 hidden xl:table-cell text-muted">{s.etapaPlanner}</td>
-                  <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
-                    <Link
-                      to={`/archivos/${s.id}`}
-                      aria-label={`Ver Archivos de ${s.candidatoNombre}`}
-                      className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                    >
-                      Ver Archivos
-                    </Link>
-                  </td>
+                  {puedeVerArchivos && (
+                    <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
+                      <Link
+                        to={`/archivos/${s.id}`}
+                        aria-label={`Ver Archivos de ${s.candidatoNombre}`}
+                        className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        Ver Archivos
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
