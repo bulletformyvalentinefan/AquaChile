@@ -206,6 +206,14 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).not.toBeInTheDocument();
   });
 
+  it('muestra el checklist sin enlaces de archivos para el evaluador', async () => {
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
+    expect(await screen.findByText('Documentos del proceso')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cargar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Pendiente').length).toBeGreaterThanOrEqual(3);
+  });
+
   it('muestra el checklist de documentos del proceso', async () => {
     documentos.listar.mockResolvedValue([
       {

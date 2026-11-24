@@ -4,7 +4,7 @@ import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiEmpleos } from '../api/s1';
 import { PublicLayout } from '../components/PublicLayout';
-import { Alert, Field, Input, Select, Textarea } from '../components/ui';
+import { Alert, Empty, Field, Input, Select, Textarea } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevaPostulacion } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -26,7 +26,12 @@ const VACIO: NuevaPostulacion = {
 export function PostularPage() {
   const [params] = useSearchParams();
   const { requisicionId } = useParams();
-  const { datos: requisicion } = useCarga(
+  const {
+    datos: requisicion,
+    cargando: cargandoRequisicion,
+    error: errorRequisicion,
+    recargar: recargarRequisicion,
+  } = useCarga(
     () => (requisicionId ? apiEmpleos.obtener(requisicionId) : Promise.resolve(null)),
     [requisicionId],
   );
@@ -37,6 +42,17 @@ export function PostularPage() {
     cargo: cargoInicial,
     familia: vacanteInicial?.familia ?? '',
   });
+  // Al cambiar de vacante o volver al formulario general, no se arrastra el estado anterior.
+  useEffect(() => {
+    setForm({ ...VACIO, cargo: cargoInicial, familia: vacanteInicial?.familia ?? '' });
+    setCodigo(null);
+    setIntentado(false);
+    setErrorServidor(null);
+    setErroresServidor({});
+    // `vacanteInicial` se deriva de `cargoInicial`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requisicionId, cargoInicial]);
+
   useEffect(() => {
     if (!requisicion) return;
     setForm((f) => ({ ...f, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'], requisicionId: requisicion.id }));
@@ -87,6 +103,43 @@ export function PostularPage() {
     }
   }
 
+  if (requisicionId && cargandoRequisicion) {
+    return (
+      <PublicLayout>
+        <div className="mx-auto max-w-[720px] px-5 py-24">
+          <Empty>Cargando vacante…</Empty>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  if (requisicionId && (errorRequisicion || !requisicion)) {
+    return (
+      <PublicLayout>
+        <section className="mx-auto max-w-[720px] px-5 py-24">
+          <Alert look="public" tone="err">La vacante no está disponible o dejó de estar publicada.</Alert>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" className="underline" onClick={() => void recargarRequisicion()}>
+              Reintentar
+            </button>
+            <Link to="/empleos" className="underline">Ver otras vacantes</Link>
+          </div>
+        </section>
+      </PublicLayout>
+    );
+  }
+
+  if (requisicion && !(FAMILIAS_CARGO as readonly string[]).includes(requisicion.familia)) {
+    return (
+      <PublicLayout>
+        <section className="mx-auto max-w-[720px] px-5 py-24">
+          <Alert look="public" tone="err">Esta vacante tiene un tipo de cargo inválido. Contacta al equipo de reclutamiento.</Alert>
+          <Link to="/empleos" className="mt-5 inline-block underline">Ver otras vacantes</Link>
+        </section>
+      </PublicLayout>
+    );
+  }
+
   if (codigo) {
     return (
       <PublicLayout>
@@ -96,7 +149,7 @@ export function PostularPage() {
             Gracias por querer crecer con nosotros.
           </h1>
           <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
-            Recibimos tus antecedentes. El equipo de Reclutamiento y Selección revisará tu postulación y te contactará si avanzas en el proceso.
+            Recibimos tus antecedentes de demostración. Esta postulación no será revisada por un equipo real ni generará contacto, entrevista o contratación.
           </p>
           <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
           <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
@@ -116,7 +169,7 @@ export function PostularPage() {
             Postula a una oportunidad.
           </h1>
           <p className="mt-7 max-w-[30rem] text-[18px] leading-[1.5] text-bark">
-            Cuéntanos quién eres y qué te gustaría hacer. Revisaremos tus antecedentes con confidencialidad y te contactaremos si tu perfil avanza.
+            Esta es una demostración con datos ficticios. Puedes probar el formulario, pero no envíes información personal real ni esperes contacto de reclutamiento.
           </p>
           <div className="mt-10 space-y-4 border-t border-pebble pt-6 text-[14px] text-bark">
             <p><span className="font-medium text-ink">01.</span> Completa tus datos y el cargo de interés.</p>
@@ -132,7 +185,7 @@ export function PostularPage() {
             Ver todas las ofertas vigentes ↗
           </a>
           <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
-            Tus datos se usan exclusivamente para este proceso de selección. No compartimos tu información con terceros.
+            Los datos de esta demostración se usan sólo para probar el flujo. No ingreses información personal real.
           </p>
         </div>
 
@@ -214,7 +267,7 @@ export function PostularPage() {
                 className="mt-0.5 h-4 w-4 accent-black"
               />
               <span>
-                Acepto el tratamiento de mis datos personales para el proceso de selección de AquaChile. *
+                Confirmo que los datos ingresados son ficticios y acepto su uso para esta demostración. *
                 {errores.consentimiento && <span className="mt-1 block text-xs text-danger">{errores.consentimiento}</span>}
               </span>
             </label>

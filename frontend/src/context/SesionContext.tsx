@@ -7,7 +7,7 @@ import type { Rol, Usuario } from '../lib/types';
 
 interface Sesion {
   usuario: Usuario | null;
-  iniciarSesion: (correo: string) => Promise<void>;
+  iniciarSesion: (correo: string, destino?: string) => Promise<void>;
   cerrarSesion: () => void;
 }
 
@@ -17,11 +17,11 @@ export function SesionProvider({ children, usuario: usuarioInicial }: { children
   const [usuario, setUsuario] = useState<Usuario | null>(() => usuarioInicial ?? leerSesion());
   const navigate = useNavigate();
 
-  async function iniciarSesion(correo: string) {
+  async function iniciarSesion(correo: string, destino = '/panel') {
     const autenticado = await apiAuth.login(correo);
     setUsuario(autenticado);
     guardarSesion(autenticado);
-    navigate('/panel', { replace: true });
+    navigate(destino, { replace: true });
   }
 
   function cerrarSesion() {

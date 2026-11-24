@@ -58,14 +58,17 @@ export function PropuestaCard({
 }) {
   // Recuerda la decisión local para rotular Cancelada tras denegar.
   const [decision, setDecision] = useState<'permitir' | 'denegar' | null>(null);
+  const expirada = estado === 'expirada' ||
+    (pendiente && Number.isFinite(Date.parse(propuesta.expiraEn)) && Date.parse(propuesta.expiraEn) <= Date.now());
   const cancelada = !pendiente && (decision === 'denegar' || estado === 'cancelada');
-  const expirada = !pendiente && estado === 'expirada';
+  const ejecutada = !pendiente && (decision === 'permitir' || estado === 'ejecutada');
+  const accionable = pendiente && !expirada;
   const detalle = chipsDetalle(propuesta.detalle ?? {});
 
   return (
     <div
       className={`mt-2 rounded-xl border p-3 ${
-        pendiente ? 'border-pendiente bg-pendiente/20' : 'border-line bg-surface'
+        accionable ? 'border-pendiente bg-pendiente/20' : 'border-line bg-surface'
       }`}
     >
       <div className="flex items-start gap-2">
@@ -82,7 +85,7 @@ export function PropuestaCard({
             </p>
             <span
               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                pendiente
+                accionable
                   ? 'border-pendiente bg-pendiente text-ink'
                   : expirada
                     ? 'border-line bg-surface text-muted'
@@ -91,7 +94,7 @@ export function PropuestaCard({
                       : 'border-exito bg-exito text-ink'
               }`}
             >
-              {pendiente ? 'Pendiente' : expirada ? 'Expirada' : cancelada ? 'Cancelada' : 'Resuelta'}
+              {accionable ? 'Pendiente' : expirada ? 'Expirada' : cancelada ? 'Cancelada' : ejecutada ? 'Ejecutada' : 'Resuelta'}
             </span>
           </div>
           <p className="mt-1 text-[13px] font-medium leading-snug text-ink">{propuesta.resumen}</p>
@@ -113,7 +116,7 @@ export function PropuestaCard({
         </div>
       </div>
 
-      {pendiente ? (
+      {accionable ? (
         <>
           <p className="mt-2 text-[11px] leading-snug text-muted">
             Esto modificará datos del proceso.
@@ -123,6 +126,7 @@ export function PropuestaCard({
               sm
               disabled={resolviendo}
               aria-busy={resolviendo || undefined}
+              aria-label={`Permitir: ${propuesta.resumen}`}
               onClick={() => {
                 setDecision('permitir');
                 onResolver(true);
@@ -134,6 +138,7 @@ export function PropuestaCard({
               sm
               variant="ghost"
               disabled={resolviendo}
+              aria-label={`Denegar: ${propuesta.resumen}`}
               onClick={() => {
                 setDecision('denegar');
                 onResolver(false);
@@ -146,14 +151,20 @@ export function PropuestaCard({
                 <span className="material-symbols-rounded animate-spin text-[14px]" aria-hidden>
                   progress_activity
                 </span>
-                Resolviendo…
+                {decision === 'denegar' ? 'Denegando…' : 'Permitiendo…'}
               </span>
             )}
           </div>
         </>
       ) : (
         <p className="mt-2 text-[11px] text-muted">
-          {expirada ? 'La propuesta expiró. Pídela de nuevo.' : 'Esta acción ya fue resuelta.'}
+          {expirada
+            ? 'La propuesta expiró. Pídela de nuevo.'
+            : ejecutada
+              ? 'Esta acción ya fue ejecutada.'
+              : cancelada
+                ? 'Esta acción ya fue cancelada.'
+                : 'Esta acción ya fue resuelta.'}
         </p>
       )}
 

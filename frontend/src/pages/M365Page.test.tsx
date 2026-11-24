@@ -71,10 +71,33 @@ describe('M365Page', () => {
     expect(screen.getByText(/Sitio de demostración/)).toBeInTheDocument();
   });
 
+  it('permite crear el primer workspace cuando aún no existe', async () => {
+    api.estado.mockResolvedValueOnce({ ...estado, workspace: null });
+    renderEn(<M365Page />, { ruta: '/m365' });
+
+    expect(await screen.findByLabelText(/Site ID/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar workspace' })).toBeInTheDocument();
+    expect(screen.getByText('Guarda el workspace primero.')).toBeInTheDocument();
+  });
+
+  it('no permite guardar mientras carga la configuración', async () => {
+    let resolver!: (valor: EstadoM365) => void;
+    api.estado.mockReturnValueOnce(new Promise<EstadoM365>((resolve) => { resolver = resolve; }));
+    renderEn(<M365Page />, { ruta: '/m365' });
+
+    expect(await screen.findByText('Cargando configuración…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar workspace' })).not.toBeInTheDocument();
+
+    resolver(estado);
+    expect(await screen.findByRole('button', { name: 'Guardar workspace' })).toBeInTheDocument();
+  });
+
   it('muestra el error cuando falla la carga inicial', async () => {
     api.estado.mockRejectedValueOnce(new Error('No se pudo conectar con el servidor.'));
     renderEn(<M365Page />, { ruta: '/m365' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor.');
+    expect(screen.queryByRole('button', { name: 'Guardar workspace' })).not.toBeInTheDocument();
+    expect(screen.getByText(/No se pudo cargar el workspace/)).toBeInTheDocument();
   });
 });

@@ -61,15 +61,21 @@ function Contenido() {
     setAviso(null);
     setSolicitudAceptada(null);
     setErrorAccion(null);
+    let cambioOk = false;
     try {
       if (aceptar) {
         if (!evaluadorId) return;
         const aceptada = await apiPostulaciones.aceptar(id, evaluadorId);
+        cambioOk = true;
         setPorAceptar(null);
         if (aceptada.solicitudId) setSolicitudAceptada({ id: aceptada.solicitudId, nombre: aceptada.nombre });
-        const acceso = await apiPortal.crearAcceso(id);
-        const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
-        setAviso(`Postulación aceptada. Link del candidato: ${enlace}. La carpeta y el CV se están preparando en SharePoint.`);
+        try {
+          const acceso = await apiPortal.crearAcceso(id);
+          const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
+          setAviso(`Postulación aceptada. Link del candidato: ${enlace}. La carpeta y el CV se están preparando en SharePoint.`);
+        } catch (err) {
+          setErrorAccion(`La postulación fue aceptada, pero no se pudo crear el enlace del candidato: ${mensajeError(err)}`);
+        }
       } else {
         const motivo = window.prompt('Motivo del rechazo') ?? '';
         if (!motivo.trim()) {
@@ -77,13 +83,16 @@ function Contenido() {
           return;
         }
         await apiPostulaciones.rechazar(id, motivo);
+        cambioOk = true;
         setAviso('Postulación rechazada y comunicada por correo.');
       }
-      if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
-      else await recargar();
     } catch (err) {
       setErrorAccion(mensajeError(err));
     } finally {
+      if (cambioOk) {
+        if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
+        else await recargar();
+      }
       setAccion(null);
     }
   }

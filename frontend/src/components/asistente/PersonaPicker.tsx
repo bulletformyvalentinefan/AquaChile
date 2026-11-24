@@ -22,6 +22,7 @@ export function PersonaPicker({
 }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
+  const puedeCandidatos = puede(rol, 'verCandidatos');
   const [q, setQ] = useState('');
   const [candidatos, setCandidatos] = useState<Candidato[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -35,7 +36,7 @@ export function PersonaPicker({
       setError('');
       try {
         const [cs, ss] = await Promise.all([
-          puede(rol, 'verCandidatos') ? apiCandidatos.listar(q, { limit: 6 }) : Promise.resolve([] as Candidato[]),
+          puedeCandidatos ? apiCandidatos.listar(q, { limit: 6 }) : Promise.resolve([] as Candidato[]),
           puede(rol, 'verSolicitudes') ? apiSolicitudes.listar({ q, limit: 6 }) : Promise.resolve([] as Solicitud[]),
         ]);
         if (!activo) return;
@@ -52,10 +53,10 @@ export function PersonaPicker({
       activo = false;
       clearTimeout(temporizador);
     };
-  }, [q]);
+  }, [q, puedeCandidatos, rol]);
 
   return (
-    <Modal titulo="Abrir chat con una persona" cerrar={cerrar}>
+    <Modal titulo={puedeCandidatos ? 'Abrir chat con una persona' : 'Abrir chat con una solicitud'} cerrar={cerrar}>
       <div className="space-y-3">
         <Input
           aria-label="Buscar persona"
@@ -65,7 +66,9 @@ export function PersonaPicker({
           autoFocus
         />
         <p className="text-[11px] leading-snug text-muted">
-          Elige un candidato o una solicitud. Se abrirá un chat nuevo con ese contexto.
+          {puede(rol, 'verCandidatos')
+            ? 'Elige un candidato o una solicitud. Se abrirá un chat nuevo con ese contexto.'
+            : 'Elige una de tus solicitudes. Se abrirá un chat nuevo con ese contexto.'}
         </p>
         {error && <p className="text-[12px] text-danger">{error}</p>}
         {cargando && <p className="text-[12px] text-muted">Buscando…</p>}

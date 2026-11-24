@@ -65,7 +65,11 @@ export function RequisicionDetallePage() {
           <CardTitle title="Acciones" description="El flujo cambia según el estado actual." />
           <div className="flex flex-wrap gap-2">
             {!puedeAccionar ? (
-              <p className="text-[13px] text-muted">Solo lectura: tu rol no puede cambiar el estado.</p>
+              <p className="text-[13px] text-muted">
+                {usuario?.rol === 'jefatura'
+                  ? 'Puedes crear requisiciones; el envío, aprobación y publicación los gestiona Reclutamiento.'
+                  : 'Solo lectura: tu rol no puede cambiar el estado.'}
+              </p>
             ) : (ACCIONES[r.estado] ?? []).map((a) => (
               <Button
                 key={a.accion}
@@ -76,7 +80,7 @@ export function RequisicionDetallePage() {
                 {a.label}
               </Button>
             ))}
-            {!ACCIONES[r.estado] && <p className="text-[13px] text-muted">No hay acciones disponibles.</p>}
+            {puedeAccionar && !ACCIONES[r.estado] && <p className="text-[13px] text-muted">No hay acciones disponibles.</p>}
           </div>
         </Card>
       </div>

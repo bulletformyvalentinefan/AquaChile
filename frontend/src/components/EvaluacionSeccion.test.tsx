@@ -50,6 +50,13 @@ describe('EvaluacionSeccion', () => {
     expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
   });
 
+  it('deja la evaluación en solo lectura cuando el proceso está cerrado', async () => {
+    api.listarPorSolicitud.mockResolvedValue([evaluacion({ estado: 'Completada' })]);
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'Finalizada' })} />, { rol: 'evaluador' });
+    expect(await screen.findByText(/proceso está cerrado/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
+  });
+
   it('actualiza una evaluación existente', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });

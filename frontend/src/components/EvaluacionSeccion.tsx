@@ -70,8 +70,9 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
     }
   }
 
-  const puedeRegistrar = puedeEditar && !evaluacion && solicitud.estado === 'En proceso';
-  const mostrarFormulario = puedeEditar && (Boolean(evaluacion) || puedeRegistrar);
+  const procesoCerrado = solicitud.estado === 'Finalizada';
+  const puedeRegistrar = puedeEditar && !procesoCerrado && !evaluacion && solicitud.estado === 'En proceso';
+  const mostrarFormulario = puedeEditar && !procesoCerrado && (Boolean(evaluacion) || puedeRegistrar);
 
   return (
     <Card>
@@ -142,7 +143,10 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
         </>
       )}
 
-      {!puedeEditar && evaluacion && (
+      {procesoCerrado && evaluacion && (
+        <p className="text-xs text-muted">El proceso está cerrado; la evaluación es solo lectura.</p>
+      )}
+      {!procesoCerrado && !puedeEditar && evaluacion && (
         <p className="text-xs text-muted">Solo un evaluador o administrador puede modificar la evaluación.</p>
       )}
     </Card>

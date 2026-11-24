@@ -36,6 +36,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
+      <div className="border-b border-line bg-linen px-5 py-2 text-center text-[12px] leading-snug text-bark" role="note">
+        Demostración con datos ficticios. No envíes datos personales reales.
+      </div>
+
       <main>{children}</main>
 
       <footer className="bg-bone">

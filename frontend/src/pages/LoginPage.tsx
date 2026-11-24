@@ -1,6 +1,6 @@
 // Acceso interno para el equipo de Reclutamiento y Selección.
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { Alert, Button, Card, Field, Select } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
@@ -19,11 +19,14 @@ const USUARIOS = [
 // Pantalla de acceso: el usuario elige una cuenta y el contexto guarda la sesión.
 export function LoginPage() {
   const { usuario, iniciarSesion } = useSesion();
+  const location = useLocation();
+  const desde = (location.state as { desde?: string } | null)?.desde;
+  const destino = desde?.startsWith('/') ? desde : undefined;
   const [correo, setCorreo] = useState<string>(USUARIOS[0].correo);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  if (usuario) return <Navigate to="/panel" replace />;
+  if (usuario) return <Navigate to={destino ?? '/panel'} replace />;
 
   // Inicia sesión con la cuenta elegida y muestra el error si falla.
   async function onSubmit(e: FormEvent) {
@@ -31,7 +34,7 @@ export function LoginPage() {
     setError(null);
     setEnviando(true);
     try {
-      await iniciarSesion(correo);
+      await iniciarSesion(correo, destino);
     } catch (err) {
       setError(mensajeError(err));
       setEnviando(false);

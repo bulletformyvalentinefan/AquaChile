@@ -9,7 +9,7 @@ const propuesta: PropuestaAccion = {
   herramienta: 'mover_planner',
   resumen: 'Mover la solicitud a Entrevista Realizada',
   detalle: { solicitudId: 's1', etapa: 'Entrevista Realizada' },
-  expiraEn: '2026-11-23T22:00:00Z',
+  expiraEn: '2099-01-01T00:00:00Z',
 };
 
 describe('PropuestaCard', () => {
@@ -24,8 +24,8 @@ describe('PropuestaCard', () => {
     expect(screen.getByText('Solicitud')).toBeInTheDocument();
     expect(screen.getByText('Entrevista Realizada')).toBeInTheDocument();
     expect(screen.getByText('Esto modificará datos del proceso.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Permitir' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Denegar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Permitir:/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Denegar:/ })).toBeInTheDocument();
 
     // El JSON solo vive dentro del detalle técnico colapsado.
     const tecnico = screen.getByText('Detalle técnico').closest('details');
@@ -38,10 +38,10 @@ describe('PropuestaCard', () => {
       <PropuestaCard propuesta={propuesta} pendiente resolviendo={false} onResolver={onResolver} />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Permitir' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Permitir:/ }));
     expect(onResolver).toHaveBeenLastCalledWith(true);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Denegar' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Denegar:/ }));
     expect(onResolver).toHaveBeenLastCalledWith(false);
   });
 
@@ -50,9 +50,9 @@ describe('PropuestaCard', () => {
       <PropuestaCard propuesta={propuesta} pendiente resolviendo onResolver={vi.fn()} />,
     );
 
-    expect(screen.getByRole('button', { name: 'Permitir' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Denegar' })).toBeDisabled();
-    expect(screen.getByText('Resolviendo…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Permitir:/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Denegar:/ })).toBeDisabled();
+    expect(screen.getByText('Permitiendo…')).toBeInTheDocument();
   });
 
   it('pasa de Pendiente a Cancelada tras denegar', async () => {
@@ -60,14 +60,53 @@ describe('PropuestaCard', () => {
       <PropuestaCard propuesta={propuesta} pendiente resolviendo={false} onResolver={vi.fn()} />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Denegar' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Denegar:/ }));
     rerender(
       <PropuestaCard propuesta={propuesta} pendiente={false} resolviendo={false} onResolver={vi.fn()} />,
     );
 
     expect(screen.getByText('Cancelada')).toBeInTheDocument();
-    expect(screen.getByText('Esta acción ya fue resuelta.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Permitir' })).not.toBeInTheDocument();
+    expect(screen.getByText('Esta acción ya fue cancelada.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Permitir:/ })).not.toBeInTheDocument();
+  });
+
+  it('distingue una acción ejecutada de una cancelada', () => {
+    const { rerender } = render(
+      <PropuestaCard
+        propuesta={propuesta}
+        pendiente={false}
+        resolviendo={false}
+        estado="ejecutada"
+        onResolver={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Ejecutada')).toBeInTheDocument();
+    expect(screen.getByText('Esta acción ya fue ejecutada.')).toBeInTheDocument();
+
+    rerender(
+      <PropuestaCard
+        propuesta={propuesta}
+        pendiente={false}
+        resolviendo={false}
+        estado="cancelada"
+        onResolver={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Cancelada')).toBeInTheDocument();
+    expect(screen.getByText('Esta acción ya fue cancelada.')).toBeInTheDocument();
+  });
+
+  it('expira por fecha aunque el backend aún la marque pendiente', () => {
+    render(
+      <PropuestaCard
+        propuesta={{ ...propuesta, expiraEn: '2020-01-01T00:00:00Z' }}
+        pendiente
+        resolviendo={false}
+        onResolver={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Expirada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Permitir:/ })).not.toBeInTheDocument();
   });
 
   it('muestra el estado persistido de cancelada o expirada', () => {
@@ -105,6 +144,6 @@ describe('PropuestaCard', () => {
       />,
     );
     expect(screen.getByText('Acción propuesta')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Permitir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Permitir:/ })).toBeInTheDocument();
   });
 });

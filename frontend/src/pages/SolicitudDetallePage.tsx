@@ -240,6 +240,9 @@ const DOCS: { tipo: TipoDocumento; label: string }[] = [
 ];
 
 function ChecklistDocumentos({ solicitudId, documentos }: { solicitudId: string; documentos: { tipo: TipoDocumento; nombreOriginal: string }[] }) {
+  const { usuario } = useSesion();
+  const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
+
   return (
     <Card className="mb-4">
       <CardTitle title="Documentos del proceso" description="Lo que debe estar cargado antes de cerrar." />
@@ -255,9 +258,13 @@ function ChecklistDocumentos({ solicitudId, documentos }: { solicitudId: string;
                 {label}
               </span>
               <span className="sr-only">{doc ? 'cargado' : 'pendiente'}</span>
-              <Link to={`/archivos/${solicitudId}`} className="ml-auto text-[12px] underline">
-                {doc ? 'Ver' : 'Cargar'}
-              </Link>
+              {puedeVerArchivos ? (
+                <Link to={`/archivos/${solicitudId}`} className="ml-auto text-[12px] underline">
+                  {doc ? 'Ver' : 'Cargar'}
+                </Link>
+              ) : (
+                <span className="ml-auto text-[12px] text-muted">{doc ? 'Cargado' : 'Pendiente'}</span>
+              )}
             </li>
           );
         })}

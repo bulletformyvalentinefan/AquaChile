@@ -245,7 +245,7 @@ describe('AsistentePage', () => {
       estado: 'propuesta' as const,
       argumentos: { solicitudId: 's1', etapa: 'Entrevista Realizada' },
       resultado: null,
-      expiraEn: '2026-11-23T22:00:00Z',
+      expiraEn: '2099-01-01T00:00:00Z',
     };
     const conPropuesta: ConversacionDetalle = {
       ...detalle,
@@ -263,7 +263,7 @@ describe('AsistentePage', () => {
               herramienta: 'mover_planner',
               resumen: 'Mover la solicitud a Entrevista Realizada',
               detalle: { solicitudId: 's1', etapa: 'Entrevista Realizada' },
-              expiraEn: '2026-11-23T22:00:00Z',
+              expiraEn: '2099-01-01T00:00:00Z',
             },
           },
           aviso: null,
@@ -292,10 +292,41 @@ describe('AsistentePage', () => {
 
     renderEn(<AsistentePage />, { ruta: '/asistente?c=c1', patron: '/asistente' });
     expect(await screen.findByText('Acción propuesta')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Permitir' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Permitir:/ }));
 
     expect(api.confirmarAccion).toHaveBeenCalledWith('c1', 'a1');
     expect(await screen.findByText('Listo. Acción ejecutada.')).toBeInTheDocument();
+  });
+
+  it.each(['evaluador', 'jefatura'] as const)('adapta acciones y copy para %s', async (rol) => {
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente', rol });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    expect(screen.getByText(rol === 'evaluador' ? /Consulta tus solicitudes/ : /Consulta el proceso/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
+    expect(screen.queryByRole('menuitem', { name: 'Nuevas postulaciones' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Buscar solicitud' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Chat general' }));
+    const copy = rol === 'evaluador' ? /Pregunta por tus solicitudes/ : /Consulta el proceso/;
+    expect(screen.getAllByText(copy).length).toBeGreaterThan(0);
+  });
+
+  it('muestra carga y bloquea el envío mientras cambia de hilo', async () => {
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    let resolver!: (detalle: ConversacionDetalle) => void;
+    api.obtenerConversacion.mockImplementationOnce(
+      () => new Promise<ConversacionDetalle>((resolve) => { resolver = resolve; }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /^Lucas Prueba/ }));
+    expect(await screen.findByText('Cargando conversación…')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Mensaje para Salmi')).not.toBeInTheDocument();
+
+    resolver(detalle);
+    expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
   });
 
   it('abre la bandeja de nuevas postulaciones', async () => {

@@ -6,11 +6,23 @@ import { renderEn } from '../test/utils';
 import { PostularPage } from './PostularPage';
 
 const api = vi.hoisted(() => ({ crear: vi.fn() }));
+const empleos = vi.hoisted(() => ({ obtener: vi.fn() }));
 vi.mock('../api/postulaciones', () => ({ apiPostulaciones: api }));
+vi.mock('../api/s1', () => ({ apiEmpleos: empleos }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.crear.mockResolvedValue({ codigo: 'ABC12345' });
+  empleos.obtener.mockResolvedValue({
+    id: 'r1',
+    titulo: 'Técnico de mantención',
+    cargo: 'Técnico Mantenimiento Proceso',
+    familia: 'Técnico B C',
+    descripcion: 'Mantención de equipos.',
+    headcount: 1,
+    prioridad: 'normal',
+    plantaNombre: 'Planta',
+  });
 });
 
 async function completar() {
@@ -30,7 +42,7 @@ describe('PostularPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
     expect(screen.getByText('Adjunta tu CV en PDF o Word')).toBeInTheDocument();
-    expect(screen.getByText('Debes aceptar el tratamiento de tus datos')).toBeInTheDocument();
+    expect(screen.getByText('Debes confirmar que los datos son ficticios')).toBeInTheDocument();
   });
 
   it('envía la postulación y muestra el código de referencia', async () => {
@@ -46,6 +58,18 @@ describe('PostularPage', () => {
     renderEn(<PostularPage />, { ruta: '/postular?cargo=T%C3%A9cnico%20Mantenimiento%20Proceso' });
     expect(screen.getByLabelText(/Vacante de interés/)).toHaveValue('Técnico Mantenimiento Proceso');
     expect(screen.getByLabelText(/Tipo de cargo/)).toHaveValue('Técnico B C');
+  });
+
+  it('bloquea el formulario si la vacante no existe', async () => {
+    empleos.obtener.mockRejectedValueOnce(new Error('404'));
+    renderEn(<PostularPage />, { ruta: '/postular/r1', patron: '/postular/:requisicionId' });
+    expect(await screen.findByText(/vacante no está disponible/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar postulación' })).not.toBeInTheDocument();
+  });
+
+  it('muestra la advertencia de demostración', () => {
+    renderEn(<PostularPage />, { ruta: '/postular' });
+    expect(screen.getByRole('note')).toHaveTextContent('No envíes datos personales reales');
   });
 
   it('muestra el error del backend', async () => {
