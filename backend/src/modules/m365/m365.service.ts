@@ -423,6 +423,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     async agendar(id: string, fecha: string, hora: string, organizador?: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
+      if (solicitud.estado === 'Finalizada') throw new HttpError(409, 'Una solicitud finalizada no se puede agendar');
+      if (!solicitud.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
 
       await solicitudes.marcarReunion(id, {
         fechaEntrevista: fecha,

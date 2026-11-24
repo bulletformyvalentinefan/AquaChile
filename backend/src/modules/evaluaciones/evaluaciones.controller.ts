@@ -2,6 +2,7 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { noEncontrado } from '../../errores.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
 import { actualizarEvaluacionSchema, crearEvaluacionSchema, filtrosEvaluacionSchema } from './evaluaciones.model.js';
 import type { ServicioEvaluaciones } from './evaluaciones.service.js';
 
@@ -15,17 +16,19 @@ function leerId(id: unknown): string {
 }
 
 export function crearControladorEvaluaciones(servicio: ServicioEvaluaciones) {
+  const usuario = (res: Parameters<RequestHandler>[1]) => res.locals.usuario as Usuario | undefined;
+
   const listar: RequestHandler = async (req, res) => {
-    res.json(await servicio.listar(filtrosEvaluacionSchema.parse(req.query)));
+    res.json(await servicio.listar(filtrosEvaluacionSchema.parse(req.query), usuario(res)));
   };
   const obtener: RequestHandler = async (req, res) => {
-    res.json(await servicio.obtener(leerId(req.params.id)));
+    res.json(await servicio.obtener(leerId(req.params.id), usuario(res)));
   };
   const crear: RequestHandler = async (req, res) => {
-    res.status(201).json(await servicio.crear(crearEvaluacionSchema.parse(req.body)));
+    res.status(201).json(await servicio.crear(crearEvaluacionSchema.parse(req.body), usuario(res)));
   };
   const actualizar: RequestHandler = async (req, res) => {
-    res.json(await servicio.actualizar(leerId(req.params.id), actualizarEvaluacionSchema.parse(req.body)));
+    res.json(await servicio.actualizar(leerId(req.params.id), actualizarEvaluacionSchema.parse(req.body), usuario(res)));
   };
   return { listar, obtener, crear, actualizar };
 }

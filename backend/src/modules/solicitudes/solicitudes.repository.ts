@@ -200,7 +200,7 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 ics_sequence = ics_sequence + 1,
                 recordatorio_enviado = false,
                 actualizado_en = now()
-          where id = $1`,
+          where id = $1 and estado <> 'Finalizada'`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.teamsMeetingId, datos.joinWebUrl],
       );
     },
@@ -218,7 +218,7 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 ics_sequence = ics_sequence + 1,
                 recordatorio_enviado = false,
                 actualizado_en = now()
-          where id = $1`,
+          where id = $1 and estado <> 'Finalizada'`,
         [id, datos.fechaEntrevista, datos.horaEntrevista, datos.calendarioTipo, datos.calendarEventUrl, datos.googleEventId],
       );
     },

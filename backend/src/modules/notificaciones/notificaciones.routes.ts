@@ -126,7 +126,7 @@ export function rutasSoportePublico({ servicio, destinatario }: { servicio: Serv
 
 export function rutasNotificaciones(servicio: ServicioNotificaciones): Router {
   const listar: RequestHandler = async (req, res) => {
-    res.json(await servicio.listar(filtrosMensajeSchema.parse(req.query)));
+    res.json(await servicio.listar(filtrosMensajeSchema.parse(req.query), res.locals.usuario));
   };
   const reintentar: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);

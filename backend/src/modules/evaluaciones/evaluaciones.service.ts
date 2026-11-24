@@ -4,7 +4,9 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
-import type { CambiosEvaluacion, FiltrosEvaluacion, NuevaEvaluacion } from './evaluaciones.model.js';
+import type { Solicitud } from '../solicitudes/solicitudes.model.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
+import type { CambiosEvaluacion, Evaluacion, FiltrosEvaluacion, NuevaEvaluacion } from './evaluaciones.model.js';
 import type { RepoEvaluaciones } from './evaluaciones.repository.js';
 
 interface Deps {
@@ -37,10 +39,21 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
     }
   }
 
-  async function obtener(id: string) {
+  async function leerEvaluacion(id: string) {
     const evaluacion = await evaluaciones.obtener(id);
     if (!evaluacion) throw noEncontrado('Evaluación');
     return evaluacion;
+  }
+
+  // El evaluador solo opera sobre sus solicitudes asignadas; admin/analista
+  // global; jefatura lee sin observaciones psicolaborales.
+  async function exigirAcceso(usuario: Usuario | undefined, solicitud: Solicitud | null): Promise<void> {
+    if (!solicitud) throw noEncontrado('Solicitud');
+    if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Evaluación');
+  }
+
+  function sinObservaciones(evaluacion: Evaluacion, usuario?: Usuario): Evaluacion {
+    return usuario?.rol === 'jefatura' ? { ...evaluacion, observaciones: '' } : evaluacion;
   }
 
   async function notificarCompletada(solicitudId: string) {
@@ -68,15 +81,30 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
   }
 
   return {
-    listar: (filtros: FiltrosEvaluacion) => evaluaciones.listar(filtros.solicitudId),
+    async listar(filtros: FiltrosEvaluacion, usuario?: Usuario) {
+      if (filtros.solicitudId) {
+        const solicitud = await solicitudes.obtener(filtros.solicitudId);
+        await exigirAcceso(usuario, solicitud);
+        return (await evaluaciones.listar(filtros.solicitudId)).map((e) => sinObservaciones(e, usuario));
+      }
+      if (usuario?.rol === 'evaluador') {
+        return (await evaluaciones.listarPorResponsable(usuario.id)).map((e) => sinObservaciones(e, usuario));
+      }
+      return (await evaluaciones.listar()).map((e) => sinObservaciones(e, usuario));
+    },
 
-    obtener,
+    async obtener(id: string, usuario?: Usuario) {
+      const evaluacion = await leerEvaluacion(id);
+      await exigirAcceso(usuario, await solicitudes.obtener(evaluacion.solicitudId));
+      return sinObservaciones(evaluacion, usuario);
+    },
 
-    async crear(datos: NuevaEvaluacion) {
+    async crear(datos: NuevaEvaluacion, usuario?: Usuario) {
       const solicitud = await solicitudes.obtener(datos.solicitudId);
       if (!solicitud) {
         throw new HttpError(400, 'Datos inválidos', { solicitudId: 'La solicitud no existe' });
       }
+      await exigirAcceso(usuario, solicitud);
       if (solicitud.estado !== 'En proceso') {
         throw new HttpError(409, 'Solo se puede registrar una evaluación de una solicitud En proceso');
       }
@@ -93,8 +121,9 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
       return evaluacion;
     },
 
-    async actualizar(id: string, cambios: CambiosEvaluacion) {
-      const actual = await obtener(id);
+    async actualizar(id: string, cambios: CambiosEvaluacion, usuario?: Usuario) {
+      const actual = await leerEvaluacion(id);
+      await exigirAcceso(usuario, await solicitudes.obtener(actual.solicitudId));
       if (actual.estado === 'Completada' && cambios.estado === 'Borrador') {
         throw new HttpError(409, 'Una evaluación completada no puede volver a Borrador');
       }
@@ -105,7 +134,7 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
         await finalizarSolicitud(actual.solicitudId);
         if (actual.estado !== 'Completada') await notificarCompletada(actual.solicitudId);
       }
-      return evaluacion;
+      return sinObservaciones(evaluacion, usuario);
     },
   };
 }

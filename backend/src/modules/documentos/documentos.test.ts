@@ -53,7 +53,7 @@ describe('documentos', () => {
     expect(lista.body[0]).toMatchObject({ nombreOriginal: 'cv nuevo.pdf', bytes: 3 });
   });
 
-  it('redirige al enlace cuando el documento es externo', async () => {
+  it('rechaza la descarga de un enlace externo no confiable', async () => {
     const repos = reposEnMemoria([solicitud()]);
     repos.documentosDatos.push(documento({
       solicitudId: repos.datos[0].id,
@@ -64,8 +64,22 @@ describe('documentos', () => {
     const r = await request(crearApp(repos))
       .get(`/api/documentos/${repos.documentosDatos[0].id}/download`)
       .set(como());
+    expect(r.status).toBe(400);
+  });
+
+  it('redirige al enlace cuando es de un dominio confiable', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    repos.documentosDatos.push(documento({
+      solicitudId: repos.datos[0].id,
+      url: 'https://aquachile.sharepoint.com/sites/reclutamiento/cv.pdf',
+      mime: 'text/uri-list',
+      bytes: 0,
+    }));
+    const r = await request(crearApp(repos))
+      .get(`/api/documentos/${repos.documentosDatos[0].id}/download`)
+      .set(como());
     expect(r.status).toBe(302);
-    expect(r.headers.location).toBe('https://example.com/cv.pdf');
+    expect(r.headers.location).toBe('https://aquachile.sharepoint.com/sites/reclutamiento/cv.pdf');
   });
 
   it('extrae el texto del Excel para el asistente', async () => {

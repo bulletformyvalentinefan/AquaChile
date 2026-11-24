@@ -157,6 +157,20 @@ describe('correos del flujo de entrevista', () => {
     expect(String(mensaje?.metadata.ics)).toContain('METHOD:CANCEL');
   });
 
+  it('no reabre una solicitud finalizada al reagendar', async () => {
+    const s = solicitud({ estado: 'Finalizada', responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/entrevista`)
+      .set(como(ANALISTA))
+      .send({ fecha: '2026-12-01', hora: '14:00', calendario: 'local' });
+
+    expect(r.status).toBe(409);
+    expect(repos.datos[0].estado).toBe('Finalizada');
+    expect(repos.mensajesCola).toHaveLength(0);
+  });
+
   it('pide antecedentes al correo del candidato', async () => {
     const s = solicitud({ responsableId: EVALUADORA.id });
     const repos = reposEnMemoria([s]);

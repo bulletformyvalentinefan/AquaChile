@@ -14,19 +14,35 @@ function leerId(id: unknown, entidad: string): string {
   return r.data;
 }
 
-// Las cabeceras llegan percent-encoded desde el cliente.
+// Las cabeceras llegan percent-encoded desde el cliente. Se eliminan saltos
+// de línea y caracteres de control para no contaminar logs ni cabeceras Graph.
 function cabecera(req: Parameters<RequestHandler>[0], nombre: string): string {
   const valor = req.get(nombre) ?? '';
   try {
-    return decodeURIComponent(valor);
+    return decodeURIComponent(valor).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
   } catch {
-    return valor;
+    return valor.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  }
+}
+
+// Solo se redirige a destinos HTTPS de confianza (SharePoint/Teams). Evita
+// open redirect y enlaces `http://` guardados en la base.
+const HOSTS_CONFIABLES = [/\.sharepoint\.com$/i, /sharepoint\.com$/i, /teams\.microsoft\.com$/i, /\.google\.com$/i];
+
+function enlaceConfiable(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && HOSTS_CONFIABLES.some((re) => re.test(u.hostname));
+  } catch {
+    return false;
   }
 }
 
 export function crearControladorDocumentos(servicio: ServicioDocumentos) {
+  const usuario = (res: Parameters<RequestHandler>[1]) => res.locals.usuario as Usuario | undefined;
+
   const listar: RequestHandler = async (req, res) => {
-    res.json(await servicio.listar(leerId(req.params.id, 'Solicitud')));
+    res.json(await servicio.listar(leerId(req.params.id, 'Solicitud'), usuario(res)));
   };
 
   const subir: RequestHandler = async (req, res) => {
@@ -36,13 +52,19 @@ export function crearControladorDocumentos(servicio: ServicioDocumentos) {
       tipoSchema.parse(req.params.tipo),
       { nombre: cabecera(req, 'x-nombre-archivo'), mime: cabecera(req, 'x-mime'), contenido },
       (res.locals.usuario as Usuario).id,
+      usuario(res),
     );
     res.status(201).json(documento);
   };
 
   const descargar: RequestHandler = async (req, res) => {
-    const documento = await servicio.obtener(leerId(req.params.id, 'Documento'));
+    const documento = await servicio.obtener(leerId(req.params.id, 'Documento'), usuario(res));
     if (!documento.url) throw noEncontrado('Documento');
+    if (!enlaceConfiable(documento.url)) {
+      res.status(400).json({ error: 'Enlace de documento inválido' });
+      return;
+    }
+    res.set('Cache-Control', 'no-store');
     res.redirect(documento.url);
   };
 

@@ -1,4 +1,7 @@
 // Servicio de notificaciones: arma el mensaje, lo encola y lo entrega fuera del request.
+import { noEncontrado } from '../../errores.js';
+import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { PlantillaMensaje } from './notificaciones.model.js';
 import type { FiltrosMensaje } from './notificaciones.model.js';
 import { construirMensaje, type DatosPlantilla } from './notificaciones.plantillas.js';
@@ -15,7 +18,7 @@ export interface EntradaNotificacion {
   metadata?: Record<string, unknown>;
 }
 
-export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280 }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number }) {
+export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, solicitudes }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number; solicitudes?: RepoSolicitudes }) {
   return {
     // Encola sin bloquear ni romper la operación de negocio si el correo falla.
     async encolar(entrada: EntradaNotificacion) {
@@ -39,7 +42,19 @@ export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280 }
       });
     },
 
-    listar: (filtros: FiltrosMensaje) => repo.listar(filtros),
+    // El evaluador solo ve correos de sus solicitudes; jefatura debe filtrar
+    // por solicitud (no hay volcado global de correos con PII).
+    async listar(filtros: FiltrosMensaje, usuario?: Usuario) {
+      if (usuario?.rol === 'evaluador' || usuario?.rol === 'jefatura') {
+        if (!filtros.solicitudId) return [];
+        if (solicitudes) {
+          const solicitud = await solicitudes.obtener(filtros.solicitudId);
+          if (!solicitud) throw noEncontrado('Solicitud');
+          if (usuario.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+        }
+      }
+      return repo.listar(filtros);
+    },
 
     reintentar: (id: string) => repo.reintentar(id),
 

@@ -34,6 +34,7 @@ const s1 = crearRepoS1(consultar);
 const auditoria = crearRepoAuditoria(consultar);
 const expediente = crearRepoExpediente(consultar);
 const portal = crearRepoPortal(consultar);
+const solicitudes = crearRepoSolicitudes(consultar);
 const notificaciones = crearServicioNotificaciones({
   repo: mensajes,
   proveedor: crearProveedorCorreo({
@@ -43,13 +44,13 @@ const notificaciones = crearServicioNotificaciones({
     timeoutMs: config.mailTimeoutMs,
   }),
   maxDiario: config.mailMaxDiario,
+  solicitudes,
 });
 const clienteM365 = crearClienteGraph({
   tenantId: config.azureTenantId,
   clientId: config.azureClientId,
   clientSecret: config.azureClientSecret,
 });
-const solicitudes = crearRepoSolicitudes(consultar);
 const candidatos = crearRepoCandidatos(consultar);
 const usuarios = crearRepoUsuarios(consultar);
 const evaluaciones = crearRepoEvaluaciones(consultar);

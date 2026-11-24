@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpError, noEncontrado } from '../../errores.js';
 import { rutaCarpeta } from '../m365/carpetas.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { ClienteM365, WorkspaceM365 } from '../m365/m365.model.js';
 import type { RepoM365 } from '../m365/m365.repository.js';
 import { extraerTexto } from './documentos.extraer.js';
@@ -71,6 +72,13 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
     if (!(await solicitudes.obtener(id))) throw noEncontrado('Solicitud');
   }
 
+  // El evaluador solo ve y sube documentos de sus solicitudes asignadas.
+  async function exigirAcceso(solicitudId: string, usuario?: Usuario) {
+    const solicitud = await solicitudes.obtener(solicitudId);
+    if (!solicitud) throw noEncontrado('Solicitud');
+    if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+  }
+
   // Devuelve el id de la carpeta de SharePoint de la solicitud, creándola si no existe.
   async function carpetaDe(solicitudId: string): Promise<{ workspace: WorkspaceM365; folderId: string }> {
     const ws = await workspace.obtener();
@@ -91,8 +99,8 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
   }
 
   return {
-    async listar(solicitudId: string): Promise<Documento[]> {
-      await exigirSolicitud(solicitudId);
+    async listar(solicitudId: string, usuario?: Usuario): Promise<Documento[]> {
+      await exigirAcceso(solicitudId, usuario);
       return documentos.listar(solicitudId);
     },
 
@@ -101,8 +109,9 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       tipo: TipoDocumento,
       archivo: { nombre: string; mime: string; contenido: Buffer },
       creadoPor: string,
+      usuario?: Usuario,
     ): Promise<Documento> {
-      await exigirSolicitud(solicitudId);
+      await exigirAcceso(solicitudId, usuario);
       const { nombreOriginal, mime } = validarArchivo(tipo, archivo);
       const textoExtraido = await extraerTexto(archivo.contenido, nombreOriginal, mime);
 
@@ -184,9 +193,10 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       });
     },
 
-    async obtener(id: string) {
+    async obtener(id: string, usuario?: Usuario) {
       const documento = await documentos.obtener(id);
       if (!documento) throw noEncontrado('Documento');
+      await exigirAcceso(documento.solicitudId, usuario);
       return documento;
     },
   };
