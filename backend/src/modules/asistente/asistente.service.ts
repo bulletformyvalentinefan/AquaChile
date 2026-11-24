@@ -304,16 +304,26 @@ export function crearServicioAsistente({
   herramientas,
   auditoria,
 }: Deps) {
+  function puedeVerSolicitud(usuario: Usuario | undefined, solicitud: Solicitud): boolean {
+    if (!usuario) return true;
+    return usuario.rol !== 'evaluador' || solicitud.responsableId === usuario.id;
+  }
+
   async function resolverContexto(datos: {
     solicitudId?: string;
     candidatoId?: string;
     tipo?: 'postulaciones';
-  }): Promise<ContextoResuelto> {
-    if (datos.tipo === 'postulaciones') return contextoPostulaciones();
+  }, usuario?: Usuario): Promise<ContextoResuelto> {
+    if (datos.tipo === 'postulaciones') {
+      if (usuario && usuario.rol !== 'admin' && usuario.rol !== 'analista') {
+        throw new HttpError(403, 'No tienes permisos para ver postulaciones');
+      }
+      return contextoPostulaciones();
+    }
 
     if (datos.solicitudId) {
       const solicitud = await solicitudes.obtener(datos.solicitudId);
-      if (!solicitud) throw noEncontrado('Solicitud');
+      if (!solicitud || !puedeVerSolicitud(usuario, solicitud)) throw noEncontrado('Solicitud');
       const { perfil, archivos } = await perfilDeSolicitud(solicitud, documentos);
       return {
         tipo: 'solicitud',
@@ -337,7 +347,12 @@ export function crearServicioAsistente({
     }
 
     if (datos.candidatoId) {
-      const solicitud = await solicitudes.obtenerUltimaPorCandidato(datos.candidatoId);
+      let solicitud = await solicitudes.obtenerUltimaPorCandidato(datos.candidatoId);
+      if (usuario?.rol === 'evaluador') {
+        const propias = await solicitudes.listar({ responsableId: usuario.id, limit: 500 });
+        solicitud = propias.find((s) => s.candidatoId === datos.candidatoId) ?? null;
+        if (!solicitud) throw noEncontrado('Candidato');
+      }
       if (solicitud) {
         const { perfil, archivos } = await perfilDeSolicitud(solicitud, documentos);
         return {
@@ -386,19 +401,24 @@ export function crearServicioAsistente({
     return contextoGeneral();
   }
 
-  async function contextoDeConversacion(conversacion: Conversacion): Promise<ContextoResuelto> {
-    if (conversacion.contextoTipo === 'postulaciones') return contextoPostulaciones();
+  async function contextoDeConversacion(conversacion: Conversacion, usuario?: Usuario): Promise<ContextoResuelto> {
+    if (conversacion.contextoTipo === 'postulaciones') {
+      if (usuario && usuario.rol !== 'admin' && usuario.rol !== 'analista') {
+        throw new HttpError(403, 'No tienes permisos para ver postulaciones');
+      }
+      return contextoPostulaciones();
+    }
     if (conversacion.contextoTipo === 'solicitud' && conversacion.contextoId) {
-      return resolverContexto({ solicitudId: conversacion.contextoId });
+      return resolverContexto({ solicitudId: conversacion.contextoId }, usuario);
     }
     if (conversacion.contextoTipo === 'candidato' && conversacion.contextoId) {
-      return resolverContexto({ candidatoId: conversacion.contextoId });
+      return resolverContexto({ candidatoId: conversacion.contextoId }, usuario);
     }
     return contextoGeneral();
   }
 
-  async function interno(datos: ChatInterno) {
-    const contexto = await resolverContexto(datos);
+  async function interno(datos: ChatInterno, usuario?: Usuario) {
+    const contexto = await resolverContexto(datos, usuario);
     const mensaje = enmascararNombres(datos.mensaje, contexto.nombres);
     const historial = datos.historial.map((m) => ({
       ...m,
@@ -431,10 +451,11 @@ export function crearServicioAsistente({
   }
 
   async function previsualizarConversacion(
-    usuarioId: string,
+    usuario: Usuario,
     datos: { solicitudId?: string; candidatoId?: string },
   ) {
-    const contexto = await resolverContexto(datos);
+    const usuarioId = usuario.id;
+    const contexto = await resolverContexto(datos, usuario);
     const existente = contexto.id
       ? await conversaciones.ultimaPorContexto(usuarioId, contexto.tipo, contexto.id)
       : null;
@@ -447,7 +468,7 @@ export function crearServicioAsistente({
   }
 
   async function crearConversacion(
-    usuarioId: string,
+    usuario: Usuario,
     datos: {
       solicitudId?: string;
       candidatoId?: string;
@@ -455,11 +476,12 @@ export function crearServicioAsistente({
       nueva?: boolean;
     },
   ) {
+    const usuarioId = usuario.id;
     const contexto = await resolverContexto({
       ...(datos.solicitudId ? { solicitudId: datos.solicitudId } : {}),
       ...(datos.candidatoId ? { candidatoId: datos.candidatoId } : {}),
       ...(datos.tipo === 'postulaciones' ? { tipo: 'postulaciones' as const } : {}),
-    });
+    }, usuario);
 
     if (!datos.nueva) {
       const existente = await conversaciones.ultimaPorContexto(usuarioId, contexto.tipo, contexto.id);
@@ -482,10 +504,10 @@ export function crearServicioAsistente({
     return { conversacion, mensajes: [], contexto: contexto.publico, acciones: [] };
   }
 
-  async function obtenerConversacion(usuarioId: string, id: string) {
-    const conversacion = await conversaciones.obtener(id, usuarioId);
+  async function obtenerConversacion(usuario: Usuario, id: string) {
+    const conversacion = await conversaciones.obtener(id, usuario.id);
     if (!conversacion) throw noEncontrado('Conversación');
-    const contexto = await contextoDeConversacion(conversacion);
+    const contexto = await contextoDeConversacion(conversacion, usuario);
     return {
       conversacion,
       mensajes: await conversaciones.mensajes(id),
@@ -747,7 +769,7 @@ export function crearServicioAsistente({
   async function enviarEnConversacion(usuario: Usuario, id: string, texto: string) {
     const conversacion = await conversaciones.obtener(id, usuario.id);
     if (!conversacion) throw noEncontrado('Conversación');
-    const contexto = await contextoDeConversacion(conversacion);
+    const contexto = await contextoDeConversacion(conversacion, usuario);
     if (acciones && herramientas) {
       return responderAgente(usuario, conversacion, contexto, texto);
     }
@@ -883,25 +905,25 @@ export function crearServicioAsistente({
   }
 
   async function cambiarContexto(
-    usuarioId: string,
+    usuario: Usuario,
     id: string,
     datos: { tipo: 'general' | 'solicitud' | 'candidato' | 'postulaciones'; id?: string },
   ) {
-    const conversacion = await conversaciones.obtener(id, usuarioId);
+    const conversacion = await conversaciones.obtener(id, usuario.id);
     if (!conversacion) throw noEncontrado('Conversación');
 
     const contexto =
       datos.tipo === 'postulaciones'
-        ? contextoPostulaciones()
+        ? await resolverContexto({ tipo: 'postulaciones' }, usuario)
         : datos.tipo === 'general'
           ? contextoGeneral()
           : datos.tipo === 'solicitud'
-            ? await resolverContexto({ solicitudId: datos.id! })
-            : await resolverContexto({ candidatoId: datos.id! });
+            ? await resolverContexto({ solicitudId: datos.id! }, usuario)
+            : await resolverContexto({ candidatoId: datos.id! }, usuario);
 
-    const ok = await conversaciones.actualizarContexto(id, usuarioId, contexto.tipo, contexto.id);
+    const ok = await conversaciones.actualizarContexto(id, usuario.id, contexto.tipo, contexto.id);
     if (!ok) throw noEncontrado('Conversación');
-    return obtenerConversacion(usuarioId, id);
+    return obtenerConversacion(usuario, id);
   }
 
   return {

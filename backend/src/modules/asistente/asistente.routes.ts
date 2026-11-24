@@ -14,19 +14,20 @@ export function rutasAsistente(servicio: ServicioAsistente): Router {
   const r = Router();
 
   r.post('/publico/chat', limitadorAsistentePublicoMinuto, limitadorAsistentePublicoDia, c.publico);
-  r.post('/chat', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.interno);
+  const roles = ['admin', 'analista', 'evaluador', 'jefatura'] as const;
+  r.post('/chat', exigirRol(...roles), limitadorAsistenteInterno, c.interno);
 
-  r.get('/identidad', exigirRol('admin', 'analista'), c.identidad);
-  r.get('/conversaciones', exigirRol('admin', 'analista'), c.listarConversaciones);
-  r.post('/conversaciones', exigirRol('admin', 'analista'), c.crearConversacion);
-  r.get('/contexto', exigirRol('admin', 'analista'), c.previsualizarConversacion);
-  r.get('/conversaciones/:id', exigirRol('admin', 'analista'), c.obtenerConversacion);
-  r.patch('/conversaciones/:id', exigirRol('admin', 'analista'), c.renombrar);
-  r.patch('/conversaciones/:id/contexto', exigirRol('admin', 'analista'), c.cambiarContexto);
-  r.post('/conversaciones/:id/mensajes', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.enviarMensaje);
-  r.post('/conversaciones/:id/acciones/:accionId/confirmar', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.confirmarAccion);
-  r.post('/conversaciones/:id/acciones/:accionId/cancelar', exigirRol('admin', 'analista'), limitadorAsistenteInterno, c.cancelarAccion);
-  r.delete('/conversaciones/:id', exigirRol('admin', 'analista'), c.eliminar);
+  r.get('/identidad', exigirRol(...roles), c.identidad);
+  r.get('/conversaciones', exigirRol(...roles), c.listarConversaciones);
+  r.post('/conversaciones', exigirRol(...roles), c.crearConversacion);
+  r.get('/contexto', exigirRol(...roles), c.previsualizarConversacion);
+  r.get('/conversaciones/:id', exigirRol(...roles), c.obtenerConversacion);
+  r.patch('/conversaciones/:id', exigirRol(...roles), c.renombrar);
+  r.patch('/conversaciones/:id/contexto', exigirRol(...roles), c.cambiarContexto);
+  r.post('/conversaciones/:id/mensajes', exigirRol(...roles), limitadorAsistenteInterno, c.enviarMensaje);
+  r.post('/conversaciones/:id/acciones/:accionId/confirmar', exigirRol(...roles), limitadorAsistenteInterno, c.confirmarAccion);
+  r.post('/conversaciones/:id/acciones/:accionId/cancelar', exigirRol(...roles), limitadorAsistenteInterno, c.cancelarAccion);
+  r.delete('/conversaciones/:id', exigirRol(...roles), c.eliminar);
 
   return r;
 }

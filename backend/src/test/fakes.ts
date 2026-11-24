@@ -645,6 +645,10 @@ export function reposEnMemoria(
       async listarPerfiles(cargoId?: string) {
         return perfiles.filter((p) => !cargoId || p.cargoId === cargoId);
       },
+      async preguntasAprobadas(cargo: string, familia: string) {
+        const cargoEncontrado = cargos.find((c) => c.nombre === cargo && c.familia === familia);
+        return perfiles.find((p) => p.cargoId === cargoEncontrado?.id && p.estado === 'aprobado')?.preguntas ?? [];
+      },
       async obtenerPerfil(id: string) {
         return perfiles.find((p) => p.id === id) ?? null;
       },

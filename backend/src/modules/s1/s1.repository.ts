@@ -16,6 +16,7 @@ export interface RepoS1 {
   catalogos(): Promise<{ plantas: Planta[]; familias: Familia[]; cargos: Cargo[] }>;
   asegurarCargo(nombre: string, familia: string): Promise<Cargo>;
   listarPerfiles(cargoId?: string): Promise<PerfilCargo[]>;
+  preguntasAprobadas(cargo: string, familia: string): Promise<string[]>;
   obtenerPerfil(id: string): Promise<PerfilCargo | null>;
   crearPerfil(datos: NuevoPerfil, cargoId: string): Promise<PerfilCargo>;
   actualizarPerfil(id: string, datos: NuevoPerfil): Promise<PerfilCargo | null>;
@@ -78,6 +79,18 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
         `${PERFIL_SELECT}${cargoId ? ' where p.cargo_id = $1' : ''} order by c.nombre, p.version desc`,
         cargoId ? [cargoId] : [],
       ),
+
+    async preguntasAprobadas(cargo, familia) {
+      const [fila] = await consultar<{ preguntas: string[] }>(
+        `select p.preguntas
+           from public.perfiles_cargo p
+           join public.cargos c on c.id = p.cargo_id
+          where c.nombre = $1 and c.familia = $2 and p.estado = 'aprobado'
+          order by p.version desc limit 1`,
+        [cargo, familia],
+      );
+      return fila?.preguntas ?? [];
+    },
 
     async obtenerPerfil(id) {
       const [fila] = await consultar<PerfilCargo>(`${PERFIL_SELECT} where p.id = $1`, [id]);

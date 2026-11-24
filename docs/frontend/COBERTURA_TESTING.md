@@ -1,8 +1,8 @@
 # Cobertura de testing — AquaChile
 
-**Última verificación:** 2026-11-23.
+**Última verificación:** 2026-11-24.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 77 archivos y 449 pruebas en verde.
+**Resultado:** 80 archivos y 459 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 37 | 196 |
-| Backend | Vitest, Supertest, repositorios en memoria | 33 | 204 |
+| Frontend | Vitest, Testing Library, jsdom | 38 | 199 |
+| Backend | Vitest, Supertest, repositorios en memoria | 35 | 211 |
 | Asistente | Vitest, Supertest | 7 | 49 |
-| **Total** | | **77** | **449** |
+| **Total** | | **80** | **459** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -68,6 +68,7 @@ pnpm --filter frontend test:coverage
 | `src/pages/PostularPage.test.tsx` | Formulario público, validaciones y consentimiento. |
 | `src/pages/PlannerPage.test.tsx` | Tablero, filtros y movimiento de etapas. |
 | `src/pages/ArchivosPage.test.tsx` | Carpetas, carga y descarga de documentos. |
+| `src/context/SesionContext.test.ts` | Acceso a Salmi para los 4 roles y lectura de jefatura. |
 | `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión, evaluación y confirmación de entrevista. |
 | `src/pages/SolicitudesPage.test.tsx` | Listado, filtros, vistas guardadas, asignación masiva y enlaces. |
 | `src/pages/SolicitudNuevaPage.test.tsx` | Creación de solicitudes y validaciones. |

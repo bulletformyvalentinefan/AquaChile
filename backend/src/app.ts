@@ -201,6 +201,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     asistente: clienteAsistente,
     notificaciones,
     usuarios: repos.usuarios,
+    preguntasCargo: (cargo, familia) => repos.s1.preguntasAprobadas(cargo, familia),
     credencialesConfiguradas: Boolean(
       config.azureTenantId && config.azureClientId && config.azureClientSecret,
     ),

@@ -30,13 +30,35 @@ describe('alcance por rol', () => {
     ['/api/postulaciones', EVALUADORA],
     ['/api/estadisticas', EVALUADORA],
     ['/api/usuarios', EVALUADORA],
-    ['/api/asistente/conversaciones', EVALUADORA],
     ['/api/m365/estado', EVALUADORA],
-    ['/api/solicitudes', JEFATURA],
     ['/api/candidatos', JEFATURA],
     ['/api/postulaciones', JEFATURA],
   ])('%s bloquea a %s', async (ruta, usuario) => {
     expect((await request(appConDatos()).get(ruta).set(como(usuario))).status).toBe(403);
+  });
+
+  it('evaluador y jefatura acceden a su asistente y a las solicitudes de lectura', async () => {
+    const app = appConDatos();
+    expect((await request(app).get('/api/asistente/identidad').set(como(EVALUADORA))).status).toBe(200);
+    expect((await request(app).get('/api/asistente/conversaciones').set(como(EVALUADORA))).status).toBe(200);
+    expect((await request(app).get('/api/asistente/identidad').set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).get('/api/asistente/conversaciones').set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).get('/api/solicitudes').set(como(JEFATURA))).status).toBe(200);
+  });
+
+  it('el evaluador solo abre contexto de sus propias solicitudes', async () => {
+    const app = appConDatos();
+    const propia = await request(app)
+      .post('/api/asistente/conversaciones')
+      .set(como(EVALUADORA))
+      .send({ solicitudId: '20000000-0000-4000-8000-000000000001' });
+    expect(propia.status).toBe(200);
+
+    const ajena = await request(app)
+      .post('/api/asistente/conversaciones')
+      .set(como(EVALUADORA))
+      .send({ solicitudId: '20000000-0000-4000-8000-000000000002' });
+    expect(ajena.status).toBe(404);
   });
 
   it('el analista conserva el alcance global', async () => {

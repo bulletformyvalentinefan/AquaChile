@@ -1,6 +1,19 @@
 # Asistente Salmi — arquitectura
 
-> Estado: implementación con agente operativo (2026-11-23). Datos de demostración.
+> Estado: implementación con agente operativo (2026-11-24). Datos sintéticos de alta fidelidad.
+
+## Acceso por rol
+
+Salmi interno está disponible para los cuatro roles. El catálogo se filtra en el backend y el alcance de los datos sigue la regla de cada rol.
+
+| Rol | Acceso | Herramientas |
+|---|---|---|
+| Administrador | Completo | Todas. |
+| Analista | Completo | Todas. |
+| Evaluador | Solo sus solicitudes asignadas | Lectura, `cambiar_estado` y `mover_planner`. Sin postulaciones, asignación, correos, entrevistas ni informes. |
+| Jefatura | Lectura y seguimiento | Búsqueda, ficha, carpeta, correos, Planner e indicadores. Sin escrituras. |
+
+El backend no confía en el catálogo del prompt: revalida rol, argumentos y pertenencia en cada herramienta y en cada confirmación.
 
 ## Superficies
 

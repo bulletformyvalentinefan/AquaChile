@@ -17,7 +17,7 @@ data:
   OPENROUTER_APP_NAME: "AquaChile Salmi"
 
   LLM_TIMEOUT_MS: "55000"
-  LLM_MAX_TOKENS: "2000"
+  LLM_MAX_TOKENS: "4000"
 
   # Contexto y privacidad. En demo solo se usan datos ficticios.
   PERFIL_SOLO_EXPERIENCIA: "true"

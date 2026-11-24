@@ -71,6 +71,7 @@ const servicioM365 = crearServicioM365({
   asistente: clienteAsistente,
   notificaciones,
   usuarios,
+  preguntasCargo: (cargo, familia) => s1.preguntasAprobadas(cargo, familia),
   credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),
   organizadorCorreo: config.mailOrganizador,
 });

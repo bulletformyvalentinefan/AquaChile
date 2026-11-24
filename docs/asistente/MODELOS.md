@@ -16,7 +16,7 @@ LLM_CADENA=opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,openrouter
 OPENCODE_BASE_URL=https://opencode.ai/inference/go/openai/v1
 OPENCODE_API_KEY=oc_sk_...
 LLM_TIMEOUT_MS=55000
-LLM_MAX_TOKENS=2000
+LLM_MAX_TOKENS=4000
 ```
 
 Si `OPENCODE_API_KEY` falta, el pod usa el siguiente proveedor de la cadena.
@@ -93,7 +93,7 @@ Con 10 mensajes por conversación:
 - No hardcodear un solo modelo: el roster free rota.
 - No usar modelos de coding ni reasoning obligatorio (Cohere North, Poolside,
   Flint, LFM 2.6B, Nemotron Nano).
-- `max_tokens` se ajusta con `LLM_MAX_TOKENS`; producción usa 2000 para el agente y el ejemplo local 400.
+- `max_tokens` se ajusta con `LLM_MAX_TOKENS`; producción usa 4000 para que el informe VTT completa (síntesis, competencias y 7 respuestas) no se corte.
 - `temperature` 0.35.
 - `reasoning.enabled = false` en OpenRouter.
 - Si hay 429, respuesta vacía, error dentro de 200 o timeout: fallback nativo y

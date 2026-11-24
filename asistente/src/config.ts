@@ -32,8 +32,8 @@ const esquema = z.object({
 
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
 
-  LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(20000),
-  LLM_MAX_TOKENS: z.coerce.number().int().positive().max(2000).default(400),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(55000),
+  LLM_MAX_TOKENS: z.coerce.number().int().positive().max(6000).default(4000),
 
   PERFIL_SOLO_EXPERIENCIA: booleano,
   PERFIL_BLOQUEAR_IDENTIFICADORES: booleano,

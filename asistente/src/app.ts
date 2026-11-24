@@ -52,7 +52,7 @@ const contextoAgenteSchema = z
 
 const chatSchema = z
   .object({
-    modo: z.enum(['publico', 'interno', 'agente']),
+    modo: z.enum(['publico', 'interno', 'agente', 'informe']),
     mensaje: z.string().trim().min(1).max(20000),
     historial: z
       .array(
@@ -133,8 +133,9 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
     }
 
     const esAgente = datos.modo === 'agente';
+    const esInforme = datos.modo === 'informe';
     const perfil =
-      (datos.modo === 'interno' || esAgente) && datos.perfil
+      (datos.modo === 'interno' || esAgente || esInforme) && datos.perfil
         ? sanitizarPerfil(datos.perfil, config.maxCvChars, {
             soloExperiencia: config.perfilSoloExperiencia,
             bloquearIdentificadores: config.perfilBloquearIdentificadores,
@@ -174,6 +175,17 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
       if (esAgente) {
         res.json({
           respuesta: validarSalidaAgente(texto),
+          modelo,
+          ...(perfil?.inyeccionDetectada
+            ? { aviso: 'Se descartó contenido no confiable del perfil antes de responder.' }
+            : {}),
+        });
+        return;
+      }
+
+      if (esInforme) {
+        res.json({
+          respuesta: texto,
           modelo,
           ...(perfil?.inyeccionDetectada
             ? { aviso: 'Se descartó contenido no confiable del perfil antes de responder.' }

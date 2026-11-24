@@ -5,7 +5,7 @@
 <h1 align="center">Supabase · AquaChile</h1>
 
 <p align="center">
-  Esquema, migraciones y datos ficticios de PostgreSQL.
+  Esquema, migraciones y datos sintéticos de PostgreSQL.
 </p>
 
 ---
@@ -67,21 +67,38 @@ npx supabase db push --linked --dry-run
 npx supabase db push --linked
 ```
 
-## Cargar datos ficticios
+## Cargar datos sintéticos
 
-El seed **reinicia la base de demo desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
+El seed **reinicia la base del entorno desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
 
-Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 60 candidatos con 60 solicitudes (20 por cada estado del proceso), 40 evaluaciones (20 borradores y 20 completadas), 180 documentos (metadatos de CV, entrevista e informe), 60 postulaciones (20 por estado del triaje) y 20 conversaciones del asistente.
-
-Los documentos del seed usan un enlace ficticio (`example.invalid`) porque el binario vive en SharePoint. Para probar la descarga hay que cargar archivos reales desde la app y configurar el workspace M365.
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones, 60 procesos (20 por cada estado), 40 evaluaciones (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después.
 
 ```bash
 npx supabase db query --linked --file supabase/seed.sql
+cd backend
+node scripts/cvs-demo.mjs
 ```
 
-### Documentos en SharePoint
+`cvs-demo.mjs` genera los CV PDF, los sube a la carpeta de cada proceso y a `Postulaciones pendientes`, y crea los informes Excel de los procesos finalizados. Requiere el backend en `API_URL` y el workspace M365 configurado en `/m365`.
 
-Los archivos se suben a SharePoint desde la app; PostgreSQL conserva solo metadatos, enlace y texto extraído. Para la demo se necesita un workspace M365 configurado en `/m365`; sin él, la carga de documentos falla con un error claro.
+Para comprobar el resultado:
+
+```bash
+node scripts/verificar-demo.mjs
+node scripts/simular-informe.mjs
+```
+
+- `verificar-demo.mjs` revisa conteos, CV/informes en SharePoint, preguntas por familia y ausencia de enlaces falsos.
+- `simular-informe.mjs` carga una entrevista VTT de Coordinador de Operaciones, ejecuta el informe IA real y muestra el orden del Excel.
+
+### Limpiar SharePoint
+
+```bash
+node scripts/limpiar-sharepoint.mjs            # dry-run + manifiesto
+node scripts/limpiar-sharepoint.mjs --aplicar  # mueve todo a la papelera
+```
+
+Conserva la configuración de `workspace_m365`; solo borra el contenido del drive.
 
 ## Crear una migración nueva
 

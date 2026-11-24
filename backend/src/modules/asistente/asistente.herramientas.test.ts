@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANALISTA } from '../../test/fakes.js';
+import { ANALISTA, EVALUADORA, solicitud } from '../../test/fakes.js';
 import {
   buscarHerramienta,
   catalogoParaRol,
@@ -14,11 +14,19 @@ const herramientas = crearHerramientas({} as DepsHerramientas);
 const def = (nombre: string) => buscarHerramienta(herramientas, nombre)!;
 
 describe('catálogo del agente', () => {
-  it('solo expone herramientas a admin y analista', () => {
+  it('expone el catálogo según el alcance de cada rol', () => {
     expect(catalogoParaRol(herramientas, 'admin').length).toBe(herramientas.length);
     expect(catalogoParaRol(herramientas, 'analista').length).toBe(herramientas.length);
-    expect(catalogoParaRol(herramientas, 'evaluador')).toHaveLength(0);
-    expect(catalogoParaRol(herramientas, 'jefatura')).toHaveLength(0);
+    expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).toEqual(expect.arrayContaining([
+      'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner',
+      'ver_estadisticas', 'cambiar_estado', 'mover_planner',
+    ]));
+    expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('aceptar_postulacion');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toEqual(expect.arrayContaining([
+      'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner', 'ver_estadisticas',
+    ]));
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('cambiar_estado');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('mover_planner');
   });
 
   it('no promete búsquedas por cargo que el repositorio no hace', () => {
@@ -47,6 +55,32 @@ describe('catálogo del agente', () => {
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '09:30' }).success).toBe(true);
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '24:00' }).success).toBe(false);
     expect(def('agendar_entrevista').esquema.safeParse({ ...base, hora: '9:30' }).success).toBe(false);
+  });
+
+  it('el evaluador no puede abrir la ficha de una solicitud ajena', async () => {
+    const propia = solicitud({ id: SOLICITUD, responsableId: EVALUADORA.id });
+    const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000099', responsableId: '00000000-0000-4000-8000-000000000099' });
+    const conDatos = crearHerramientas({
+      solicitudes: {
+        obtener: async (id: string) => (id === propia.id ? propia : ajena),
+      },
+      expediente: {
+        obtener: async () => ({
+          candidato: {
+            id: propia.candidatoId, nombre: propia.candidatoNombre, correo: 'x@test.cl',
+            telefono: '+56 9 1111 1111', cargo: propia.cargo, familia: propia.familia,
+            creadoEn: '', actualizadoEn: '',
+          },
+          postulaciones: [], solicitudes: [propia, ajena], evaluaciones: [],
+          documentos: [], mensajes: [], timeline: [],
+        }),
+      },
+    } as unknown as DepsHerramientas);
+
+    await expect(buscarHerramienta(conDatos, 'ver_ficha')!.ejecutar(
+      { usuario: EVALUADORA, conversacionId: 'c' },
+      { solicitudId: ajena.id },
+    )).rejects.toMatchObject({ status: 404 });
   });
 
   it('limita el tablero de Planner para no inflar el mensaje', async () => {

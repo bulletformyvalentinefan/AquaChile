@@ -89,6 +89,10 @@ Comandos útiles:
 ```bash
 pnpm --filter backend test
 pnpm --filter backend build
+node scripts/limpiar-sharepoint.mjs          # dry-run + manifiesto
+node scripts/cvs-demo.mjs                    # CV e informes reales en SharePoint
+node scripts/verificar-demo.mjs              # conteos y archivos
+node scripts/simular-informe.mjs             # entrevista VTT + informe IA
 ```
 
 ## Variables de entorno

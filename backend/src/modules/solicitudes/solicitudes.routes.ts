@@ -7,10 +7,10 @@ import type { ServicioSolicitudes } from './solicitudes.service.js';
 export function rutasSolicitudes(servicio: ServicioSolicitudes): Router {
   const c = crearControladorSolicitudes(servicio);
   const r = Router();
-  r.get('/', exigirRol('admin', 'analista', 'evaluador'), c.listar);
+  r.get('/', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.listar);
   r.get('/carga', exigirRol('admin', 'analista'), c.carga);
-  r.get('/:id', exigirRol('admin', 'analista', 'evaluador'), c.obtener);
-  r.get('/:id/eventos', exigirRol('admin', 'analista', 'evaluador'), c.eventos);
+  r.get('/:id', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.obtener);
+  r.get('/:id/eventos', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.eventos);
   r.post('/', exigirRol('admin', 'analista'), c.crear);
   r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
   r.patch('/asignar', exigirRol('admin', 'analista'), c.asignarMasivo);

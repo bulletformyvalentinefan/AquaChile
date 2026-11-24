@@ -3,7 +3,7 @@
 > **Estado:** Vigente
 > **Tipo:** Explicación
 > **Dueño:** Jeremy
-> **Última revisión:** 2026-11-20
+> **Última revisión:** 2026-11-24
 > **Implementado en:** `backend/src/modules/documentos/`, `backend/src/modules/m365/`, `frontend/src/pages/ArchivosPage.tsx`
 > **Reemplaza / Reemplazado por:** —
 
@@ -18,7 +18,7 @@ Este documento describe cómo se guardan y consultan los documentos después de 
 | Guardar solo metadatos en PostgreSQL | Implementado. |
 | Extraer texto de PDF, Word y Excel | Implementado. |
 | Descarga con sesión que redirige al enlace de SharePoint | Implementado. |
-| Carpeta `Año/Mes/Nombre - Cargo`, visible en `/archivos` | Implementado. |
+| Carpeta `Evaluador/Año/Mes/Nombre - Cargo`, visible en `/archivos` | Implementado. |
 | Navegador único de la biblioteca real de SharePoint | Implementado. |
 | CV en la postulación pública | Implementado: se sube el PDF (obligatorio, máx. 5 MB) a `Postulaciones pendientes/AAAA-MM`. Al aceptar, se mueve a la carpeta del candidato. |
 | Informes Excel manuales y asistidos por IA | Implementado; se generan y suben a SharePoint. |
@@ -27,11 +27,11 @@ Este documento describe cómo se guardan y consultan los documentos después de 
 ### Flujo actual
 
 1. En el portal público el postulante adjunta su CV en PDF (obligatorio, máximo 5 MB). El backend lo sube a `Postulaciones pendientes/AAAA-MM` con un nombre único.
-2. Al aceptar la postulación, el CV se mueve a la carpeta `Año/Mes/Nombre - Cargo` y se registra en `documentos`.
+2. Al aceptar la postulación, el CV se mueve a la carpeta `Evaluador/Año/Mes/Nombre - Cargo` y se registra en `documentos`.
 3. El usuario interno abre `/archivos` o `/archivos/:solicitudId`.
 4. Sube un archivo por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
 5. El backend valida extensión, MIME y tamaño máximo de 5 MB.
-6. Crea la ruta `Año/Mes/Nombre - Cargo` si no existe y sube el archivo con Microsoft Graph.
+6. Crea la ruta `Evaluador/Año/Mes/Nombre - Cargo` si no existe y sube el archivo con Microsoft Graph.
 7. Extrae el texto cuando el formato lo permite y guarda los metadatos en `documentos`.
 8. La descarga exige sesión y redirige al enlace de SharePoint.
 
@@ -65,7 +65,14 @@ documentos(
 | Antivirus | Validar archivos antes de subirlos a SharePoint. |
 | Delta | Importar los cambios de SharePoint a Postgres; hoy solo se avanza el cursor. |
 | Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. |
-| Seed | `seed.sql` ya usa metadatos con enlace ficticio; falta adaptar `seed:cvs` (`backend/scripts/cvs-demo.mjs`) al esquema sin `documentos.contenido`. |
+
+### Datos sintéticos y archivos
+
+`supabase/seed.sql` crea personas, cargos, perfiles, requisiciones, procesos y postulaciones; **no** inserta documentos falsos. Después:
+
+- `backend/scripts/cvs-demo.mjs` genera los CV PDF y los sube por la API real; los CV de postulaciones pendientes/rechazadas van a `Postulaciones pendientes/AAAA-MM`. También genera los informes Excel de los procesos finalizados.
+- `backend/scripts/verificar-demo.mjs` comprueba que cada documento tenga `item_id`, URL y bytes, y que los archivos existan en SharePoint.
+- `backend/scripts/limpiar-sharepoint.mjs` lista el contenido y lo mueve a la papelera con `--aplicar`.
 
 ## 3. Relación con Microsoft 365
 

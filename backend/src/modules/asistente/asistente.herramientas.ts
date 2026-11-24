@@ -50,7 +50,10 @@ export interface DepsHerramientas {
   dashboard: RepoDashboard;
 }
 
-const ROLES_INTERNOS: Rol[] = ['admin', 'analista'];
+const ROLES_LECTURA: Rol[] = ['admin', 'analista', 'evaluador', 'jefatura'];
+const ROLES_GESTION: Rol[] = ['admin', 'analista'];
+const ROLES_EVALUACION: Rol[] = ['admin', 'analista', 'evaluador'];
+const ROLES_ESTADO: Rol[] = ['admin', 'analista', 'evaluador'];
 
 function compact(s: Solicitud) {
   return {
@@ -91,6 +94,18 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
     return s;
   }
 
+  // El evaluador solo opera sobre sus procesos; admin, analista y jefatura
+  // mantienen el alcance que ya define cada servicio.
+  function puedeVerSolicitud(usuario: Usuario, solicitud: Solicitud): boolean {
+    return usuario.rol !== 'evaluador' || solicitud.responsableId === usuario.id;
+  }
+
+  async function exigirSolicitud(ctx: ContextoHerramienta, id: string): Promise<Solicitud> {
+    const s = await solicitudDe(id);
+    if (!puedeVerSolicitud(ctx.usuario, s)) throw noEncontrado('Solicitud');
+    return s;
+  }
+
   return [
     {
       nombre: 'buscar_persona',
@@ -100,12 +115,23 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         q: z.string().trim().min(2).max(120),
         limite: z.coerce.number().int().min(1).max(20).default(10),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: (a) => `Buscar a "${String(a.q)}"`,
-      ejecutar: async (_ctx, args) => {
+      ejecutar: async (ctx, args) => {
         const q = String(args.q);
         const limite = Number(args.limite ?? 10);
+        if (ctx.usuario.rol === 'evaluador') {
+          const propias = await deps.solicitudes.listar({ q, responsableId: ctx.usuario.id, limit: limite });
+          return {
+            total: propias.length,
+            resultados: propias.map((s) => ({
+              candidatoId: s.candidatoId, nombre: s.candidatoNombre,
+              cargo: s.cargo, familia: s.familia,
+              solicitudId: s.id, estado: s.estado, etapaPlanner: s.etapaPlanner,
+            })),
+          };
+        }
         const candidatos = await deps.candidatos.listar({ q, limit: limite });
         const resultados = await Promise.all(candidatos.map(async (c) => {
           const s = await deps.solicitudes.obtenerUltimaPorCandidato(c.id);
@@ -130,28 +156,35 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       }).strict().refine((d) => Boolean(d.solicitudId || d.candidatoId), {
         message: 'Indica solicitudId o candidatoId',
       }),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: (a) => `Abrir la ficha ${a.solicitudId ? `de la solicitud ${String(a.solicitudId)}` : `del candidato ${String(a.candidatoId)}`}`,
       ejecutar: async (ctx, args) => {
         const solicitudId = typeof args.solicitudId === 'string' ? args.solicitudId : null;
         const candidatoId = typeof args.candidatoId === 'string'
           ? args.candidatoId
-          : (await solicitudDe(solicitudId!)).candidatoId;
+          : (await exigirSolicitud(ctx, solicitudId!)).candidatoId;
         const exp = await deps.expediente.obtener(candidatoId, ctx.usuario.rol);
+        const propias = ctx.usuario.rol === 'evaluador'
+          ? exp.solicitudes.filter((s) => puedeVerSolicitud(ctx.usuario, s))
+          : exp.solicitudes;
+        if (ctx.usuario.rol === 'evaluador' && propias.length === 0) throw noEncontrado('Candidato');
+        const ids = new Set(propias.map((s) => s.id));
         return {
           candidato: {
             id: exp.candidato.id, nombre: exp.candidato.nombre, correo: exp.candidato.correo,
             telefono: exp.candidato.telefono, cargo: exp.candidato.cargo, familia: exp.candidato.familia,
           },
-          solicitudes: exp.solicitudes.map(compact),
-          evaluaciones: exp.evaluaciones.map((e) => ({
-            id: e.id, solicitudId: e.solicitudId, fecha: e.fechaEvaluacion,
-            resultado: e.resultado, estado: e.estado, observaciones: e.observaciones,
-          })),
-          documentos: exp.documentos.map((d) => ({
-            tipo: d.tipo, nombre: d.nombreOriginal, url: d.url,
-          })),
+          solicitudes: propias.map(compact),
+          evaluaciones: exp.evaluaciones
+            .filter((e) => ids.has(e.solicitudId))
+            .map((e) => ({
+              id: e.id, solicitudId: e.solicitudId, fecha: e.fechaEvaluacion,
+              resultado: e.resultado, estado: e.estado, observaciones: e.observaciones,
+            })),
+          documentos: exp.documentos
+            .filter((d) => ids.has(d.solicitudId))
+            .map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: d.url })),
           proximaAccion: exp.proximaAccion,
         };
       },
@@ -165,7 +198,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         estado: z.enum(['Pendiente', 'Aceptada', 'Rechazada']).optional(),
         limite: z.coerce.number().int().min(1).max(50).default(20),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: false,
       resumir: (a) => `Listar postulaciones ${a.estado ? `en estado ${String(a.estado)}` : 'de todos los estados'}`,
       ejecutar: async (_ctx, args) => {
@@ -181,11 +214,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Revisa la carpeta de SharePoint de una solicitud y sus documentos.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: (a) => `Revisar la carpeta de la solicitud ${String(a.solicitudId)}`,
-      ejecutar: async (_ctx, args) => {
-        const s = await solicitudDe(String(args.solicitudId));
+      ejecutar: async (ctx, args) => {
+        const s = await exigirSolicitud(ctx, String(args.solicitudId));
         const ruta = s.sharepointFolderPath ?? rutaCarpeta(s).join('/');
         const [archivos, documentos] = await Promise.all([
           deps.m365.archivos(ruta),
@@ -205,10 +238,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Lista los correos enviados o pendientes de una solicitud.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: (a) => `Revisar los correos de la solicitud ${String(a.solicitudId)}`,
-      ejecutar: async (_ctx, args) => {
+      ejecutar: async (ctx, args) => {
+        await exigirSolicitud(ctx, String(args.solicitudId));
         const mensajes = await deps.notificaciones.listar({ solicitudId: String(args.solicitudId), limit: 20 });
         return {
           mensajes: mensajes.map((m) => ({
@@ -224,7 +258,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Muestra el tablero de Planner y las tareas visibles para el usuario.',
       argumentos: '{}',
       esquema: vacio,
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: () => 'Revisar el tablero de Planner',
       ejecutar: async (ctx) => {
@@ -246,7 +280,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Devuelve los indicadores del panel según el rol del usuario.',
       argumentos: '{}',
       esquema: vacio,
-      roles: ROLES_INTERNOS,
+      roles: ROLES_LECTURA,
       requiereConfirmacion: false,
       resumir: () => 'Revisar los indicadores del panel',
       ejecutar: async (ctx) => ({ panel: await deps.dashboard.obtener(ctx.usuario) }),
@@ -257,7 +291,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Lista los evaluadores disponibles para asignar una solicitud.',
       argumentos: '{}',
       esquema: vacio,
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: false,
       resumir: () => 'Listar evaluadores disponibles',
       ejecutar: async () => ({ evaluadores: await deps.usuarios.listar('evaluador') }),
@@ -271,11 +305,12 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         solicitudId: z.uuid(),
         estado: z.enum(['Pendiente', 'En proceso']),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_ESTADO,
       requiereConfirmacion: true,
       resumir: (a) => `Cambiar la solicitud ${String(a.solicitudId)} a estado ${String(a.estado)}`,
-      ejecutar: async (_ctx, args) => {
-        const s = await deps.solicitudes.cambiarEstado(String(args.solicitudId), args.estado as never);
+      ejecutar: async (ctx, args) => {
+        await exigirSolicitud(ctx, String(args.solicitudId));
+        const s = await deps.solicitudes.cambiarEstado(String(args.solicitudId), args.estado as never, ctx.usuario);
         return { solicitud: compact(s) };
       },
     },
@@ -289,10 +324,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         etapa: z.enum(ETAPAS_PLANNER),
         fechaEntrevista: z.iso.date().optional(),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_EVALUACION,
       requiereConfirmacion: true,
       resumir: (a) => `Mover la solicitud ${String(a.solicitudId)} a ${String(a.etapa)}`,
       ejecutar: async (ctx, args) => {
+        await exigirSolicitud(ctx, String(args.solicitudId));
         const s = await deps.solicitudes.moverPlanner(String(args.solicitudId), {
           etapa: args.etapa as never,
           fechaEntrevista: (args.fechaEntrevista as string | undefined) ?? undefined,
@@ -306,7 +342,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Asigna o cambia el evaluador responsable de una solicitud.',
       argumentos: '{"solicitudId": uuid, "responsableId": uuid}',
       esquema: z.object({ solicitudId: z.uuid(), responsableId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Asignar la solicitud ${String(a.solicitudId)} al responsable ${String(a.responsableId)}`,
       ejecutar: async (_ctx, args) => {
@@ -325,7 +361,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Acepta una postulación y crea el candidato, la solicitud y la carpeta.',
       argumentos: '{"postulacionId": uuid, "responsableId": uuid}',
       esquema: z.object({ postulacionId: z.uuid(), responsableId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Aceptar la postulación ${String(a.postulacionId)}`,
       ejecutar: async (_ctx, args) => {
@@ -342,7 +378,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         postulacionId: z.uuid(),
         motivo: z.string().trim().max(500).optional(),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Rechazar la postulación ${String(a.postulacionId)}`,
       ejecutar: async (_ctx, args) => {
@@ -363,7 +399,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         fecha: z.iso.date(),
         hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Agendar entrevista de la solicitud ${String(a.solicitudId)} para ${String(a.fecha)} ${String(a.hora)}`,
       ejecutar: async (ctx, args) => {
@@ -386,7 +422,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Envía el correo de informe de selección de una solicitud al candidato.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Enviar el correo de informe de la solicitud ${String(a.solicitudId)}`,
       ejecutar: async (_ctx, args) => {
@@ -400,7 +436,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Genera el Excel de informe con la evaluación y las preguntas de la familia.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Generar el informe de la solicitud ${String(a.solicitudId)}`,
       ejecutar: async (_ctx, args) => {
@@ -414,7 +450,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       descripcion: 'Analiza la transcripción con IA y genera el Excel con respuestas y citas.',
       argumentos: '{"solicitudId": uuid}',
       esquema: z.object({ solicitudId: z.uuid() }).strict(),
-      roles: ROLES_INTERNOS,
+      roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => `Generar el informe IA de la solicitud ${String(a.solicitudId)}`,
       ejecutar: async (_ctx, args) => {

@@ -33,7 +33,7 @@ const esquema = z.object({
   }), { error: 'TRUST_PROXY requiere IP/CIDR explícitos separados por coma; no admite número de saltos ni redes /0' }),
   ASISTENTE_URL: urlOpcionalAsistente,
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
-  ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(30000),
+  ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(60000),
   // Microsoft Graph (M365). En producción las tres son obligatorias.
   AZURE_TENANT_ID: z.string().trim().default(''),
   AZURE_CLIENT_ID: z.string().trim().default(''),

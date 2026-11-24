@@ -5,7 +5,7 @@
 <h1 align="center">AquaChile · Reclutamiento y Evaluación Psicolaboral</h1>
 
 <p align="center">
-  Plataforma no oficial inspirada en AquaChile para gestionar reclutamiento y evaluación psicolaboral, con datos exclusivamente ficticios.
+  Plataforma no oficial inspirada en AquaChile para gestionar reclutamiento y evaluación psicolaboral, con datos exclusivamente sintéticos.
 </p>
 
 <p align="center">
@@ -14,15 +14,15 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
-> **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23) · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-24) · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 ---
 
 ## Visión general
 
-Esta plataforma no es un portal oficial de AquaChile ni está habilitada para recibir postulaciones laborales reales. Implementa un flujo digital de reclutamiento y evaluación psicolaboral: formulario público de prueba, triaje de antecedentes ficticios, gestión de candidatos, solicitudes, evaluaciones e indicadores.
+Esta plataforma no es un portal oficial de AquaChile ni está habilitada para recibir postulaciones laborales reales. Implementa un flujo digital de reclutamiento y evaluación psicolaboral: formulario público de prueba, triaje de antecedentes sintéticos, gestión de candidatos, solicitudes, evaluaciones e indicadores.
 
-**Usar solo datos ficticios en todos los módulos y en el asistente. No ingresar datos personales ni enlaces a CV reales.** Los datos de prueba enviados por el formulario se guardan en la plataforma; la confirmación y su código no implican revisión por reclutadores, contacto, entrevista ni contratación. El consentimiento del formulario corresponde a esta prueba, no a un proceso de selección real.
+**Usar solo datos sintéticos en todos los módulos y en el asistente. No ingresar datos personales ni enlaces a CV reales.** Los datos de prueba enviados por el formulario se guardan en la plataforma; la confirmación y su código no implican revisión por reclutadores, contacto, entrevista ni contratación. El consentimiento del formulario corresponde a esta prueba, no a un proceso de selección real.
 
 Para buscar ofertas vigentes y postular realmente, utiliza el [portal oficial de empleos de AquaChile](https://trabajos.aquachile.com). Los ejemplos de vacantes del sitio son referencias estáticas y su vigencia debe comprobarse en ese portal externo.
 
@@ -32,7 +32,7 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 
 | Área | Capacidad |
 |---|---|
-| Captación | Formulario público de prueba, consentimiento y enlace ficticio de CV opcional. |
+| Captación | Formulario público de prueba, consentimiento y enlace sintético de CV opcional. |
 | Requisiciones | Flujo borrador → aprobación → publicación, con catálogo de plantas, cargos y familias. |
 | Portal de empleo | Listado público de vacantes publicadas y postulación ligada a la vacante. |
 | Perfiles de cargo | Competencias, tests y preguntas versionadas por cargo. |
@@ -43,7 +43,7 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
 | Archivos | Navegador único de la biblioteca real de SharePoint: `Año / Mes / Nombre - Cargo`. |
 | Analítica | Dashboard con cuatro indicadores del proceso. |
-| Asistente IA | Salmi: FAQ y apoyo contextual sobre fichas ficticias, con guardrails de PII y prompt injection. |
+| Asistente IA | Salmi para los 4 roles internos, con herramientas y datos filtrados según el rol, guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 | Expediente | Vista consolidada con timeline, documentos, comunicaciones y próxima acción. |
 | Portal del candidato | Acceso tokenizado al estado de la postulación y solicitud de derechos. |
@@ -53,10 +53,10 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 
 | Rol | Alcance |
 |---|---|
-| Administrador | Operación completa de la plataforma. |
-| Analista | Revisión de postulaciones, gestión de candidatos y creación de solicitudes. |
-| Evaluador | Registro y actualización de evaluaciones psicolaborales. |
-| Jefatura | Consulta y seguimiento del proceso. |
+| Administrador | Operación completa de la plataforma y Salmi con todas las herramientas. |
+| Analista | Revisión de postulaciones, gestión de candidatos, creación de solicitudes y Salmi con todas las herramientas. |
+| Evaluador | Evaluaciones psicolaborales; Salmi limitado a sus solicitudes asignadas, con lectura y las acciones de su rol. |
+| Jefatura | Consulta y seguimiento; Salmi en modo lectura para fichas, carpetas, Planner e indicadores. |
 
 ## Ejecución local
 
@@ -84,7 +84,7 @@ Cuentas de demostración (sin contraseña):
 
 ## Estado actual
 
-La plataforma está en **implementación avanzada**: el flujo público, triaje, evaluación, Microsoft 365, notificaciones y el agente del dashboard funcionan sobre datos ficticios. Lo que falta es cerrar la brecha de producción: autenticación real, E2E, validación con un tenant definitivo y retención.
+La plataforma está en **implementación avanzada**: el flujo público, triaje, evaluación, Microsoft 365, notificaciones y el agente del dashboard funcionan sobre datos sintéticos. Lo que falta es cerrar la brecha de producción: autenticación real, E2E, validación con un tenant definitivo y retención.
 
 ### Implementado
 
@@ -96,7 +96,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **76 archivos y 421 pruebas**; CI por paquete y `docs:check`.
+- **80 archivos y 459 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -145,7 +145,7 @@ flowchart LR
 
 ## Flujo principal
 
-1. **Postulación:** se completa el formulario público solo con datos ficticios y, opcionalmente, un enlace ficticio de CV.
+1. **Postulación:** se completa el formulario público solo con datos sintéticos y, opcionalmente, un enlace sintético de CV.
 2. **Triaje:** un analista revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
 4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` finaliza la solicitud y mueve el Planner a `Informe enviado`.
@@ -169,13 +169,13 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
 - Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
 - El asistente no recibe el contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
-- Solo se usan datos ficticios; los tiers gratuitos no son aptos para PII real.
+- Solo se usan datos sintéticos; los tiers gratuitos no son aptos para PII real.
 
 ## Calidad y entrega
 
-- **76 archivos y 421 pruebas en verde** al 2026-11-23.
-- **Frontend:** 36 archivos y 181 pruebas con Vitest y Testing Library.
-- **Backend:** 33 archivos y 191 pruebas con Vitest y Supertest.
+- **80 archivos y 459 pruebas en verde** al 2026-11-24.
+- **Frontend:** 38 archivos y 199 pruebas con Vitest y Testing Library.
+- **Backend:** 35 archivos y 211 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** verificación de documentación y jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.

@@ -34,6 +34,7 @@ interface Deps {
   asistente: ClienteAsistente;
   notificaciones?: ServicioNotificaciones;
   usuarios?: RepoUsuarios;
+  preguntasCargo?: (cargo: string, familia: string) => Promise<string[]>;
   credencialesConfiguradas: boolean;
   organizadorCorreo?: string;
 }
@@ -68,6 +69,55 @@ function nombreArchivoSeguro(valor: string): string {
   return valor.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'candidato';
 }
 
+interface Evidencia {
+  cita?: string;
+}
+export interface DatosInforme {
+  sintesis?: string;
+  fortalezas?: Array<Evidencia & { texto?: string }>;
+  brechas?: Array<Evidencia & { texto?: string }>;
+  competencias?: Array<Evidencia & { nombre?: string; evidencia?: string }>;
+  preguntas?: Array<Evidencia & { pregunta?: string; respuesta?: string }>;
+  evidencia_insuficiente?: string[];
+  recomendacion_apuntes?: string;
+  observacion_proceso?: string[];
+}
+
+// Un informe solo cita tiempos que existen en el VTT. Lo demás se descarta.
+function tiemposDelVtt(vtt: string): Set<string> {
+  return new Set([...vtt.matchAll(/^(\d{2}:\d{2}:\d{2})\.\d{3}\s+-->/gm)].map((m) => m[1]));
+}
+
+function citaExiste(cita: string | undefined, tiempos: Set<string>): boolean {
+  return (cita?.match(/\d{2}:\d{2}:\d{2}/g) ?? []).some((t) => tiempos.has(t));
+}
+
+export function validarEvidencias(datos: DatosInforme, vtt: string): void {
+  const tiempos = tiemposDelVtt(vtt);
+  const sinEvidencia = new Set(datos.evidencia_insuficiente ?? []);
+  const filtrar = <T extends Evidencia>(items: T[] | undefined, etiqueta: string): T[] =>
+    (items ?? []).filter((item) => {
+      if (citaExiste(item.cita, tiempos)) return true;
+      const valor =
+        'texto' in item ? item.texto : 'nombre' in item ? item.nombre : 'pregunta' in item ? item.pregunta : 'sin detalle';
+      sinEvidencia.add(`${etiqueta}: ${valor ?? 'sin detalle'}`);
+      return false;
+    });
+  datos.fortalezas = filtrar(datos.fortalezas, 'Fortaleza sin cita verificable');
+  datos.brechas = filtrar(datos.brechas, 'Brecha sin cita verificable');
+  datos.competencias = filtrar(datos.competencias, 'Competencia sin cita verificable');
+  datos.preguntas = filtrar(datos.preguntas, 'Respuesta sin cita verificable');
+  datos.evidencia_insuficiente = [...sinEvidencia];
+}
+
+function normalizarPregunta(valor: string): string {
+  return valor
+    .toLowerCase()
+    .replace(/^\s*\d+[.)]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // El tablero de reclutamiento solo muestra estas tres etapas.
 const ETAPAS_TABLERO = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'] as const;
 type EtapaTablero = (typeof ETAPAS_TABLERO)[number];
@@ -76,7 +126,13 @@ function esEtapaTablero(valor: string): valor is EtapaTablero {
   return (ETAPAS_TABLERO as readonly string[]).includes(valor);
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, credencialesConfiguradas, organizadorCorreo }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, preguntasCargo, credencialesConfiguradas, organizadorCorreo }: Deps) {
+  // Preguntas del perfil aprobado del cargo; si no hay, usa la pauta de la familia.
+  async function preguntasEfectivas(cargo: string, familia: string): Promise<string[]> {
+    const delPerfil = preguntasCargo ? await preguntasCargo(cargo, familia) : [];
+    return delPerfil.length ? delPerfil : (PREGUNTAS_POR_FAMILIA[familia] ?? []);
+  }
+
   async function exigirWorkspace(): Promise<WorkspaceM365> {
     const workspace = await repo.obtener();
     if (!workspace) {
@@ -546,7 +602,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!solicitud) throw noEncontrado('Solicitud');
       const lista = await evaluaciones.listar(id);
       const evaluacion = lista.find((e) => e.estado === 'Completada') ?? lista[0] ?? null;
-      const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
+      const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
 
       const filas: (string | number)[][] = [
         ['Informe de evaluación psicolaboral'],
@@ -626,10 +682,11 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!solicitud) throw noEncontrado('Solicitud');
       if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
       await solicitudes.marcarInformeIa(id, 'procesando');
+      const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
 
       try {
         const respuesta = await asistente.chat({
-          modo: 'interno',
+          modo: 'informe',
           sesion: id,
           mensaje: [
             'Analiza la transcripción de la entrevista que viene en los documentos del perfil.',
@@ -638,9 +695,13 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             '"brechas":[{"texto":"...","cita":"..."}],',
             '"competencias":[{"nombre":"...","evidencia":"...","cita":"..."}],',
             '"preguntas":[{"pregunta":"...","respuesta":"...","cita":"..."}],',
-            '"evidencia_insuficiente":["..."]}',
+            '"evidencia_insuficiente":["..."],"recomendacion_apuntes":"...","observacion_proceso":["..."]}',
             'No emitas recomendaciones de contratación ni puntajes. Si no hay evidencia, no la inventes: agrégala a evidencia_insuficiente.',
+            'Usa las citas con el formato exacto de la transcripción (HH:MM:SS). No inventes tiempos.',
             `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
+            'Responde además, en el arreglo "preguntas" y usando exactamente el mismo texto, cada una de estas preguntas de la pauta:',
+            ...preguntas.map((pregunta, i) => `${i + 1}. ${pregunta}`),
+            'Si no hay evidencia para una pregunta, escribe "Sin evidencia en la transcripción" en respuesta y deja la cita vacía.',
           ].join('\n'),
           historial: [],
           perfil: {
@@ -659,20 +720,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         const inicio = texto.indexOf('{');
         const fin = texto.lastIndexOf('}');
         if (inicio < 0 || fin < inicio) throw new HttpError(502, 'La IA no devolvió un JSON válido');
-        let datos: {
-          sintesis?: string; fortalezas?: Array<{ texto?: string; cita?: string }>;
-          brechas?: Array<{ texto?: string; cita?: string }>;
-          competencias?: Array<{ nombre?: string; evidencia?: string; cita?: string }>;
-          preguntas?: Array<{ pregunta?: string; respuesta?: string; cita?: string }>;
-          evidencia_insuficiente?: string[];
-        };
+        let datos: DatosInforme;
         try {
-          datos = JSON.parse(texto.slice(inicio, fin + 1));
+          datos = JSON.parse(texto.slice(inicio, fin + 1)) as DatosInforme;
         } catch {
           throw new HttpError(502, 'La IA devolvió un JSON inválido');
         }
+        validarEvidencias(datos, solicitud.transcriptText);
 
-        const preguntas = PREGUNTAS_POR_FAMILIA[solicitud.familia] ?? [];
         const libro = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
           ['Informe de evaluación psicolaboral'],
@@ -688,6 +743,9 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           ['Brechas'],
           ...(datos.brechas ?? []).map((b) => [b.texto ?? '', b.cita ?? '']),
           [],
+          ['Apuntes para el evaluador', datos.recomendacion_apuntes ?? ''],
+          ['Observaciones del proceso', (datos.observacion_proceso ?? []).join(' | ')],
+          [],
           ['Evidencia insuficiente'],
           ...(datos.evidencia_insuficiente ?? []).map((e) => [e]),
         ]), 'Resumen');
@@ -695,11 +753,21 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           ['Competencia', 'Evidencia', 'Cita'],
           ...(datos.competencias ?? []).map((c) => [c.nombre ?? '', c.evidencia ?? '', c.cita ?? '']),
         ]), 'Competencias');
+        const porPregunta = new Map(
+          (datos.preguntas ?? []).map((p) => [normalizarPregunta(p.pregunta ?? ''), p]),
+        );
+        const filasPauta = preguntas.map((pregunta) => {
+          const respuesta = porPregunta.get(normalizarPregunta(pregunta));
+          return [pregunta, respuesta?.respuesta ?? 'Sin evidencia en la transcripción', respuesta?.cita ?? ''];
+        });
+        const extras = (datos.preguntas ?? []).filter(
+          (p) => !preguntas.some((pregunta) => normalizarPregunta(pregunta) === normalizarPregunta(p.pregunta ?? '')),
+        );
         XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([
           ['Pregunta', 'Respuesta', 'Cita'],
-          ...(datos.preguntas ?? []).map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
-          [],
-          ...preguntas.map((pregunta) => [pregunta, '', '']),
+          ...filasPauta,
+          ...(extras.length ? [[], ['Preguntas adicionales de la IA']] : []),
+          ...extras.map((p) => [p.pregunta ?? '', p.respuesta ?? '', p.cita ?? '']),
         ]), 'Preguntas y respuestas');
         const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 

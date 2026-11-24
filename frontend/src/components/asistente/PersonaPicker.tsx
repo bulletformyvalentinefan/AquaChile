@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiCandidatos } from '../../api/candidatos';
 import { mensajeError } from '../../api/cliente';
 import { apiSolicitudes } from '../../api/solicitudes';
+import { puede, useSesion } from '../../context/SesionContext';
 import type { Candidato, Solicitud } from '../../lib/types';
 import { Modal } from '../Modal';
 import { Button, Input } from '../ui';
@@ -19,6 +20,8 @@ export function PersonaPicker({
   cerrar: () => void;
   onElegir: (persona: PersonaElegida) => void;
 }) {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const [q, setQ] = useState('');
   const [candidatos, setCandidatos] = useState<Candidato[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -32,8 +35,8 @@ export function PersonaPicker({
       setError('');
       try {
         const [cs, ss] = await Promise.all([
-          apiCandidatos.listar(q, { limit: 6 }),
-          apiSolicitudes.listar({ q, limit: 6 }),
+          puede(rol, 'verCandidatos') ? apiCandidatos.listar(q, { limit: 6 }) : Promise.resolve([] as Candidato[]),
+          puede(rol, 'verSolicitudes') ? apiSolicitudes.listar({ q, limit: 6 }) : Promise.resolve([] as Solicitud[]),
         ]);
         if (!activo) return;
         setCandidatos(cs);

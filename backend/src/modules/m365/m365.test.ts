@@ -244,6 +244,89 @@ describe('/api/m365', () => {
     expect(r.body.campos.hora).toBeDefined();
   });
 
+  it('genera el informe IA con las preguntas del perfil del cargo', async () => {
+    const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<v Entrevistador>Cuéntame tu experiencia.\n';
+    const repos = reposEnMemoria([
+      solicitud({
+        cargo: 'Coordinador de Operaciones',
+        familia: 'Profesional B C',
+        transcriptStatus: 'disponible',
+        transcriptText: VTT,
+      }),
+    ]);
+    const perfil = await repos.s1.crearPerfil({
+      cargo: 'Coordinador de Operaciones',
+      familia: 'Profesional B C',
+      descripcion: 'Perfil de coordinación',
+      competencias: [],
+      tests: [],
+      preguntas: ['¿Cómo planificas la operación semanal?'],
+    }, (await repos.s1.asegurarCargo('Coordinador de Operaciones', 'Profesional B C')).id);
+    await repos.s1.aprobarPerfil(perfil.id, ADMIN.id);
+
+    let mensaje = '';
+    const servidor = crearApp(repos, {
+      clienteM365: clienteFalso(),
+      asistente: {
+        chat: async (payload) => {
+          mensaje = payload.mensaje;
+          return {
+            modelo: 'test',
+            respuesta: JSON.stringify({
+              sintesis: 'Experiencia suficiente.',
+              fortalezas: [{ texto: 'Coordina equipos', cita: '00:00:01 --> 00:00:05' }],
+              brechas: [],
+              competencias: [{ nombre: 'Liderazgo', evidencia: 'Coordina', cita: '00:00:01' }],
+              preguntas: [{ pregunta: '¿Cómo planificas la operación semanal?', respuesta: 'Con indicadores.', cita: '00:00:01' }],
+              evidencia_insuficiente: [],
+            }),
+          };
+        },
+      },
+    });
+
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/generar-informe-ia`)
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(201);
+    expect(mensaje).toContain('¿Cómo planificas la operación semanal?');
+    expect(repos.documentosDatos.at(-1)).toMatchObject({ tipo: 'informe', nombreOriginal: expect.stringContaining('Informe') });
+  });
+
+  it('descarta evidencias con citas que no existen en la transcripción', async () => {
+    const repos = reposEnMemoria([solicitud({ transcriptStatus: 'disponible', transcriptText: 'WEBVTT\n\n00:00:01.000 --> 00:00:05.000\nHola\n' })]);
+    let mensaje = '';
+    const servidor = crearApp(repos, {
+      clienteM365: clienteFalso(),
+      asistente: {
+        chat: async (payload) => {
+          mensaje = payload.mensaje;
+          return {
+            modelo: 'test',
+            respuesta: JSON.stringify({
+              sintesis: 'Síntesis.',
+              fortalezas: [{ texto: 'Fortaleza inventada', cita: '00:09:59 --> 00:10:10' }],
+              brechas: [],
+              competencias: [],
+              preguntas: [],
+              evidencia_insuficiente: [],
+            }),
+          };
+        },
+      },
+    });
+
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/generar-informe-ia`)
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(201);
+    expect(mensaje).toContain('¿Qué tareas realizabas en tu trabajo anterior');
+  });
+
   it('deja el informe IA en error si el asistente falla', async () => {
     const repos = reposEnMemoria([solicitud({ transcriptStatus: 'disponible', transcriptText: 'Transcripción VTT' })]);
     const servidor = crearApp(repos, {

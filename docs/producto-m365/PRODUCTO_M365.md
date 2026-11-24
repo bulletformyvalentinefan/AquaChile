@@ -767,8 +767,8 @@ La integración se implementó en el backend Express y el frontend React. No se 
 
 - `POST /api/m365/solicitudes/:id/agendar` crea el evento de Teams con `isOnlineMeeting`, guarda fecha, hora y `joinWebUrl`, y encola carpeta y tarea.
 - `POST /api/m365/solicitudes/:id/transcripcion` descarga el VTT de Teams y lo sube a la carpeta de SharePoint.
-- `POST /api/m365/solicitudes/:id/generar-informe` genera un Excel con la evaluación y las preguntas de la familia.
-- `POST /api/m365/solicitudes/:id/generar-informe-ia` analiza el VTT con Salmi, devuelve JSON con citas y genera un Excel con síntesis, fortalezas, brechas, competencias y evidencia insuficiente.
+- `POST /api/m365/solicitudes/:id/generar-informe` genera un Excel con la evaluación y las preguntas del perfil aprobado del cargo (o de la familia si no hay perfil).
+- `POST /api/m365/solicitudes/:id/generar-informe-ia` analiza el VTT con Salmi en `modo=informe`, valida que cada cita exista en la transcripción y genera un Excel con síntesis, fortalezas, brechas, competencias, respuestas de la pauta, apuntes y evidencia insuficiente.
 - Sync cada 60 s: refleja los cambios de bucket de Planner en la app y avanza el cursor delta de SharePoint.
 
 ### Permisos de Graph usados
@@ -804,7 +804,7 @@ La integración se implementó en el backend Express y el frontend React. No se 
 
 - No hay SSO de Entra ID; se mantiene el login demo.
 - No se usan plantillas ni `cell_mapping`: los informes se generan como un `.xlsx` nuevo con la librería `xlsx`, no con un PATCH de Excel en Graph.
-- La IA devuelve citas, pero todavía no se valida que cada timestamp exista en el VTT.
+- Las citas inválidas se descartan y se registran como evidencia insuficiente; no se reescriben los apuntes del evaluador.
 - El delta de SharePoint solo avanza el cursor; los cambios no se importan a Postgres.
 - La transcripción y los informes se ejecutan en el request; el outbox aún no los procesa de forma asíncrona.
 - La escritura de Excel con app-only sigue sin implementarse.

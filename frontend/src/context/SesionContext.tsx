@@ -70,7 +70,7 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verCandidatos':
       return rol === 'admin' || rol === 'analista';
     case 'verSolicitudes':
-      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verPlanner':
       return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
     case 'verEstadisticas':
@@ -78,7 +78,7 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verArchivos':
       return rol === 'admin' || rol === 'analista';
     case 'verAsistente':
-      return rol === 'admin' || rol === 'analista';
+      return true;
     case 'crearSolicitud':
     case 'editarSolicitud':
     case 'crearCandidato':

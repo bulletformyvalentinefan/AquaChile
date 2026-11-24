@@ -39,7 +39,7 @@ export interface ContextoAgente {
 }
 
 export interface ChatAsistenteRequest {
-  modo: 'publico' | 'interno' | 'agente';
+  modo: 'publico' | 'interno' | 'agente' | 'informe';
   mensaje: string;
   historial: MensajeHistorial[];
   perfil?: PerfilAsistente;

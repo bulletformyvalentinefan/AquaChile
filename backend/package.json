@@ -11,6 +11,9 @@
     "start": "node dist/server.js",
     "build": "tsc",
     "seed:cvs": "node scripts/cvs-demo.mjs",
+    "limpiar:sharepoint": "node scripts/limpiar-sharepoint.mjs",
+    "verificar:demo": "node scripts/verificar-demo.mjs",
+    "simular:informe": "node scripts/simular-informe.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

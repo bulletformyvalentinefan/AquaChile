@@ -1,7 +1,7 @@
 // Contratos internos del asistente. El backend entrega un perfil estructurado;
 // el pod sanitiza antes de construir el prompt del LLM.
 
-export type ModoAsistente = 'publico' | 'interno' | 'agente';
+export type ModoAsistente = 'publico' | 'interno' | 'agente' | 'informe';
 
 export interface MensajeHistorial {
   rol: 'usuario' | 'asistente';

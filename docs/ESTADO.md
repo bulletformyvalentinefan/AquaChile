@@ -1,7 +1,8 @@
 # Estado del producto
 
-> **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23).  
-> **Datos:** exclusivamente ficticios. No es un servicio real de empleo.
+> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-24).
+>
+> **Datos:** exclusivamente sintéticos. No es un servicio real de empleo.
 
 ## 1. Resumen
 
@@ -18,7 +19,7 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 | Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage` |
 | Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo |
 | Expediente, auditoría y portal candidato | Implementado (parcial) | módulos `expediente`, `auditoria`, `portal` |
-| Roles y sesión | Demo | `x-usuario-id`, sin contraseña |
+| Roles y sesión | Demo | `x-usuario-id`, sin contraseña; Salmi para los 4 roles con alcance por rol |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
 
 ## 2. Agente del dashboard
@@ -41,9 +42,9 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **77 archivos y 449 pruebas en verde** (2026-11-23).
-- Backend: 33 archivos, 204 pruebas.
-- Frontend: 37 archivos, 196 pruebas.
+- **80 archivos y 459 pruebas en verde** (2026-11-24).
+- Backend: 35 archivos, 211 pruebas.
+- Frontend: 38 archivos, 199 pruebas.
 - Asistente: 7 archivos, 49 pruebas.
 
 ```bash
