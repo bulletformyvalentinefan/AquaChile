@@ -114,8 +114,11 @@ export interface Postulacion {
   mensaje: string;
   cvUrl: string | null;
   cvNombre: string | null;
+  coincidencias?: string[];
+  extracto?: string;
   responsableNombre?: string | null;
   solicitudId?: string | null;
+  enlaceCandidato?: string | null;
   posibleDuplicado?: boolean;
   estado: EstadoPostulacion;
   creadoEn: string;

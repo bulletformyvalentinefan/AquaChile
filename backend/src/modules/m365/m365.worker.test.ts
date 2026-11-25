@@ -57,7 +57,7 @@ describe('worker M365', () => {
   it('procesa el movimiento del CV', async () => {
     const repos = reposEnMemoria();
     await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
-    const cv = { nombre: 'cv.pdf', mime: 'application/pdf', bytes: 4, url: 'https://pendiente/cv.pdf', itemId: 'i-1' };
+    const cv = { nombre: 'cv.pdf', mime: 'application/pdf', bytes: 4, url: 'https://pendiente/cv.pdf', itemId: 'i-1', textoExtraido: null };
     await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'mover_cv', { cv });
     const moverCv = vi.fn(async () => {});
 

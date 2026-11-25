@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ANALISTA, EVALUADORA, solicitud } from '../../test/fakes.js';
 import {
   buscarHerramienta,
@@ -21,7 +21,11 @@ describe('catálogo del agente', () => {
       'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner',
       'ver_estadisticas', 'cambiar_estado', 'mover_planner',
     ]));
+    expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).toEqual(expect.arrayContaining([
+      'buscar_postulaciones_ats', 'rechazar_postulaciones_por_filtro',
+    ]));
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('aceptar_postulacion');
+    expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('rechazar_postulaciones_por_filtro');
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toEqual(expect.arrayContaining([
       'buscar_persona', 'ver_ficha', 'ver_estadisticas',
     ]));
@@ -85,6 +89,37 @@ describe('catálogo del agente', () => {
       { usuario: EVALUADORA, conversacionId: 'c' },
       { solicitudId: ajena.id },
     )).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('busca CV por ATS y prepara rechazos solo con confirmación', async () => {
+    const listar = vi.fn(async () => []);
+    const rechazar = vi.fn(async () => ({}));
+    const conAts = crearHerramientas({
+      postulaciones: { listar, rechazar },
+    } as unknown as DepsHerramientas);
+
+    const busqueda = buscarHerramienta(conAts, 'buscar_postulaciones_ats')!;
+    await busqueda.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      { cargo: 'Operario', keywords: ['maquinaria'], modo: 'todas', soloCoincidencias: true, limite: 10 },
+    );
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({
+      estado: 'Pendiente',
+      cargo: 'Operario',
+      keywords: ['maquinaria'],
+      modo: 'todas',
+      soloCoincidencias: true,
+      limit: 10,
+    }));
+
+    const rechazo = buscarHerramienta(conAts, 'rechazar_postulaciones_por_filtro')!;
+    expect(rechazo.requiereConfirmacion).toBe(true);
+    expect(rechazo.resumir({ postulacionIds: ['a', 'b'], filtro: 'maquinaria' })).toContain('no prueba');
+    await rechazo.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      { postulacionIds: ['a', 'b'], filtro: 'maquinaria', motivo: '' },
+    );
+    expect(rechazar).toHaveBeenCalledTimes(2);
   });
 
   it('limita el tablero de Planner para no inflar el mensaje', async () => {

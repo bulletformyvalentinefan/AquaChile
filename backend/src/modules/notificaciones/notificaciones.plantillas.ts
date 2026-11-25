@@ -33,10 +33,10 @@ export function construirMensaje(
         cuerpo: [
           `Hola ${nombre},`,
           '',
-          `Recibimos tu postulación para ${cargo}. El equipo de reclutamiento revisará tus antecedentes.`,
+          `Recibimos tu postulación para ${cargo}.`,
           datos.codigo ? `Código de referencia: ${datos.codigo}` : '',
           '',
-          'Este es un entorno de demostración con datos ficticios.',
+          'Este es un entorno de demostración con datos ficticios. No se trata de un proceso de selección real.',
         ].filter(Boolean).join('\n'),
       };
     case 'postulacion_aceptada':
@@ -45,10 +45,11 @@ export function construirMensaje(
         cuerpo: [
           `Hola ${nombre},`,
           '',
-          `Tu postulación para ${cargo} fue aceptada y pasó a revisión del equipo.`,
+          `Tu postulación para ${cargo} pasó a revisión en este entorno de demostración.`,
+          enlace,
           '',
-          'Te contactaremos si necesitamos más antecedentes.',
-        ].join('\n'),
+          'No se trata de un proceso de selección real.',
+        ].filter(Boolean).join('\n'),
       };
     case 'postulacion_rechazada':
       return {
@@ -56,10 +57,10 @@ export function construirMensaje(
         cuerpo: [
           `Hola ${nombre},`,
           '',
-          `Gracias por postular a ${cargo}. En esta ocasión no continuaremos con tu proceso.`,
+          `Gracias por probar la postulación a ${cargo}. En esta ocasión no continuaremos con la demostración.`,
           datos.motivo ? `Motivo: ${datos.motivo}` : '',
           '',
-          'Te deseamos éxito en tus próximos desafíos.',
+          'Este es un entorno de demostración con datos ficticios.',
         ].filter(Boolean).join('\n'),
       };
     case 'solicitud_creada':

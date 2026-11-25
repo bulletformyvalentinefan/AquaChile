@@ -30,8 +30,18 @@ async function aCuerpo(d: NuevaPostulacion, website = '') {
 export const apiPostulaciones = {
   crear: async (datos: NuevaPostulacion, website = '') =>
     pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(await aCuerpo(datos, website)) }),
-  listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
-    pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
+  listar: (
+    estado?: EstadoPostulacion,
+    filtros: {
+      limit?: number;
+      offset?: number;
+      cargo?: string;
+      requisicionId?: string;
+      keywords?: string;
+      modo?: 'todas' | 'alguna' | 'excluir';
+      soloCoincidencias?: 'true' | 'false';
+    } = {},
+  ) => pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...filtros })}`),
   aceptar: (id: string, responsableId: string) =>
     pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, {
       method: 'PATCH',

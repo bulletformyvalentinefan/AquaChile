@@ -218,6 +218,8 @@ function tituloDesdeMensaje(texto: string): string {
 const TITULOS_HERRAMIENTA: Record<string, string> = {
   ver_estadisticas: 'Indicadores del panel',
   listar_postulaciones: 'Postulaciones',
+  buscar_postulaciones_ats: 'Búsqueda ATS',
+  rechazar_postulaciones_por_filtro: 'Rechazo por filtro',
   buscar_persona: 'Búsqueda de personas',
   ver_ficha: 'Ficha de candidato',
   ver_carpeta: 'Carpeta del candidato',
@@ -243,6 +245,7 @@ const SUGERENCIAS_HERRAMIENTA: Record<string, string[]> = {
     'Últimas 5 postulaciones',
   ],
   listar_postulaciones: ['Abre la primera', '¿Cuántas están pendientes?', 'Busca a una persona'],
+  buscar_postulaciones_ats: ['Revisa los que no coinciden', 'Prepara un rechazo para los seleccionados'],
   buscar_persona: ['Abre la primera', 'Muéstrame su ficha'],
   ver_ficha: ['Agenda una entrevista', 'Revisa la carpeta', 'Genera el informe'],
   ver_carpeta: ['Revisa los correos', 'Genera el informe'],

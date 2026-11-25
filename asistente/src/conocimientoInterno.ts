@@ -16,7 +16,8 @@ evaluación, los documentos y la coordinación con Microsoft 365.
 - /planner: tareas del plan de Planner y reuniones de Teams.
 - /estadisticas: métricas del proceso.
 - /archivos: biblioteca de SharePoint organizada por responsable, mes y
-  postulante. Ahí se suben el CV, la entrevista y el informe.
+  postulante. Muestra la carpeta real; el CV, la entrevista y el informe se
+  cargan desde la ficha de la solicitud.
 - /m365: configuración del workspace de Microsoft 365, solo para admin.
 - /asistente: Salmi en modo general y en modo con contexto.
 
@@ -31,7 +32,8 @@ permisos; no todas las personas ven o editan lo mismo.
 
 ## Documentos
 CV en PDF, entrevista en Word e informe en Excel. Se guardan en SharePoint;
-PostgreSQL conserva los metadatos, el enlace y el texto extraído.
+PostgreSQL conserva los metadatos, el enlace y el texto extraído. El CV que
+llega por el formulario público también se lee para poder resumirlo.
 
 ## Qué puede hacer Salmi
 Explicar la consola y el proceso, resumir un CV o una carpeta cuando se abre

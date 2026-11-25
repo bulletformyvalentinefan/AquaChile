@@ -9,6 +9,7 @@ import type { ServicioNotificaciones } from '../notificaciones/notificaciones.se
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoS1 } from '../s1/s1.repository.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
+import type { ServicioPortal } from '../portal/portal.service.js';
 import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
@@ -23,6 +24,8 @@ interface Deps {
   auditoria?: ServicioAuditoria;
   m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'encolarMoverCv'>;
   usuarios?: RepoUsuarios;
+  portal?: Pick<ServicioPortal, 'crearAcceso'>;
+  appUrl?: string;
 }
 
 function codigo(id: string): string {
@@ -38,7 +41,20 @@ function nombreCv(url: string, nombre: string): string {
   }
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365, usuarios }: Deps) {
+// Compara palabras clave sin depender de tildes ni mayúsculas.
+function normalizarAts(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function extractoCv(cv: string | null | undefined, termino: string): string | undefined {
+  if (!cv) return undefined;
+  const indice = cv.toLowerCase().indexOf(termino.toLowerCase());
+  const inicio = indice >= 0 ? Math.max(0, indice - 80) : 0;
+  const texto = cv.slice(inicio, inicio + 240).replace(/\s+/g, ' ').trim();
+  return texto || undefined;
+}
+
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365, usuarios, portal, appUrl = '' }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -77,12 +93,30 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       return { codigo: codigo(postulacion.id) };
     },
 
-    listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado, filtros),
+    listar: async (filtros: Partial<FiltrosPostulacion>) => {
+      const lista = await postulaciones.listar(filtros.estado, filtros);
+      const keywords = filtros.keywords ?? [];
+      return lista.map(({ cvTexto, ...postulacion }) => {
+        if (!keywords.length) return { ...postulacion, coincidencias: [] };
+        const texto = normalizarAts(cvTexto ?? '');
+        const coincidencias = keywords.filter((keyword) => texto.includes(normalizarAts(keyword)));
+        return {
+          ...postulacion,
+          coincidencias,
+          ...(coincidencias[0] ? { extracto: extractoCv(cvTexto, coincidencias[0]) } : {}),
+        };
+      });
+    },
 
     async aceptar(id: string, responsableId: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
+      }
+      // Idempotencia: si una aceptación anterior ya creó la solicitud, se
+      // devuelve la misma sin duplicar candidato, solicitud ni carpeta.
+      if (postulacion.solicitudId) {
+        return { ...postulacion, solicitudId: postulacion.solicitudId };
       }
       // Misma regla que al crear una solicitud: solo evaluadores o admin.
       const responsable = usuarios ? await usuarios.obtener(responsableId) : null;
@@ -123,7 +157,21 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         await documentos.registrarEnlace(solicitud.id, 'cv', nombreCv(postulacion.cvUrl, postulacion.nombre), postulacion.cvUrl, null);
       }
 
-      const actualizada = await actualizar(id, 'Aceptada');
+      // Vincula la solicitud y pasa a Aceptada en la misma sentencia, solo si
+      // sigue Pendiente. Si otro analista ganó, se devuelve su solicitud.
+      const actualizada = await postulaciones.vincularSolicitud(id, solicitud.id);
+      if (!actualizada) {
+        const actual = await postulaciones.obtener(id);
+        if (actual?.solicitudId) return { ...actual, solicitudId: actual.solicitudId };
+        throw new HttpError(409, 'La postulación cambió. Recarga antes de aceptarla');
+      }
+
+      let enlaceCandidato: string | undefined;
+      if (portal) {
+        const acceso = await portal.crearAcceso(id);
+        enlaceCandidato = appUrl ? `${appUrl.replace(/\/+$/, '')}/mi-postulacion/${acceso.token}` : undefined;
+      }
+
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_aceptada', datos: { solicitudId: solicitud.id } });
       await notificaciones?.encolar({
         plantilla: 'postulacion_aceptada',
@@ -131,10 +179,11 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         candidatoId: candidato.id,
         solicitudId: solicitud.id,
         postulacionId: postulacion.id,
-        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo },
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, enlace: enlaceCandidato },
       });
+
       // El enlace directo a la solicitud evita buscarla a mano en /solicitudes.
-      return actualizada ? { ...actualizada, solicitudId: solicitud.id } : actualizada;
+      return { ...actualizada, solicitudId: solicitud.id, enlaceCandidato };
     },
 
     async rechazar(id: string, motivo?: string) {

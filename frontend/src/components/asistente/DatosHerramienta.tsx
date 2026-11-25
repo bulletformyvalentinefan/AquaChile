@@ -9,6 +9,7 @@ type Dato = Record<string, unknown>;
 const TITULOS: Record<string, string> = {
   ver_ficha: 'Ficha del candidato',
   listar_postulaciones: 'Postulaciones',
+  buscar_postulaciones_ats: 'Búsqueda ATS',
   ver_carpeta: 'Carpeta de SharePoint',
   buscar_persona: 'Coincidencias',
   ver_correos: 'Correos',
@@ -20,6 +21,7 @@ const ICONOS: Record<string, string> = {
   ver_ficha: 'badge',
   listar_postulaciones: 'inbox',
   ver_carpeta: 'folder',
+  buscar_postulaciones_ats: 'filter_alt',
   buscar_persona: 'person_search',
   ver_correos: 'mail',
   ver_planner: 'view_kanban',
@@ -298,6 +300,20 @@ function Postulaciones({ datos }: { datos: Dato }) {
               <td className="px-2 py-1.5">
                 <p className="font-medium text-ink">{txt(postulacion.nombre) || '—'}</p>
                 <p className="text-[10px] text-muted2">{txt(postulacion.correo)}</p>
+                {Array.isArray(postulacion.coincidencias) && postulacion.coincidencias.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {(postulacion.coincidencias as unknown[]).map((coincidencia, j) => (
+                      <Chip key={`${txt(coincidencia)}-${j}`} tone="exito" className="!h-5 !px-2 !text-[9px]">
+                        {txt(coincidencia)}
+                      </Chip>
+                    ))}
+                  </div>
+                )}
+                {txt(postulacion.extracto) && (
+                  <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted">
+                    “{txt(postulacion.extracto)}”
+                  </p>
+                )}
               </td>
               <td className="px-2 py-1.5 text-muted">{txt(postulacion.cargo) || '—'}</td>
               <td className="px-2 py-1.5">
@@ -577,6 +593,7 @@ function Contenido({ nombre, datos, original }: { nombre: string; datos: Dato; o
     case 'ver_ficha':
       return <Ficha datos={datos} />;
     case 'listar_postulaciones':
+    case 'buscar_postulaciones_ats':
       return <Postulaciones datos={datos} />;
     case 'ver_carpeta':
       return <Carpeta datos={datos} />;

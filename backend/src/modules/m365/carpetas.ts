@@ -16,5 +16,8 @@ export function rutaCarpeta(solicitud: SolicitudCarpeta): string[] {
   const [anio, mes] = fecha.split('-');
   const evaluador = limpiar(solicitud.responsableNombre ?? 'Sin asignar');
   const nombre = limpiar(`${solicitud.candidatoNombre} - ${solicitud.cargo}`);
+  // shortcut: dos procesos del mismo candidato y cargo en el mismo mes
+  // reutilizan la misma carpeta; añadir un sufijo de solicitud cuando se
+  // confirme que no rompe la reconciliación de carpetas existentes.
   return [evaluador, anio, mes, nombre];
 }

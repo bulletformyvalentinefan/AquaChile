@@ -357,8 +357,19 @@ export function reposEnMemoria(
       },
       async actualizar(id, cambios) {
         const i = postulacionesDatos.findIndex((p) => p.id === id);
-        if (i < 0) return null;
+        if (i < 0 || postulacionesDatos[i].estado !== 'Pendiente') return null;
         postulacionesDatos[i] = { ...postulacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
+        return postulacionesDatos[i];
+      },
+      async vincularSolicitud(id, solicitudId) {
+        const i = postulacionesDatos.findIndex((p) => p.id === id);
+        if (i < 0 || postulacionesDatos[i].estado !== 'Pendiente' || postulacionesDatos[i].solicitudId) return null;
+        postulacionesDatos[i] = {
+          ...postulacionesDatos[i],
+          estado: 'Aceptada',
+          solicitudId,
+          actualizadoEn: '2026-10-28T00:00:00Z',
+        };
         return postulacionesDatos[i];
       },
     },
