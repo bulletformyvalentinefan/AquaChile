@@ -28,7 +28,12 @@ Si una feature no está aquí, puede estar en:
 | Triaje | Bandeja, aceptar/rechazar y convertir a candidato/solicitud; marca posibles duplicados por correo y cargo | Implementado | `frontend/src/pages/PostulacionesPage.tsx`, `backend/src/modules/postulaciones/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Candidatos | Listado, búsqueda, alta y edición | Implementado | `frontend/src/pages/CandidatosPage.tsx`, `CandidatoFormPage.tsx`, `backend/src/modules/candidatos/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Solicitudes | Listado, creación, detalle, filtros y vistas guardadas, asignación masiva con rotación por carga, estados, historial de cambios con actor y confirmación de entrevista | Implementado | `frontend/src/pages/SolicitudesPage.tsx`, `SolicitudNuevaPage.tsx`, `SolicitudDetallePage.tsx`, `backend/src/modules/solicitudes/`, `backend/src/modules/auditoria/`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
-| Evaluaciones | Registro de fecha, resultado, observaciones y cierre al enviar el informe | Implementado | `frontend/src/components/EvaluacionSeccion.tsx`, `backend/src/modules/evaluaciones/`, migración `20261123210000_cierre_con_informe.sql` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| Evaluaciones | Registro de fecha, resultado, observaciones, scorecard por competencias y cierre al enviar el informe | Implementado | `frontend/src/components/EvaluacionSeccion.tsx`, `backend/src/modules/evaluaciones/`, migración `20261125120000_ats_basico.sql` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| ATS · cierre y resultados | Cierre con resultado `Contratado / Rechazado / Desistió / Cerrado`, motivo, actor, fecha y cierre masivo | Implementado | `backend/src/modules/solicitudes/`, `frontend/src/pages/SolicitudDetallePage.tsx`, `SolicitudesPage.tsx` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| ATS · filtros de vacante | Preguntas de preselección con respuesta esperada y knockout `cumple / no_cumple` | Implementado | `backend/src/modules/s1/`, `postulaciones/`, `PostularPage.tsx`, `RequisicionFormPage.tsx` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| ATS · banco de talentos | Tags/habilidades por candidato, filtro por tag y página de banco de talentos | Implementado | `backend/src/modules/candidatos/`, `frontend/src/pages/BancoTalentosPage.tsx`, `CandidatoFormPage.tsx` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| ATS · origen y métricas | Fuente, campaña, time-to-hire, tiempo promedio de cierre, tiempo en etapa y estancadas | Implementado | `backend/src/modules/dashboard/`, `frontend/src/pages/InicioPage.tsx` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
+| Comunicaciones | Plantillas editables con variables, overrides en Postgres y restauración al texto base | Implementado | `backend/src/modules/notificaciones/plantillas.*`, `frontend/src/pages/PlantillasPage.tsx` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Planner | Tablero único de Microsoft Planner con tres etapas y detalle lateral | Implementado | `frontend/src/pages/PlannerPage.tsx`, `backend/src/modules/m365/m365.service.ts`, tests | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Documentos | Navegador único de SharePoint; el archivo vive en `Año/Mes/Nombre - Cargo` | Implementado | `frontend/src/pages/ArchivosPage.tsx`, `backend/src/modules/m365/`, migración `20261121120000` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
 | Microsoft 365 · integración | Workspace, Graph app-only, carpetas automáticas y tarjetas de Planner sin botones | Implementado | `backend/src/modules/m365/`, `frontend/src/pages/ArchivosPage.tsx`, migración `20261121120000` | [M365](producto-m365/PRODUCTO_M365.md) |
@@ -42,7 +47,7 @@ Si una feature no está aquí, puede estar en:
 | Acceso | Sesión demo por correo, roles y rutas protegidas | Implementado (parcial) | `frontend/src/context/SesionContext.tsx`, `backend/src/middleware/sesion.ts`, `backend/src/modules/auth/` | [ARQUITECTURA](arquitectura/ARQUITECTURA.md) |
 | Despliegue | k3s, GHCR, Cloudflare Tunnel, Traefik y Flux | Implementado | `k8s/`, `clusters/`, `.github/`, [K3S](despliegue/K3S.md) | [K3S](despliegue/K3S.md) |
 | Datos de validación | Seed sintético de alta fidelidad, CV e informes reales en SharePoint y verificación automática | Implementado | `supabase/seed.sql`, `backend/scripts/cvs-demo.mjs`, `verificar-demo.mjs`, `simular-informe.mjs` | [Documentos](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) |
-| Calidad | 80 archivos y 478 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
+| Calidad | 83 archivos y 492 pruebas; CI por paquete y docs:check | Implementado | `.github/workflows/`, `frontend/src/**/*.test.tsx`, `backend/src/**/*.test.ts`, `asistente/src/*.test.ts` | [COBERTURA](frontend/COBERTURA_TESTING.md) |
 | Documentación | Índice, arquitectura, API, operación y entregables | Implementado | `docs/`, `README.md`, `CHANGELOG.md` | [Índice](README.md) |
 
 ---
@@ -55,9 +60,9 @@ Si una feature no está aquí, puede estar en:
 | RLS | RLS habilitado en tablas | Políticas por usuario/asignación | Acceso privilegiado del backend |
 | Storage | Documentos en SharePoint, metadatos en Postgres, 5 MB | Retención, auditoría de accesos, antivirus e importación delta | Dependencia de SharePoint |
 | Auditoría | Tabla de eventos, timeline en expediente e historial por solicitud con actor | Accesos, descargas y export completo | Trazabilidad parcial |
-| Notificaciones | Cola y envío HTTP con Brevo | Entrantes, preferencias y plantillas editables | Dependencia del proveedor |
+| Notificaciones | Cola y envío HTTP con Brevo; plantillas editables con overrides | Entrantes y preferencias de contacto | Dependencia del proveedor |
 | M365 | Carpetas automáticas, tablero de Planner, Teams, transcripción e informe IA | Validar con tenant real, SSO, plantillas/cell mapping e importación delta | Dependencia de Graph |
-| S1 | Requisiciones, perfiles, portal y postulación | Adjuntos públicos, knockout y aprobación finanzas | Flujo base sin antivirus |
+| S1 | Requisiciones, perfiles, portal, postulación y knockout | Adjuntos públicos y aprobación finanzas | Flujo base sin antivirus |
 | S2 | Expediente, auditoría y portal del candidato | Retención, export completo y derechos resueltos | Token y permisos sensibles |
 | E2E | Tests unitarios y de API | Flujo completo persistido | Regresiones en integración |
 
@@ -66,10 +71,9 @@ Si una feature no está aquí, puede estar en:
 ## 4. No implementado (hoja de ruta)
 
 - Retención y anonimización.
-- Batería de tests y resultados.
-- Entrevistas con kit y scorecard.
+- Batería de tests psicométricos y resultados.
 - Informes PDF con dos versiones.
-- Dashboard con time-to-hire y SLA.
+- Ofertas y onboarding.
 - IA de resumen y borrador para el flujo general (M365 ya genera un informe asistido).
 - M365 SSO, validación con tenant real, plantillas/cell mapping e importación delta.
 

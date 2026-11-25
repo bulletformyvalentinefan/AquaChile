@@ -144,3 +144,55 @@ describe('postulaciones', () => {
     expect((await request(app).patch(`/api/postulaciones/${repos.postulacionesDatos[1].id}/rechazar`).set(como(ANALISTA))).body.estado).toBe('Rechazada');
   });
 });
+
+describe('filtros de preselección', () => {
+  const requisicion = {
+    id: '60000000-0000-4000-8000-000000000001',
+    codigo: 'REQ-TEST',
+    titulo: 'Operador de planta',
+    plantaId: null,
+    plantaNombre: null,
+    cargoId: '40000000-0000-4000-8000-000000000001',
+    cargo: 'Operador de planta',
+    familia: 'Operativo',
+    headcount: 1,
+    prioridad: 'normal',
+    fechaRequerida: null,
+    estado: 'publicada',
+    solicitanteId: ANALISTA.id,
+    solicitanteNombre: ANALISTA.nombre,
+    analistaId: ANALISTA.id,
+    analistaNombre: ANALISTA.nombre,
+    descripcion: '',
+    motivoRechazo: null,
+    creadoEn: '2026-11-20T00:00:00Z',
+    actualizadoEn: '2026-11-20T00:00:00Z',
+    filtros: [{ id: 'licencia', pregunta: '¿Tienes licencia vigente?', respuestaEsperada: true, excluyente: true }],
+  };
+
+  it('marca no_cumple cuando una respuesta excluyente no coincide', async () => {
+    const repos = reposEnMemoria();
+    repos.requisiciones.push(requisicion as never);
+    const r = await request(await appConM365(repos))
+      .post('/api/public/postulaciones')
+      .send({
+        ...nueva,
+        requisicionId: requisicion.id,
+        respuestasFiltro: { licencia: false },
+      });
+    expect(r.status).toBe(201);
+    expect(repos.postulacionesDatos[0]).toMatchObject({
+      filtroEstado: 'no_cumple',
+      respuestasFiltro: { licencia: false },
+    });
+  });
+
+  it('exige responder todas las preguntas de la vacante', async () => {
+    const repos = reposEnMemoria();
+    repos.requisiciones.push(requisicion as never);
+    const r = await request(await appConM365(repos))
+      .post('/api/public/postulaciones')
+      .send({ ...nueva, requisicionId: requisicion.id, respuestasFiltro: {} });
+    expect(r.status).toBe(400);
+  });
+});

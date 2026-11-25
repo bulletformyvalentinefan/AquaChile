@@ -165,13 +165,16 @@ function Contenido() {
                   <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
                     <td className="px-4 py-3">
                       <div className="font-medium">{p.nombre}</div>
-                      {p.posibleDuplicado && (
-                        <Chip tone="pendiente" className="mt-1">Posible duplicado</Chip>
-                      )}
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {p.posibleDuplicado && <Chip tone="pendiente">Posible duplicado</Chip>}
+                        {p.filtroEstado === 'no_cumple' && <Chip tone="rechazo">No cumple filtro</Chip>}
+                        {p.filtroEstado === 'cumple' && <Chip tone="exito">Cumple filtro</Chip>}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div>{p.correo}</div>
                       <div className="text-muted tabular-nums">{p.telefono}</div>
+                      <div className="text-[11px] text-muted">{p.fuente}{p.campana ? ` · ${p.campana}` : ''}</div>
                     </td>
                     <td className="px-4 py-3">{p.cargo}</td>
                     <td className="px-4 py-3 hidden lg:table-cell">{p.responsableNombre ?? <span className="text-muted">Sin asignar</span>}</td>

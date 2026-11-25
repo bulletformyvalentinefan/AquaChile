@@ -17,6 +17,9 @@ const VACIO: NuevaPostulacion = {
   telefono: '',
   cargo: '',
   familia: '',
+  fuente: 'portal',
+  campana: '',
+  respuestasFiltro: {},
   mensaje: '',
   cvArchivo: null,
   consentimiento: false,
@@ -37,14 +40,24 @@ export function PostularPage() {
   );
   const cargoInicial = params.get('cargo') ?? '';
   const vacanteInicial = vacantePorCargo(cargoInicial);
+  const fuenteInicial = params.get('utm_source') || params.get('fuente') || 'portal';
+  const campanaInicial = params.get('utm_campaign') || '';
   const [form, setForm] = useState<NuevaPostulacion>({
     ...VACIO,
     cargo: cargoInicial,
     familia: vacanteInicial?.familia ?? '',
+    fuente: fuenteInicial,
+    campana: campanaInicial,
   });
   // Al cambiar de vacante o volver al formulario general, no se arrastra el estado anterior.
   useEffect(() => {
-    setForm({ ...VACIO, cargo: cargoInicial, familia: vacanteInicial?.familia ?? '' });
+    setForm({
+      ...VACIO,
+      cargo: cargoInicial,
+      familia: vacanteInicial?.familia ?? '',
+      fuente: fuenteInicial,
+      campana: campanaInicial,
+    });
     setCodigo(null);
     setIntentado(false);
     setErrorServidor(null);
@@ -55,7 +68,12 @@ export function PostularPage() {
 
   useEffect(() => {
     if (!requisicion) return;
-    setForm((f) => ({ ...f, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'], requisicionId: requisicion.id }));
+    setForm((f) => ({
+      ...f,
+      cargo: requisicion.cargo,
+      familia: requisicion.familia as NuevaPostulacion['familia'],
+      requisicionId: requisicion.id,
+    }));
   }, [requisicion]);
   const [website, setWebsite] = useState('');
   const [intentado, setIntentado] = useState(false);
@@ -90,6 +108,11 @@ export function PostularPage() {
     e.preventDefault();
     setIntentado(true);
     if (Object.keys(validarPostulacion(form)).length > 0) return;
+    const preguntas = requisicion?.filtros ?? [];
+    if (preguntas.some((f) => form.respuestasFiltro?.[f.id] === undefined)) {
+      setErrorServidor('Responde todas las preguntas de la vacante.');
+      return;
+    }
     setEnviando(true);
     setErrorServidor(null);
     try {
@@ -234,6 +257,31 @@ export function PostularPage() {
                 {vacante.area} · {vacante.ubicacion} · {vacante.jornada}
               </p>
             )}
+            {(requisicion?.filtros ?? []).length ? (
+              <fieldset className="md:col-span-2 rounded-lg border border-pebble bg-paper px-4 py-3">
+                <legend className="px-1 text-[13px] font-medium text-ink">Preguntas de la vacante</legend>
+                <div className="mt-2 space-y-3">
+                  {(requisicion?.filtros ?? []).map((filtro) => (
+                    <fieldset key={filtro.id}>
+                      <legend className="text-[13px] text-ink">{filtro.pregunta}</legend>
+                      <div className="mt-1 flex gap-4 text-[13px] text-bark">
+                        {[true, false].map((valor) => (
+                          <label key={String(valor)} className="flex items-center gap-1.5">
+                            <input
+                              type="radio"
+                              name={`filtro-${filtro.id}`}
+                              checked={form.respuestasFiltro?.[filtro.id] === valor}
+                              onChange={() => set('respuestasFiltro', { ...(form.respuestasFiltro ?? {}), [filtro.id]: valor })}
+                            />
+                            {valor ? 'Sí' : 'No'}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
             <Field look="public" label="Currículum (PDF o Word)" htmlFor="cvArchivo" required error={errores.cvArchivo} className="md:col-span-2">
               <Input
                 look="public"

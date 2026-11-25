@@ -15,6 +15,7 @@ const VACIO: NuevaRequisicion = {
   prioridad: 'normal',
   fechaRequerida: '',
   descripcion: '',
+  filtros: [],
 };
 
 export function RequisicionFormPage() {
@@ -26,6 +27,17 @@ export function RequisicionFormPage() {
 
   const set = <K extends keyof NuevaRequisicion>(k: K, v: NuevaRequisicion[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
+
+  const agregarFiltro = () =>
+    set('filtros', [
+      ...form.filtros,
+      { id: crypto.randomUUID(), pregunta: '', respuestaEsperada: true, excluyente: true },
+    ]);
+
+  const cambiarFiltro = (id: string, cambios: Partial<NuevaRequisicion['filtros'][number]>) =>
+    set('filtros', form.filtros.map((f) => (f.id === id ? { ...f, ...cambios } : f)));
+
+  const quitarFiltro = (id: string) => set('filtros', form.filtros.filter((f) => f.id !== id));
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -85,6 +97,59 @@ export function RequisicionFormPage() {
           <Field label="Descripción" htmlFor="descripcion" className="md:col-span-2">
             <Textarea id="descripcion" rows={4} value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
           </Field>
+
+          <div className="md:col-span-2 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Preguntas de filtro</h2>
+                <p className="mt-1 text-[12px] text-muted">
+                  Se muestran al postular. Si una respuesta excluyente no coincide, la postulación queda marcada como “No cumple”.
+                </p>
+              </div>
+              <Button type="button" variant="ghost" sm onClick={agregarFiltro}>+ Agregar pregunta</Button>
+            </div>
+
+            <div className="mt-3 space-y-3">
+              {form.filtros.map((filtro, i) => (
+                <div key={filtro.id} className="rounded-lg border border-line bg-surface p-3">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-[240px] flex-1 text-[12px] font-medium text-ink">
+                      Pregunta {i + 1}
+                      <Input
+                        className="mt-1"
+                        value={filtro.pregunta}
+                        onChange={(e) => cambiarFiltro(filtro.id, { pregunta: e.target.value })}
+                        placeholder="¿Tienes licencia de conducir vigente?"
+                      />
+                    </label>
+                    <label className="text-[12px] font-medium text-ink">
+                      Respuesta esperada
+                      <Select
+                        className="mt-1"
+                        value={filtro.respuestaEsperada ? 'si' : 'no'}
+                        onChange={(e) => cambiarFiltro(filtro.id, { respuestaEsperada: e.target.value === 'si' })}
+                      >
+                        <option value="si">Sí</option>
+                        <option value="no">No</option>
+                      </Select>
+                    </label>
+                    <label className="flex items-center gap-2 pb-2 text-[12px] text-ink">
+                      <input
+                        type="checkbox"
+                        checked={filtro.excluyente}
+                        onChange={(e) => cambiarFiltro(filtro.id, { excluyente: e.target.checked })}
+                      />
+                      Excluyente
+                    </label>
+                    <Button type="button" variant="ghost" sm onClick={() => quitarFiltro(filtro.id)}>Quitar</Button>
+                  </div>
+                </div>
+              ))}
+              {!form.filtros.length && (
+                <p className="text-[12px] text-muted">Sin preguntas de filtro.</p>
+              )}
+            </div>
+          </div>
           <div className="md:col-span-2 flex justify-end gap-2">
             <Button variant="ghost" type="button" onClick={() => navigate('/requisiciones')}>Cancelar</Button>
             <Button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Crear requisición'}</Button>

@@ -18,6 +18,7 @@ import { crearServicioSuscripcionesGraph } from './modules/m365/suscripciones.se
 import { procesarLote, sincronizarDelta, sincronizarPlanner } from './modules/m365/m365.worker.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import { crearRepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
+import { crearRepoPlantillas } from './modules/notificaciones/plantillas.repository.js';
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { crearRepoS1 } from './modules/s1/s1.repository.js';
 import { crearRepoAuditoria } from './modules/auditoria/auditoria.repository.js';
@@ -30,6 +31,7 @@ import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
 const repoM365 = crearRepoM365(consultar);
 const outbox = crearRepoOutbox(consultar);
 const mensajes = crearRepoMensajes(consultar);
+const plantillas = crearRepoPlantillas(consultar);
 const s1 = crearRepoS1(consultar);
 const auditoria = crearRepoAuditoria(consultar);
 const expediente = crearRepoExpediente(consultar);
@@ -45,6 +47,7 @@ const notificaciones = crearServicioNotificaciones({
   }),
   maxDiario: config.mailMaxDiario,
   solicitudes,
+  plantillas,
 });
 const clienteM365 = crearClienteGraph({
   tenantId: config.azureTenantId,
@@ -99,6 +102,7 @@ const app = crearApp(
     m365: repoM365,
     outbox,
     mensajes,
+    plantillas,
     s1,
     auditoria,
     expediente,

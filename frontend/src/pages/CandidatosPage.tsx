@@ -72,6 +72,7 @@ export function CandidatosPage() {
                   <th className="px-4 py-3 font-medium">Teléfono</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Familia</th>
+                  <th className="px-4 py-3 font-medium">Tags</th>
                   <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
@@ -88,6 +89,13 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 tabular-nums text-muted whitespace-nowrap">{c.telefono}</td>
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {c.tags.length ? c.tags.map((tag) => (
+                          <span key={tag} className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] text-muted">{tag}</span>
+                        )) : <span className="text-muted">—</span>}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-3">
                         <Link to={`/candidatos/${c.id}`} className="underline underline-offset-4 hover:text-muted">

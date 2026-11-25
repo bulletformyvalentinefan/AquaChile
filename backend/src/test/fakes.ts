@@ -7,6 +7,7 @@ import type { CvPublico, Documento } from '../modules/documentos/documentos.mode
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { ClienteM365, DatosWorkspaceM365, EntradaOutbox, OperacionOutbox, WorkspaceM365 } from '../modules/m365/m365.model.js';
 import type { Mensaje, NuevoMensaje } from '../modules/notificaciones/notificaciones.model.js';
+import type { PlantillaMensajeEditada } from '../modules/notificaciones/plantillas.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Cargo, PerfilCargo, Requisicion } from '../modules/s1/s1.model.js';
 import type { EventoAuditoria } from '../modules/auditoria/auditoria.repository.js';
@@ -26,6 +27,7 @@ export const CANDIDATO: Candidato = {
   telefono: '+56 9 1111 1111',
   cargo: 'Operador de planta',
   familia: 'Operativo',
+  tags: [],
   creadoEn: '2026-10-01T00:00:00Z',
   actualizadoEn: '2026-10-01T00:00:00Z',
 };
@@ -68,6 +70,11 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     plannerEtag: null,
     informeIaEstado: 'pendiente',
     informeIaEn: null,
+    resultadoProceso: null,
+    motivoCierre: null,
+    cerradaEn: null,
+    cerradaPor: null,
+    etapaDesde: '2026-10-01T00:00:00Z',
     syncEstado: 'PENDIENTE_SYNC',
     lastSyncAt: null,
     creadoEn: '2026-10-01T00:00:00Z',
@@ -103,6 +110,7 @@ export function evaluacion(extra: Partial<Evaluacion> = {}): Evaluacion {
     fechaEvaluacion: '2026-10-05',
     resultado: 'Recomendado',
     observaciones: '',
+    competencias: [],
     estado: 'Borrador',
     creadoEn: '2026-10-05T00:00:00Z',
     actualizadoEn: '2026-10-05T00:00:00Z',
@@ -121,6 +129,9 @@ export function postulacion(extra: Partial<Postulacion> = {}): Postulacion {
     requisicionId: null,
     requisicionTitulo: null,
     fuente: 'portal',
+    campana: '',
+    respuestasFiltro: {},
+    filtroEstado: 'pendiente',
     consentimientoVersion: 'v1',
     motivoRechazo: null,
     mensaje: 'Me interesa trabajar en la planta.',
@@ -158,6 +169,7 @@ export function reposEnMemoria(
   const cvDatos = new Map<string, CvPublico>();
   const outboxDatos: EntradaOutbox[] = [];
   const mensajesCola: Mensaje[] = [];
+  const plantillasDatos: PlantillaMensajeEditada[] = [];
   const plantas = [{ id: 'a0000000-0000-4000-8000-000000000001', nombre: 'Puerto Montt' }];
   const familias = [{ id: 'b0000000-0000-4000-8000-000000000001', nombre: 'Operativo' }];
   const cargos: Cargo[] = [];
@@ -207,7 +219,9 @@ export function reposEnMemoria(
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
-        return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
+        const tag = f.tag?.toLowerCase();
+        return candidatosDatos.filter((c) => (!q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
+          && (!tag || c.tags.includes(tag)))
           .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
           .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200));
       },
@@ -242,6 +256,14 @@ export function reposEnMemoria(
           pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
           enProceso: datos.filter((s) => s.estado === 'En proceso').length,
           finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
+          contratados: datos.filter((s) => s.resultadoProceso === 'Contratado').length,
+          rechazados: datos.filter((s) => s.resultadoProceso === 'Rechazado').length,
+          desistidos: datos.filter((s) => s.resultadoProceso === 'Desistió').length,
+          sinResultado: datos.filter((s) => s.estado === 'Finalizada' && !s.resultadoProceso).length,
+          tiempoPromedioCierreDias: 0,
+          tiempoPromedioContratacionDias: 0,
+          tiempoPromedioEtapaDias: 0,
+          postulacionesNoCumplenFiltro: postulacionesDatos.filter((p) => p.filtroEstado === 'no_cumple').length,
         };
         if (usuario.rol === 'evaluador') {
           const mias = datos.filter((s) => s.responsableId === usuario.id);
@@ -346,6 +368,9 @@ export function reposEnMemoria(
           familia: d.familia,
           requisicionId: d.requisicionId ?? null,
           fuente: d.fuente,
+          campana: d.campana ?? '',
+          respuestasFiltro: d.respuestasFiltro ?? {},
+          filtroEstado: d.filtroEstado ?? 'pendiente',
           consentimientoVersion: d.consentimientoVersion,
           mensaje: d.mensaje,
           cvUrl: cv?.url ?? null,
@@ -633,6 +658,31 @@ export function reposEnMemoria(
         };
       },
     },
+    plantillas: {
+      async listar() {
+        return plantillasDatos;
+      },
+      async obtener(clave: string) {
+        return plantillasDatos.find((p) => p.clave === clave) ?? null;
+      },
+      async guardar(clave: string, asunto: string, cuerpo: string, actorId: string) {
+        const existente = plantillasDatos.find((p) => p.clave === clave);
+        const fila: PlantillaMensajeEditada = {
+          clave, asunto, cuerpo,
+          actualizadoEn: '2026-11-25T00:00:00Z',
+          actualizadoPor: actorId,
+        };
+        if (existente) Object.assign(existente, fila);
+        else plantillasDatos.push(fila);
+        return fila;
+      },
+      async eliminar(clave: string) {
+        const i = plantillasDatos.findIndex((p) => p.clave === clave);
+        if (i < 0) return false;
+        plantillasDatos.splice(i, 1);
+        return true;
+      },
+    },
     s1: {
       async catalogos() {
         return { plantas, familias, cargos };
@@ -719,6 +769,7 @@ export function reposEnMemoria(
           analistaId: datos.analistaId ?? null,
           analistaNombre: usuarios.find((u) => u.id === datos.analistaId)?.nombre ?? null,
           descripcion: datos.descripcion,
+          filtros: datos.filtros ?? [],
           motivoRechazo: null,
           creadoEn: '2026-11-20T00:00:00Z',
           actualizadoEn: '2026-11-20T00:00:00Z',
@@ -950,6 +1001,21 @@ export function reposEnMemoria(
         const i = datos.findIndex((s) => s.id === id);
         if (i < 0) return;
         datos[i] = { ...datos[i], informeIaEstado: estado, informeIaEn: estado === 'listo' ? '2026-11-21T00:00:00Z' : datos[i].informeIaEn };
+      },
+      async cerrar(id, datosCierre, actorId) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0 || (datos[i].estado === 'Finalizada' && datos[i].resultadoProceso)) return null;
+        datos[i] = {
+          ...datos[i],
+          estado: 'Finalizada',
+          etapaPlanner: 'Informe enviado',
+          resultadoProceso: datosCierre.resultado,
+          motivoCierre: datosCierre.motivo,
+          cerradaEn: '2026-11-25T00:00:00Z',
+          cerradaPor: actorId,
+          etapaDesde: '2026-11-25T00:00:00Z',
+        };
+        return datos[i];
       },
     },
   };

@@ -1,8 +1,8 @@
 # Cobertura de testing — AquaChile
 
-**Última verificación:** 2026-11-24.
+**Última verificación:** 2026-11-25.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 80 archivos y 478 pruebas en verde.
+**Resultado:** 83 archivos y 492 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 38 | 215 |
-| Backend | Vitest, Supertest, repositorios en memoria | 35 | 214 |
+| Frontend | Vitest, Testing Library, jsdom | 40 | 217 |
+| Backend | Vitest, Supertest, repositorios en memoria | 36 | 226 |
 | Asistente | Vitest, Supertest | 7 | 49 |
-| **Total** | | **80** | **478** |
+| **Total** | | **83** | **492** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -68,6 +68,8 @@ pnpm --filter frontend test:coverage
 | `src/pages/PostularPage.test.tsx` | Formulario público, validaciones y consentimiento. |
 | `src/pages/PlannerPage.test.tsx` | Tablero, filtros y movimiento de etapas. |
 | `src/pages/ArchivosPage.test.tsx` | Carpetas, carga y descarga de documentos. |
+| `src/pages/BancoTalentosPage.test.tsx` | Listado de candidatos y tags del banco de talentos. |
+| `src/pages/PlantillasPage.test.tsx` | Listado y guardado de plantillas editables. |
 | `src/context/SesionContext.test.ts` | Acceso a Salmi para los 4 roles y lectura de jefatura. |
 | `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión, evaluación y confirmación de entrevista. |
 | `src/pages/SolicitudesPage.test.tsx` | Listado, filtros, vistas guardadas, asignación masiva y enlaces. |
@@ -115,6 +117,7 @@ pnpm --filter backend test
 | `src/modules/asistente/asistente.confirmacion.test.ts` | Ejecución, expiración e idempotencia de propuestas. |
 | `src/modules/asistente/asistente.herramientas.test.ts` | Catálogo y validación de herramientas por rol. |
 | `src/modules/asistente/asistente.cliente.test.ts` | Timeout, errores y fallback del cliente interno. |
+| `src/modules/notificaciones/plantillas.test.ts` | CRUD de plantillas, permisos e interpolación de variables. |
 | `src/modules/candidatos/candidatos.test.ts` | Validaciones, duplicados y recursos inexistentes. |
 | `src/modules/candidatos/candidatos.repository.test.ts` | Búsqueda por correo e índices. |
 | `src/modules/solicitudes/solicitudes.test.ts` | Transiciones, responsable, confirmación de entrevista, roles y conflictos. |

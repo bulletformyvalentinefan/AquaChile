@@ -17,7 +17,7 @@ describe('dashboard', () => {
     );
     const r = await request(crearApp(repos)).get('/api/dashboard').set(como(ANALISTA));
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
+    expect(r.body).toMatchObject({
       alcance: 'global',
       indicadores: {
         totalCandidatos: 1,
@@ -33,7 +33,7 @@ describe('dashboard', () => {
 
   it('devuelve ceros cuando no hay solicitudes', async () => {
     const r = await request(crearApp(reposEnMemoria())).get('/api/dashboard').set(como(ANALISTA));
-    expect(r.body).toEqual({
+    expect(r.body).toMatchObject({
       alcance: 'global',
       indicadores: {
         totalCandidatos: 1,
@@ -76,7 +76,7 @@ describe('dashboard', () => {
 
     const r = await request(app).get('/api/dashboard').set(como(JEFATURA));
     expect(r.body.alcance).toBe('jefatura');
-    expect(r.body.indicadores).toEqual({ totalCandidatos: 1, pendientes: 0, enProceso: 1, finalizadas: 0 });
+    expect(r.body.indicadores).toMatchObject({ totalCandidatos: 1, pendientes: 0, enProceso: 1, finalizadas: 0 });
     expect(r.body.requisiciones).toMatchObject({ total: 1, enRevision: 1, publicadas: 0, cerradas: 0 });
     expect(r.body.requisiciones.items[0]).toMatchObject({ titulo: 'Operador de planta', estado: 'borrador' });
   });

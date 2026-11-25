@@ -21,7 +21,18 @@ const GLOBAL = `
     (select count(*) from postulaciones where estado = 'Pendiente')::int as "postulacionesPendientes",
     (select count(*) from solicitudes where responsable_id is null)::int as "sinResponsable",
     (select count(*) from solicitudes
-      where estado <> 'Finalizada' and actualizado_en < now() - interval '7 days')::int as "estancadas"`;
+      where estado <> 'Finalizada' and actualizado_en < now() - interval '7 days')::int as "estancadas",
+    (select count(*) from solicitudes where resultado_proceso = 'Contratado')::int as "contratados",
+    (select count(*) from solicitudes where resultado_proceso = 'Rechazado')::int as "rechazados",
+    (select count(*) from solicitudes where resultado_proceso = 'Desistió')::int as "desistidos",
+    (select count(*) from solicitudes where estado = 'Finalizada' and resultado_proceso is null)::int as "sinResultado",
+    (select coalesce(round(avg(extract(epoch from (cerrada_en - creado_en)) / 86400)::numeric, 1), 0)
+       from solicitudes where cerrada_en is not null)::float as "tiempoPromedioCierreDias",
+    (select coalesce(round(avg(extract(epoch from (cerrada_en - creado_en)) / 86400)::numeric, 1), 0)
+       from solicitudes where resultado_proceso = 'Contratado')::float as "tiempoPromedioContratacionDias",
+    (select coalesce(round(avg(extract(epoch from (now() - etapa_desde)) / 86400)::numeric, 1), 0)
+       from solicitudes where estado <> 'Finalizada')::float as "tiempoPromedioEtapaDias",
+    (select count(*) from postulaciones where filtro_estado = 'no_cumple')::int as "postulacionesNoCumplenFiltro"`;
 
 const ASIGNADO = `
   select
@@ -69,6 +80,14 @@ export function crearRepoDashboard(consultar: Consultar): RepoDashboard {
             pendientes: global.pendientes,
             enProceso: global.enProceso,
             finalizadas: global.finalizadas,
+            contratados: global.contratados,
+            rechazados: global.rechazados,
+            desistidos: global.desistidos,
+            sinResultado: global.sinResultado,
+            tiempoPromedioCierreDias: global.tiempoPromedioCierreDias,
+            tiempoPromedioContratacionDias: global.tiempoPromedioContratacionDias,
+            tiempoPromedioEtapaDias: global.tiempoPromedioEtapaDias,
+            postulacionesNoCumplenFiltro: global.postulacionesNoCumplenFiltro,
           },
           requisiciones: { ...conteo, items },
         };

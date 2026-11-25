@@ -19,6 +19,8 @@ export const FAMILIAS_CARGO = [
 
 export const ESTADOS_SOLICITUD = ['Pendiente', 'En proceso', 'Finalizada'] as const;
 
+export const RESULTADOS_PROCESO = ['Contratado', 'Rechazado', 'Desistió', 'Cerrado'] as const;
+
 export const ETAPAS_PLANNER = [
   'Evaluación Recibida',
   'Entrevista Agendada',

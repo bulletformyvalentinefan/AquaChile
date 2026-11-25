@@ -18,7 +18,9 @@ const cargoNormalizado = (columna: string) =>
 const SELECT = `
   select p.id, p.nombre, p.correo, p.telefono, p.cargo, p.familia,
          p.requisicion_id as "requisicionId", r.titulo as "requisicionTitulo",
-         p.fuente, p.consentimiento_version as "consentimientoVersion",
+         p.fuente, p.campana, p.respuestas_filtro as "respuestasFiltro",
+         p.filtro_estado as "filtroEstado",
+         p.consentimiento_version as "consentimientoVersion",
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
          resp.responsable_nombre as "responsableNombre",
@@ -65,12 +67,14 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
     async crear(d, cv) {
       const [{ id }] = await consultar<{ id: string }>(
         `insert into postulaciones
-           (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, consentimiento_version, mensaje,
+           (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, campana,
+            respuestas_filtro, filtro_estado, consentimiento_version, mensaje,
             cv_url, cv_nombre, cv_mime, cv_bytes, cv_item_id)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) returning id`,
         [
           d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.requisicionId ?? null,
-          d.fuente, d.consentimientoVersion, d.mensaje,
+          d.fuente, d.campana, JSON.stringify(d.respuestasFiltro ?? {}), d.filtroEstado ?? 'pendiente',
+          d.consentimientoVersion, d.mensaje,
           cv?.url ?? null, cv?.nombre ?? null, cv?.mime ?? null, cv?.bytes ?? null, cv?.itemId ?? null,
         ],
       );

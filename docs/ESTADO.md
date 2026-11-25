@@ -1,6 +1,6 @@
 # Estado del producto
 
-> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-24).
+> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-25).
 >
 > **Datos:** exclusivamente sintéticos. No es un servicio real de empleo.
 
@@ -12,7 +12,8 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 |---|---|---|
 | Postulación pública y triaje | Implementado | `PostularPage`, `PostulacionesPage`, módulo `postulaciones` |
 | Candidatos y solicitudes | Implementado | `CandidatosPage`, `SolicitudesPage`, `SolicitudDetallePage` |
-| Evaluaciones | Implementado | `EvaluacionSeccion`, módulo `evaluaciones` |
+| Evaluaciones | Implementado | `EvaluacionSeccion`, scorecard por competencias, módulo `evaluaciones` |
+| ATS básico | Implementado | Cierre con resultado, knockout, banco de talentos, origen/campaña, plantillas y métricas |
 | Planner y SharePoint | Implementado | `PlannerPage`, `ArchivosPage`, módulo `m365` |
 | Correos y notificaciones | Implementado | módulo `notificaciones`, Brevo, `.ics` |
 | Teams, transcripción e informe IA | Implementado | `m365.worker`, `MOTOR_INFORME_IA.md` |
@@ -42,9 +43,9 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **80 archivos y 478 pruebas en verde** (2026-11-24).
-- Backend: 35 archivos, 214 pruebas.
-- Frontend: 38 archivos, 215 pruebas.
+- **83 archivos y 492 pruebas en verde** (2026-11-25).
+- Backend: 36 archivos, 226 pruebas.
+- Frontend: 40 archivos, 217 pruebas.
 - Asistente: 7 archivos, 49 pruebas.
 
 ```bash

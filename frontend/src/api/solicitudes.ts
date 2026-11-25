@@ -1,4 +1,4 @@
-import type { ConfirmacionEntrevista, EstadoSolicitud, EtapaPlanner, EventoAuditoria, FiltrosSolicitud, NuevaSolicitud, Solicitud } from '../lib/types';
+import type { ConfirmacionEntrevista, EstadoSolicitud, EtapaPlanner, EventoAuditoria, FiltrosSolicitud, NuevaSolicitud, ResultadoProceso, Solicitud } from '../lib/types';
 import { pedir, query } from './cliente';
 
 // Convierte el formulario al formato de la API (vacíos → null/omitidos).
@@ -28,6 +28,16 @@ export const apiSolicitudes = {
     pedir<Solicitud>(`/api/solicitudes/${id}`, { method: 'PUT', body: JSON.stringify(cambios) }),
   cambiarEstado: (id: string, estado: EstadoSolicitud) =>
     pedir<Solicitud>(`/api/solicitudes/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado }) }),
+  cerrar: (id: string, resultado: ResultadoProceso, motivo: string) =>
+    pedir<Solicitud>(`/api/solicitudes/${id}/cierre`, {
+      method: 'PATCH',
+      body: JSON.stringify({ resultado, motivo }),
+    }),
+  cerrarMasivo: (ids: string[], resultado: ResultadoProceso, motivo: string) =>
+    pedir<{ cerradas: string[]; errores: { id: string; error: string }[] }>('/api/solicitudes/cierre', {
+      method: 'PATCH',
+      body: JSON.stringify({ ids, resultado, motivo }),
+    }),
   moverPlanner: (id: string, etapa: EtapaPlanner, fechaEntrevista?: string | null) =>
     pedir<Solicitud>(`/api/solicitudes/${id}/planner`, {
       method: 'PATCH',

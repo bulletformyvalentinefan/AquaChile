@@ -20,6 +20,7 @@ truncate table
   public.eventos_auditoria,
   public.mensajes,
   public.correos_bloqueados,
+  public.plantillas_mensaje,
   public.acceso_candidato,
   public.solicitudes_derecho,
   public.conversacion_mensajes,
@@ -270,7 +271,7 @@ join seed_preguntas_familia f using (familia);
 -- 5. Requisiciones --------------------------------------------------------
 insert into public.requisiciones
   (id, codigo, titulo, planta_id, cargo_id, cargo, familia, headcount, prioridad,
-   fecha_requerida, estado, solicitante_id, analista_id, descripcion, creado_en, actualizado_en)
+   fecha_requerida, estado, solicitante_id, analista_id, descripcion, filtros, creado_en, actualizado_en)
 select
   ('60000000-0000-4000-8000-' || lpad(r.n::text, 12, '0'))::uuid,
   'REQ-2026-' || lpad(r.n::text, 3, '0'),
@@ -286,6 +287,11 @@ select
   '00000000-0000-4000-8000-000000000005'::uuid,
   '00000000-0000-4000-8000-000000000002'::uuid,
   r.descripcion,
+  case
+    when r.n = 1 then '[{"id":"disponibilidad-turnos","pregunta":"¿Tienes disponibilidad para turnos rotativos?","respuestaEsperada":true,"excluyente":true}]'::jsonb
+    when r.n = 4 then '[{"id":"experiencia-equipos","pregunta":"¿Has coordinado equipos de al menos 10 personas?","respuestaEsperada":true,"excluyente":false}]'::jsonb
+    else '[]'::jsonb
+  end,
   timestamptz '2026-08-01 09:00:00+00' + ((r.n - 1) * interval '5 days'),
   timestamptz '2026-08-01 09:00:00+00' + ((r.n - 1) * interval '5 days')
 from (values
@@ -380,29 +386,45 @@ cross join (values (array[
   'Klein','Larraín','Medina','Muñoz','Ojeda','Poblete','Ramos','Ríos','Sáez','Vera'
 ])) as m(maternos);
 
-insert into public.candidatos (id, nombre, correo, telefono, cargo, familia, creado_en, actualizado_en)
+insert into public.candidatos (id, nombre, correo, telefono, cargo, familia, tags, creado_en, actualizado_en)
 select
   ('10000000-0000-4000-8000-' || lpad(pos::text, 12, '0'))::uuid,
   nombre, correo, telefono, cargo, familia,
+  case
+    when pos % 4 = 0 then array['turnos', 'seguridad']
+    when pos % 4 = 1 then array['liderazgo', 'indicadores']
+    when pos % 4 = 2 then array['trabajo en equipo', 'operaciones']
+    else '{}'::text[]
+  end,
   fecha::timestamp with time zone, fecha::timestamp with time zone
 from seed_personas
 where pos <= 60;
 
 insert into public.solicitudes
   (id, candidato_id, cargo, familia, fecha_solicitud, estado, responsable_id, observaciones,
-   etapa_planner, fecha_entrevista, creado_en, actualizado_en)
+   etapa_planner, fecha_entrevista, resultado_proceso, motivo_cierre, cerrada_en, cerrada_por,
+   creado_en, actualizado_en)
 select
   ('20000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid,
   ('10000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid,
   p.cargo, p.familia, p.fecha, p.estado_solicitud,
   u.id, p.obs, p.etapa, p.entrevista,
+  case
+    when p.pos <= 40 then null
+    when p.pos % 3 = 2 then 'Rechazado'
+    when p.pos % 5 = 0 then 'Desistió'
+    else 'Contratado'
+  end,
+  case when p.pos > 40 then 'Resultado registrado en el cierre del proceso.' else null end,
+  case when p.pos > 40 then (p.fecha + 21)::timestamp with time zone else null end,
+  case when p.pos > 40 then '00000000-0000-4000-8000-000000000002'::uuid else null end,
   p.fecha::timestamp with time zone, p.fecha::timestamp with time zone
 from seed_personas p
 left join public.usuarios u on u.correo = p.responsable
 where p.pos <= 60;
 
 -- 7. Evaluaciones ---------------------------------------------------------
-insert into public.evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado, creado_en, actualizado_en)
+insert into public.evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, competencias, estado, creado_en, actualizado_en)
 select
   ('20000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid,
   p.fecha + 14,
@@ -410,6 +432,10 @@ select
   case when p.estado_solicitud = 'Finalizada'
     then 'Entrevista y pruebas aplicadas. Informe de selección enviado a la jefatura.'
     else 'Entrevista realizada. Se está completando el informe de selección.' end,
+  jsonb_build_array(
+    jsonb_build_object('competencia', 'Seguridad', 'nota', 4, 'evidencia', 'Aplica los controles críticos y detiene la tarea ante un riesgo.'),
+    jsonb_build_object('competencia', 'Trabajo en equipo', 'nota', 4, 'evidencia', 'Coordina con otras áreas y deja acuerdos documentados.')
+  ),
   case when p.estado_solicitud = 'Finalizada' then 'Completada' else 'Borrador' end,
   (p.fecha + 14)::timestamp with time zone,
   (p.fecha + 14)::timestamp with time zone
@@ -419,7 +445,8 @@ where p.pos between 21 and 60;
 -- 8. Postulaciones --------------------------------------------------------
 insert into public.postulaciones
   (id, nombre, correo, telefono, cargo, familia, mensaje, estado, consentimiento_en,
-   creado_en, actualizado_en, requisicion_id, fuente, consentimiento_version, motivo_rechazo)
+   creado_en, actualizado_en, requisicion_id, fuente, campana, respuestas_filtro, filtro_estado,
+   consentimiento_version, motivo_rechazo)
 select
   ('30000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid,
   p.nombre, p.correo, p.telefono, p.cargo, p.familia,
@@ -434,7 +461,15 @@ select
   (p.fecha - 6)::timestamp with time zone,
   (p.fecha - 6)::timestamp with time zone,
   (select r.id from public.requisiciones r where r.cargo = p.cargo and r.estado = 'publicada' limit 1),
-  'portal', 'v1',
+  case when p.pos % 3 = 0 then 'linkedin' when p.pos % 3 = 1 then 'google' else 'portal' end,
+  case when p.pos % 2 = 0 then 'empleos-2026' else '' end,
+  '{}'::jsonb,
+  case
+    when p.pos % 7 = 0 then 'no_cumple'
+    when p.pos % 5 = 0 then 'cumple'
+    else 'pendiente'
+  end,
+  'v1',
   case when p.estado_postulacion = 'Rechazada'
     then 'El perfil no cumple los requisitos mínimos de experiencia para el cargo.'
     else null end

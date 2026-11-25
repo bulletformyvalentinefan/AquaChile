@@ -7,6 +7,7 @@ function aCuerpo(d: FormularioEvaluacion) {
     fechaEvaluacion: d.fechaEvaluacion || undefined,
     resultado: d.resultado,
     observaciones: d.observaciones.trim(),
+    competencias: d.competencias,
     estado: d.estado,
   };
 }

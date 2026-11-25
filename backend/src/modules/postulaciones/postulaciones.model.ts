@@ -16,6 +16,9 @@ export interface Postulacion {
   requisicionId: string | null;
   requisicionTitulo: string | null;
   fuente: string;
+  campana: string;
+  respuestasFiltro: Record<string, boolean>;
+  filtroEstado: 'pendiente' | 'cumple' | 'no_cumple';
   consentimientoVersion: string;
   motivoRechazo: string | null;
   mensaje: string;
@@ -71,6 +74,9 @@ export const crearPostulacionSchema = z.object({
   familia,
   requisicionId: z.uuid().optional(),
   fuente: z.string().trim().max(60).default('portal'),
+  campana: z.string().trim().max(80).default(''),
+  respuestasFiltro: z.record(z.string().max(40), z.boolean()).default({}),
+  filtroEstado: z.enum(['pendiente', 'cumple', 'no_cumple']).optional(),
   consentimientoVersion: z.string().trim().max(20).default('v1'),
   mensaje,
   cv,

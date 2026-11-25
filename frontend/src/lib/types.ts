@@ -4,6 +4,7 @@ import type {
   ETAPAS_PLANNER,
   FAMILIAS_CARGO,
   RESULTADOS_EVALUACION,
+  RESULTADOS_PROCESO,
   ROLES,
 } from './catalogos';
 
@@ -13,6 +14,7 @@ export type EtapaPlanner = (typeof ETAPAS_PLANNER)[number];
 export type ConfirmacionEntrevista = 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
 export type ResultadoEvaluacion = (typeof RESULTADOS_EVALUACION)[number];
 export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[number];
+export type ResultadoProceso = (typeof RESULTADOS_PROCESO)[number];
 export type Rol = (typeof ROLES)[number];
 
 export interface Usuario {
@@ -29,6 +31,7 @@ export interface Candidato {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo;
+  tags: string[];
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -39,6 +42,7 @@ export interface NuevoCandidato {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo | '';
+  tags: string[];
 }
 
 export interface Solicitud {
@@ -68,6 +72,11 @@ export interface Solicitud {
   sharepointFolderPath: string | null;
   plannerTaskId: string | null;
   informeIaEstado: string;
+  resultadoProceso: ResultadoProceso | null;
+  motivoCierre: string | null;
+  cerradaEn: string | null;
+  cerradaPor: string | null;
+  etapaDesde: string;
   syncEstado: string;
   lastSyncAt: string | null;
   creadoEn: string;
@@ -109,6 +118,9 @@ export interface Postulacion {
   requisicionId: string | null;
   requisicionTitulo: string | null;
   fuente: string;
+  campana: string;
+  respuestasFiltro: Record<string, boolean>;
+  filtroEstado: 'pendiente' | 'cumple' | 'no_cumple';
   consentimientoVersion: string;
   motivoRechazo: string | null;
   mensaje: string;
@@ -129,6 +141,9 @@ export interface NuevaPostulacion {
   cargo: string;
   familia: FamiliaCargo | '';
   requisicionId?: string;
+  fuente?: string;
+  campana?: string;
+  respuestasFiltro?: Record<string, boolean>;
   mensaje: string;
   cvArchivo: File | null;
   consentimiento: boolean;
@@ -173,6 +188,13 @@ export interface PerfilCargo {
   creadoEn: string;
 }
 
+export interface FiltroRequisicion {
+  id: string;
+  pregunta: string;
+  respuestaEsperada: boolean;
+  excluyente: boolean;
+}
+
 export interface Requisicion {
   id: string;
   codigo: string;
@@ -191,6 +213,7 @@ export interface Requisicion {
   analistaId: string | null;
   analistaNombre: string | null;
   descripcion: string;
+  filtros: FiltroRequisicion[];
   motivoRechazo: string | null;
   creadoEn: string;
   actualizadoEn: string;
@@ -212,6 +235,7 @@ export interface NuevaRequisicion {
   fechaRequerida?: string | null;
   descripcion: string;
   analistaId?: string | null;
+  filtros: FiltroRequisicion[];
 }
 
 export interface Mensaje {
@@ -230,6 +254,18 @@ export interface Mensaje {
   metadata: Record<string, unknown>;
   creadoEn: string;
   enviadoEn: string | null;
+}
+
+export interface PlantillaMensajeVista {
+  clave: string;
+  nombre: string;
+  variables: string[];
+  ejemplo: string;
+  asunto: string;
+  cuerpo: string;
+  actualizadoEn: string;
+  actualizadoPor: string | null;
+  personalizada: boolean;
 }
 
 export interface EventoAuditoria {
@@ -280,12 +316,19 @@ export interface MiPostulacion {
   derechos: { id: string; tipo: string; detalle: string; estado: string; creadoEn: string }[];
 }
 
+export interface CompetenciaEvaluacion {
+  competencia: string;
+  nota: number;
+  evidencia: string;
+}
+
 export interface Evaluacion {
   id: string;
   solicitudId: string;
   fechaEvaluacion: string; // YYYY-MM-DD
   resultado: ResultadoEvaluacion;
   observaciones: string;
+  competencias: CompetenciaEvaluacion[];
   estado: EstadoEvaluacion;
   creadoEn: string;
   actualizadoEn: string;
@@ -295,6 +338,7 @@ export interface FormularioEvaluacion {
   fechaEvaluacion: string;
   resultado: ResultadoEvaluacion | '';
   observaciones: string;
+  competencias: CompetenciaEvaluacion[];
   estado: EstadoEvaluacion;
 }
 
@@ -322,6 +366,14 @@ export interface IndicadoresGlobales {
   postulacionesPendientes: number;
   sinResponsable: number;
   estancadas: number;
+  contratados: number;
+  rechazados: number;
+  desistidos: number;
+  sinResultado: number;
+  tiempoPromedioCierreDias: number;
+  tiempoPromedioContratacionDias: number;
+  tiempoPromedioEtapaDias: number;
+  postulacionesNoCumplenFiltro: number;
 }
 
 export interface IndicadoresEvaluador {

@@ -4,8 +4,10 @@ import {
   ESTADOS_SOLICITUD,
   ETAPAS_PLANNER,
   FAMILIAS_CARGO,
+  RESULTADOS_PROCESO,
   type EstadoSolicitud,
   type EtapaPlanner,
+  type ResultadoProceso,
 } from '../../catalogos.js';
 import { paginacion } from '../../paginacion.js';
 
@@ -41,6 +43,11 @@ export interface Solicitud {
   plannerEtag: string | null;
   informeIaEstado: 'pendiente' | 'procesando' | 'listo' | 'error';
   informeIaEn: string | null;
+  resultadoProceso: ResultadoProceso | null;
+  motivoCierre: string | null;
+  cerradaEn: string | null;
+  cerradaPor: string | null;
+  etapaDesde: string;
   syncEstado: string;
   lastSyncAt: string | null;
   creadoEn: string;
@@ -88,6 +95,19 @@ export const moverPlannerSchema = z.object({
   fechaEntrevista: z.iso.date({ error: 'Fecha de entrevista inválida' }).nullable().optional(),
 });
 export type MoverPlanner = z.infer<typeof moverPlannerSchema>;
+
+export const cierreSolicitudSchema = z.object({
+  resultado: z.enum(RESULTADOS_PROCESO, { error: 'Selecciona un resultado del proceso' }),
+  motivo: z.string().trim().max(2000, { error: 'Máximo 2000 caracteres' }).default(''),
+}).refine((d) => d.resultado === 'Contratado' || d.motivo.length >= 5, {
+  error: 'Explica el motivo del cierre',
+  path: ['motivo'],
+});
+export type CierreSolicitud = z.infer<typeof cierreSolicitudSchema>;
+
+export const cierreMasivoSchema = cierreSolicitudSchema.and(z.object({
+  ids: z.array(z.uuid({ error: 'Solicitud inválida' })).min(1, { error: 'Selecciona al menos una solicitud' }).max(100),
+}));
 
 export const registrarEntrevistaSchema = z.object({
   fecha: z.iso.date({ error: 'Fecha de entrevista inválida' }),

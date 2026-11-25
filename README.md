@@ -14,7 +14,7 @@
   <a href="docs/despliegue/K3S.md">Operación</a>
 </p>
 
-> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-24) · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-25) · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
 
 ---
 
@@ -33,16 +33,17 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Área | Capacidad |
 |---|---|
 | Captación | Formulario público de prueba, consentimiento y enlace sintético de CV opcional. |
-| Requisiciones | Flujo borrador → aprobación → publicación, con catálogo de plantas, cargos y familias. |
-| Portal de empleo | Listado público de vacantes publicadas y postulación ligada a la vacante. |
+| Requisiciones | Flujo borrador → aprobación → publicación, con catálogo de plantas, cargos, familias y preguntas de filtro excluyentes. |
+| Portal de empleo | Listado público de vacantes publicadas, postulación ligada a la vacante y knockout automático. |
 | Perfiles de cargo | Competencias, tests y preguntas versionadas por cargo. |
-| Triaje | Bandeja de postulaciones, aceptación o rechazo y conversión a candidato y solicitud. |
-| Candidatos | Registro, edición, búsqueda y consulta de antecedentes. |
-| Solicitudes | Creación, asignación de responsable, estados, filtros y seguimiento. |
-| Evaluaciones | Registro de fecha, resultado, observaciones y actualización. |
+| Triaje | Bandeja de postulaciones, aceptación o rechazo, marca de filtro y origen/campaña. |
+| Candidatos | Registro, edición, búsqueda, tags de habilidades y banco de talentos. |
+| Solicitudes | Creación, asignación masiva, estados, filtros, seguimiento y cierre con resultado. |
+| Evaluaciones | Registro de fecha, resultado, observaciones y scorecard por competencias. |
 | Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
-| Archivos | Navegador único de la biblioteca real de SharePoint: `Año / Mes / Nombre - Cargo`. |
-| Analítica | Dashboard con cuatro indicadores del proceso. |
+| Archivos | Navegador único de la biblioteca real de SharePoint: `Evaluador / Año / Mes / Nombre - Cargo`. |
+| Analítica | Dashboard con embudo, resultados, time-to-hire, time-in-stage y SLA. |
+| Comunicaciones | Plantillas editables con variables y overrides en base de datos. |
 | Asistente IA | Salmi para los 4 roles internos, con herramientas y datos filtrados según el rol, guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 | Expediente | Vista consolidada con timeline, documentos, comunicaciones y próxima acción. |
@@ -96,7 +97,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **80 archivos y 459 pruebas**; CI por paquete y `docs:check`.
+- **83 archivos y 492 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -173,7 +174,7 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **80 archivos y 459 pruebas en verde** al 2026-11-24.
+- **83 archivos y 492 pruebas en verde** al 2026-11-25.
 - **Frontend:** 38 archivos y 199 pruebas con Vitest y Testing Library.
 - **Backend:** 35 archivos y 211 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.

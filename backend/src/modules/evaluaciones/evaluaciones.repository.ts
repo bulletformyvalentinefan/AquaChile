@@ -13,7 +13,7 @@ export interface RepoEvaluaciones {
 const SELECT = `
   select id, solicitud_id as "solicitudId",
          to_char(fecha_evaluacion, 'YYYY-MM-DD') as "fechaEvaluacion",
-         resultado, observaciones, estado,
+         resultado, observaciones, competencias, estado,
          creado_en as "creadoEn", actualizado_en as "actualizadoEn"
     from evaluaciones`;
 
@@ -22,6 +22,7 @@ const COLUMNAS: Record<string, string> = {
   fechaEvaluacion: 'fecha_evaluacion',
   resultado: 'resultado',
   observaciones: 'observaciones',
+  competencias: 'competencias',
   estado: 'estado',
 };
 
@@ -47,9 +48,9 @@ export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
 
     async crear(d) {
       const [{ id }] = await consultar<{ id: string }>(
-        `insert into evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, estado)
-         values ($1, coalesce($2::date, current_date), $3, $4, $5) returning id`,
-        [d.solicitudId, d.fechaEvaluacion ?? null, d.resultado, d.observaciones, d.estado],
+        `insert into evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, competencias, estado)
+         values ($1, coalesce($2::date, current_date), $3, $4, $5, $6) returning id`,
+        [d.solicitudId, d.fechaEvaluacion ?? null, d.resultado, d.observaciones, JSON.stringify(d.competencias ?? []), d.estado],
       );
       return (await repo.obtener(id))!;
     },
@@ -59,7 +60,7 @@ export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
       const p = (valor: unknown) => `$${params.push(valor)}`;
       const sets = Object.entries(cambios)
         .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
-        .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+        .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(campo === 'competencias' ? JSON.stringify(valor) : valor)}`);
       const filas = await consultar<{ id: string }>(
         `update evaluaciones set ${[...sets, 'actualizado_en = now()'].join(', ')} where id = ${p(id)} returning id`,
         params,

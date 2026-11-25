@@ -12,7 +12,12 @@ vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 
 const global = {
   alcance: 'global' as const,
-  indicadores: { totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3, postulacionesPendientes: 4, sinResponsable: 1, estancadas: 2 },
+  indicadores: {
+    totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3,
+    postulacionesPendientes: 4, sinResponsable: 1, estancadas: 2,
+    contratados: 1, rechazados: 1, desistidos: 0, sinResultado: 1,
+    tiempoPromedioCierreDias: 12.5, tiempoPromedioContratacionDias: 15, tiempoPromedioEtapaDias: 3.2, postulacionesNoCumplenFiltro: 0,
+  },
 };
 
 beforeEach(() => {
@@ -31,9 +36,9 @@ describe('InicioPage', () => {
     expect(solicitudes.listar).toHaveBeenCalledWith({ limit: 5 });
   });
 
-  it('muestra los siete indicadores globales', async () => {
+  it('muestra los indicadores globales', async () => {
     renderEn(<InicioPage />);
-    expect(screen.getAllByText('Cargando')).toHaveLength(7);
+    expect(screen.getAllByText('Cargando')).toHaveLength(13);
     expect(await screen.findByText('6')).toBeInTheDocument();
     expect(screen.getByText('Postulaciones Por Triar')).toBeInTheDocument();
     expect(await screen.findByText('Aún no hay solicitudes.')).toBeInTheDocument();
@@ -44,7 +49,7 @@ describe('InicioPage', () => {
     renderEn(<InicioPage />);
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
     expect(screen.getByText('Candidatos Registrados')).toBeInTheDocument();
-    expect(screen.getAllByText('—')).toHaveLength(7);
+    expect(screen.getAllByText('—')).toHaveLength(13);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
     // No se muestra como vacío lo que en realidad falló.
     expect(screen.queryByText('Aún no hay solicitudes.')).not.toBeInTheDocument();

@@ -80,3 +80,33 @@ describe('evaluaciones', () => {
     expect((await request(crearApp(repos)).post('/api/evaluaciones').set(como(ANALISTA)).send(cuerpo(repos.datos[0].id))).status).toBe(403);
   });
 });
+
+describe('scorecard por competencias', () => {
+  const competencias = [
+    { competencia: 'Seguridad', nota: 4, evidencia: 'Detuvo una línea por una guarda.' },
+    { competencia: 'Trabajo en equipo', nota: 5, evidencia: 'Coordinó mantención y producción.' },
+  ];
+
+  it('guarda y devuelve las competencias evaluadas', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
+    const r = await request(crearApp(repos))
+      .post('/api/evaluaciones')
+      .set(como(EVALUADORA))
+      .send(cuerpo(repos.datos[0].id, { competencias }));
+
+    expect(r.status).toBe(201);
+    expect(r.body.competencias).toEqual(competencias);
+    expect(repos.evaluacionesDatos[0].competencias).toEqual(competencias);
+  });
+
+  it('rechaza notas fuera de rango y competencias repetidas', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id })]);
+    const app = crearApp(repos);
+    expect((await request(app).post('/api/evaluaciones').set(como(EVALUADORA)).send(cuerpo(repos.datos[0].id, {
+      competencias: [{ competencia: 'Seguridad', nota: 6, evidencia: '' }],
+    }))).status).toBe(400);
+    expect((await request(app).post('/api/evaluaciones').set(como(EVALUADORA)).send(cuerpo(repos.datos[0].id, {
+      competencias: [competencias[0], competencias[0]],
+    }))).status).toBe(400);
+  });
+});

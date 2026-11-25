@@ -6,6 +6,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [ATS básico: cierre, scorecard y banco de talentos] — 2026-11-25
+
+### Added
+- Cierre de proceso con resultado (`Contratado`, `Rechazado`, `Desistió`, `Cerrado`), motivo, actor y fecha; cierre masivo.
+- Scorecard por competencias en la evaluación, usando la pauta del perfil aprobado del cargo.
+- Preguntas de filtro por requisición con respuesta esperada y knockout `cumple / no_cumple`.
+- Tags/habilidades de candidatos y página de banco de talentos.
+- Origen y campaña de postulación, capturados desde UTM en el formulario público.
+- Métricas de time-to-hire, tiempo promedio de cierre, tiempo en etapa y estancadas.
+- Plantillas de correo editables con variables y restauración al texto base.
+
+### Fixed
+- El cierre y las métricas distinguen resultados reales en lugar de un `Finalizada` genérico.
+
+### Verification
+- 83 archivos y 492 pruebas (backend 226, frontend 217, asistente 49).
+- `pnpm build` y `pnpm docs:check` en verde.
+
+---
+
 ## [Chat del asistente tipo copiloto] — 2026-11-23
 
 ### Changed

@@ -35,6 +35,9 @@ import { rutasWebhooksGraph } from './modules/m365/webhooks.routes.js';
 import type { ServicioSuscripcionesGraph } from './modules/m365/suscripciones.service.js';
 import { crearProveedorCorreo } from './modules/notificaciones/notificaciones.proveedor.js';
 import type { RepoMensajes } from './modules/notificaciones/notificaciones.repository.js';
+import type { RepoPlantillas } from './modules/notificaciones/plantillas.repository.js';
+import { crearServicioPlantillas } from './modules/notificaciones/plantillas.service.js';
+import { rutasPlantillas } from './modules/notificaciones/plantillas.routes.js';
 import { rutasNotificaciones, rutasSoportePublico, rutasWebhookBrevo } from './modules/notificaciones/notificaciones.routes.js';
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import type { ServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
@@ -74,6 +77,7 @@ export interface Repositorios {
   m365: RepoM365;
   outbox: RepoOutbox;
   mensajes: RepoMensajes;
+  plantillas: RepoPlantillas;
   s1: RepoS1;
   auditoria: RepoAuditoria;
   expediente: RepoExpediente;
@@ -272,6 +276,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
   app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(servicioPostulaciones));
   app.use('/api/notificaciones', exigirSesion, rutasNotificaciones(notificaciones));
+  app.use('/api/plantillas', rutasPlantillas(crearServicioPlantillas(repos.plantillas)));
   app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
   app.use((_req, res) => {

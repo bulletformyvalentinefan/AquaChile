@@ -7,6 +7,7 @@ import type { FiltrosMensaje } from './notificaciones.model.js';
 import { construirMensaje, type DatosPlantilla } from './notificaciones.plantillas.js';
 import type { ErrorEnvio, ProveedorCorreo } from './notificaciones.proveedor.js';
 import type { RepoMensajes } from './notificaciones.repository.js';
+import type { RepoPlantillas } from './plantillas.repository.js';
 
 export interface EntradaNotificacion {
   plantilla: PlantillaMensaje;
@@ -18,14 +19,15 @@ export interface EntradaNotificacion {
   metadata?: Record<string, unknown>;
 }
 
-export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, solicitudes }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number; solicitudes?: RepoSolicitudes }) {
+export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, solicitudes, plantillas }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number; solicitudes?: RepoSolicitudes; plantillas?: RepoPlantillas }) {
   return {
     // Encola sin bloquear ni romper la operación de negocio si el correo falla.
     async encolar(entrada: EntradaNotificacion) {
       if (!entrada.destinatario.trim()) return null;
       const destinatario = entrada.destinatario.trim().toLowerCase();
       if (await repo.bloqueado(destinatario)) return null;
-      const { asunto, cuerpo } = construirMensaje(entrada.plantilla, entrada.datos ?? {});
+      const personalizada = await plantillas?.obtener(entrada.plantilla);
+      const { asunto, cuerpo } = construirMensaje(entrada.plantilla, entrada.datos ?? {}, personalizada);
       const clave = entrada.metadata?.clave
         ? `${destinatario}:${entrada.plantilla}:${String(entrada.metadata.clave)}`
         : null;

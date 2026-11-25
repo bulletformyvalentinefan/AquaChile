@@ -43,7 +43,7 @@ const REQUISICION_SELECT = `
          to_char(r.fecha_requerida, 'YYYY-MM-DD') as "fechaRequerida",
          r.estado, r.solicitante_id as "solicitanteId", us.nombre as "solicitanteNombre",
          r.analista_id as "analistaId", ua.nombre as "analistaNombre",
-         r.descripcion, r.motivo_rechazo as "motivoRechazo",
+         r.descripcion, r.filtros, r.motivo_rechazo as "motivoRechazo",
          r.creado_en as "creadoEn", r.actualizado_en as "actualizadoEn"
     from public.requisiciones r
     left join public.plantas pl on pl.id = r.planta_id
@@ -160,13 +160,13 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
       const codigo = `REQ-${Date.now().toString(36).toUpperCase()}`;
       const [fila] = await consultar<{ id: string }>(
         `insert into public.requisiciones
-           (codigo, titulo, planta_id, cargo_id, cargo, familia, headcount, prioridad, fecha_requerida, solicitante_id, analista_id, descripcion)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           (codigo, titulo, planta_id, cargo_id, cargo, familia, headcount, prioridad, fecha_requerida, solicitante_id, analista_id, descripcion, filtros)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          returning id`,
         [
           codigo, datos.titulo, datos.plantaId ?? null, cargoId, datos.cargo, datos.familia,
           datos.headcount, datos.prioridad, datos.fechaRequerida ?? null, solicitanteId,
-          datos.analistaId ?? null, datos.descripcion,
+          datos.analistaId ?? null, datos.descripcion, JSON.stringify(datos.filtros ?? []),
         ],
       );
       return (await repo.obtenerRequisicion(fila.id))!;
@@ -177,12 +177,12 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
         `update public.requisiciones
             set titulo = $2, planta_id = $3, cargo_id = $4, cargo = $5, familia = $6,
                 headcount = $7, prioridad = $8, fecha_requerida = $9,
-                analista_id = $10, descripcion = $11, actualizado_en = now()
+                analista_id = $10, descripcion = $11, filtros = $12, actualizado_en = now()
           where id = $1 and estado in ('borrador', 'pendiente') returning id`,
         [
           id, datos.titulo, datos.plantaId ?? null, cargoId, datos.cargo, datos.familia,
           datos.headcount, datos.prioridad, datos.fechaRequerida ?? null,
-          datos.analistaId ?? null, datos.descripcion,
+          datos.analistaId ?? null, datos.descripcion, JSON.stringify(datos.filtros ?? []),
         ],
       );
       return filas.length ? repo.obtenerRequisicion(id) : null;

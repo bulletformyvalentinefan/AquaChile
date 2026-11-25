@@ -71,7 +71,7 @@ npx supabase db push --linked
 
 El seed **reinicia la base del entorno desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
 
-Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones, 60 procesos (20 por cada estado), 40 evaluaciones (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después.
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones con preguntas de filtro, 60 procesos (20 por cada estado) con cierre y resultado en los finalizados, 40 evaluaciones con scorecard de competencias (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) con origen/campaña y filtro, y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después.
 
 ```bash
 npx supabase db query --linked --file supabase/seed.sql

@@ -10,6 +10,7 @@ export interface Candidato {
   telefono: string;
   cargo: string; // cargo al que postula
   familia: string;
+  tags: string[];
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -30,8 +31,11 @@ const telefono = z
   .regex(/^\+56 (?:9 \d{4} \d{4}|2 \d{4} \d{4}|[3-8]\d \d{3} \d{4})$/, { error: 'Usa un teléfono chileno válido' });
 const cargo = z.string().trim().min(2, { error: 'Ingresa el cargo' }).max(120, { error: 'Máximo 120 caracteres' });
 const familia = z.enum(FAMILIAS_CARGO, { error: 'Selecciona una familia de cargo válida' });
+const tags = z.array(z.string().trim().min(1).max(40)).max(20)
+  .transform((lista) => [...new Set(lista.map((t) => t.toLowerCase()))])
+  .default([]);
 
-export const crearCandidatoSchema = z.object({ nombre, correo, telefono, cargo, familia });
+export const crearCandidatoSchema = z.object({ nombre, correo, telefono, cargo, familia, tags });
 export type NuevoCandidato = z.infer<typeof crearCandidatoSchema>;
 
 export const actualizarCandidatoSchema = crearCandidatoSchema
@@ -42,5 +46,6 @@ export type CambiosCandidato = z.infer<typeof actualizarCandidatoSchema>;
 export const filtrosCandidatosSchema = z.object({
   ...paginacion,
   q: z.string().trim().max(120, { error: 'Máximo 120 caracteres' }).optional(),
+  tag: z.string().trim().max(40).optional(),
 });
 export type FiltrosCandidato = z.infer<typeof filtrosCandidatosSchema>;

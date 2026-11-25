@@ -10,7 +10,7 @@ import { useCarga } from '../lib/useCarga';
 
 interface Tarjeta {
   label: string;
-  value: number | undefined;
+  value: number | string | undefined;
   icon: string;
   to?: string;
 }
@@ -43,6 +43,12 @@ function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
     { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox', to: '/postulaciones' },
     { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
     { label: 'Solicitudes Estancadas', value: i?.estancadas, icon: 'schedule', to: '/solicitudes?estancadas=true' },
+    { label: 'Contratados', value: i?.contratados, icon: 'how_to_reg' },
+    { label: 'Rechazados', value: i?.rechazados, icon: 'person_remove' },
+    { label: 'Sin Resultado', value: i?.sinResultado, icon: 'help' },
+    { label: 'Días Promedio De Cierre', value: i ? i.tiempoPromedioCierreDias : undefined, icon: 'timer' },
+    { label: 'Días A Contratación', value: i ? i.tiempoPromedioContratacionDias : undefined, icon: 'event_available' },
+    { label: 'Días Promedio En Etapa', value: i ? i.tiempoPromedioEtapaDias : undefined, icon: 'hourglass_bottom' },
   ];
 }
 
@@ -58,7 +64,7 @@ export function InicioPage() {
   const ultimas = solicitudes?.slice(0, 5) ?? [];
   const tarjetasPanel = tarjetas(panel, usuario?.rol ?? 'analista');
   const sinDatos = Boolean(error) || !panel;
-  const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
+  const valor = (n: number | string | undefined) => (sinDatos ? '—' : (n ?? '—'));
 
   const subtitulo = alcance === 'asignado'
     ? 'Tus solicitudes asignadas, entrevistas y evaluaciones.'
