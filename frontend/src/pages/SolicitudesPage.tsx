@@ -79,6 +79,9 @@ export function SolicitudesPage() {
   };
   const hayFiltros = CLAVES.some((k) => params.get(k));
   const hayFiltrosGuardables = CLAVES.some((k) => k !== 'q' && params.get(k));
+  const filtrosAvanzados = [
+    'familia', 'responsableId', 'sinResponsable', 'estancadas', 'entrevista', 'confirmacion', 'evaluacionPendiente', 'desde', 'hasta',
+  ].filter((k) => params.get(k)).length;
 
   function guardarVista() {
     const lista = agregarFiltroGuardado(nombreVista, filtros);
@@ -172,7 +175,7 @@ export function SolicitudesPage() {
             </Button>
           )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Campo label="Buscar">
             <BusquedaInput aria-label="Buscar" placeholder="Buscar por candidato o cargo" value={filtros.q ?? ''} onBuscar={(valor) => setFiltro('q', valor)} />
           </Campo>
@@ -192,70 +195,78 @@ export function SolicitudesPage() {
               ))}
             </Select>
           </Campo>
-          {puedeAsignar && (
-            <Campo label="Asignación">
-              <Select aria-label="Filtrar por asignación" value={filtros.sinResponsable} onChange={(e) => setFiltro('sinResponsable', e.target.value)}>
-                <option value="">Todos</option>
-                <option value="true">Sin responsable</option>
-                <option value="false">Con responsable</option>
+        </div>
+
+        <details className="mt-4 border-t border-line pt-3">
+          <summary className="cursor-pointer text-[13px] font-medium text-ink">
+            Más filtros{filtrosAvanzados > 0 ? ` (${filtrosAvanzados} activos)` : ''}
+          </summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {puedeAsignar && (
+              <Campo label="Asignación">
+                <Select aria-label="Filtrar por asignación" value={filtros.sinResponsable} onChange={(e) => setFiltro('sinResponsable', e.target.value)}>
+                  <option value="">Todos</option>
+                  <option value="true">Sin responsable</option>
+                  <option value="false">Con responsable</option>
+                </Select>
+              </Campo>
+            )}
+            <Campo label="Atención">
+              <Select aria-label="Filtrar por atención" value={filtros.estancadas} onChange={(e) => setFiltro('estancadas', e.target.value)}>
+                <option value="">Todas</option>
+                <option value="true">Estancadas 7+ días</option>
               </Select>
             </Campo>
-          )}
-          <Campo label="Atención">
-            <Select aria-label="Filtrar por atención" value={filtros.estancadas} onChange={(e) => setFiltro('estancadas', e.target.value)}>
-              <option value="">Todas</option>
-              <option value="true">Estancadas 7+ días</option>
-            </Select>
-          </Campo>
-          <Campo label="Entrevista">
-            <Select aria-label="Filtrar por entrevista" value={filtros.entrevista} onChange={(e) => setFiltro('entrevista', e.target.value)}>
-              <option value="">Todas</option>
-              <option value="hoy">Hoy</option>
-              <option value="proximos7">Próximos 7 días</option>
-            </Select>
-          </Campo>
-          <Campo label="Confirmación">
-            <Select aria-label="Filtrar por confirmación" value={filtros.confirmacion} onChange={(e) => setFiltro('confirmacion', e.target.value)}>
-              <option value="">Todas</option>
-              <option value="pendiente">Sin confirmar</option>
-              <option value="confirmada">Confirmada</option>
-              <option value="rechazada">Rechazada</option>
-              <option value="reagendar">Pide reagendar</option>
-            </Select>
-          </Campo>
-          <Campo label="Evaluación">
-            <Select aria-label="Filtrar por evaluación" value={filtros.evaluacionPendiente} onChange={(e) => setFiltro('evaluacionPendiente', e.target.value)}>
-              <option value="">Todas</option>
-              <option value="true">Pendiente de completar</option>
-            </Select>
-          </Campo>
-          <Campo label="Familia">
-            <Select aria-label="Filtrar por familia" value={filtros.familia} onChange={(e) => setFiltro('familia', e.target.value)}>
-              <option value="">Todas las familias</option>
-              {FAMILIAS_CARGO.map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </Select>
-          </Campo>
-          {puedeAsignar && (
-            <Campo label="Responsable">
-              <Select aria-label="Filtrar por responsable" value={filtros.responsableId} onChange={(e) => setFiltro('responsableId', e.target.value)}>
-                <option value="">Todos los responsables</option>
-                {responsables?.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nombre}
-                  </option>
+            <Campo label="Entrevista">
+              <Select aria-label="Filtrar por entrevista" value={filtros.entrevista} onChange={(e) => setFiltro('entrevista', e.target.value)}>
+                <option value="">Todas</option>
+                <option value="hoy">Hoy</option>
+                <option value="proximos7">Próximos 7 días</option>
+              </Select>
+            </Campo>
+            <Campo label="Confirmación">
+              <Select aria-label="Filtrar por confirmación" value={filtros.confirmacion} onChange={(e) => setFiltro('confirmacion', e.target.value)}>
+                <option value="">Todas</option>
+                <option value="pendiente">Sin confirmar</option>
+                <option value="confirmada">Confirmada</option>
+                <option value="rechazada">Rechazada</option>
+                <option value="reagendar">Pide reagendar</option>
+              </Select>
+            </Campo>
+            <Campo label="Evaluación">
+              <Select aria-label="Filtrar por evaluación" value={filtros.evaluacionPendiente} onChange={(e) => setFiltro('evaluacionPendiente', e.target.value)}>
+                <option value="">Todas</option>
+                <option value="true">Pendiente de completar</option>
+              </Select>
+            </Campo>
+            <Campo label="Familia">
+              <Select aria-label="Filtrar por familia" value={filtros.familia} onChange={(e) => setFiltro('familia', e.target.value)}>
+                <option value="">Todas las familias</option>
+                {FAMILIAS_CARGO.map((f) => (
+                  <option key={f}>{f}</option>
                 ))}
               </Select>
             </Campo>
-          )}
-          <Campo label="Desde">
-            <Input aria-label="Desde" type="date" value={filtros.desde} onChange={(e) => setFiltro('desde', e.target.value)} />
-          </Campo>
-          <Campo label="Hasta">
-            <Input aria-label="Hasta" type="date" value={filtros.hasta} onChange={(e) => setFiltro('hasta', e.target.value)} />
-          </Campo>
-        </div>
+            {puedeAsignar && (
+              <Campo label="Responsable">
+                <Select aria-label="Filtrar por responsable" value={filtros.responsableId} onChange={(e) => setFiltro('responsableId', e.target.value)}>
+                  <option value="">Todos los responsables</option>
+                  {responsables?.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nombre}
+                    </option>
+                  ))}
+                </Select>
+              </Campo>
+            )}
+            <Campo label="Desde">
+              <Input aria-label="Desde" type="date" value={filtros.desde} onChange={(e) => setFiltro('desde', e.target.value)} />
+            </Campo>
+            <Campo label="Hasta">
+              <Input aria-label="Hasta" type="date" value={filtros.hasta} onChange={(e) => setFiltro('hasta', e.target.value)} />
+            </Campo>
+          </div>
+        </details>
 
         <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-3">
           <Campo label="Guardar filtros actuales como">
@@ -285,7 +296,7 @@ export function SolicitudesPage() {
                 </button>
                 <button
                   aria-label={`Eliminar vista ${vista.nombre}`}
-                  className="text-muted hover:text-danger"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-danger"
                   onClick={() => borrarVista(vista.nombre)}
                 >
                   ×
@@ -409,7 +420,7 @@ export function SolicitudesPage() {
             </thead>
             <tbody>
               {solicitudes.map((s) => (
-                <tr key={s.id} className={`border-b border-line last:border-0 transition hover:bg-surface ${seleccion.includes(s.id) ? 'bg-surface' : ''}`}>
+                <tr key={s.id} className={`border-b border-line last:border-0 ${seleccion.includes(s.id) ? 'bg-surface' : ''}`}>
                   {puedeAsignar && (
                     <td className="w-8 px-2 py-3">
                       <input

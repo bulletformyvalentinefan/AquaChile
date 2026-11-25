@@ -43,6 +43,9 @@ export function ArchivosPage() {
         title="Archivos"
         subtitle="Biblioteca de Reclutamiento en SharePoint. Las carpetas y archivos son los reales de Microsoft 365."
       />
+      <p className="mb-4 text-[12px] text-muted">
+        Para subir un CV, entrevista o informe, abre la ficha de la solicitud y usa “Subir”.
+      </p>
       <nav aria-label="Ruta de carpetas" className="mb-4 flex flex-wrap items-center gap-1 text-[13px]">
         {migas(ruta).map((m, i, todas) => (
           <span key={`${i}-${m.label}`} className="flex items-center gap-1">

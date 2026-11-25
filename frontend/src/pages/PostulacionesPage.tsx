@@ -5,7 +5,7 @@ import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
 import { apiUsuarios } from '../api/usuarios';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Empty, Field, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -64,6 +64,9 @@ function Contenido() {
   const [solicitudAceptada, setSolicitudAceptada] = useState<{ id: string; nombre: string } | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [porAceptar, setPorAceptar] = useState<Postulacion | null>(null);
+  const [porRechazar, setPorRechazar] = useState<Postulacion | null>(null);
+  const [motivoRechazo, setMotivoRechazo] = useState('');
+  const [enlaceCandidato, setEnlaceCandidato] = useState<string | null>(null);
   const [responsableId, setResponsableId] = useState('');
   const { datos: evaluadores } = useCarga(() => apiUsuarios.listar('evaluador'), []);
 
@@ -102,8 +105,8 @@ function Contenido() {
     setErrorAccion(null);
     try {
       const acceso = await apiPortal.crearAcceso(postulacion.id);
-      const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
-      setAviso(`Link del candidato: ${enlace}`);
+      setEnlaceCandidato(`${window.location.origin}/mi-postulacion/${acceso.token}`);
+      setAviso('Acceso del candidato generado.');
     } catch (err) {
       setErrorAccion(mensajeError(err));
     } finally {
@@ -111,11 +114,22 @@ function Contenido() {
     }
   }
 
+  async function copiarEnlace() {
+    if (!enlaceCandidato) return;
+    try {
+      await navigator.clipboard.writeText(enlaceCandidato);
+      setAviso('Enlace copiado al portapapeles.');
+    } catch {
+      setAviso('No se pudo copiar automáticamente. Selecciona el enlace manualmente.');
+    }
+  }
+
   // Acepta o rechaza una postulación y recarga el listado (o retrocede de página).
-  async function ejecutar(id: string, aceptar: boolean, evaluadorId?: string) {
+  async function ejecutar(id: string, aceptar: boolean, evaluadorId?: string, motivo?: string) {
     setAccion(id);
     setAviso(null);
     setSolicitudAceptada(null);
+    setEnlaceCandidato(null);
     setErrorAccion(null);
     let cambioOk = false;
     try {
@@ -125,19 +139,14 @@ function Contenido() {
         cambioOk = true;
         setPorAceptar(null);
         if (aceptada.solicitudId) setSolicitudAceptada({ id: aceptada.solicitudId, nombre: aceptada.nombre });
-        if (aceptada.enlaceCandidato) {
-          setAviso(`Postulación aceptada. Link del candidato: ${aceptada.enlaceCandidato}. La carpeta y el CV se están preparando en SharePoint.`);
-        } else {
-          setAviso('Postulación aceptada. La carpeta y el CV se están preparando en SharePoint.');
-        }
+        setEnlaceCandidato(aceptada.enlaceCandidato ?? null);
+        setAviso('Postulación aceptada. La carpeta y el CV se están preparando en SharePoint.');
       } else {
-        const motivo = window.prompt('Motivo del rechazo') ?? '';
-        if (!motivo.trim()) {
-          setAccion(null);
-          return;
-        }
+        if (!motivo?.trim()) return;
         await apiPostulaciones.rechazar(id, motivo);
         cambioOk = true;
+        setPorRechazar(null);
+        setMotivoRechazo('');
         setAviso('Postulación rechazada y comunicada por correo.');
       }
     } catch (err) {
@@ -167,6 +176,19 @@ function Contenido() {
           )}
         </Alert>
       )}
+      {enlaceCandidato && (
+        <Alert>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Link del candidato:</span>
+            <a className="break-all underline" href={enlaceCandidato} target="_blank" rel="noreferrer">
+              {enlaceCandidato}
+            </a>
+            <Button sm variant="ghost" onClick={() => void copiarEnlace()}>
+              Copiar enlace
+            </Button>
+          </div>
+        </Alert>
+      )}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
       {error && (
         <Alert tone="err">
@@ -194,7 +216,7 @@ function Contenido() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={`grid gap-3 sm:grid-cols-2 ${keywords.length ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           <Field label="Estado" htmlFor="estado-postulacion">
             <Select
               id="estado-postulacion"
@@ -214,15 +236,8 @@ function Contenido() {
               onBuscar={(valor) => setFiltro('cargo', valor)}
             />
           </Field>
-          <Field label="Modo de palabras" htmlFor="filtro-modo">
-            <Select id="filtro-modo" value={modo} onChange={(e) => setFiltro('modo', e.target.value)}>
-              <option value="todas">Todas las palabras</option>
-              <option value="alguna">Cualquier palabra</option>
-              <option value="excluir">Excluir palabras</option>
-            </Select>
-          </Field>
           <Field label="Agregar palabra clave" htmlFor="filtro-keyword">
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <Input
                 id="filtro-keyword"
                 value={keywordInput}
@@ -235,11 +250,20 @@ function Contenido() {
                   }
                 }}
               />
-              <Button sm onClick={agregarKeyword} disabled={!keywordInput.trim()}>
+              <Button sm className="!h-11" onClick={agregarKeyword} disabled={!keywordInput.trim()}>
                 Agregar
               </Button>
             </div>
           </Field>
+          {keywords.length > 0 && (
+            <Field label="Modo de palabras" htmlFor="filtro-modo">
+              <Select id="filtro-modo" value={modo} onChange={(e) => setFiltro('modo', e.target.value)}>
+                <option value="todas">Todas las palabras</option>
+                <option value="alguna">Cualquier palabra</option>
+                <option value="excluir">Excluir palabras</option>
+              </Select>
+            </Field>
+          )}
         </div>
 
         {keywords.length > 0 && (
@@ -250,7 +274,7 @@ function Contenido() {
                 <button
                   type="button"
                   aria-label={`Quitar palabra ${keyword}`}
-                  className="text-muted hover:text-danger"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-danger"
                   onClick={() => quitarKeyword(keyword)}
                 >
                   ×
@@ -327,7 +351,7 @@ function Contenido() {
           ) : !datos?.length ? (
             <Empty>
               {hayFiltrosAts
-                ? 'No hay CVs que coincidan con el filtro actual.'
+                ? 'No hay CVs que coincidan con el filtro actual. Prueba con menos palabras o revisa los CVs sin texto.'
                 : `No hay postulaciones ${estadoPlural}.`}
             </Empty>
           ) : (
@@ -346,7 +370,7 @@ function Contenido() {
               </thead>
               <tbody>
                 {datos.map((p) => (
-                  <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                  <tr key={p.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-3">
                       <div className="font-medium">{p.nombre}</div>
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -385,7 +409,14 @@ function Contenido() {
                           “{p.extracto}”
                         </p>
                       )}
-                      <p className="mt-1 whitespace-pre-wrap break-words max-w-sm text-[11px]">{p.mensaje || 'Sin mensaje'}</p>
+                      {p.mensaje && p.mensaje.length > 80 ? (
+                        <details className="mt-1 max-w-sm text-[11px]">
+                          <summary className="cursor-pointer text-muted">Ver mensaje</summary>
+                          <p className="mt-1 whitespace-pre-wrap break-words">{p.mensaje}</p>
+                        </details>
+                      ) : (
+                        <p className="mt-1 whitespace-pre-wrap break-words max-w-sm text-[11px]">{p.mensaje || 'Sin mensaje'}</p>
+                      )}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
                     <td className="px-4 py-3 hidden sm:table-cell">
@@ -394,8 +425,26 @@ function Contenido() {
                     <td className="px-4 py-3 text-right">
                       {p.estado === 'Pendiente' ? (
                         <div className="flex gap-2 justify-end">
-                          <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
-                          <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
+                          <Button
+                            sm
+                            disabled={accion !== null}
+                            title={`Aceptar a ${p.nombre}`}
+                            onClick={() => { setResponsableId(''); setPorAceptar(p); }}
+                          >
+                            Aceptar
+                          </Button>
+                          <Button
+                            sm
+                            variant="danger"
+                            disabled={accion !== null}
+                            title={`Rechazar a ${p.nombre}`}
+                            onClick={() => {
+                              setMotivoRechazo('');
+                              setPorRechazar(p);
+                            }}
+                          >
+                            Rechazar
+                          </Button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-end gap-1">
@@ -404,7 +453,13 @@ function Contenido() {
                             <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
                           )}
                           {p.estado === 'Aceptada' && (
-                            <Button sm variant="ghost" disabled={accion !== null} onClick={() => void reenviarAcceso(p)}>
+                            <Button
+                              sm
+                              variant="ghost"
+                              disabled={accion !== null}
+                              title={`Generar un enlace nuevo para ${p.nombre}`}
+                              onClick={() => void reenviarAcceso(p)}
+                            >
                               Reenviar acceso
                             </Button>
                           )}
@@ -446,6 +501,49 @@ function Contenido() {
               onClick={() => void ejecutar(porAceptar.id, true, responsableId)}
             >
               {accion === porAceptar.id ? 'Aceptando…' : 'Aceptar y asignar'}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {porRechazar && (
+        <Modal
+          titulo={`Rechazar a ${porRechazar.nombre}`}
+          cerrar={() => {
+            setPorRechazar(null);
+            setMotivoRechazo('');
+          }}
+        >
+          <p className="text-[13px] leading-relaxed text-muted">
+            Se rechazará la postulación y se enviará un correo al candidato. Esta acción no se puede deshacer.
+          </p>
+          <Field label="Motivo del rechazo" htmlFor="motivo-rechazo" required className="mt-4">
+            <Textarea
+              id="motivo-rechazo"
+              rows={3}
+              value={motivoRechazo}
+              onChange={(e) => setMotivoRechazo(e.target.value)}
+              placeholder="Explica brevemente el motivo…"
+            />
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              sm
+              variant="ghost"
+              onClick={() => {
+                setPorRechazar(null);
+                setMotivoRechazo('');
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              sm
+              variant="danger"
+              disabled={!motivoRechazo.trim() || accion !== null}
+              onClick={() => void ejecutar(porRechazar.id, false, undefined, motivoRechazo)}
+            >
+              {accion === porRechazar.id ? 'Rechazando…' : 'Rechazar postulación'}
             </Button>
           </div>
         </Modal>

@@ -298,7 +298,7 @@ function ChecklistDocumentos({
                       Ver
                     </button>
                   )}
-                  <label className="cursor-pointer text-[12px] text-ink underline underline-offset-2 hover:text-muted">
+                  <label className="cursor-pointer rounded-sm text-[12px] text-ink underline underline-offset-2 hover:text-muted focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
                     {subiendo === tipo ? 'Subiendo…' : 'Subir'}
                     <input
                       type="file"

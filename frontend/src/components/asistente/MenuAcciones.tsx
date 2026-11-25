@@ -47,6 +47,7 @@ export function MenuAcciones({
       <button
         type="button"
         aria-label={ariaLabel}
+        title={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={abierto}
         onClick={() => setAbierto((valor) => !valor)}

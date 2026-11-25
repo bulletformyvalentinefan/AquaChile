@@ -73,7 +73,7 @@ export function RequisicionesPage() {
             </thead>
             <tbody>
               {datos.map((r) => (
-                <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface">
+                <tr key={r.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3 font-mono text-[12px]">{r.codigo}</td>
                   <td className="px-4 py-3 font-medium">{r.titulo}</td>
                   <td className="px-4 py-3">{r.cargo}</td>

@@ -112,6 +112,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
                   type="button"
                   onClick={limpiar}
                   aria-label="Limpiar conversación"
+                  title="Limpiar conversación"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
                 >
                   <span className="material-symbols-rounded text-[18px]" aria-hidden>
@@ -122,6 +123,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
               <button
                 type="button"
                 aria-label="Cerrar asistente"
+                title="Cerrar asistente"
                 onClick={() => setAbierto(false)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
               >

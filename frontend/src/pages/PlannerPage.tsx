@@ -1,6 +1,6 @@
 // Planner: tablero único con tres etapas del proceso. Las tarjetas y columnas
 // vienen de Microsoft Planner; el detalle se abre en un panel lateral.
-import { useState, type DragEvent } from 'react';
+import { useEffect, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
@@ -214,7 +214,16 @@ export function PlannerPage() {
         </div>
       )}
 
-      {detalle && <DetalleDrawer tarea={detalle} cerrar={() => setDetalle(null)} />}
+      {detalle && (
+        <DetalleDrawer
+          tarea={detalle}
+          cerrar={() => setDetalle(null)}
+          onMover={(etapa) => {
+            soltar(etapa, detalle.id);
+            setDetalle(null);
+          }}
+        />
+      )}
 
       {asignar && (
         <Modal titulo={`Asignar responsable para ${asignar.etapa}`} cerrar={() => setAsignar(null)}>
@@ -245,13 +254,39 @@ export function PlannerPage() {
   );
 }
 
-function DetalleDrawer({ tarea, cerrar }: { tarea: TareaTableroM365; cerrar: () => void }) {
+function DetalleDrawer({
+  tarea,
+  cerrar,
+  onMover,
+}: {
+  tarea: TareaTableroM365;
+  cerrar: () => void;
+  onMover: (etapa: EtapaPlanner) => void;
+}) {
+  const { usuario } = useSesion();
+  const puedeAgendar = usuario ? puede(usuario.rol, 'agendarEntrevista') : false;
+  const esAdmin = usuario?.rol === 'admin';
   const { datos: solicitud } = useCarga(() => apiSolicitudes.obtener(tarea.solicitudId), [tarea.solicitudId]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(tarea.solicitudId), [tarea.solicitudId]);
+  const indiceActual = COLUMNAS.indexOf(tarea.etapaPlanner);
+  const etapasDestino = COLUMNAS.filter((etapa, indice) =>
+    indice !== indiceActual &&
+    (esAdmin || (indice === indiceActual + 1)) &&
+    (etapa !== 'Entrevista Agendada' || puedeAgendar));
+
+  useEffect(() => {
+    const alPresionar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cerrar();
+    };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [cerrar]);
 
   return (
     <div className="fixed inset-0 z-50 bg-ink/40" onMouseDown={cerrar}>
       <aside
+        role="dialog"
+        aria-modal="true"
         className="ml-auto flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-paper p-5 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
         aria-label={`Detalle de ${tarea.candidatoNombre}`}
@@ -274,6 +309,20 @@ function DetalleDrawer({ tarea, cerrar }: { tarea: TareaTableroM365; cerrar: () 
             <span className="text-muted">SharePoint:</span>{' '}
             {tarea.sharepointFolderUrl ? <a className="underline" href={tarea.sharepointFolderUrl} target="_blank" rel="noreferrer">Abrir carpeta</a> : 'Pendiente'}
           </p>
+        </div>
+
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="text-[12px] font-medium text-ink">Mover etapa</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {etapasDestino.length === 0 && (
+              <p className="text-[12px] text-muted">No hay movimientos disponibles para tu rol.</p>
+            )}
+            {etapasDestino.map((etapa) => (
+              <Button key={etapa} sm variant="ghost" onClick={() => onMover(etapa)}>
+                {etapa}
+              </Button>
+            ))}
+          </div>
         </div>
 
         {tarea.joinWebUrl && (
