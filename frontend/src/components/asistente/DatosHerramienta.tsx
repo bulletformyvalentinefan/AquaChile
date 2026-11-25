@@ -357,35 +357,40 @@ function Ats({ datos }: { datos: Dato }) {
         const muestra = objetos(grupo.muestra);
         const cantidad = num(grupo.total) ?? muestra.length;
         return (
-          <section key={titulo} className="space-y-1.5">
-            <Subtitulo extra={<Chip>{cantidad}</Chip>}>{titulo}</Subtitulo>
-            {muestra.length === 0 ? (
-              <SinDatos>Sin registros en esta muestra.</SinDatos>
-            ) : (
-              <ul className="divide-y divide-line">
-                {muestra.map((item, i) => (
-                  <li key={txt(item.postulacionId) || i} className="py-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[12px] font-medium text-ink">{txt(item.nombre) || '—'}</p>
-                      <p className="text-[10px] text-muted">{txt(item.cargo)}</p>
-                    </div>
-                    {Array.isArray(item.coincidencias) && item.coincidencias.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {(item.coincidencias as unknown[]).map((c, j) => (
-                          <Chip key={`${txt(c)}-${j}`} tone="exito" className="!h-5 !px-2 !text-[9px]">
-                            {txt(c)}
-                          </Chip>
-                        ))}
+          <details key={titulo} className="overflow-hidden rounded-lg border border-line bg-paper">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-2 [&::-webkit-details-marker]:hidden">
+              <span className="text-[11px] font-semibold text-ink">{titulo}</span>
+              <Chip>{cantidad}</Chip>
+            </summary>
+            <div className="border-t border-line px-2.5 py-2">
+              {muestra.length === 0 ? (
+                <SinDatos>Sin registros en esta muestra.</SinDatos>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {muestra.map((item, i) => (
+                    <li key={txt(item.postulacionId) || i} className="py-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <p className="text-[12px] font-medium text-ink">{txt(item.nombre) || '—'}</p>
+                        <p className="text-[10px] text-muted">{txt(item.cargo)}</p>
                       </div>
-                    )}
-                    {txt(item.extracto) && (
-                      <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted">“{txt(item.extracto)}”</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      {Array.isArray(item.coincidencias) && item.coincidencias.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {(item.coincidencias as unknown[]).map((c, j) => (
+                            <Chip key={`${txt(c)}-${j}`} tone="exito" className="!h-5 !px-2 !text-[9px]">
+                              {txt(c)}
+                            </Chip>
+                          ))}
+                        </div>
+                      )}
+                      {txt(item.extracto) && (
+                        <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted">“{txt(item.extracto)}”</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         );
       })}
     </div>

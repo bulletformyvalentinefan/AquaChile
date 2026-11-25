@@ -93,6 +93,22 @@ describe('PlannerPage', () => {
     expect(screen.queryByRole('button', { name: 'Sincronizar SharePoint' })).not.toBeInTheDocument();
   });
 
+  it('permite mover una tarjeta desde el detalle sin arrastrar', async () => {
+    m365.tablero.mockResolvedValue({
+      buckets: [
+        { id: 'b1', nombre: 'Evaluación Recibida' },
+        { id: 'b2', nombre: 'Entrevista Agendada' },
+        { id: 'b3', nombre: 'Entrevista Realizada' },
+      ],
+      tareas: [{ ...tarea, bucketNombre: 'Entrevista Agendada', etapaPlanner: 'Entrevista Agendada', fechaEntrevista: '2026-11-20' }],
+    });
+    renderEn(<PlannerPage />, { ruta: '/planner' });
+    await userEvent.click(await screen.findByText('Pedro Ficticio · Operador'));
+    await userEvent.click(screen.getByRole('button', { name: 'Entrevista Realizada' }));
+
+    await waitFor(() => expect(solicitudes.moverPlanner).toHaveBeenCalledWith('s1', 'Entrevista Realizada', '2026-11-20'));
+  });
+
   it('busca por nombre sin distinguir tildes', async () => {
     m365.tablero.mockResolvedValue({
       buckets: [{ id: 'b1', nombre: 'Evaluación Recibida' }],

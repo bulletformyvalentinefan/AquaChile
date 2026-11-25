@@ -709,6 +709,7 @@ export function AsistentePage() {
                   <button
                     type="button"
                     aria-label={enfocado ? 'Mostrar historial' : 'Ocultar historial'}
+                    title={enfocado ? 'Mostrar historial' : 'Ocultar historial'}
                     onClick={() => setEnfocado((v) => !v)}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-surface hover:text-ink"
                   >
@@ -910,6 +911,7 @@ export function AsistentePage() {
                       type="submit"
                       disabled={enviando || cargandoHilo || !entrada.trim()}
                       aria-label="Enviar mensaje"
+                      title="Enviar mensaje"
                       className="h-8 px-3"
                     >
                       <span className="material-symbols-rounded text-[18px]" aria-hidden>

@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 import type { EstadoSolicitud } from '../lib/types';
 
 type Look = 'public' | 'panel';
-type BtnVariant = 'solid' | 'ghost';
+type BtnVariant = 'solid' | 'ghost' | 'danger';
 type ChipTone = 'neutral' | 'pendiente' | 'proceso' | 'exito' | 'rechazo';
 
 const BTN_BASE: Record<Look, string> = {
@@ -20,6 +20,11 @@ const BTN_SOLID: Record<Look, string> = {
 const BTN_GHOST: Record<Look, string> = {
   panel: 'bg-paper text-ink border-[1.5px] border-ink hover:bg-surface active:scale-[.97]',
   public: 'bg-transparent text-ink border border-ink hover:bg-linen',
+};
+
+const BTN_DANGER: Record<Look, string> = {
+  panel: 'bg-danger text-paper hover:opacity-90 active:scale-[.97]',
+  public: 'bg-danger text-bone hover:opacity-90',
 };
 
 // Spinner local: hereda el color del texto; aria-busy del botón ya anuncia el estado.
@@ -44,7 +49,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; sm?: boolean; look?: Look; loading?: boolean }) {
   const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition disabled:opacity-40 disabled:cursor-not-allowed ${BTN_BASE[look]}`;
   const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
-  const styles = variant === 'solid' ? BTN_SOLID[look] : BTN_GHOST[look];
+  const styles = variant === 'solid' ? BTN_SOLID[look] : variant === 'danger' ? BTN_DANGER[look] : BTN_GHOST[look];
   return (
     <button
       type="button"

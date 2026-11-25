@@ -63,6 +63,36 @@ describe('PostulacionesPage', () => {
     expect(await screen.findByText('CV sin texto: revisar manual')).toBeInTheDocument();
   });
 
+  it('rechaza con un modal que exige motivo', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    await screen.findByText('Camila Rojas');
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
+
+    expect(screen.getByRole('dialog', { name: /Rechazar a Camila Rojas/ })).toBeInTheDocument();
+    const confirmar = screen.getByRole('button', { name: 'Rechazar postulación' });
+    expect(confirmar).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText(/Motivo del rechazo/), 'No cumple el perfil');
+    await userEvent.click(confirmar);
+    await waitFor(() => expect(api.rechazar).toHaveBeenCalledWith('p1', 'No cumple el perfil'));
+  });
+
+  it('muestra el enlace del candidato y permite copiarlo', async () => {
+    api.aceptar.mockResolvedValue(postulacion({
+      estado: 'Aceptada',
+      solicitudId: 's1',
+      enlaceCandidato: 'https://demo.test/mi-postulacion/token',
+    }));
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    await screen.findByText('Camila Rojas');
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Evaluador/), 'e1');
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar y asignar' }));
+
+    expect(await screen.findByRole('link', { name: /mi-postulacion\/token/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeInTheDocument();
+  });
+
   it('pagina de 50 en 50 y vuelve al revisar la última fila', async () => {
     const primera = Array.from({ length: 50 }, (_, i) => postulacion({ id: `p${i}`, nombre: `Persona ${i}` }));
     api.listar.mockImplementation((_estado, { offset }) => Promise.resolve(offset === 50 ? [postulacion()] : primera));

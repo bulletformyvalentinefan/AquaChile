@@ -110,7 +110,7 @@ export function CandidatosPage() {
               </thead>
               <tbody>
                 {candidatos.map((c) => (
-                  <tr key={c.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                  <tr key={c.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-3">
                         <Avatar name={c.nombre} size={30} />

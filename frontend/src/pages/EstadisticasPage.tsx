@@ -326,7 +326,7 @@ export function EstadisticasPage() {
                   </thead>
                   <tbody>
                     {datos.cargos.map((c) => (
-                      <tr key={c.cargo} className="border-b border-line last:border-0 transition hover:bg-surface">
+                      <tr key={c.cargo} className="border-b border-line last:border-0">
                         <td className="px-5 py-3 font-medium">{c.cargo}</td>
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2">
