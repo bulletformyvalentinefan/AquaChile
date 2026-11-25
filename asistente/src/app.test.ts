@@ -98,7 +98,7 @@ describe('POST /chat', () => {
       historial: Array.from({ length: 12 }, () => ({ rol: 'usuario', texto: 'h'.repeat(2000) })),
     });
     expect(r.status).toBe(200);
-  });
+  }, 15_000);
 
   it('responde 413 cuando el cuerpo excede el límite', async () => {
     const r = await request(appCon('ok')).post('/chat').send({

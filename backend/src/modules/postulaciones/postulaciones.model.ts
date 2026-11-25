@@ -21,6 +21,11 @@ export interface Postulacion {
   mensaje: string;
   cvUrl: string | null;
   cvNombre: string | null;
+  // Uso interno para filtros ATS; el servicio no lo expone al cliente.
+  cvTexto?: string | null;
+  // Coincidencias con las palabras clave del filtro ATS.
+  coincidencias?: string[];
+  extracto?: string;
   // Último responsable de la solicitud creada para este correo, si existe.
   responsableNombre?: string | null;
   // Solicitud creada al aceptar esta postulación (registrada en auditoría).
@@ -79,9 +84,20 @@ export const crearPostulacionSchema = z.object({
 });
 export type NuevaPostulacion = z.infer<typeof crearPostulacionSchema>;
 
+export const MODOS_FILTRO_ATS = ['todas', 'alguna', 'excluir'] as const;
+export type ModoFiltroAts = (typeof MODOS_FILTRO_ATS)[number];
+
 export const filtrosPostulacionSchema = z.object({
   ...paginacion,
   estado: z.enum(ESTADOS_POSTULACION).optional(),
+  cargo: z.string().trim().max(120).optional(),
+  requisicionId: z.uuid().optional(),
+  // Se recibe como texto separado por comas para conservar URLs simples.
+  keywords: z.string().trim().max(500).optional().transform((valor) => valor
+    ? [...new Set(valor.split(',').map((k) => k.trim()).filter(Boolean))].slice(0, 20)
+    : []),
+  modo: z.enum(MODOS_FILTRO_ATS).default('todas'),
+  soloCoincidencias: z.enum(['true', 'false']).default('true').transform((valor) => valor === 'true'),
 });
 export type FiltrosPostulacion = z.infer<typeof filtrosPostulacionSchema>;
 

@@ -25,6 +25,44 @@ describe('repo de postulaciones', () => {
     expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en desc, p.id desc');
   });
 
+  it('filtra por cargo y palabras clave con unaccent', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', {
+      limit: 50,
+      offset: 0,
+      cargo: 'operario',
+      keywords: ['maquinaria', 'turnos'],
+      modo: 'todas',
+      soloCoincidencias: true,
+    });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    const params = consultar.mock.calls[0][1] as unknown[];
+    expect(sql).toContain('extensions.unaccent(p.cargo) ilike');
+    expect(sql).toContain("extensions.unaccent(coalesce(p.cv_texto, '')) ilike");
+    expect(sql).toContain(' and ');
+    expect(params).toContain('%operario%');
+    expect(params).toContain('%maquinaria%');
+    expect(params).toContain('%turnos%');
+  });
+
+  it('excluye las palabras clave cuando el modo es excluir', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar(undefined, {
+      limit: 50,
+      offset: 0,
+      keywords: ['turnos'],
+      modo: 'excluir',
+      soloCoincidencias: true,
+    });
+
+    expect(consultar.mock.calls[0][0]).toContain('not (');
+  });
+
   it('marca posibles duplicados por correo y cargo normalizado solo en pendientes', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoPostulaciones(consultar as unknown as Consultar);

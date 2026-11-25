@@ -76,12 +76,14 @@ function compact(s: Solicitud) {
 function compactPostulacion(p: {
   id: string; nombre: string; correo: string; telefono: string; cargo: string;
   familia: string; estado: string; mensaje: string; cvNombre: string | null;
-  cvUrl: string | null; creadoEn: string;
+  cvUrl: string | null; creadoEn: string; coincidencias?: string[]; extracto?: string;
 }) {
   return {
     id: p.id, nombre: p.nombre, correo: p.correo, telefono: p.telefono,
     cargo: p.cargo, familia: p.familia, estado: p.estado, mensaje: p.mensaje,
     cvNombre: p.cvNombre, cvUrl: p.cvUrl, creadoEn: p.creadoEn,
+    ...(p.coincidencias ? { coincidencias: p.coincidencias } : {}),
+    ...(p.extracto ? { extracto: p.extracto } : {}),
   };
 }
 
@@ -206,6 +208,72 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         const limite = Number(args.limite ?? 20);
         const lista = await deps.postulaciones.listar({ estado, limit: limite });
         return { total: lista.length, postulaciones: lista.map(compactPostulacion) };
+      },
+    },
+
+    {
+      nombre: 'buscar_postulaciones_ats',
+      descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Devuelve coincidencias y un extracto, no el CV completo. No rechaza ni cambia estados.',
+      argumentos: '{"cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "soloCoincidencias"?: boolean, "limite"?: number}',
+      esquema: z.object({
+        cargo: z.string().trim().max(120).optional(),
+        keywords: z.array(z.string().trim().min(1).max(120)).min(1).max(20),
+        modo: z.enum(['todas', 'alguna', 'excluir']).default('todas'),
+        soloCoincidencias: z.boolean().default(true),
+        limite: z.coerce.number().int().min(1).max(50).default(20),
+      }).strict(),
+      roles: ROLES_GESTION,
+      requiereConfirmacion: false,
+      resumir: (a) => `Buscar CVs de ${a.cargo ? `"${String(a.cargo)}"` : 'postulaciones'} con ${(a.keywords as string[]).join(', ')}`,
+      ejecutar: async (_ctx, args) => {
+        const limite = Number(args.limite ?? 20);
+        const lista = await deps.postulaciones.listar({
+          estado: 'Pendiente',
+          ...(typeof args.cargo === 'string' ? { cargo: args.cargo } : {}),
+          keywords: args.keywords as string[],
+          modo: args.modo as never,
+          soloCoincidencias: args.soloCoincidencias as boolean,
+          limit: limite,
+          offset: 0,
+        });
+        return {
+          total: lista.length,
+          limite,
+          posiblementeHayMas: lista.length === limite,
+          postulaciones: lista.map(compactPostulacion),
+        };
+      },
+    },
+
+    {
+      nombre: 'rechazar_postulaciones_por_filtro',
+      descripcion: 'Propone rechazar postulaciones concretas que no coinciden con un filtro ATS. Nunca se ejecuta sin Permitir. La ausencia de palabras clave no prueba falta de experiencia: explica el filtro y pide revisión.',
+      argumentos: '{"postulacionIds": uuid[], "filtro": string, "motivo"?: string}',
+      esquema: z.object({
+        postulacionIds: z.array(z.uuid()).min(1).max(20),
+        filtro: z.string().trim().min(1).max(500),
+        motivo: z.string().trim().max(500).default(''),
+      }).strict(),
+      roles: ROLES_GESTION,
+      requiereConfirmacion: true,
+      resumir: (a) => {
+        const total = (a.postulacionIds as string[]).length;
+        return `Rechazar ${total} ${total === 1 ? 'postulación' : 'postulaciones'} que no ${total === 1 ? 'coincide' : 'coinciden'} con el filtro "${String(a.filtro)}". La ausencia de palabras clave no prueba falta de experiencia.`;
+      },
+      ejecutar: async (_ctx, args) => {
+        const ids = args.postulacionIds as string[];
+        const motivo = String(args.motivo ?? '');
+        const rechazadas: string[] = [];
+        const errores: { id: string; error: string }[] = [];
+        for (const id of ids) {
+          try {
+            await deps.postulaciones.rechazar(id, motivo);
+            rechazadas.push(id);
+          } catch (error) {
+            errores.push({ id, error: error instanceof Error ? error.message : 'Error desconocido' });
+          }
+        }
+        return { total: ids.length, rechazadas, errores };
       },
     },
 

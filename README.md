@@ -148,7 +148,7 @@ flowchart LR
 1. **Postulación:** se completa el formulario público solo con datos sintéticos y, opcionalmente, un enlace sintético de CV.
 2. **Triaje:** un analista revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
-4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` finaliza la solicitud y mueve el Planner a `Informe enviado`.
+4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` deja la solicitud en `Entrevista Realizada`; el proceso finaliza al mover el Planner a `Informe enviado`.
 5. **Seguimiento:** jefatura y administración consultan el estado y los indicadores.
 
 El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no solicitudes cerradas sin evaluación. El campo JSON `finalizadas` conserva ese nombre en el contrato de la API.

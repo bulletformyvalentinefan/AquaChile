@@ -30,14 +30,14 @@ const SECCIONES: Seccion[] = [
       'espontánea',
     ],
     contenido:
-      'Completa el formulario en /postular con tus datos, el área y el cargo de interés. Recibirás un código de referencia y el equipo de Reclutamiento y Selección revisará tus antecedentes. También puedes dejar una postulación espontánea si no encuentras tu cargo y revisar todas las ofertas en https://trabajos.aquachile.com.',
+      'Completa el formulario en /postular con tus datos y el cargo de interés. Recibirás un código de referencia. Esto es una demostración con datos ficticios: no envíes información personal real. Para ofertas reales revisa https://trabajos.aquachile.com.',
   },
   {
     id: 'proceso',
     titulo: 'Etapas del proceso',
     palabrasClave: ['proceso', 'etapas', 'pasos', 'revision', 'revisión', 'entrevista', 'entrevistas', 'cierre', 'oferta', 'demora', 'cuanto', 'cuánto'],
     contenido:
-      'El proceso considera postulación, revisión de antecedentes, entrevistas y cierre. Si avanzas, recibirás una oferta formal. Los plazos dependen de cada cargo y se informan durante el proceso. Para revisar todas las ofertas vigentes, visita https://trabajos.aquachile.com.',
+      'El proceso de demostración considera postulación, revisión, entrevistas y cierre, todo con datos ficticios. No hay oferta real. Para revisar ofertas vigentes, visita https://trabajos.aquachile.com.',
   },
   {
     id: 'empresa',

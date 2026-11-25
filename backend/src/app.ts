@@ -228,6 +228,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     notificaciones,
     auditoria,
     m365: servicioM365,
+    portal,
+    appUrl: config.appUrl,
   });
   const herramientasAsistente = repos.acciones
     ? crearHerramientas({
