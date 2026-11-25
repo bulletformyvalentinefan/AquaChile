@@ -106,8 +106,8 @@ export function InicioPage() {
         aria-busy={cargando || cargandoSolicitudes}
         className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
       >
-        <div className={`grid gap-px sm:grid-cols-2 ${tarjetasPanel.length % 3 === 0 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
-          {tarjetasPanel.map((k) => {
+        <div className={`grid grid-cols-1 gap-px min-[360px]:grid-cols-2 ${tarjetasPanel.length % 3 === 0 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
+          {tarjetasPanel.map((k, indice) => {
             const tarjeta = (
               <Kpi
                 label={k.label}
@@ -117,9 +117,11 @@ export function InicioPage() {
                 className={k.to ? 'h-full transition hover:bg-surface' : undefined}
               />
             );
+            const impar = tarjetasPanel.length % 2 === 1 && indice === tarjetasPanel.length - 1;
+            const clases = impar ? 'min-[360px]:col-span-2 xl:col-span-1' : '';
             return k.to
-              ? <Link key={k.label} to={k.to} className="block">{tarjeta}</Link>
-              : <div key={k.label}>{tarjeta}</div>;
+              ? <Link key={k.label} to={k.to} className={`block ${clases}`}>{tarjeta}</Link>
+              : <div key={k.label} className={clases}>{tarjeta}</div>;
           })}
         </div>
       </section>

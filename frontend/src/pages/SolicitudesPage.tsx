@@ -18,6 +18,7 @@ import {
 } from '../lib/filtrosGuardados';
 import type { FiltrosSolicitud, ResultadoProceso } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
@@ -39,6 +40,7 @@ export function SolicitudesPage() {
   const puedeAsignar = usuario ? puede(usuario.rol, 'editarSolicitud') : false;
   const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
   const [params, setParams] = useSearchParams();
+  const esMovil = useMediaQuery('(max-width: 767px)');
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
   const clave = params.toString();
   const offset = offsetValido(params.get('offset'));
@@ -309,7 +311,46 @@ export function SolicitudesPage() {
         </div>
       )}
 
-      {!error && <Card className="p-0 overflow-x-auto">
+      {!error && (
+        esMovil ? (
+          <div className="space-y-3">
+            {cargando ? (
+              <Empty>Cargando…</Empty>
+            ) : !solicitudes?.length ? (
+              <Empty>{hayFiltros ? 'No hay solicitudes que coincidan con los filtros.' : 'Aún no hay solicitudes.'}</Empty>
+            ) : solicitudes.map((s) => (
+              <Card key={s.id} className="p-4">
+                <div className="flex items-start gap-3">
+                  {puedeAsignar && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${s.candidatoNombre}`}
+                      checked={seleccion.includes(s.id)}
+                      onChange={() => alternar(s.id)}
+                      className="mt-1"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/solicitudes/${s.id}`} className="font-medium text-ink hover:underline">{s.candidatoNombre}</Link>
+                    <p className="text-[12px] text-muted">{s.cargo} · {s.familia}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <EstadoChip estado={s.estado} />
+                      <span className="text-[11px] text-muted">{s.etapaPlanner}</span>
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted">
+                      {s.responsableNombre ?? 'Sin responsable'} · {fechaCorta(s.fechaSolicitud)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
+                  <Link to={`/solicitudes/${s.id}`} className="underline">Ver detalle</Link>
+                  {puedeVerArchivos && <Link to={`/archivos/${s.id}`} className="underline">Archivos</Link>}
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-0 overflow-x-auto">
         {cargando ? (
           <Empty>Cargando…</Empty>
         ) : !solicitudes?.length ? (
@@ -382,7 +423,9 @@ export function SolicitudesPage() {
             </tbody>
           </table>
         )}
-      </Card>}
+          </Card>
+        )
+      )}
       {/* Al cambiar de página, guarda el offset en la URL. */}
       <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
         const p = new URLSearchParams(params);

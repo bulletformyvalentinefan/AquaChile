@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Revisión móvil de landing y dashboard] — 2026-11-25
+
+### Fixed
+- Corregido desborde horizontal del asistente en móvil.
+- Navegación móvil reemplazada por menú desplegable con secciones, usuario y cierre de sesión.
+- Listados de candidatos, requisiciones, solicitudes y postulaciones ahora usan tarjetas en móvil en vez de tablas comprimidas.
+- Dashboard en una columna bajo 360 px y dos columnas desde 360 px.
+- El botón flotante de Salmi queda solo en escritorio; en móvil se accede desde el menú.
+
+### Verification
+- Revisión automatizada con Playwright a 320, 360 y 390 px: sin overflow horizontal.
+- Frontend: 217 pruebas en verde.
+
+---
+
 ## [ATS básico: cierre, scorecard y banco de talentos] — 2026-11-25
 
 ### Added
