@@ -1,221 +1,252 @@
-// Inicio / dashboard (RF10) con alcance según el rol.
+// Inicio / dashboard (RF10): qué necesita cada rol en esta sesión.
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
-import { apiSolicitudes } from '../api/solicitudes';
-import { Avatar, Alert, Button, Card, Chip, Empty, EstadoChip, Kpi, PageHeader, toneEstado } from '../components/ui';
+import { apiPostulaciones } from '../api/postulaciones';
+import { Alert, Button, Card, Chip, Empty, Kpi, PageHeader, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { fechaCorta } from '../lib/fechas';
-import type { PanelDashboard, Rol } from '../lib/types';
+import type { ConfirmacionEntrevista, PanelDashboard, Postulacion, Rol } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 interface Tarjeta {
   label: string;
   value: number | undefined;
   icon: string;
-  to?: string;
+  to: string;
 }
 
+const CONFIRMACION: Record<ConfirmacionEntrevista, { label: string; tone: 'pendiente' | 'proceso' | 'exito' | 'rechazo' }> = {
+  pendiente: { label: 'Sin confirmar', tone: 'pendiente' },
+  confirmada: { label: 'Confirmada', tone: 'exito' },
+  rechazada: { label: 'Rechazada', tone: 'rechazo' },
+  reagendar: { label: 'Pide reagendar', tone: 'proceso' },
+};
+
+// Tres tarjetas por rol: solo lo que cambia y se puede accionar.
 function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
   if (rol === 'evaluador') {
     const i = panel?.alcance === 'asignado' ? panel.indicadores : null;
     return [
-      { label: 'Mis Solicitudes Asignadas', value: i?.asignadas, icon: 'assignment', to: '/solicitudes' },
-      { label: 'En Proceso', value: i?.enProceso, icon: 'pending_actions', to: '/solicitudes?estado=En%20proceso' },
-      { label: 'Entrevistas Esta Semana', value: i?.entrevistasSemana, icon: 'calendar_month', to: '/planner' },
-      { label: 'Evaluaciones Completadas', value: i?.evaluacionesCompletadas, icon: 'task_alt', to: '/solicitudes?estado=Finalizada' },
+      { label: 'Evaluaciones pendientes', value: i?.evaluacionesPendientes, icon: 'assignment', to: '/solicitudes?estado=En%20proceso' },
+      { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/planner' },
+      { label: 'Confirmaciones pendientes', value: i?.confirmacionesPendientes, icon: 'event_busy', to: '/planner' },
     ];
   }
   if (rol === 'jefatura') {
-    const r = panel?.alcance === 'jefatura' ? panel.requisiciones : null;
+    const i = panel?.alcance === 'jefatura' ? panel.indicadores : null;
     return [
-      { label: 'Total', value: r?.total, icon: 'work' },
-      { label: 'En Revisión', value: r?.enRevision, icon: 'pending_actions' },
-      { label: 'Publicadas', value: r?.publicadas, icon: 'public' },
-      { label: 'Cerradas', value: r?.cerradas, icon: 'task_alt' },
+      { label: 'Requisiciones por aprobar', value: i?.requisicionesEnRevision, icon: 'pending_actions', to: '/requisiciones' },
+      { label: 'Postulaciones nuevas', value: i?.postulacionesNuevas, icon: 'inbox', to: '/requisiciones' },
+      { label: 'Publicadas activas', value: i?.publicadas, icon: 'public', to: '/requisiciones' },
     ];
   }
   const i = panel?.alcance === 'global' ? panel.indicadores : null;
   return [
-    { label: 'Candidatos Registrados', value: i?.totalCandidatos, icon: 'group', to: '/candidatos' },
-    { label: 'Solicitudes Pendientes', value: i?.pendientes, icon: 'hourglass_top', to: '/solicitudes?estado=Pendiente' },
-    { label: 'Solicitudes En Proceso', value: i?.enProceso, icon: 'pending_actions', to: '/solicitudes?estado=En%20proceso' },
-    { label: 'Evaluaciones Completadas', value: i?.finalizadas, icon: 'task_alt', to: '/solicitudes?estado=Finalizada' },
-    { label: 'Postulaciones Por Triar', value: i?.postulacionesPendientes, icon: 'inbox', to: '/postulaciones' },
-    { label: 'Solicitudes Sin Responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
-    { label: 'Solicitudes Estancadas', value: i?.estancadas, icon: 'schedule', to: '/solicitudes?estancadas=true' },
+    { label: 'Nuevas por triar hoy', value: i?.nuevasPostulaciones, icon: 'inbox', to: '/postulaciones' },
+    { label: 'Sin responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
+    { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/planner' },
   ];
 }
 
-// Página de inicio: indicadores y lista según el alcance del rol.
-export function InicioPage() {
-  const { usuario } = useSesion();
-  const { datos: panel, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
-  const alcance = panel?.alcance ?? null;
-  const { datos: solicitudes, cargando: cargandoSolicitudes, error: errorSolicitudes, recargar: recargarSolicitudes } = useCarga(
-    () => (alcance && alcance !== 'jefatura' ? apiSolicitudes.listar({ limit: 5 }) : Promise.resolve([])),
-    [alcance],
-  );
-  const ultimas = solicitudes?.slice(0, 5) ?? [];
-  const tarjetasPanel = tarjetas(panel, usuario?.rol ?? 'analista');
-  const sinDatos = Boolean(error) || !panel;
-  const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
-
-  const subtitulo = alcance === 'asignado'
-    ? 'Tus solicitudes asignadas, entrevistas y evaluaciones.'
-    : alcance === 'jefatura'
-      ? 'Tus requisiciones y el resumen general del proceso.'
-      : 'Resumen del proceso de evaluación psicolaboral: candidatos, solicitudes y evaluaciones registradas.';
-
+function Atencion({ label, value, to }: { label: string; value: number; to: string }) {
   return (
-    <>
-      <PageHeader
-        title="Panel De Control"
-        subtitle={subtitulo}
-        actions={
-          <Button
-            variant="ghost"
-            sm
-            disabled={cargando || cargandoSolicitudes}
-            onClick={() => {
-              void recargar();
-              void recargarSolicitudes();
-            }}
-          >
-            Actualizar
-          </Button>
-        }
-      />
-
-      {error && (
-        <Alert tone="err">
-          {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>
-            Reintentar
-          </button>
-        </Alert>
-      )}
-
-      <section
-        aria-label="Indicadores"
-        aria-busy={cargando || cargandoSolicitudes}
-        className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
-      >
-        <div className={`grid gap-px sm:grid-cols-2 ${tarjetasPanel.length % 3 === 0 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
-          {tarjetasPanel.map((k) => {
-            const tarjeta = (
-              <Kpi
-                label={k.label}
-                icon={k.icon}
-                cargando={cargando}
-                value={valor(k.value)}
-                className={k.to ? 'h-full transition hover:bg-surface' : undefined}
-              />
-            );
-            return k.to
-              ? <Link key={k.label} to={k.to} className="block">{tarjeta}</Link>
-              : <div key={k.label}>{tarjeta}</div>;
-          })}
-        </div>
-      </section>
-
-      {!error && (usuario?.rol === 'jefatura' ? (
-        panel?.alcance === 'jefatura' ? <PanelJefatura panel={panel} cargando={cargando} /> : <Empty>Cargando…</Empty>
-      ) : (
-        <section className="overflow-hidden rounded-xl border border-line bg-paper">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
-              {alcance === 'asignado' ? 'Mis Solicitudes' : 'Últimas Solicitudes'}
-            </h2>
-            {alcance === 'global' && (
-              <Link to="/solicitudes" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
-                Ver Todas
-              </Link>
-            )}
-          </div>
-
-          {errorSolicitudes && (
-            <div className="px-5 pt-4">
-              <Alert tone="err">
-                {errorSolicitudes}{' '}
-                <button className="underline" onClick={() => void recargarSolicitudes()}>
-                  Reintentar
-                </button>
-              </Alert>
-            </div>
-          )}
-
-          {cargandoSolicitudes ? (
-            <div className="px-5">
-              <Empty>Cargando…</Empty>
-            </div>
-          ) : !ultimas.length ? (
-            <div className="px-5">
-              <Empty>{alcance === 'asignado' ? 'No tienes solicitudes asignadas.' : 'Aún no hay solicitudes.'}</Empty>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="text-left text-[11px] font-medium text-muted">
-                  <tr className="border-b border-line">
-                    <th className="px-4 py-2.5 font-medium">Candidato</th>
-                    <th className="px-4 py-2.5 font-medium">Cargo</th>
-                    <th className="px-4 py-2.5 font-medium hidden md:table-cell">Responsable</th>
-                    <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Fecha</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ultimas.map((s) => (
-                    <tr key={s.id} className="border-b border-line last:border-0 transition hover:bg-surface">
-                      <td className="px-4 py-3">
-                        <Link to={`/solicitudes/${s.id}`} className="flex items-center gap-3 font-medium hover:underline">
-                          <Avatar name={s.candidatoNombre} size={30} />
-                          <span>{s.candidatoNombre}</span>
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-muted">{s.cargo}</td>
-                      <td className="px-4 py-3 text-muted hidden md:table-cell">{s.responsableNombre ?? 'Sin asignar'}</td>
-                      <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">{fechaCorta(s.fechaSolicitud)}</td>
-                      <td className="px-4 py-3">
-                        <span className="flex justify-end">
-                          <EstadoChip estado={s.estado} />
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      ))}
-
-      {!error && alcance === 'jefatura' && usuario && (
-        <p className="mt-4 text-[12px] text-muted">
-          Solo lectura. Los candidatos de otras áreas no son visibles para tu rol.
-        </p>
-      )}
-    </>
+    <li>
+      <Link to={to} className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 text-[13px] transition last:border-0 hover:bg-surface">
+        <span>{label}</span>
+        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink">
+          {value}
+          <span className="material-symbols-rounded text-[16px] text-muted" aria-hidden>chevron_right</span>
+        </span>
+      </Link>
+    </li>
   );
 }
 
-// Mis requisiciones + métricas globales anónimas para jefatura.
+function Cargos({ cargos }: { cargos: { cargo: string; total: number }[] }) {
+  if (!cargos.length) return <p className="px-4 pb-4 text-[12px] text-muted">Sin postulaciones nuevas hoy.</p>;
+  return (
+    <ul className="px-4 pb-4">
+      {cargos.map((c) => (
+        <li key={c.cargo} className="flex items-center justify-between gap-3 border-b border-line py-2 text-[13px] last:border-0">
+          <span>{c.cargo}</span>
+          <b className="tabular-nums">{c.total}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Analista y admin: qué entró hoy y qué está trabado.
+function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'global' }> | null; cargando: boolean }) {
+  const { datos, cargando: cargandoPosts, error, recargar } = useCarga(
+    () => apiPostulaciones.listar('Pendiente', { limit: 5 }),
+    [],
+  );
+  if (cargando || !panel) return <Empty>Cargando…</Empty>;
+  const i = panel.indicadores;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+        <Card className="p-0">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Requiere tu atención</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Lo que no debería esperar.</p>
+          </div>
+          <ul>
+            <Atencion label="Solicitudes estancadas 7+ días" value={i.estancadas} to="/solicitudes?estancadas=true" />
+            <Atencion label="Confirmaciones pendientes" value={i.confirmacionesPendientes} to="/planner" />
+          </ul>
+        </Card>
+
+        <Card className="p-0">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Cargos con más postulaciones nuevas</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Top 3 de hoy.</p>
+          </div>
+          <Cargos cargos={i.cargosNuevos} />
+        </Card>
+      </div>
+
+      <Card className="p-0 overflow-x-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Postulaciones pendientes por triar</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Las más recientes de la bandeja.</p>
+          </div>
+          <Link to="/postulaciones" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
+            Ver bandeja
+          </Link>
+        </div>
+
+        {error && (
+          <div className="px-5 pt-4">
+            <Alert tone="err">
+              {error}{' '}
+              <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+            </Alert>
+          </div>
+        )}
+
+        {cargandoPosts ? (
+          <div className="px-5"><Empty>Cargando…</Empty></div>
+        ) : !datos?.length ? (
+          <div className="px-5"><Empty>No hay postulaciones pendientes por triar.</Empty></div>
+        ) : (
+          <table className="w-full text-[13px]">
+            <thead className="text-left text-[11px] font-medium text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-2.5 font-medium">Persona</th>
+                <th className="px-4 py-2.5 font-medium">Cargo</th>
+                <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Recibida</th>
+                <th className="px-4 py-2.5 font-medium text-right">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {datos.map((p: Postulacion) => (
+                <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                  <td className="px-4 py-3">
+                    <Link to="/postulaciones" className="font-medium hover:underline">{p.nombre}</Link>
+                  </td>
+                  <td className="px-4 py-3 text-muted">{p.cargo}</td>
+                  <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">
+                    {fechaCorta(p.creadoEn.slice(0, 10))}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Chip tone={toneEstado(p.estado)}>{p.estado}</Chip>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function PanelEvaluador({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'asignado' }> | null; cargando: boolean }) {
+  if (cargando || !panel) return <Empty>Cargando…</Empty>;
+  const i = panel.indicadores;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {i.estancadas > 0 && (
+        <Card className="p-0">
+          <ul>
+            <Atencion label="Mis casos estancados 7+ días" value={i.estancadas} to="/solicitudes?estancadas=true" />
+          </ul>
+        </Card>
+      )}
+
+      <Card className="p-0 overflow-x-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mi agenda</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Próximas entrevistas asignadas a ti.</p>
+          </div>
+          <Link to="/planner" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
+            Ver Planner
+          </Link>
+        </div>
+
+        {!i.agenda.length ? (
+          <div className="px-5"><Empty>No tienes entrevistas próximas.</Empty></div>
+        ) : (
+          <table className="w-full text-[13px]">
+            <thead className="text-left text-[11px] font-medium text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-2.5 font-medium">Cuándo</th>
+                <th className="px-4 py-2.5 font-medium">Candidato</th>
+                <th className="px-4 py-2.5 font-medium hidden md:table-cell">Cargo</th>
+                <th className="px-4 py-2.5 font-medium text-right">Confirmación</th>
+              </tr>
+            </thead>
+            <tbody>
+              {i.agenda.map((e) => {
+                const confirmacion = CONFIRMACION[e.confirmacion] ?? CONFIRMACION.pendiente;
+                return (
+                  <tr key={e.id} className="border-b border-line last:border-0 transition hover:bg-surface">
+                    <td className="px-4 py-3 tabular-nums text-muted">
+                      {fechaCorta(e.fecha)}{e.hora ? ` · ${e.hora}` : ''}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link to={`/solicitudes/${e.id}`} className="font-medium hover:underline">{e.candidatoNombre}</Link>
+                    </td>
+                    <td className="px-4 py-3 text-muted hidden md:table-cell">{e.cargo}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Chip tone={confirmacion.tone}>{confirmacion.label}</Chip>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// Jefatura: sus requisiciones, sin métricas globales ajenas.
 function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'jefatura' }> | null; cargando: boolean }) {
   if (cargando || !panel) return <Empty>Cargando…</Empty>;
   const { items } = panel.requisiciones;
+
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-0 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mis Requisiciones</h2>
+          <div>
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mis requisiciones</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Tus cargos y las postulaciones nuevas de hoy.</p>
+          </div>
           <Link to="/requisiciones" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
-            Ver Todas
+            Ver todas
           </Link>
         </div>
         {!items.length ? (
-          <div className="px-5">
-            <Empty>Aún no tienes requisiciones.</Empty>
-          </div>
+          <div className="px-5"><Empty>Aún no tienes requisiciones.</Empty></div>
         ) : (
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11px] font-medium text-muted">
@@ -224,6 +255,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
                 <th className="px-4 py-2.5 font-medium">Título</th>
                 <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Cargo</th>
                 <th className="px-4 py-2.5 font-medium">Estado</th>
+                <th className="px-4 py-2.5 font-medium text-right hidden sm:table-cell">Nuevas</th>
                 <th className="px-4 py-2.5 font-medium text-right">Detalle</th>
               </tr>
             </thead>
@@ -236,6 +268,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
                   <td className="px-4 py-3">
                     <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
                   </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-muted hidden sm:table-cell">{r.postulacionesNuevas ?? 0}</td>
                   <td className="px-4 py-3 text-right">
                     <Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link>
                   </td>
@@ -246,23 +279,87 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
         )}
       </Card>
 
-      <Card>
-        <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Resumen General</h2>
-        <p className="mt-1 text-[12px] text-muted">Conteos anónimos de toda la operación.</p>
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            ['Candidatos', panel.indicadores.totalCandidatos],
-            ['Pendientes', panel.indicadores.pendientes],
-            ['En proceso', panel.indicadores.enProceso],
-            ['Completadas', panel.indicadores.finalizadas],
-          ].map(([label, value]) => (
-            <div key={String(label)}>
-              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{label}</dt>
-              <dd className="mt-1 text-[24px] font-semibold leading-none tabular-nums text-ink">{value}</dd>
-            </div>
-          ))}
-        </dl>
+      <Card className="p-0">
+        <div className="border-b border-line px-4 py-3">
+          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Cargos con postulaciones nuevas</h2>
+          <p className="mt-0.5 text-[12px] text-muted">Top 3 de hoy.</p>
+        </div>
+        <Cargos cargos={panel.indicadores.cargosNuevos} />
       </Card>
     </div>
+  );
+}
+
+// Página de inicio: indicadores y lista según el rol.
+export function InicioPage() {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'analista';
+  const { datos: panel, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
+  const tarjetasPanel = tarjetas(panel, rol);
+  const sinDatos = Boolean(error) || !panel;
+  const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
+
+  const subtitulo =
+    rol === 'evaluador'
+      ? 'Tus casos, entrevistas y confirmaciones de hoy.'
+      : rol === 'jefatura'
+        ? 'Tus requisiciones, aprobaciones y postulaciones nuevas.'
+        : 'Nuevas postulaciones, asignaciones y entrevistas que requieren tu atención.';
+
+  return (
+    <>
+      <PageHeader
+        title="Panel De Control"
+        subtitle={subtitulo}
+        actions={
+          <Button variant="ghost" sm disabled={cargando} onClick={() => void recargar()}>
+            Actualizar
+          </Button>
+        }
+      />
+
+      {error && (
+        <Alert tone="err">
+          {error}{' '}
+          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+        </Alert>
+      )}
+
+      <section
+        aria-label="Indicadores"
+        aria-busy={cargando}
+        className="mb-6 overflow-hidden rounded-xl border border-line bg-line"
+      >
+        <div className="grid gap-px sm:grid-cols-3">
+          {tarjetasPanel.map((k) => (
+            <Link key={k.label} to={k.to} className="block">
+              <Kpi
+                label={k.label}
+                icon={k.icon}
+                cargando={cargando}
+                value={valor(k.value)}
+                className="h-full transition hover:bg-surface"
+              />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {!error && (
+        rol === 'jefatura' ? (
+          <PanelJefatura panel={panel?.alcance === 'jefatura' ? panel : null} cargando={cargando} />
+        ) : rol === 'evaluador' ? (
+          <PanelEvaluador panel={panel?.alcance === 'asignado' ? panel : null} cargando={cargando} />
+        ) : (
+          <PanelOperacion panel={panel?.alcance === 'global' ? panel : null} cargando={cargando} />
+        )
+      )}
+
+      {rol === 'jefatura' && (
+        <p className="mt-4 text-[12px] text-muted">
+          Solo lectura. Los candidatos de otras áreas no son visibles para tu rol.
+        </p>
+      )}
+    </>
   );
 }

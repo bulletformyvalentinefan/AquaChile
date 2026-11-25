@@ -39,7 +39,7 @@ describe('evaluaciones', () => {
     expect(informe.status).toBe(200);
     expect(repos.datos[0].estado).toBe('Finalizada');
     expect(repos.datos[0].etapaPlanner).toBe('Informe enviado');
-    expect((await request(app).get('/api/dashboard').set(como(EVALUADORA))).body.indicadores.evaluacionesCompletadas).toBe(1);
+    expect((await request(app).get('/api/dashboard').set(como(EVALUADORA))).body.indicadores.evaluacionesPendientes).toBe(0);
   });
 
   it('no retrocede la etapa de una evaluación ya completada', async () => {

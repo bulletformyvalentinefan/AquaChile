@@ -1,21 +1,42 @@
 // Panel de inicio según el alcance del rol.
 import type { EstadoRequisicion } from '../s1/s1.model.js';
 
-export interface IndicadoresGlobales {
-  totalCandidatos: number;
-  pendientes: number;
-  enProceso: number;
-  finalizadas: number;
-  postulacionesPendientes: number;
+export interface CargoNovedad {
+  cargo: string;
+  total: number;
+}
+
+export interface EntrevistaAgenda {
+  id: string;
+  candidatoNombre: string;
+  cargo: string;
+  fecha: string;
+  hora: string;
+  confirmacion: 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
+}
+
+export interface IndicadoresOperacion {
+  nuevasPostulaciones: number;
   sinResponsable: number;
+  entrevistasHoy: number;
   estancadas: number;
+  confirmacionesPendientes: number;
+  cargosNuevos: CargoNovedad[];
 }
 
 export interface IndicadoresEvaluador {
-  asignadas: number;
-  enProceso: number;
-  entrevistasSemana: number;
-  evaluacionesCompletadas: number;
+  evaluacionesPendientes: number;
+  entrevistasHoy: number;
+  confirmacionesPendientes: number;
+  estancadas: number;
+  agenda: EntrevistaAgenda[];
+}
+
+export interface IndicadoresJefatura {
+  requisicionesEnRevision: number;
+  publicadas: number;
+  postulacionesNuevas: number;
+  cargosNuevos: CargoNovedad[];
 }
 
 export interface RequisicionResumen {
@@ -25,11 +46,12 @@ export interface RequisicionResumen {
   cargo: string;
   estado: EstadoRequisicion;
   creadoEn: string;
+  postulacionesNuevas?: number;
 }
 
 export interface DashboardGlobal {
   alcance: 'global';
-  indicadores: IndicadoresGlobales;
+  indicadores: IndicadoresOperacion;
 }
 
 export interface DashboardEvaluador {
@@ -39,7 +61,7 @@ export interface DashboardEvaluador {
 
 export interface DashboardJefatura {
   alcance: 'jefatura';
-  indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable' | 'estancadas'>;
+  indicadores: IndicadoresJefatura;
   requisiciones: {
     total: number;
     enRevision: number;

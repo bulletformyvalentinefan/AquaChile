@@ -10,10 +10,18 @@ vi.mock('./api/dashboard', () => ({
   apiDashboard: {
     obtener: vi.fn().mockResolvedValue({
       alcance: 'global',
-      indicadores: { totalCandidatos: 0, pendientes: 0, enProceso: 0, finalizadas: 0, postulacionesPendientes: 0, sinResponsable: 0 },
+      indicadores: {
+        nuevasPostulaciones: 0,
+        sinResponsable: 0,
+        entrevistasHoy: 0,
+        estancadas: 0,
+        confirmacionesPendientes: 0,
+        cargosNuevos: [],
+      },
     }),
   },
 }));
+vi.mock('./api/postulaciones', () => ({ apiPostulaciones: { listar: vi.fn().mockResolvedValue([]) } }));
 vi.mock('./api/solicitudes', () => ({ apiSolicitudes: { listar: vi.fn().mockResolvedValue([]) } }));
 
 function renderApp(ruta: string, rol?: Rol) {
