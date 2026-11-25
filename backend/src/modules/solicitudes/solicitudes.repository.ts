@@ -15,6 +15,7 @@ export interface RecordatorioEntrevista {
 
 export interface RepoSolicitudes {
   listar(filtros: FiltrosSolicitud): Promise<Solicitud[]>;
+  esDeJefatura(id: string, jefaturaId: string): Promise<boolean>;
   obtener(id: string): Promise<Solicitud | null>;
   obtenerPorMeetingId(teamsMeetingId: string): Promise<Solicitud | null>;
   obtenerUltimaPorCandidato(candidatoId: string): Promise<Solicitud | null>;
@@ -123,6 +124,25 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       if (f.estancadas === 'true') {
         condiciones.push(`s.estado <> 'Finalizada' and s.actualizado_en < now() - interval '7 days'`);
       }
+      if (f.entrevista === 'hoy') condiciones.push('s.fecha_entrevista = current_date');
+      if (f.entrevista === 'proximos7') {
+        condiciones.push('s.fecha_entrevista between current_date and current_date + 7');
+      }
+      if (f.confirmacion) condiciones.push(`s.confirmacion = ${p(f.confirmacion)}`);
+      if (f.evaluacionPendiente === 'true') {
+        condiciones.push(`s.estado = 'En proceso' and not exists (
+          select 1 from evaluaciones e where e.solicitud_id = s.id and e.estado = 'Completada'
+        )`);
+      }
+      if (f.jefaturaId) {
+        // shortcut: hasta que todas las postulaciones tengan solicitud_id,
+        // jefatura se acota por los cargos de sus requisiciones.
+        condiciones.push(`exists (
+          select 1 from requisiciones r
+          where r.solicitante_id = ${p(f.jefaturaId)}
+            and lower(trim(r.cargo)) = lower(trim(s.cargo))
+        )`);
+      }
       if (f.desde) condiciones.push(`s.fecha_solicitud >= ${p(f.desde)}`);
       if (f.hasta) condiciones.push(`s.fecha_solicitud <= ${p(f.hasta)}`);
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
@@ -134,6 +154,19 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
     async obtener(id) {
       const [fila] = await consultar<Solicitud>(`${SELECT} where s.id = $1`, [id]);
       return fila ?? null;
+    },
+
+    async esDeJefatura(id, jefaturaId) {
+      const [fila] = await consultar<{ existe: boolean }>(
+        `select exists (
+           select 1 from solicitudes s
+           join requisiciones r on r.solicitante_id = $2
+            and lower(trim(r.cargo)) = lower(trim(s.cargo))
+           where s.id = $1
+         ) as existe`,
+        [id, jefaturaId],
+      );
+      return Boolean(fila?.existe);
     },
 
     async obtenerPorMeetingId(teamsMeetingId) {

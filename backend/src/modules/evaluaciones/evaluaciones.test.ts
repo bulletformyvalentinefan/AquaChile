@@ -14,6 +14,21 @@ describe('evaluaciones', () => {
     expect(r.body).toHaveLength(1);
   });
 
+  it('lista las evaluaciones propias sin filtro para evaluador', async () => {
+    const repos = reposEnMemoria([
+      solicitud({ id: '20000000-0000-4000-8000-000000000001', estado: 'En proceso', responsableId: EVALUADORA.id }),
+      solicitud({ id: '20000000-0000-4000-8000-000000000002', estado: 'En proceso', responsableId: ADMIN.id }),
+    ]);
+    repos.evaluacionesDatos.push(
+      evaluacion({ solicitudId: repos.datos[0].id }),
+      evaluacion({ id: '30000000-0000-4000-8000-000000000002', solicitudId: repos.datos[1].id }),
+    );
+    const r = await request(crearApp(repos)).get('/api/evaluaciones').set(como(EVALUADORA));
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveLength(1);
+    expect(r.body[0].solicitudId).toBe(repos.datos[0].id);
+  });
+
   it('solo permite evaluar una solicitud En proceso', async () => {
     for (const estado of ['Pendiente', 'Finalizada'] as const) {
       const repos = reposEnMemoria([solicitud({ estado, responsableId: EVALUADORA.id })]);

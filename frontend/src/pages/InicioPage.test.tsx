@@ -132,7 +132,7 @@ describe('InicioPage', () => {
     });
     renderEn(<InicioPage />, { rol: 'jefatura' });
 
-    expect(await screen.findByText('Requisiciones por aprobar')).toBeInTheDocument();
+    expect(await screen.findByText('Esperando revisión')).toBeInTheDocument();
     expect(screen.getByText('Mis requisiciones')).toBeInTheDocument();
     expect(screen.getByText('REQ-1')).toBeInTheDocument();
     expect(screen.getByText('Cargos con postulaciones nuevas')).toBeInTheDocument();

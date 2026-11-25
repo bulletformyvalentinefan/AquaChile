@@ -27,24 +27,24 @@ function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
   if (rol === 'evaluador') {
     const i = panel?.alcance === 'asignado' ? panel.indicadores : null;
     return [
-      { label: 'Evaluaciones pendientes', value: i?.evaluacionesPendientes, icon: 'assignment', to: '/solicitudes?estado=En%20proceso' },
-      { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/planner' },
-      { label: 'Confirmaciones pendientes', value: i?.confirmacionesPendientes, icon: 'event_busy', to: '/planner' },
+      { label: 'Evaluaciones pendientes', value: i?.evaluacionesPendientes, icon: 'assignment', to: '/solicitudes?evaluacionPendiente=true' },
+      { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/solicitudes?entrevista=hoy' },
+      { label: 'Confirmaciones pendientes', value: i?.confirmacionesPendientes, icon: 'event_busy', to: '/solicitudes?entrevista=proximos7&confirmacion=pendiente' },
     ];
   }
   if (rol === 'jefatura') {
     const i = panel?.alcance === 'jefatura' ? panel.indicadores : null;
     return [
-      { label: 'Requisiciones por aprobar', value: i?.requisicionesEnRevision, icon: 'pending_actions', to: '/requisiciones' },
+      { label: 'Esperando revisión', value: i?.requisicionesEnRevision, icon: 'pending_actions', to: '/requisiciones?estado=pendiente' },
       { label: 'Postulaciones nuevas', value: i?.postulacionesNuevas, icon: 'inbox', to: '/requisiciones' },
-      { label: 'Publicadas activas', value: i?.publicadas, icon: 'public', to: '/requisiciones' },
+      { label: 'Publicadas activas', value: i?.publicadas, icon: 'public', to: '/requisiciones?estado=publicada' },
     ];
   }
   const i = panel?.alcance === 'global' ? panel.indicadores : null;
   return [
     { label: 'Nuevas por triar hoy', value: i?.nuevasPostulaciones, icon: 'inbox', to: '/postulaciones' },
     { label: 'Sin responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
-    { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/planner' },
+    { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/solicitudes?entrevista=hoy' },
   ];
 }
 
@@ -120,7 +120,7 @@ function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { 
           </div>
           <ul>
             <Atencion label="Solicitudes estancadas 7+ días" value={i.estancadas} to="/solicitudes?estancadas=true" />
-            <Atencion label="Confirmaciones pendientes" value={i.confirmacionesPendientes} to="/planner" />
+            <Atencion label="Confirmaciones pendientes" value={i.confirmacionesPendientes} to="/solicitudes?entrevista=proximos7&confirmacion=pendiente" />
           </ul>
         </Card>
 

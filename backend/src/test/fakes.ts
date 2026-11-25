@@ -388,6 +388,7 @@ export function reposEnMemoria(
       listar: async (estado, f = {}) => postulacionesDatos.filter((p) => !estado || p.estado === estado)
         .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
         .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
+      contar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado).length,
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       obtenerCv: async (id) => cvDatos.get(id) ?? null,
       async existe(correo: string, requisicionId?: string | null) {
@@ -910,9 +911,31 @@ export function reposEnMemoria(
       },
     },
     solicitudes: {
-      listar: async (f) => datos.filter((s) => (!f.estado || s.estado === f.estado) && (!f.responsableId || s.responsableId === f.responsableId))
-        .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
-        .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200)),
+      listar: async (f) => {
+        const hoy = new Date().toISOString().slice(0, 10);
+        const en7 = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        return datos.filter((s) =>
+          (!f.estado || s.estado === f.estado) &&
+          (!f.responsableId || s.responsableId === f.responsableId) &&
+          (!f.entrevista || (f.entrevista === 'hoy'
+            ? s.fechaEntrevista === hoy
+            : Boolean(s.fechaEntrevista && s.fechaEntrevista >= hoy && s.fechaEntrevista <= en7))) &&
+          (!f.confirmacion || s.confirmacion === f.confirmacion) &&
+          (f.evaluacionPendiente !== 'true' || (s.estado === 'En proceso' &&
+            !evaluacionesDatos.some((e) => e.solicitudId === s.id && e.estado === 'Completada'))) &&
+          (!f.jefaturaId || requisiciones.some((r) =>
+            r.solicitanteId === f.jefaturaId && r.cargo.trim().toLowerCase() === s.cargo.trim().toLowerCase(),
+          )),
+        )
+          .sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud) || b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
+          .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200));
+      },
+      esDeJefatura: async (id, jefaturaId) => {
+        const s = datos.find((x) => x.id === id);
+        return Boolean(s && requisiciones.some((r) =>
+          r.solicitanteId === jefaturaId && r.cargo.trim().toLowerCase() === s.cargo.trim().toLowerCase(),
+        ));
+      },
       obtener: async (id) => datos.find((s) => s.id === id) ?? null,
       obtenerPorMeetingId: async (teamsMeetingId: string) =>
         datos.find((s) => s.teamsMeetingId === teamsMeetingId) ?? null,

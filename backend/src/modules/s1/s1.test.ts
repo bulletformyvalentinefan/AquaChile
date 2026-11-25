@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, como, reposEnMemoria } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, JEFATURA, como, reposEnMemoria } from '../../test/fakes.js';
 
 const cuerpo = {
   titulo: 'Operador de planta',
@@ -45,6 +45,17 @@ describe('S1 requisiciones', () => {
     await request(app).post(`/api/requisiciones/${id}/enviar`).set(como(ANALISTA)).send({});
     expect((await request(app).post(`/api/requisiciones/${id}/rechazar`).set(como(ADMIN)).send({ comentario: '' })).status).toBe(400);
     expect((await request(app).post(`/api/requisiciones/${id}/rechazar`).set(como(ADMIN)).send({ comentario: 'Falta presupuesto' })).body.estado).toBe('borrador');
+  });
+
+  it('la jefatura envía solo su propia requisición y no aprueba', async () => {
+    const repos = reposEnMemoria();
+    const app = crearApp(repos);
+    const propia = await request(app).post('/api/requisiciones').set(como(JEFATURA)).send(cuerpo);
+    const ajena = await request(app).post('/api/requisiciones').set(como(ANALISTA)).send(cuerpo);
+
+    expect((await request(app).post(`/api/requisiciones/${propia.body.id}/enviar`).set(como(JEFATURA)).send({})).body.estado).toBe('pendiente');
+    expect((await request(app).post(`/api/requisiciones/${ajena.body.id}/enviar`).set(como(JEFATURA)).send({})).status).toBe(404);
+    expect((await request(app).post(`/api/requisiciones/${propia.body.id}/aprobar`).set(como(JEFATURA)).send({})).status).toBe(403);
   });
 
   it('versiona perfiles y no edita uno aprobado', async () => {

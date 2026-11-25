@@ -125,6 +125,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       });
     },
 
+    contar: (estado?: 'Pendiente' | 'Aceptada' | 'Rechazada') => postulaciones.contar(estado),
+
     async aceptar(id: string, responsableId: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {

@@ -28,26 +28,38 @@ function leerId(id: unknown): string {
 }
 
 export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
-  // El evaluador solo puede ver y mover sus solicitudes asignadas, aunque cambie la URL.
-  async function exigirAsignada(id: string, usuario: Usuario) {
-    if (usuario.rol !== 'evaluador') return;
-    const solicitud = await servicio.obtener(id);
-    if (solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+  // Evaluador: solo sus asignadas. Jefatura: solo las ligadas a sus requisiciones.
+  async function exigirAcceso(id: string, usuario: Usuario) {
+    if (usuario.rol === 'evaluador') {
+      const solicitud = await servicio.obtener(id);
+      if (solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+    }
+    if (usuario.rol === 'jefatura' && !(await servicio.esDeJefatura(id, usuario.id))) {
+      throw noEncontrado('Solicitud');
+    }
   }
 
   const listar: RequestHandler = async (req, res) => {
     const filtros = filtrosSchema.parse(req.query);
     const usuario = res.locals.usuario as Usuario;
-    res.json(await servicio.listar(usuario.rol === 'evaluador' ? { ...filtros, responsableId: usuario.id } : filtros));
+    if (usuario.rol === 'evaluador') {
+      res.json(await servicio.listar({ ...filtros, responsableId: usuario.id }));
+      return;
+    }
+    if (usuario.rol === 'jefatura') {
+      res.json(await servicio.listar({ ...filtros, jefaturaId: usuario.id }));
+      return;
+    }
+    res.json(await servicio.listar(filtros));
   };
   const obtener: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.json(await servicio.obtener(id));
   };
   const eventos: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.json(await servicio.eventos(id));
   };
   const crear: RequestHandler = async (req, res) => {
@@ -59,7 +71,7 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
   const cambiarEstado: RequestHandler = async (req, res) => {
     const { estado } = cambiarEstadoSchema.parse(req.body);
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.json(await servicio.cambiarEstado(id, estado, res.locals.usuario as Usuario));
   };
   const cerrar: RequestHandler = async (req, res) => {
@@ -83,27 +95,27 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
   const moverPlanner: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
     const usuario = res.locals.usuario as Usuario;
-    await exigirAsignada(id, usuario);
+    await exigirAcceso(id, usuario);
     res.json(await servicio.moverPlanner(id, moverPlannerSchema.parse(req.body), usuario));
   };
   const registrarEntrevista: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.json(await servicio.registrarEntrevista(id, registrarEntrevistaSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const cancelarEntrevista: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.json(await servicio.cancelarEntrevista(id, res.locals.usuario as Usuario));
   };
   const solicitarInformacion: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     res.status(202).json(await servicio.solicitarInformacion(id, solicitarInformacionSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const marcarConfirmacion: RequestHandler = async (req, res) => {
     const id = leerId(req.params.id);
-    await exigirAsignada(id, res.locals.usuario as Usuario);
+    await exigirAcceso(id, res.locals.usuario as Usuario);
     const { confirmacion } = confirmacionSchema.parse(req.body);
     res.json(await servicio.marcarConfirmacion(id, confirmacion, res.locals.usuario as Usuario));
   };

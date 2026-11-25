@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, Chip, Empty, PageHeader, Select, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
@@ -10,10 +10,19 @@ const ESTADOS: EstadoRequisicion[] = ['borrador', 'pendiente', 'aprobada', 'publ
 
 export function RequisicionesPage() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const estado = (params.get('estado') ?? '') as EstadoRequisicion | '';
   const { usuario } = useSesion();
   const esMovil = useMediaQuery('(max-width: 767px)');
-  const { datos, cargando, error, recargar } = useCarga(() => apiS1.requisiciones.listar(), []);
+  const { datos, cargando, error, recargar } = useCarga(() => apiS1.requisiciones.listar({ estado }), [estado]);
   const puedeCrear = usuario ? puede(usuario.rol, 'gestionarRequisiciones') : false;
+
+  function filtrar(nuevo: EstadoRequisicion | '') {
+    const p = new URLSearchParams(params);
+    if (nuevo) p.set('estado', nuevo);
+    else p.delete('estado');
+    setParams(p, { replace: true });
+  }
 
   return (
     <>
@@ -23,6 +32,12 @@ export function RequisicionesPage() {
         actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva requisición</Button> : undefined}
       />
       {error && <Alert tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>}
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <FiltroEstadoRequisicion valor={estado} cambiar={filtrar} />
+          <span className="text-[12px] text-muted">{datos ? `${datos.length} requisición${datos.length === 1 ? '' : 'es'}` : 'Cargando…'}</span>
+        </div>
+      </Card>
       {!error && (
         esMovil ? (
           <div className="space-y-3">

@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { crearApp } from '../../app.js';
-import { ANALISTA, JEFATURA, clienteM365Falso, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ANALISTA, JEFATURA, clienteM365Falso, como, documento, postulacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 async function appConM365(repos: ReturnType<typeof reposEnMemoria>) {
   await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
@@ -114,6 +114,21 @@ describe('documentos', () => {
     const repos = reposEnMemoria([solicitud()]);
     const r = await subir(crearApp(repos), repos.datos[0].id, 'cv', 'cv.pdf', 'hola', JEFATURA);
     expect(r.status).toBe(403);
+  });
+
+  it('jefatura solo lista documentos de solicitudes ligadas a sus requisiciones', async () => {
+    const propia = solicitud({ id: '20000000-0000-4000-8000-000000000001' });
+    const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000002', cargo: 'Analista de calidad' });
+    const repos = reposEnMemoria([propia, ajena]);
+    const app = await appConM365(repos);
+    const req = await request(app).post('/api/requisiciones').set(como(JEFATURA)).send({
+      titulo: 'Operador de planta', cargo: 'Operador de planta', familia: 'Operativo',
+    });
+    repos.postulacionesDatos.push(postulacion({ solicitudId: propia.id, requisicionId: req.body.id }));
+    repos.documentosDatos.push(documento({ solicitudId: propia.id, nombreOriginal: 'propio.pdf' }));
+
+    expect((await request(app).get(`/api/solicitudes/${propia.id}/documentos`).set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}/documentos`).set(como(JEFATURA))).status).toBe(404);
   });
 
   it('exige sesión para listar y descargar', async () => {

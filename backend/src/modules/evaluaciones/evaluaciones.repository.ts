@@ -11,11 +11,11 @@ export interface RepoEvaluaciones {
 }
 
 const SELECT = `
-  select id, solicitud_id as "solicitudId",
-         to_char(fecha_evaluacion, 'YYYY-MM-DD') as "fechaEvaluacion",
-         resultado, observaciones, competencias, estado,
-         creado_en as "creadoEn", actualizado_en as "actualizadoEn"
-    from evaluaciones`;
+  select e.id, e.solicitud_id as "solicitudId",
+         to_char(e.fecha_evaluacion, 'YYYY-MM-DD') as "fechaEvaluacion",
+         e.resultado, e.observaciones, e.competencias, e.estado,
+         e.creado_en as "creadoEn", e.actualizado_en as "actualizadoEn"
+    from evaluaciones e`;
 
 // Campo del modelo → columna en la tabla (solo los editables).
 const COLUMNAS: Record<string, string> = {
@@ -29,20 +29,20 @@ const COLUMNAS: Record<string, string> = {
 export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
   const repo: RepoEvaluaciones = {
     async listar(solicitudId) {
-      const where = solicitudId ? ' where solicitud_id = $1' : '';
-      return consultar<Evaluacion>(`${SELECT}${where} order by creado_en desc`, solicitudId ? [solicitudId] : []);
+      const where = solicitudId ? ' where e.solicitud_id = $1' : '';
+      return consultar<Evaluacion>(`${SELECT}${where} order by e.creado_en desc`, solicitudId ? [solicitudId] : []);
     },
 
     async listarPorResponsable(responsableId) {
       return consultar<Evaluacion>(
-        `${SELECT} join solicitudes s on s.id = evaluaciones.solicitud_id
-          where s.responsable_id = $1 order by evaluaciones.creado_en desc`,
+        `${SELECT} join solicitudes s on s.id = e.solicitud_id
+          where s.responsable_id = $1 order by e.creado_en desc`,
         [responsableId],
       );
     },
 
     async obtener(id) {
-      const [fila] = await consultar<Evaluacion>(`${SELECT} where id = $1`, [id]);
+      const [fila] = await consultar<Evaluacion>(`${SELECT} where e.id = $1`, [id]);
       return fila ?? null;
     },
 

@@ -16,7 +16,7 @@ const def = (nombre: string) => buscarHerramienta(herramientas, nombre)!;
 describe('catálogo del agente', () => {
   it('expone el catálogo según el alcance de cada rol', () => {
     expect(catalogoParaRol(herramientas, 'admin').length).toBe(herramientas.length);
-    expect(catalogoParaRol(herramientas, 'analista').length).toBe(herramientas.length);
+    expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).not.toContain('cambiar_estado');
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).toEqual(expect.arrayContaining([
       'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner',
       'ver_estadisticas', 'cambiar_estado', 'mover_planner',

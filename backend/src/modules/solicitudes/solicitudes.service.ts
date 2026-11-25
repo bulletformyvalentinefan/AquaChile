@@ -48,6 +48,10 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     return s;
   }
 
+  async function esDeJefatura(id: string, jefaturaId: string) {
+    return solicitudes.esDeJefatura(id, jefaturaId);
+  }
+
   // Cambia la fecha de una entrevista ya agendada: mueve el evento de Teams,
   // sube SEQUENCE y reinicia el recordatorio.
   async function reagendar(actual: Solicitud, fecha: string, hora: string, usuario?: Usuario) {
@@ -96,6 +100,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
     listar: (filtros: FiltrosSolicitud) => solicitudes.listar(filtros),
 
     obtener,
+
+    esDeJefatura,
 
     obtenerUltimaPorCandidato: (candidatoId: string) => solicitudes.obtenerUltimaPorCandidato(candidatoId),
 

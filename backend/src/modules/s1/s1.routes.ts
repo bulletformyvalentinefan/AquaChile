@@ -71,7 +71,7 @@ export function rutasS1(servicio: ServicioS1): Router {
   r.post('/requisiciones', exigirRol('admin', 'analista', 'jefatura'), crearRequisicion);
   r.get('/requisiciones/:id', exigirRol('admin', 'analista', 'jefatura'), obtenerRequisicion);
   r.put('/requisiciones/:id', exigirRol('admin', 'analista', 'jefatura'), actualizarRequisicion);
-  r.post('/requisiciones/:id/:accion', exigirRol('admin', 'analista'), accionRequisicion);
+  r.post('/requisiciones/:id/:accion', exigirRol('admin', 'analista', 'jefatura'), accionRequisicion);
   return r;
 }
 

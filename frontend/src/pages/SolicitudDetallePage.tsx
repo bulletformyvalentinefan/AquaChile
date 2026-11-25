@@ -25,7 +25,7 @@ import {
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER, RESULTADOS_PROCESO } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
-import type { ConfirmacionEntrevista, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
+import type { ConfirmacionEntrevista, Documento, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 type Pestana = 'resumen' | 'evaluacion' | 'historial' | 'comunicaciones';
@@ -252,11 +252,12 @@ function ChecklistDocumentos({
   onCambio,
 }: {
   solicitudId: string;
-  documentos: { tipo: TipoDocumento; nombreOriginal: string }[];
+  documentos: Documento[];
   onCambio: () => Promise<void>;
 }) {
   const { usuario } = useSesion();
-  const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
+  // El evaluador puede ver y subir documentos de sus casos aunque no entre a /archivos.
+  const puedeGestionar = usuario ? ['admin', 'analista', 'evaluador'].includes(usuario.rol) : false;
   const [subiendo, setSubiendo] = useState<TipoDocumento | null>(null);
   const [errorSubida, setErrorSubida] = useState<string | null>(null);
 
@@ -290,12 +291,12 @@ function ChecklistDocumentos({
                 {label}
               </span>
               <span className="sr-only">{doc ? 'cargado' : 'pendiente'}</span>
-              {puedeVerArchivos ? (
+              {puedeGestionar ? (
                 <span className="ml-auto flex items-center gap-2">
                   {doc && (
-                    <Link to={`/archivos/${solicitudId}`} className="text-[12px] underline">
+                    <button type="button" className="text-[12px] underline" onClick={() => void apiDocumentos.descargar(doc)}>
                       Ver
-                    </Link>
+                    </button>
                   )}
                   <label className="cursor-pointer text-[12px] text-ink underline underline-offset-2 hover:text-muted">
                     {subiendo === tipo ? 'Subiendo…' : 'Subir'}

@@ -38,6 +38,7 @@ export function RequisicionDetallePage() {
 
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !r) return <Alert tone="err">{error ?? 'Requisición no encontrada'}</Alert>;
+  const puedeEnviar = usuario?.rol === 'jefatura' && r.estado === 'borrador';
 
   return (
     <>
@@ -77,22 +78,31 @@ export function RequisicionDetallePage() {
         <Card>
           <CardTitle title="Acciones" description="El flujo cambia según el estado actual." />
           <div className="flex flex-wrap gap-2">
-            {!puedeAccionar ? (
+            {!puedeAccionar && !puedeEnviar ? (
               <p className="text-[13px] text-muted">
                 {usuario?.rol === 'jefatura'
-                  ? 'Puedes crear requisiciones; el envío, aprobación y publicación los gestiona Reclutamiento.'
+                  ? 'Tu requisición está en revisión o ya fue procesada por Reclutamiento.'
                   : 'Solo lectura: tu rol no puede cambiar el estado.'}
               </p>
-            ) : (ACCIONES[r.estado] ?? []).map((a) => (
-              <Button
-                key={a.accion}
-                variant={a.accion === 'rechazar' || a.accion === 'cancelar' ? 'ghost' : 'solid'}
-                disabled={guardando}
-                onClick={() => void ejecutar(a.accion)}
-              >
-                {a.label}
-              </Button>
-            ))}
+            ) : (
+              <>
+                {puedeEnviar && (
+                  <Button disabled={guardando} onClick={() => void ejecutar('enviar')}>
+                    Enviar a revisión
+                  </Button>
+                )}
+                {puedeAccionar && (ACCIONES[r.estado] ?? []).map((a) => (
+                  <Button
+                    key={a.accion}
+                    variant={a.accion === 'rechazar' || a.accion === 'cancelar' ? 'ghost' : 'solid'}
+                    disabled={guardando}
+                    onClick={() => void ejecutar(a.accion)}
+                  >
+                    {a.label}
+                  </Button>
+                ))}
+              </>
+            )}
             {puedeAccionar && !ACCIONES[r.estado] && <p className="text-[13px] text-muted">No hay acciones disponibles.</p>}
           </div>
         </Card>
