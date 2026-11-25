@@ -69,6 +69,13 @@ function nombreArchivoSeguro(valor: string): string {
   return valor.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'candidato';
 }
 
+// Cada informe es un archivo nuevo; la marca de tiempo evita sobrescribir
+// versiones anteriores del mismo candidato.
+function nombreInforme(candidato: string): string {
+  const fecha = new Date().toISOString().replace(/[-:]/g, '').slice(0, 14);
+  return `Informe - ${nombreArchivoSeguro(candidato)} - ${fecha}.xlsx`;
+}
+
 interface Evidencia {
   cita?: string;
 }
@@ -272,7 +279,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         url: item.url ?? cv.url,
         proveedor: 'sharepoint',
         itemId: item.id,
-        textoExtraido: null,
+        textoExtraido: cv.textoExtraido,
         creadoPor: null,
       });
     },
@@ -624,7 +631,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
       const { workspace, folderId } = await carpetaDe(id);
-      const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
+      const nombre = nombreInforme(solicitud.candidatoNombre);
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
 
@@ -685,6 +692,12 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
       await solicitudes.marcarInformeIa(id, 'procesando');
       const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
+      const [textos, evaluacionesLista] = await Promise.all([
+        documentos.listarTextos(id),
+        evaluaciones.listar(id),
+      ]);
+      const cvTexto = textos.find((t) => t.tipo === 'cv')?.textoExtraido ?? null;
+      const evaluacion = evaluacionesLista.find((e) => e.estado === 'Completada') ?? evaluacionesLista[0] ?? null;
 
       try {
         const respuesta = await asistente.chat({
@@ -701,6 +714,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             'No emitas recomendaciones de contratación ni puntajes. Si no hay evidencia, no la inventes: agrégala a evidencia_insuficiente.',
             'Usa las citas con el formato exacto de la transcripción (HH:MM:SS). No inventes tiempos.',
             `Cargo: ${solicitud.cargo}. Familia: ${solicitud.familia}.`,
+            `Resultado de la evaluación: ${evaluacion?.resultado ?? 'Pendiente'}. Observaciones: ${evaluacion?.observaciones || 'Sin observaciones'}.`,
             'Responde además, en el arreglo "preguntas" y usando exactamente el mismo texto, cada una de estas preguntas de la pauta:',
             ...preguntas.map((pregunta, i) => `${i + 1}. ${pregunta}`),
             'Si no hay evidencia para una pregunta, escribe "Sin evidencia en la transcripción" en respuesta y deja la cita vacía.',
@@ -713,7 +727,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             estado: solicitud.estado,
             responsable: solicitud.responsableNombre,
             observaciones: solicitud.observaciones,
-            cvTexto: null,
+            cvTexto: cvTexto ? cvTexto.slice(0, 30000) : null,
             documentos: `Transcripción de la entrevista (VTT):\n${solicitud.transcriptText}`,
           },
         });
@@ -774,7 +788,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 
         const { workspace, folderId } = await carpetaDe(id);
-        const nombre = `Informe - ${nombreArchivoSeguro(solicitud.candidatoNombre)}.xlsx`;
+        const nombre = nombreInforme(solicitud.candidatoNombre);
         const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
         await solicitudes.marcarInformeIa(id, 'listo');

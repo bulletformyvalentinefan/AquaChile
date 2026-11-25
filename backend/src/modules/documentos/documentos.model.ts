@@ -30,4 +30,5 @@ export interface CvPublico {
   bytes: number;
   url: string;
   itemId: string | null;
+  textoExtraido: string | null;
 }

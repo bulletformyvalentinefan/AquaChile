@@ -5,11 +5,12 @@ import type { EstadoPostulacion, FiltrosPostulacion, NuevaPostulacion, Postulaci
 
 export interface RepoPostulaciones {
   crear(datos: NuevaPostulacion, cv?: CvPublico): Promise<Postulacion>;
-  listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
+  listar(estado?: EstadoPostulacion, filtros?: Partial<FiltrosPostulacion>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
   obtenerCv(id: string): Promise<CvPublico | null>;
   existe(correo: string, requisicionId?: string | null): Promise<boolean>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
+  vincularSolicitud(id: string, solicitudId: string): Promise<Postulacion | null>;
 }
 
 const cargoNormalizado = (columna: string) =>
@@ -23,8 +24,9 @@ const SELECT = `
          p.consentimiento_version as "consentimientoVersion",
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
+         p.cv_texto as "cvTexto",
          resp.responsable_nombre as "responsableNombre",
-         sol.solicitud_id as "solicitudId",
+         p.solicitud_id as "solicitudId",
          (p.estado = 'Pendiente' and (
            exists (
              select 1 from public.postulaciones d
@@ -45,14 +47,6 @@ const SELECT = `
     from postulaciones p
     left join requisiciones r on r.id = p.requisicion_id
     left join lateral (
-      select a.datos->>'solicitudId' as solicitud_id
-        from public.eventos_auditoria a
-       where a.entidad = 'postulacion' and a.entidad_id = p.id
-         and a.accion = 'postulacion_aceptada' and a.datos ? 'solicitudId'
-       order by a.creado_en desc
-       limit 1
-    ) sol on true
-    left join lateral (
       select u.nombre as responsable_nombre
         from public.solicitudes s
         join public.candidatos c on c.id = s.candidato_id
@@ -69,24 +63,45 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
         `insert into postulaciones
            (nombre, correo, telefono, cargo, familia, requisicion_id, fuente, campana,
             respuestas_filtro, filtro_estado, consentimiento_version, mensaje,
-            cv_url, cv_nombre, cv_mime, cv_bytes, cv_item_id)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) returning id`,
+            cv_url, cv_nombre, cv_mime, cv_bytes, cv_item_id, cv_texto)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) returning id`,
         [
           d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.requisicionId ?? null,
           d.fuente, d.campana, JSON.stringify(d.respuestasFiltro ?? {}), d.filtroEstado ?? 'pendiente',
           d.consentimientoVersion, d.mensaje,
           cv?.url ?? null, cv?.nombre ?? null, cv?.mime ?? null, cv?.bytes ?? null, cv?.itemId ?? null,
+          cv?.textoExtraido ?? null,
         ],
       );
       return (await repo.obtener(id))!;
     },
 
     async listar(estado, filtros = {}) {
-      const where = estado ? ' where p.estado = $1' : '';
-      const params: unknown[] = estado ? [estado] : [];
-      const limit = `$${params.push(filtros.limit ?? 200)}`;
-      const offset = `$${params.push(filtros.offset ?? 0)}`;
-      return consultar<Postulacion>(`${SELECT}${where} order by p.creado_en desc, p.id desc limit ${limit} offset ${offset}`, params);
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const where: string[] = [];
+
+      if (estado) where.push(`p.estado = ${p(estado)}`);
+      if (filtros.cargo) {
+        where.push(`extensions.unaccent(p.cargo) ilike extensions.unaccent(${p(`%${filtros.cargo}%`)})`);
+      }
+      if (filtros.requisicionId) where.push(`p.requisicion_id = ${p(filtros.requisicionId)}`);
+
+      const keywords = filtros.keywords ?? [];
+      if ((filtros.soloCoincidencias ?? true) && keywords.length > 0) {
+        const condiciones = keywords.map((keyword) =>
+          `extensions.unaccent(coalesce(p.cv_texto, '')) ilike extensions.unaccent(${p(`%${keyword}%`)})`);
+        if (filtros.modo === 'excluir') where.push(`not (${condiciones.join(' or ')})`);
+        else where.push(`(${condiciones.join(filtros.modo === 'alguna' ? ' or ' : ' and ')})`);
+      }
+
+      const filtro = where.length ? ` where ${where.join(' and ')}` : '';
+      const limit = p(filtros.limit ?? 200);
+      const offset = p(filtros.offset ?? 0);
+      return consultar<Postulacion>(
+        `${SELECT}${filtro} order by p.creado_en desc, p.id desc limit ${limit} offset ${offset}`,
+        params,
+      );
     },
 
     async obtener(id) {
@@ -97,7 +112,7 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
     async obtenerCv(id) {
       const [fila] = await consultar<CvPublico>(
         `select cv_nombre as nombre, cv_mime as mime, cv_bytes as bytes,
-                cv_url as url, cv_item_id as "itemId"
+                cv_url as url, cv_item_id as "itemId", cv_texto as "textoExtraido"
            from postulaciones
           where id = $1 and cv_url is not null and cv_nombre is not null`,
         [id],
@@ -119,8 +134,18 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       const filas = await consultar<{ id: string }>(
         `update postulaciones
             set estado = $1, motivo_rechazo = $2, actualizado_en = now()
-          where id = $3 returning id`,
+          where id = $3 and estado = 'Pendiente' returning id`,
         [cambios.estado, cambios.motivoRechazo ?? null, id],
+      );
+      return filas.length ? repo.obtener(id) : null;
+    },
+
+    async vincularSolicitud(id, solicitudId) {
+      const filas = await consultar<{ id: string }>(
+        `update postulaciones
+            set estado = 'Aceptada', solicitud_id = $2, motivo_rechazo = null, actualizado_en = now()
+          where id = $1 and estado = 'Pendiente' and solicitud_id is null returning id`,
+        [id, solicitudId],
       );
       return filas.length ? repo.obtener(id) : null;
     },

@@ -233,6 +233,6 @@ describe('SolicitudDetallePage', () => {
     expect(await screen.findByText('Documentos del proceso')).toBeInTheDocument();
     expect(screen.getByTitle('cv-pedro.pdf')).toBeInTheDocument();
     expect(screen.getByText('Ver')).toBeInTheDocument();
-    expect(screen.getAllByText('Cargar')).toHaveLength(2);
+    expect(screen.getAllByText('Subir')).toHaveLength(3);
   });
 });

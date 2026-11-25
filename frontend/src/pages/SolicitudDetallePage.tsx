@@ -65,7 +65,7 @@ export function SolicitudDetallePage() {
   const rol = usuario?.rol ?? 'jefatura';
   const { datos: s, setDatos, cargando, error, recargar } = useCarga(() => apiSolicitudes.obtener(id), [id]);
   const { datos: mensajes, error: errorMensajes, recargar: recargarMensajes } = useCarga(() => apiNotificaciones.listar({ solicitudId: id }), [id]);
-  const { datos: documentos } = useCarga(() => apiDocumentos.listar(id), [id]);
+  const { datos: documentos, recargar: recargarDocumentos } = useCarga(() => apiDocumentos.listar(id), [id]);
   const { datos: eventos, error: errorEventos, recargar: recargarEventos } = useCarga(() => apiSolicitudes.eventos(id), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
@@ -150,7 +150,7 @@ export function SolicitudDetallePage() {
         {pestana === 'resumen' && (
           <>
             <Accesos solicitud={s} />
-            <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} />
+            <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} onCambio={recargarDocumentos} />
             <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
               <Card>
                 <CardTitle title="Evaluación" description="Resultado profesional y cierre del proceso." />
@@ -240,13 +240,44 @@ const DOCS: { tipo: TipoDocumento; label: string }[] = [
   { tipo: 'informe', label: 'Informe' },
 ];
 
-function ChecklistDocumentos({ solicitudId, documentos }: { solicitudId: string; documentos: { tipo: TipoDocumento; nombreOriginal: string }[] }) {
+const ACCEPT_DOC: Record<TipoDocumento, string> = {
+  cv: '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  entrevista: '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  informe: '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+function ChecklistDocumentos({
+  solicitudId,
+  documentos,
+  onCambio,
+}: {
+  solicitudId: string;
+  documentos: { tipo: TipoDocumento; nombreOriginal: string }[];
+  onCambio: () => Promise<void>;
+}) {
   const { usuario } = useSesion();
   const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
+  const [subiendo, setSubiendo] = useState<TipoDocumento | null>(null);
+  const [errorSubida, setErrorSubida] = useState<string | null>(null);
+
+  async function subir(tipo: TipoDocumento, archivo: File | undefined) {
+    if (!archivo) return;
+    setSubiendo(tipo);
+    setErrorSubida(null);
+    try {
+      await apiDocumentos.subir(solicitudId, tipo, archivo);
+      await onCambio();
+    } catch (e) {
+      setErrorSubida(mensajeError(e));
+    } finally {
+      setSubiendo(null);
+    }
+  }
 
   return (
     <Card className="mb-4">
       <CardTitle title="Documentos del proceso" description="Lo que debe estar cargado antes de cerrar." />
+      {errorSubida && <Alert tone="err">{errorSubida}</Alert>}
       <ul className="mt-3 grid gap-2 sm:grid-cols-3">
         {DOCS.map(({ tipo, label }) => {
           const doc = documentos.find((d) => d.tipo === tipo);
@@ -260,9 +291,26 @@ function ChecklistDocumentos({ solicitudId, documentos }: { solicitudId: string;
               </span>
               <span className="sr-only">{doc ? 'cargado' : 'pendiente'}</span>
               {puedeVerArchivos ? (
-                <Link to={`/archivos/${solicitudId}`} className="ml-auto text-[12px] underline">
-                  {doc ? 'Ver' : 'Cargar'}
-                </Link>
+                <span className="ml-auto flex items-center gap-2">
+                  {doc && (
+                    <Link to={`/archivos/${solicitudId}`} className="text-[12px] underline">
+                      Ver
+                    </Link>
+                  )}
+                  <label className="cursor-pointer text-[12px] text-ink underline underline-offset-2 hover:text-muted">
+                    {subiendo === tipo ? 'Subiendo…' : 'Subir'}
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept={ACCEPT_DOC[tipo]}
+                      disabled={subiendo !== null}
+                      onChange={(e) => {
+                        void subir(tipo, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </span>
               ) : (
                 <span className="ml-auto text-[12px] text-muted">{doc ? 'Cargado' : 'Pendiente'}</span>
               )}

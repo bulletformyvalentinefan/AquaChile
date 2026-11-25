@@ -17,7 +17,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ### Verification
 - Revisión automatizada con Playwright a 320, 360 y 390 px: sin overflow horizontal.
-- Frontend: 217 pruebas en verde.
+- Frontend: 219 pruebas en verde.
 
 ---
 
@@ -36,7 +36,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 - El cierre y las métricas distinguen resultados reales en lugar de un `Finalizada` genérico.
 
 ### Verification
-- 83 archivos y 492 pruebas (backend 226, frontend 217, asistente 49).
+- 83 archivos y 497 pruebas (backend 229, frontend 219, asistente 49).
 - `pnpm build` y `pnpm docs:check` en verde.
 
 ---

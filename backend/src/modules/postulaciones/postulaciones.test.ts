@@ -26,6 +26,22 @@ describe('postulaciones', () => {
     expect((await request(app).put(`/api/solicitudes/${s.id}`).set(como(ANALISTA)).send({ observaciones: s.observaciones })).status).toBe(200);
   });
 
+  it('filtra CV por palabra clave sin exponer el texto completo', async () => {
+    const repos = reposEnMemoria();
+    repos.postulacionesDatos.push(postulacion({
+      cvTexto: 'Operé maquinaria de proceso durante cuatro años con turnos rotativos.',
+    }));
+
+    const r = await request(crearApp(repos))
+      .get('/api/postulaciones?keywords=maquinaria&soloCoincidencias=true')
+      .set(como(ANALISTA));
+
+    expect(r.status).toBe(200);
+    expect(r.body[0].coincidencias).toEqual(['maquinaria']);
+    expect(r.body[0].extracto).toContain('maquinaria');
+    expect(r.body[0].cvTexto).toBeUndefined();
+  });
+
   it('devuelve la solicitud creada al aceptar para abrirla desde la postulación', async () => {
     const repos = reposEnMemoria();
     repos.postulacionesDatos.push(postulacion());

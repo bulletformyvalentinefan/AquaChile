@@ -149,7 +149,9 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       const mime = MIMES_CV[ext];
       const item = await cliente.subirArchivo(ws, carpeta.id, nombre, archivo.contenido, mime);
       if (!item.url) throw new HttpError(502, 'SharePoint no devolvió el enlace del CV');
-      return { nombre, mime, bytes: archivo.contenido.length, url: item.url, itemId: item.id };
+      // Extrae el texto para que Salmi y el informe puedan leer el CV público.
+      const textoExtraido = await extraerTexto(archivo.contenido, nombre, mime);
+      return { nombre, mime, bytes: archivo.contenido.length, url: item.url, itemId: item.id, textoExtraido };
     },
 
     // Registra el CV público de inmediato; el worker lo mueve después.
@@ -164,7 +166,7 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
         url: cv.url,
         proveedor: 'sharepoint',
         itemId: cv.itemId,
-        textoExtraido: null,
+        textoExtraido: cv.textoExtraido,
         creadoPor: null,
       });
     },

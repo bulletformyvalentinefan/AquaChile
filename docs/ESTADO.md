@@ -43,9 +43,9 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **83 archivos y 492 pruebas en verde** (2026-11-25).
-- Backend: 36 archivos, 226 pruebas.
-- Frontend: 40 archivos, 217 pruebas.
+- **83 archivos y 497 pruebas en verde** (2026-11-25).
+- Backend: 36 archivos, 229 pruebas.
+- Frontend: 40 archivos, 219 pruebas.
 - Asistente: 7 archivos, 49 pruebas.
 
 ```bash

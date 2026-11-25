@@ -9,6 +9,7 @@ const ICONOS: Record<string, string> = {
   asignar_responsable: 'person_add',
   aceptar_postulacion: 'check_circle',
   rechazar_postulacion: 'cancel',
+  rechazar_postulaciones_por_filtro: 'person_remove',
   agendar_entrevista: 'event',
   enviar_correo: 'mail',
   generar_informe: 'description',

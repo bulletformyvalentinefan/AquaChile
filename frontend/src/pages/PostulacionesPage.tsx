@@ -5,7 +5,8 @@ import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
 import { apiUsuarios } from '../api/usuarios';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Empty, Field, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Field, Input, PageHeader, Select } from '../components/ui';
+import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -33,14 +34,30 @@ export function PostulacionesPage() {
 }
 
 // Contenido del listado, separado para validar permisos antes de cargar datos.
+type ModoAts = 'todas' | 'alguna' | 'excluir';
+
 function Contenido() {
   const [params, setParams] = useSearchParams();
   const esMovil = useMediaQuery('(max-width: 767px)');
   const offset = offsetValido(params.get('offset'));
   const estado = (params.get('estado') ?? 'Pendiente') as EstadoPostulacion;
   const estadoPlural = estado === 'Pendiente' ? 'pendientes' : `${estado.toLowerCase()}s`;
+  const cargo = params.get('cargo') ?? '';
+  const keywords = (params.get('keywords') ?? '').split(',').map((k) => k.trim()).filter(Boolean);
+  const modo = (params.get('modo') ?? 'todas') as ModoAts;
+  const soloCoincidencias = params.get('soloCoincidencias') !== 'false';
+  const clave = params.toString();
+  const [keywordInput, setKeywordInput] = useState('');
   const { datos, cargando, error, recargar } = useCarga(
-    () => apiPostulaciones.listar(estado, { limit: TAMANO_PAGINA, offset }), [offset, estado],
+    () => apiPostulaciones.listar(estado, {
+      limit: TAMANO_PAGINA,
+      offset,
+      cargo,
+      keywords: keywords.join(','),
+      modo,
+      soloCoincidencias: soloCoincidencias ? 'true' : 'false',
+    }),
+    [clave],
   );
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -57,6 +74,43 @@ function Contenido() {
     setParams(p);
   }
 
+  function setFiltro(clave: string, valor: string) {
+    const p = new URLSearchParams(params);
+    p.delete('offset');
+    if (valor) p.set(clave, valor);
+    else p.delete(clave);
+    setParams(p);
+  }
+
+  function agregarKeyword() {
+    const nuevas = keywordInput.split(',').map((k) => k.trim()).filter(Boolean);
+    if (!nuevas.length) return;
+    const siguiente = [...new Set([...keywords, ...nuevas])];
+    setFiltro('keywords', siguiente.join(','));
+    setKeywordInput('');
+  }
+
+  function quitarKeyword(palabra: string) {
+    setFiltro('keywords', keywords.filter((k) => k !== palabra).join(','));
+  }
+
+  const hayFiltrosAts = Boolean(cargo || keywords.length || modo !== 'todas' || !soloCoincidencias);
+
+  // Genera un enlace nuevo para que el candidato consulte su postulación.
+  async function reenviarAcceso(postulacion: Postulacion) {
+    setAccion(postulacion.id);
+    setErrorAccion(null);
+    try {
+      const acceso = await apiPortal.crearAcceso(postulacion.id);
+      const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
+      setAviso(`Link del candidato: ${enlace}`);
+    } catch (err) {
+      setErrorAccion(mensajeError(err));
+    } finally {
+      setAccion(null);
+    }
+  }
+
   // Acepta o rechaza una postulación y recarga el listado (o retrocede de página).
   async function ejecutar(id: string, aceptar: boolean, evaluadorId?: string) {
     setAccion(id);
@@ -71,12 +125,10 @@ function Contenido() {
         cambioOk = true;
         setPorAceptar(null);
         if (aceptada.solicitudId) setSolicitudAceptada({ id: aceptada.solicitudId, nombre: aceptada.nombre });
-        try {
-          const acceso = await apiPortal.crearAcceso(id);
-          const enlace = `${window.location.origin}/mi-postulacion/${acceso.token}`;
-          setAviso(`Postulación aceptada. Link del candidato: ${enlace}. La carpeta y el CV se están preparando en SharePoint.`);
-        } catch (err) {
-          setErrorAccion(`La postulación fue aceptada, pero no se pudo crear el enlace del candidato: ${mensajeError(err)}`);
+        if (aceptada.enlaceCandidato) {
+          setAviso(`Postulación aceptada. Link del candidato: ${aceptada.enlaceCandidato}. La carpeta y el CV se están preparando en SharePoint.`);
+        } else {
+          setAviso('Postulación aceptada. La carpeta y el CV se están preparando en SharePoint.');
         }
       } else {
         const motivo = window.prompt('Motivo del rechazo') ?? '';
@@ -124,22 +176,103 @@ function Contenido() {
       )}
 
       <Card className="mb-4">
-        <Field label="Estado" htmlFor="estado-postulacion">
-          <Select
-            id="estado-postulacion"
-            value={estado}
-            onChange={(e) => {
-              const p = new URLSearchParams(params);
-              p.set('estado', e.target.value);
-              p.delete('offset');
-              setParams(p);
-            }}
-          >
-            <option>Pendiente</option>
-            <option>Aceptada</option>
-            <option>Rechazada</option>
-          </Select>
-        </Field>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Filtro ATS</h2>
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] text-muted">
+              {cargando
+                ? 'Filtrando…'
+                : keywords.length && soloCoincidencias
+                  ? `${datos?.length ?? 0} coincidencias en esta página`
+                  : `${datos?.length ?? 0} postulaciones en esta página`}
+            </span>
+            {hayFiltrosAts && (
+              <Button variant="ghost" sm onClick={() => setParams({ estado })}>
+                Limpiar filtros
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Estado" htmlFor="estado-postulacion">
+            <Select
+              id="estado-postulacion"
+              value={estado}
+              onChange={(e) => setFiltro('estado', e.target.value)}
+            >
+              <option>Pendiente</option>
+              <option>Aceptada</option>
+              <option>Rechazada</option>
+            </Select>
+          </Field>
+          <Field label="Cargo" htmlFor="filtro-cargo">
+            <BusquedaInput
+              id="filtro-cargo"
+              value={cargo}
+              placeholder="Ej: operario"
+              onBuscar={(valor) => setFiltro('cargo', valor)}
+            />
+          </Field>
+          <Field label="Modo de palabras" htmlFor="filtro-modo">
+            <Select id="filtro-modo" value={modo} onChange={(e) => setFiltro('modo', e.target.value)}>
+              <option value="todas">Todas las palabras</option>
+              <option value="alguna">Cualquier palabra</option>
+              <option value="excluir">Excluir palabras</option>
+            </Select>
+          </Field>
+          <Field label="Agregar palabra clave" htmlFor="filtro-keyword">
+            <div className="flex gap-2">
+              <Input
+                id="filtro-keyword"
+                value={keywordInput}
+                placeholder="Ej: maquinaria"
+                onChange={(e) => setKeywordInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    agregarKeyword();
+                  }
+                }}
+              />
+              <Button sm onClick={agregarKeyword} disabled={!keywordInput.trim()}>
+                Agregar
+              </Button>
+            </div>
+          </Field>
+        </div>
+
+        {keywords.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Palabras clave activas">
+            {keywords.map((keyword) => (
+              <span key={keyword} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px]">
+                <span className="font-medium text-ink">{keyword}</span>
+                <button
+                  type="button"
+                  aria-label={`Quitar palabra ${keyword}`}
+                  className="text-muted hover:text-danger"
+                  onClick={() => quitarKeyword(keyword)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+          <label className="flex items-center gap-2 text-[12px] text-ink">
+            <input
+              type="checkbox"
+              checked={!soloCoincidencias}
+              onChange={(e) => setFiltro('soloCoincidencias', e.target.checked ? 'false' : '')}
+            />
+            Mostrar también los CVs que no coinciden
+          </label>
+          <p className="max-w-xl text-[11px] leading-snug text-muted">
+            La ausencia de una palabra clave no significa que el CV no sirva. Revisa el CV original antes de rechazar.
+          </p>
+        </div>
       </Card>
 
       {!error && (
@@ -192,7 +325,11 @@ function Contenido() {
           {cargando ? (
             <Empty>Cargando…</Empty>
           ) : !datos?.length ? (
-            <Empty>No hay postulaciones {estadoPlural}.</Empty>
+            <Empty>
+              {hayFiltrosAts
+                ? 'No hay CVs que coincidan con el filtro actual.'
+                : `No hay postulaciones ${estadoPlural}.`}
+            </Empty>
           ) : (
             <table className="w-full text-[13px]">
               <thead className="text-left text-[11px] font-medium text-muted">
@@ -229,7 +366,26 @@ function Contenido() {
                       {enlaceCv(p.cvUrl) ? (
                         <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
                       ) : <span className="text-muted">Sin CV adjunto</span>}
-                      <p className="whitespace-pre-wrap break-words max-w-sm">{p.mensaje || 'Sin mensaje'}</p>
+                      {p.sinTexto && (
+                        <Chip tone="pendiente" className="!h-6 !text-[10px]">CV sin texto: revisar manual</Chip>
+                      )}
+                      {keywords.length > 0 && (
+                        p.coincidencias?.length ? (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {p.coincidencias.map((keyword) => (
+                              <Chip key={keyword} tone="exito" className="!h-6 !text-[10px]">Coincide: {keyword}</Chip>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-muted">Sin coincidencias con el filtro</p>
+                        )
+                      )}
+                      {p.extracto && (
+                        <p className="mt-1 line-clamp-2 max-w-sm text-[11px] leading-snug text-muted">
+                          “{p.extracto}”
+                        </p>
+                      )}
+                      <p className="mt-1 whitespace-pre-wrap break-words max-w-sm text-[11px]">{p.mensaje || 'Sin mensaje'}</p>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
                     <td className="px-4 py-3 hidden sm:table-cell">
@@ -246,6 +402,11 @@ function Contenido() {
                           <span className="text-[11px] text-muted">{p.estado}</span>
                           {p.estado === 'Aceptada' && p.solicitudId && (
                             <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
+                          )}
+                          {p.estado === 'Aceptada' && (
+                            <Button sm variant="ghost" disabled={accion !== null} onClick={() => void reenviarAcceso(p)}>
+                              Reenviar acceso
+                            </Button>
                           )}
                         </div>
                       )}

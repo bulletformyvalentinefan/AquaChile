@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { postulacion, renderEn } from '../test/utils';
@@ -26,6 +26,41 @@ describe('PostulacionesPage', () => {
     renderEn(<PostulacionesPage />);
     expect(await screen.findByRole('link', { name: 'Ver CV' })).toHaveAttribute('href', 'https://example.com/cv.pdf');
     expect(screen.getByText('Experiencia en planta')).toBeInTheDocument();
+  });
+
+  it('filtra CVs por cargo y palabras clave acumulables', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    expect(await screen.findByText('Camila Rojas')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Cargo'), 'operario');
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(
+      'Pendiente',
+      expect.objectContaining({ cargo: 'operario', keywords: '', soloCoincidencias: 'true' }),
+    ));
+
+    await userEvent.type(screen.getByLabelText('Agregar palabra clave'), 'maquinaria{Enter}');
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(
+      'Pendiente',
+      expect.objectContaining({ cargo: 'operario', keywords: 'maquinaria', modo: 'todas' }),
+    ));
+    expect(screen.getByText('maquinaria')).toBeInTheDocument();
+  });
+
+  it('muestra coincidencias y extracto del CV', async () => {
+    api.listar.mockResolvedValue([postulacion({
+      coincidencias: ['maquinaria', 'turnos'],
+      extracto: 'Operé maquinaria de proceso en turnos rotativos.',
+    })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones?keywords=maquinaria,turnos' });
+    expect(await screen.findByText('Coincide: maquinaria')).toBeInTheDocument();
+    expect(screen.getByText('Coincide: turnos')).toBeInTheDocument();
+    expect(screen.getByText(/Operé maquinaria/)).toBeInTheDocument();
+  });
+
+  it('marca los CVs sin texto para revisión manual', async () => {
+    api.listar.mockResolvedValue([postulacion({ sinTexto: true })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    expect(await screen.findByText('CV sin texto: revisar manual')).toBeInTheDocument();
   });
 
   it('pagina de 50 en 50 y vuelve al revisar la última fila', async () => {

@@ -96,7 +96,7 @@ El esquema versionado vive en [`supabase/migrations/`](../../supabase/migrations
 Reglas vigentes:
 
 - Los IDs son UUID de punta a punta.
-- Completar una evaluación cambia la solicitud a `Finalizada` y el Planner a `Informe enviado`.
+- Completar una evaluación deja la solicitud en `Entrevista Realizada`; el cierre ocurre al moverla a `Informe enviado`.
 - Una solicitud `En proceso` debe conservar responsable.
 - RLS está habilitado en todas las tablas, pero sin políticas: la Data API de Supabase queda denegada y solo el backend (conexión Postgres) accede. La migración `20261123200000_endurecer_rls_e_indices.sql` completa las tablas de S1 que habían quedado sin RLS.
 - Los documentos se limitan a 5 MB y a formatos por tipo: `.pdf` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
@@ -121,7 +121,7 @@ La UI oculta acciones con `puede()` en `frontend/src/context/SesionContext.tsx` 
 2. **Triaje:** el analista acepta o rechaza. Aceptar crea candidato y solicitud.
 3. **Gestión:** se asigna responsable, se ajustan observaciones y se mueve la etapa del Planner.
 4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado.
-5. **Cierre:** al guardar la evaluación como `Completada`, la solicitud se finaliza y el Planner pasa a `Informe enviado`.
+5. **Cierre:** al mover la solicitud a `Informe enviado` se finaliza el proceso y se envía el informe; completar la evaluación solo deja `Entrevista Realizada`.
 6. **Seguimiento:** el dashboard calcula candidatos, pendientes, en proceso y evaluaciones completadas.
 
 ## 8. Seguridad y operación

@@ -126,8 +126,12 @@ export interface Postulacion {
   mensaje: string;
   cvUrl: string | null;
   cvNombre: string | null;
+  coincidencias?: string[];
+  extracto?: string;
+  sinTexto?: boolean;
   responsableNombre?: string | null;
   solicitudId?: string | null;
+  enlaceCandidato?: string | null;
   posibleDuplicado?: boolean;
   estado: EstadoPostulacion;
   creadoEn: string;
@@ -358,14 +362,27 @@ export interface Documento {
   creadoEn: string;
 }
 
-export interface IndicadoresGlobales {
-  totalCandidatos: number;
-  pendientes: number;
-  enProceso: number;
-  finalizadas: number;
-  postulacionesPendientes: number;
+export interface CargoNovedad {
+  cargo: string;
+  total: number;
+}
+
+export interface EntrevistaAgenda {
+  id: string;
+  candidatoNombre: string;
+  cargo: string;
+  fecha: string;
+  hora: string;
+  confirmacion: ConfirmacionEntrevista;
+}
+
+export interface IndicadoresOperacion {
+  nuevasPostulaciones: number;
   sinResponsable: number;
+  entrevistasHoy: number;
   estancadas: number;
+  confirmacionesPendientes: number;
+  cargosNuevos: CargoNovedad[];
   contratados: number;
   rechazados: number;
   desistidos: number;
@@ -377,10 +394,18 @@ export interface IndicadoresGlobales {
 }
 
 export interface IndicadoresEvaluador {
-  asignadas: number;
-  enProceso: number;
-  entrevistasSemana: number;
-  evaluacionesCompletadas: number;
+  evaluacionesPendientes: number;
+  entrevistasHoy: number;
+  confirmacionesPendientes: number;
+  estancadas: number;
+  agenda: EntrevistaAgenda[];
+}
+
+export interface IndicadoresJefatura {
+  requisicionesEnRevision: number;
+  publicadas: number;
+  postulacionesNuevas: number;
+  cargosNuevos: CargoNovedad[];
 }
 
 export interface RequisicionResumen {
@@ -390,14 +415,15 @@ export interface RequisicionResumen {
   cargo: string;
   estado: EstadoRequisicion;
   creadoEn: string;
+  postulacionesNuevas?: number;
 }
 
 export type PanelDashboard =
-  | { alcance: 'global'; indicadores: IndicadoresGlobales }
+  | { alcance: 'global'; indicadores: IndicadoresOperacion }
   | { alcance: 'asignado'; indicadores: IndicadoresEvaluador }
   | {
       alcance: 'jefatura';
-      indicadores: Omit<IndicadoresGlobales, 'postulacionesPendientes' | 'sinResponsable' | 'estancadas'>;
+      indicadores: IndicadoresJefatura;
       requisiciones: {
         total: number;
         enRevision: number;

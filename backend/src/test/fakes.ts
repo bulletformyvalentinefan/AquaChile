@@ -251,37 +251,55 @@ export function reposEnMemoria(
     },
     dashboard: {
       async obtener(usuario) {
-        const global = {
-          totalCandidatos: candidatosDatos.length,
-          pendientes: datos.filter((s) => s.estado === 'Pendiente').length,
-          enProceso: datos.filter((s) => s.estado === 'En proceso').length,
-          finalizadas: evaluacionesDatos.filter((e) => e.estado === 'Completada').length,
-          contratados: datos.filter((s) => s.resultadoProceso === 'Contratado').length,
-          rechazados: datos.filter((s) => s.resultadoProceso === 'Rechazado').length,
-          desistidos: datos.filter((s) => s.resultadoProceso === 'Desistió').length,
-          sinResultado: datos.filter((s) => s.estado === 'Finalizada' && !s.resultadoProceso).length,
-          tiempoPromedioCierreDias: 0,
-          tiempoPromedioContratacionDias: 0,
-          tiempoPromedioEtapaDias: 0,
-          postulacionesNoCumplenFiltro: postulacionesDatos.filter((p) => p.filtroEstado === 'no_cumple').length,
-        };
+        const hoy = new Date().toISOString().slice(0, 10);
+        const abiertas = datos.filter((s) => s.estado !== 'Finalizada');
+        const estancada = (s: (typeof datos)[number]) =>
+          s.estado !== 'Finalizada' && new Date(s.actualizadoEn).getTime() < Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const pendientes = postulacionesDatos.filter((p) => p.estado === 'Pendiente');
+        const cargos = (lista: typeof postulacionesDatos) =>
+          [...new Set(lista.map((p) => p.cargo))]
+            .map((cargo) => ({ cargo, total: lista.filter((p) => p.cargo === cargo).length }))
+            .sort((a, b) => b.total - a.total || a.cargo.localeCompare(b.cargo))
+            .slice(0, 3);
         if (usuario.rol === 'evaluador') {
           const mias = datos.filter((s) => s.responsableId === usuario.id);
+          const agenda = mias
+            .filter((s) => s.fechaEntrevista)
+            .sort((a, b) => (a.fechaEntrevista ?? '').localeCompare(b.fechaEntrevista ?? ''))
+            .slice(0, 5)
+            .map((s) => ({
+              id: s.id,
+              candidatoNombre: s.candidatoNombre,
+              cargo: s.cargo,
+              fecha: s.fechaEntrevista!,
+              hora: s.horaEntrevista ?? '',
+              confirmacion: s.confirmacion,
+            }));
           return {
             alcance: 'asignado' as const,
             indicadores: {
-              asignadas: mias.length,
-              enProceso: mias.filter((s) => s.estado === 'En proceso').length,
-              entrevistasSemana: mias.filter((s) => s.fechaEntrevista).length,
-              evaluacionesCompletadas: evaluacionesDatos.filter((e) => e.estado === 'Completada' && mias.some((s) => s.id === e.solicitudId)).length,
+              evaluacionesPendientes: mias.filter(
+                (s) => s.estado === 'En proceso' && !evaluacionesDatos.some((e) => e.solicitudId === s.id && e.estado === 'Completada'),
+              ).length,
+              entrevistasHoy: mias.filter((s) => s.fechaEntrevista === hoy).length,
+              confirmacionesPendientes: mias.filter((s) => s.estado !== 'Finalizada' && s.fechaEntrevista && s.confirmacion === 'pendiente').length,
+              estancadas: mias.filter(estancada).length,
+              agenda,
             },
           };
         }
         if (usuario.rol === 'jefatura') {
           const propias = requisiciones.filter((r) => r.solicitanteId === usuario.id);
+          const ids = new Set(propias.map((r) => r.id));
+          const nuevas = pendientes.filter((p) => p.requisicionId && ids.has(p.requisicionId));
           return {
             alcance: 'jefatura' as const,
-            indicadores: global,
+            indicadores: {
+              requisicionesEnRevision: propias.filter((r) => r.estado === 'borrador' || r.estado === 'pendiente').length,
+              publicadas: propias.filter((r) => r.estado === 'publicada').length,
+              postulacionesNuevas: nuevas.length,
+              cargosNuevos: cargos(nuevas),
+            },
             requisiciones: {
               total: propias.length,
               enRevision: propias.filter((r) => r.estado === 'borrador' || r.estado === 'pendiente').length,
@@ -289,11 +307,30 @@ export function reposEnMemoria(
               cerradas: propias.filter((r) => r.estado === 'cerrada').length,
               items: propias.slice(0, 5).map((r) => ({
                 id: r.id, codigo: r.codigo, titulo: r.titulo, cargo: r.cargo, estado: r.estado, creadoEn: r.creadoEn,
+                postulacionesNuevas: nuevas.filter((p) => p.requisicionId === r.id).length,
               })),
             },
           };
         }
-        return { alcance: 'global' as const, indicadores: { ...global, postulacionesPendientes: postulacionesDatos.filter((p) => p.estado === 'Pendiente').length, sinResponsable: datos.filter((s) => !s.responsableId).length, estancadas: 0 } };
+        return {
+          alcance: 'global' as const,
+          indicadores: {
+            nuevasPostulaciones: pendientes.length,
+            sinResponsable: abiertas.filter((s) => !s.responsableId).length,
+            entrevistasHoy: abiertas.filter((s) => s.fechaEntrevista === hoy).length,
+            estancadas: abiertas.filter(estancada).length,
+            confirmacionesPendientes: abiertas.filter((s) => s.fechaEntrevista && s.confirmacion === 'pendiente').length,
+            cargosNuevos: cargos(pendientes),
+            contratados: datos.filter((s) => s.resultadoProceso === 'Contratado').length,
+            rechazados: datos.filter((s) => s.resultadoProceso === 'Rechazado').length,
+            desistidos: datos.filter((s) => s.resultadoProceso === 'Desistió').length,
+            sinResultado: datos.filter((s) => s.estado === 'Finalizada' && !s.resultadoProceso).length,
+            tiempoPromedioCierreDias: 0,
+            tiempoPromedioContratacionDias: 0,
+            tiempoPromedioEtapaDias: 0,
+            postulacionesNoCumplenFiltro: postulacionesDatos.filter((p) => p.filtroEstado === 'no_cumple').length,
+          },
+        };
       },
     },
     estadisticas: {
@@ -382,8 +419,19 @@ export function reposEnMemoria(
       },
       async actualizar(id, cambios) {
         const i = postulacionesDatos.findIndex((p) => p.id === id);
-        if (i < 0) return null;
+        if (i < 0 || postulacionesDatos[i].estado !== 'Pendiente') return null;
         postulacionesDatos[i] = { ...postulacionesDatos[i], ...cambios, actualizadoEn: '2026-10-28T00:00:00Z' };
+        return postulacionesDatos[i];
+      },
+      async vincularSolicitud(id, solicitudId) {
+        const i = postulacionesDatos.findIndex((p) => p.id === id);
+        if (i < 0 || postulacionesDatos[i].estado !== 'Pendiente' || postulacionesDatos[i].solicitudId) return null;
+        postulacionesDatos[i] = {
+          ...postulacionesDatos[i],
+          estado: 'Aceptada',
+          solicitudId,
+          actualizadoEn: '2026-10-28T00:00:00Z',
+        };
         return postulacionesDatos[i];
       },
     },

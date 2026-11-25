@@ -97,7 +97,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **83 archivos y 492 pruebas**; CI por paquete y `docs:check`.
+- **83 archivos y 497 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -149,7 +149,7 @@ flowchart LR
 1. **Postulación:** se completa el formulario público solo con datos sintéticos y, opcionalmente, un enlace sintético de CV.
 2. **Triaje:** un analista revisa la postulación y decide si continúa.
 3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
-4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` finaliza la solicitud y mueve el Planner a `Informe enviado`.
+4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` deja la solicitud en `Entrevista Realizada`; el proceso finaliza al mover el Planner a `Informe enviado`.
 5. **Seguimiento:** jefatura y administración consultan el estado y los indicadores.
 
 El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no solicitudes cerradas sin evaluación. El campo JSON `finalizadas` conserva ese nombre en el contrato de la API.
@@ -174,7 +174,7 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **83 archivos y 492 pruebas en verde** al 2026-11-25.
+- **83 archivos y 497 pruebas en verde** al 2026-11-25.
 - **Frontend:** 38 archivos y 199 pruebas con Vitest y Testing Library.
 - **Backend:** 35 archivos y 211 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 49 pruebas de sanitización, inyección, fallback y contrato.
