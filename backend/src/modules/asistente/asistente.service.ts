@@ -241,11 +241,17 @@ function compactarParaModelo(nombre: string, resultado: Record<string, unknown>)
   if (!Array.isArray(lista)) return resultado;
   return {
     ...resultado,
-    [clave]: lista.map((item) =>
-      item && typeof item === 'object'
-        ? Object.fromEntries(campos.filter((campo) => campo in item).map((campo) => [campo, (item as Record<string, unknown>)[campo]]))
-        : item,
-    ),
+    [clave]: lista.map((item) => {
+      if (!item || typeof item !== 'object') return item;
+      const original = item as Record<string, unknown>;
+      const salida = Object.fromEntries(campos.filter((campo) => campo in original).map((campo) => [campo, original[campo]]));
+      // El modelo suele ignorar "creadoEn"; un nombre explícito evita que lo
+      // confunda con un campo ausente al ordenar por antigüedad.
+      if (nombre === 'listar_postulaciones' && typeof original.creadoEn === 'string') {
+        salida.fechaRecepcion = original.creadoEn.slice(0, 10);
+      }
+      return salida;
+    }),
   };
 }
 
