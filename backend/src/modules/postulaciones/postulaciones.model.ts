@@ -26,6 +26,8 @@ export interface Postulacion {
   // Coincidencias con las palabras clave del filtro ATS.
   coincidencias?: string[];
   extracto?: string;
+  // El CV existe pero no tiene texto extraído: no debe descartarse por filtro.
+  sinTexto?: boolean;
   // Último responsable de la solicitud creada para este correo, si existe.
   responsableNombre?: string | null;
   // Solicitud creada al aceptar esta postulación (registrada en auditoría).

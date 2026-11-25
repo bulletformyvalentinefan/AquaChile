@@ -300,6 +300,9 @@ function Postulaciones({ datos }: { datos: Dato }) {
               <td className="px-2 py-1.5">
                 <p className="font-medium text-ink">{txt(postulacion.nombre) || '—'}</p>
                 <p className="text-[10px] text-muted2">{txt(postulacion.correo)}</p>
+                {postulacion.sinTexto === true && (
+                  <Chip tone="pendiente" className="mt-1 !h-5 !px-2 !text-[9px]">CV sin texto: revisar manual</Chip>
+                )}
                 {Array.isArray(postulacion.coincidencias) && postulacion.coincidencias.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {(postulacion.coincidencias as unknown[]).map((coincidencia, j) => (
@@ -332,6 +335,59 @@ function Postulaciones({ datos }: { datos: Dato }) {
       ) : (
         <SinDatos>Sin postulaciones.</SinDatos>
       )}
+    </div>
+  );
+}
+
+function Ats({ datos }: { datos: Dato }) {
+  const grupos = [
+    { titulo: 'Coincidentes', grupo: obj(datos.coincidentes) },
+    { titulo: 'No coincidentes con texto', grupo: obj(datos.noCoincidentes) },
+    { titulo: 'CV sin texto', grupo: obj(datos.sinTexto) },
+  ];
+  const total = num(datos.totalAnalizados) ?? 0;
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] text-muted">
+        {total} postulaciones analizadas
+        {datos.posiblementeHayMas === true ? ' · hay más resultados' : ''}
+      </p>
+      {grupos.map(({ titulo, grupo }) => {
+        const muestra = objetos(grupo.muestra);
+        const cantidad = num(grupo.total) ?? muestra.length;
+        return (
+          <section key={titulo} className="space-y-1.5">
+            <Subtitulo extra={<Chip>{cantidad}</Chip>}>{titulo}</Subtitulo>
+            {muestra.length === 0 ? (
+              <SinDatos>Sin registros en esta muestra.</SinDatos>
+            ) : (
+              <ul className="divide-y divide-line">
+                {muestra.map((item, i) => (
+                  <li key={txt(item.postulacionId) || i} className="py-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <p className="text-[12px] font-medium text-ink">{txt(item.nombre) || '—'}</p>
+                      <p className="text-[10px] text-muted">{txt(item.cargo)}</p>
+                    </div>
+                    {Array.isArray(item.coincidencias) && item.coincidencias.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {(item.coincidencias as unknown[]).map((c, j) => (
+                          <Chip key={`${txt(c)}-${j}`} tone="exito" className="!h-5 !px-2 !text-[9px]">
+                            {txt(c)}
+                          </Chip>
+                        ))}
+                      </div>
+                    )}
+                    {txt(item.extracto) && (
+                      <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted">“{txt(item.extracto)}”</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -593,8 +649,9 @@ function Contenido({ nombre, datos, original }: { nombre: string; datos: Dato; o
     case 'ver_ficha':
       return <Ficha datos={datos} />;
     case 'listar_postulaciones':
-    case 'buscar_postulaciones_ats':
       return <Postulaciones datos={datos} />;
+    case 'buscar_postulaciones_ats':
+      return <Ats datos={datos} />;
     case 'ver_carpeta':
       return <Carpeta datos={datos} />;
     case 'buscar_persona':

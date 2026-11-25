@@ -84,7 +84,7 @@ function compact(s: Solicitud, sinEnlaces = false) {
 function compactPostulacion(p: {
   id: string; nombre: string; correo: string; telefono: string; cargo: string;
   familia: string; estado: string; mensaje: string; cvNombre: string | null;
-  cvUrl: string | null; creadoEn: string; coincidencias?: string[]; extracto?: string;
+  cvUrl: string | null; creadoEn: string; coincidencias?: string[]; extracto?: string; sinTexto?: boolean;
 }) {
   return {
     id: p.id, nombre: p.nombre, correo: p.correo, telefono: p.telefono,
@@ -92,6 +92,23 @@ function compactPostulacion(p: {
     cvNombre: p.cvNombre, cvUrl: p.cvUrl, creadoEn: p.creadoEn,
     ...(p.coincidencias ? { coincidencias: p.coincidencias } : {}),
     ...(p.extracto ? { extracto: p.extracto } : {}),
+    ...(p.sinTexto ? { sinTexto: true } : {}),
+  };
+}
+
+// El agente ATS no necesita correo ni teléfono; además el resultado debe caber
+// completo en el contexto del modelo.
+function compactPostulacionAts(p: {
+  id: string; nombre: string; cargo: string; coincidencias?: string[];
+  extracto?: string; sinTexto?: boolean;
+}) {
+  return {
+    postulacionId: p.id,
+    nombre: p.nombre,
+    cargo: p.cargo,
+    coincidencias: p.coincidencias ?? [],
+    ...(p.extracto ? { extracto: p.extracto.slice(0, 120) } : {}),
+    ...(p.sinTexto ? { sinTexto: true } : {}),
   };
 }
 
@@ -228,58 +245,99 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
     {
       nombre: 'buscar_postulaciones_ats',
       descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Devuelve coincidencias y un extracto, no el CV completo. No rechaza ni cambia estados.',
-      argumentos: '{"cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "soloCoincidencias"?: boolean, "limite"?: number}',
+      argumentos: '{"cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "limite"?: number}',
       esquema: z.object({
         cargo: z.string().trim().max(120).optional(),
         keywords: z.array(z.string().trim().min(1).max(120)).min(1).max(20),
         modo: z.enum(['todas', 'alguna', 'excluir']).default('todas'),
-        soloCoincidencias: z.boolean().default(true),
-        limite: z.coerce.number().int().min(1).max(50).default(20),
+        limite: z.coerce.number().int().min(1).max(50).default(50),
       }).strict(),
       roles: ROLES_GESTION,
       requiereConfirmacion: false,
       resumir: (a) => `Buscar CVs de ${a.cargo ? `"${String(a.cargo)}"` : 'postulaciones'} con ${(a.keywords as string[]).join(', ')}`,
       ejecutar: async (_ctx, args) => {
-        const limite = Number(args.limite ?? 20);
+        const limite = Number(args.limite ?? 50);
+        const modo = args.modo as 'todas' | 'alguna' | 'excluir';
         const lista = await deps.postulaciones.listar({
           estado: 'Pendiente',
           ...(typeof args.cargo === 'string' ? { cargo: args.cargo } : {}),
           keywords: args.keywords as string[],
-          modo: args.modo as never,
-          soloCoincidencias: args.soloCoincidencias as boolean,
+          modo,
+          // Para la revisión ATS se necesitan ambos lados: coincidentes y no coincidentes.
+          soloCoincidencias: false,
           limit: limite,
           offset: 0,
         });
+        const sinTexto = lista.filter((p) => p.sinTexto);
+        const conTexto = lista.filter((p) => !p.sinTexto);
+        const noCoincide = (p: (typeof lista)[number]) => modo === 'excluir'
+          ? (p.coincidencias?.length ?? 0) > 0
+          : (p.coincidencias?.length ?? 0) === 0;
+        const noCoincidentes = conTexto.filter(noCoincide);
+        const coincidentes = conTexto.filter((p) => !noCoincide(p));
+        const muestra = (items: typeof lista) => items.slice(0, 8).map(compactPostulacionAts);
         return {
-          total: lista.length,
-          limite,
+          filtro: { cargo: args.cargo ?? null, keywords: args.keywords, modo },
+          totalAnalizados: lista.length,
           posiblementeHayMas: lista.length === limite,
-          postulaciones: lista.map(compactPostulacion),
+          coincidentes: { total: coincidentes.length, muestra: muestra(coincidentes) },
+          noCoincidentes: { total: noCoincidentes.length, muestra: muestra(noCoincidentes) },
+          sinTexto: { total: sinTexto.length, muestra: muestra(sinTexto) },
         };
       },
     },
 
     {
       nombre: 'rechazar_postulaciones_por_filtro',
-      descripcion: 'Propone rechazar postulaciones concretas que no coinciden con un filtro ATS. Nunca se ejecuta sin Permitir. La ausencia de palabras clave no prueba falta de experiencia: explica el filtro y pide revisión.',
-      argumentos: '{"postulacionIds": uuid[], "filtro": string, "motivo"?: string}',
+      descripcion: 'Propone rechazar postulaciones concretas que no coinciden con un filtro ATS. Verifica en el servidor que cada ID siga pendiente y realmente no coincida. Nunca se ejecuta sin Permitir. La ausencia de palabras clave no prueba falta de experiencia: explica el filtro y pide revisión.',
+      argumentos: '{"postulacionIds": uuid[], "cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "motivo"?: string}',
       esquema: z.object({
         postulacionIds: z.array(z.uuid()).min(1).max(20),
-        filtro: z.string().trim().min(1).max(500),
+        cargo: z.string().trim().max(120).optional(),
+        keywords: z.array(z.string().trim().min(1).max(120)).min(1).max(20),
+        modo: z.enum(['todas', 'alguna', 'excluir']).default('todas'),
         motivo: z.string().trim().max(500).default(''),
       }).strict(),
       roles: ROLES_GESTION,
       requiereConfirmacion: true,
       resumir: (a) => {
         const total = (a.postulacionIds as string[]).length;
-        return `Rechazar ${total} ${total === 1 ? 'postulación' : 'postulaciones'} que no ${total === 1 ? 'coincide' : 'coinciden'} con el filtro "${String(a.filtro)}". La ausencia de palabras clave no prueba falta de experiencia.`;
+        const filtro = [a.cargo, ...(a.keywords as string[])].filter(Boolean).join(', ');
+        return `Rechazar ${total} ${total === 1 ? 'postulación' : 'postulaciones'} que no ${total === 1 ? 'coincide' : 'coinciden'} con el filtro "${filtro}". La ausencia de palabras clave no prueba falta de experiencia.`;
       },
       ejecutar: async (_ctx, args) => {
         const ids = args.postulacionIds as string[];
         const motivo = String(args.motivo ?? '');
+        const modo = args.modo as 'todas' | 'alguna' | 'excluir';
+        const pendientes = await deps.postulaciones.listar({
+          estado: 'Pendiente',
+          ...(typeof args.cargo === 'string' ? { cargo: args.cargo } : {}),
+          keywords: args.keywords as string[],
+          modo,
+          // Se piden todos para poder verificar tanto coincidentes como no coincidentes.
+          soloCoincidencias: false,
+          limit: 200,
+          offset: 0,
+        });
+        const porId = new Map(pendientes.map((p) => [p.id, p]));
         const rechazadas: string[] = [];
         const errores: { id: string; error: string }[] = [];
         for (const id of ids) {
+          const postulacion = porId.get(id);
+          if (!postulacion) {
+            errores.push({ id, error: 'La postulación no existe o ya no está pendiente' });
+            continue;
+          }
+          if (postulacion.sinTexto) {
+            errores.push({ id, error: 'El CV no tiene texto extraído; requiere revisión manual' });
+            continue;
+          }
+          const coincide = (postulacion.coincidencias?.length ?? 0) > 0;
+          const noCoincide = modo === 'excluir' ? coincide : !coincide;
+          if (!noCoincide) {
+            errores.push({ id, error: 'La postulación sí coincide con el filtro; no se rechazó' });
+            continue;
+          }
           try {
             await deps.postulaciones.rechazar(id, motivo);
             rechazadas.push(id);
