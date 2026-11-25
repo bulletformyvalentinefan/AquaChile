@@ -22,6 +22,14 @@ export interface IndicadoresOperacion {
   estancadas: number;
   confirmacionesPendientes: number;
   cargosNuevos: CargoNovedad[];
+  contratados: number;
+  rechazados: number;
+  desistidos: number;
+  sinResultado: number;
+  tiempoPromedioCierreDias: number;
+  tiempoPromedioContratacionDias: number;
+  tiempoPromedioEtapaDias: number;
+  postulacionesNoCumplenFiltro: number;
 }
 
 export interface IndicadoresEvaluador {

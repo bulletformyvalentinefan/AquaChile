@@ -31,6 +31,7 @@ import type {
   TrazaHerramienta,
 } from '../lib/tiposAsistente';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const FALLBACK_INTERNO =
   'El asistente no está disponible en este momento. Puedes revisar la ficha y las observaciones directamente, o intentar nuevamente en unos minutos.';
@@ -168,7 +169,11 @@ export function AsistentePage() {
   const [personaAbierta, setPersonaAbierta] = useState(false);
   const [resolviendo, setResolviendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const esMovil = useMediaQuery('(max-width: 1023px)');
   const [enfocado, setEnfocado] = useState(false);
+  useEffect(() => {
+    if (esMovil) setEnfocado(true);
+  }, [esMovil]);
   const [filtro, setFiltro] = useState<FiltroHistorial>('todas');
   const [busqueda, setBusqueda] = useState('');
   const pedido = useRef(0);
@@ -593,9 +598,9 @@ export function AsistentePage() {
       )}
       {error && <Alert tone="err">{error}</Alert>}
 
-      <div className={columnas}>
+      <div className={`${columnas} min-w-0`}>
         {!enfocado && (
-          <Card className="p-3">
+          <Card className="min-w-0 p-3">
             <div className="mb-3 flex items-center gap-2">
               <MenuAcciones
                 ariaLabel="Nuevo chat"
@@ -645,7 +650,7 @@ export function AsistentePage() {
                       : 'Aún no hay conversaciones.'}
               </Empty>
             ) : (
-              <div className="max-h-[calc(100vh-390px)] overflow-y-auto pr-1">
+              <div className="min-w-0 max-h-[calc(100vh-390px)] overflow-y-auto pr-1">
                 {grupos.map((g) => (
                   <div key={g.titulo}>
                     <p className="px-1 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
@@ -671,7 +676,7 @@ export function AsistentePage() {
           </Card>
         )}
 
-        <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
+        <section className="flex min-h-[520px] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
           {cargandoHilo && !enChat ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <Empty>Cargando conversación…</Empty>
@@ -1000,12 +1005,12 @@ function FilaConversacion({
   const autor = conversacion.ultimoRol === 'usuario' ? 'Tú' : 'Salmi';
   return (
     <div
-      className={`mb-1 flex items-start gap-1 rounded-lg border transition ${
+      className={`mb-1 flex min-w-0 items-start gap-1 rounded-lg border transition ${
         activa ? 'border-ink bg-surface' : 'border-line bg-paper hover:bg-surface'
       }`}
     >
       <button type="button" onClick={onClick} className="min-w-0 flex-1 px-3 py-2.5 text-left">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <b className="min-w-0 flex-1 truncate text-[13px]">{conversacion.titulo}</b>
           <span className="shrink-0 text-[10px] text-muted">{fechaLista(conversacion.actualizadoEn)}</span>
         </div>

@@ -23,9 +23,9 @@ import {
   toneEstado,
 } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
-import { ETAPAS_PLANNER } from '../lib/catalogos';
+import { ETAPAS_PLANNER, RESULTADOS_PROCESO } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
-import type { ConfirmacionEntrevista, EstadoSolicitud, EventoAuditoria, Mensaje, Solicitud, TipoDocumento } from '../lib/types';
+import type { ConfirmacionEntrevista, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 type Pestana = 'resumen' | 'evaluacion' | 'historial' | 'comunicaciones';
@@ -181,6 +181,7 @@ export function SolicitudDetallePage() {
               </Card>
               <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
             </div>
+            <CierreProceso solicitud={s} onCambio={setDatos} />
           </>
         )}
 
@@ -885,6 +886,71 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
           <Dato label="Observaciones">{s.observaciones || 'Sin observaciones.'}</Dato>
         </dl>
       )}
+    </Card>
+  );
+}
+
+// Cierre formal del proceso: distingue contratado, rechazado, desistió o cerrado.
+function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const permitido = puede(rol, 'editarSolicitud');
+  const [resultado, setResultado] = useState<ResultadoProceso | ''>(s.resultadoProceso ?? '');
+  const [motivo, setMotivo] = useState(s.motivoCierre ?? '');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  if (s.resultadoProceso) {
+    return (
+      <Card className="mt-4">
+        <CardTitle title="Cierre del proceso" description="Resultado final registrado." />
+        <dl className="grid gap-4 text-[13px] sm:grid-cols-2">
+          <Dato label="Resultado">{s.resultadoProceso}</Dato>
+          <Dato label="Fecha">{s.cerradaEn ? new Date(s.cerradaEn).toLocaleString('es-CL') : '—'}</Dato>
+          <Dato label="Motivo" className="sm:col-span-2">{s.motivoCierre || 'Sin motivo registrado.'}</Dato>
+        </dl>
+      </Card>
+    );
+  }
+
+  if (!permitido) return null;
+
+  async function cerrar() {
+    if (!resultado) {
+      setError('Selecciona un resultado.');
+      return;
+    }
+    setGuardando(true);
+    setError('');
+    try {
+      onCambio(await apiSolicitudes.cerrar(s.id, resultado, motivo.trim()));
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Card className="mt-4">
+      <CardTitle title="Cerrar proceso" description="Registra el resultado final para alimentar el embudo y los indicadores." />
+      {error && <Alert tone="err">{error}</Alert>}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Resultado" htmlFor="resultado-proceso" required>
+          <Select id="resultado-proceso" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoProceso | '')}>
+            <option value="">Selecciona…</option>
+            {RESULTADOS_PROCESO.map((r) => <option key={r}>{r}</option>)}
+          </Select>
+        </Field>
+        <Field label="Motivo" htmlFor="motivo-cierre" className="md:col-span-2">
+          <Textarea id="motivo-cierre" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </Field>
+      </div>
+      <div className="mt-3 flex justify-end">
+        <Button disabled={guardando} onClick={() => void cerrar()}>
+          {guardando ? 'Cerrando…' : 'Cerrar proceso'}
+        </Button>
+      </div>
     </Card>
   );
 }

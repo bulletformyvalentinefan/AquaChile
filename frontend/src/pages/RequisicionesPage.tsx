@@ -3,6 +3,7 @@ import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, Chip, Empty, PageHeader, Select, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import type { EstadoRequisicion } from '../lib/types';
 
 const ESTADOS: EstadoRequisicion[] = ['borrador', 'pendiente', 'aprobada', 'publicada', 'cerrada', 'cancelada'];
@@ -10,6 +11,7 @@ const ESTADOS: EstadoRequisicion[] = ['borrador', 'pendiente', 'aprobada', 'publ
 export function RequisicionesPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
+  const esMovil = useMediaQuery('(max-width: 767px)');
   const { datos, cargando, error, recargar } = useCarga(() => apiS1.requisiciones.listar(), []);
   const puedeCrear = usuario ? puede(usuario.rol, 'gestionarRequisiciones') : false;
 
@@ -21,7 +23,27 @@ export function RequisicionesPage() {
         actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva requisición</Button> : undefined}
       />
       {error && <Alert tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>}
-      {!error && <Card className="p-0 overflow-x-auto">
+      {!error && (
+        esMovil ? (
+          <div className="space-y-3">
+            {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay requisiciones.</Empty> : datos.map((r) => (
+              <Card key={r.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] text-muted">{r.codigo}</p>
+                    <Link to={`/requisiciones/${r.id}`} className="font-medium text-ink hover:underline">{r.titulo}</Link>
+                    <p className="mt-1 text-[12px] text-muted">{r.cargo} · {r.plantaNombre ?? 'Sin planta'}</p>
+                  </div>
+                  <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
+                </div>
+                <div className="mt-3 border-t border-line pt-3 text-right text-[12px]">
+                  <Link className="underline" to={`/requisiciones/${r.id}`}>Ver detalle</Link>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-0 overflow-x-auto">
         {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay requisiciones.</Empty> : (
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11px] font-medium text-muted">
@@ -48,7 +70,9 @@ export function RequisicionesPage() {
             </tbody>
           </table>
         )}
-      </Card>}
+          </Card>
+        )
+      )}
     </>
   );
 }

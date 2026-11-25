@@ -7,6 +7,8 @@ import {
   actualizarSolicitudSchema,
   asignarMasivoSchema,
   cambiarEstadoSchema,
+  cierreMasivoSchema,
+  cierreSolicitudSchema,
   confirmacionSchema,
   crearSolicitudSchema,
   filtrosSchema,
@@ -60,6 +62,17 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     await exigirAsignada(id, res.locals.usuario as Usuario);
     res.json(await servicio.cambiarEstado(id, estado, res.locals.usuario as Usuario));
   };
+  const cerrar: RequestHandler = async (req, res) => {
+    res.json(await servicio.cerrar(
+      leerId(req.params.id),
+      cierreSolicitudSchema.parse(req.body),
+      res.locals.usuario as Usuario,
+    ));
+  };
+  const cerrarMasivo: RequestHandler = async (req, res) => {
+    const { ids, ...datos } = cierreMasivoSchema.parse(req.body);
+    res.json(await servicio.cerrarMasivo(ids, datos, res.locals.usuario as Usuario));
+  };
   const carga: RequestHandler = async (_req, res) => {
     res.json(await servicio.carga());
   };
@@ -94,5 +107,5 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     const { confirmacion } = confirmacionSchema.parse(req.body);
     res.json(await servicio.marcarConfirmacion(id, confirmacion, res.locals.usuario as Usuario));
   };
-  return { listar, obtener, eventos, crear, actualizar, cambiarEstado, carga, asignarMasivo, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
+  return { listar, obtener, eventos, crear, actualizar, cambiarEstado, cerrar, cerrarMasivo, carga, asignarMasivo, moverPlanner, registrarEntrevista, cancelarEntrevista, solicitarInformacion, marcarConfirmacion };
 }

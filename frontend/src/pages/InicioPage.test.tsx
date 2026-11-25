@@ -22,6 +22,14 @@ const global = {
       { cargo: 'Operador de planta', total: 2 },
       { cargo: 'Analista de calidad', total: 1 },
     ],
+    contratados: 2,
+    rechazados: 1,
+    desistidos: 0,
+    sinResultado: 1,
+    tiempoPromedioCierreDias: 12.5,
+    tiempoPromedioContratacionDias: 15,
+    tiempoPromedioEtapaDias: 3.2,
+    postulacionesNoCumplenFiltro: 0,
   },
 };
 
@@ -45,6 +53,7 @@ describe('InicioPage', () => {
     expect(screen.getByText('Solicitudes estancadas 7+ días')).toBeInTheDocument();
     expect(screen.getByText('Cargos con más postulaciones nuevas')).toBeInTheDocument();
     expect(screen.getByText('Postulaciones pendientes por triar')).toBeInTheDocument();
+    expect(screen.getByText('Resultados del proceso')).toBeInTheDocument();
     expect(screen.getByText('Camila Rojas')).toBeInTheDocument();
     expect(postulaciones.listar).toHaveBeenCalledWith('Pendiente', { limit: 5 });
 

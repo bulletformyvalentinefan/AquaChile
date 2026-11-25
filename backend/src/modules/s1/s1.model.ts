@@ -37,6 +37,13 @@ export interface PerfilCargo {
   creadoEn: string;
 }
 
+export interface FiltroRequisicion {
+  id: string;
+  pregunta: string;
+  respuestaEsperada: boolean;
+  excluyente: boolean;
+}
+
 export interface Requisicion {
   id: string;
   codigo: string;
@@ -55,6 +62,7 @@ export interface Requisicion {
   analistaId: string | null;
   analistaNombre: string | null;
   descripcion: string;
+  filtros: FiltroRequisicion[];
   motivoRechazo: string | null;
   creadoEn: string;
   actualizadoEn: string;
@@ -81,6 +89,12 @@ export const crearRequisicionSchema = z.object({
   fechaRequerida: z.iso.date().nullable().optional(),
   descripcion: z.string().trim().max(2000).default(''),
   analistaId: z.uuid().nullable().optional(),
+  filtros: z.array(z.object({
+    id: z.string().trim().min(1).max(40),
+    pregunta: z.string().trim().min(3, { error: 'Escribe la pregunta' }).max(300),
+    respuestaEsperada: z.boolean(),
+    excluyente: z.boolean().default(true),
+  }).strict()).max(10).default([]),
 });
 export type NuevaRequisicion = z.infer<typeof crearRequisicionSchema>;
 

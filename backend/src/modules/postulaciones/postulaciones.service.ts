@@ -79,7 +79,22 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         if (!requisicion || requisicion.estado !== 'publicada') {
           throw new HttpError(409, 'La vacante no está disponible');
         }
-        entrada = { ...datos, cargo: requisicion.cargo, familia: requisicion.familia as NuevaPostulacion['familia'] };
+        const filtros = requisicion.filtros ?? [];
+        const faltantes = filtros.filter((f) => datos.respuestasFiltro[f.id] === undefined);
+        if (faltantes.length) {
+          throw new HttpError(400, 'Datos inválidos', {
+            respuestasFiltro: 'Responde todas las preguntas de la vacante',
+          });
+        }
+        const noCumple = filtros.some(
+          (f) => f.excluyente && datos.respuestasFiltro[f.id] !== f.respuestaEsperada,
+        );
+        entrada = {
+          ...datos,
+          cargo: requisicion.cargo,
+          familia: requisicion.familia as NuevaPostulacion['familia'],
+          filtroEstado: filtros.length ? (noCumple ? 'no_cumple' : 'cumple') : 'pendiente',
+        };
       }
       const cv = await documentos.subirCvPublico(datos.cv);
       const postulacion = await postulaciones.crear(entrada, cv);
@@ -134,6 +149,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
           telefono: postulacion.telefono,
           cargo: postulacion.cargo,
           familia: postulacion.familia as FamiliaCargo,
+          tags: [],
         });
       }
 

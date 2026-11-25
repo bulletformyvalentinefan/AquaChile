@@ -41,6 +41,7 @@ export interface RepoSolicitudes {
   marcarRecordatorioEnviado(id: string): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
   marcarInformeIa(id: string, estado: 'pendiente' | 'procesando' | 'listo' | 'error'): Promise<void>;
+  cerrar(id: string, datos: { resultado: Solicitud['resultadoProceso']; motivo: string }, actorId: string): Promise<Solicitud | null>;
 }
 
 const SELECT = `
@@ -68,6 +69,11 @@ const SELECT = `
          s.planner_etag as "plannerEtag",
          s.informe_ia_estado as "informeIaEstado",
          s.informe_ia_en as "informeIaEn",
+         s.resultado_proceso as "resultadoProceso",
+         s.motivo_cierre as "motivoCierre",
+         s.cerrada_en as "cerradaEn",
+         s.cerrada_por as "cerradaPor",
+         s.etapa_desde as "etapaDesde",
          s.sync_estado as "syncEstado",
          s.last_sync_at as "lastSyncAt",
          ev.resultado as "categoria"
@@ -161,6 +167,9 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       const sets = Object.entries(cambios)
         .filter(([campo, valor]) => valor !== undefined && COLUMNAS[campo])
         .map(([campo, valor]) => `${COLUMNAS[campo]} = ${p(valor)}`);
+      if (cambios.etapaPlanner !== undefined) {
+        sets.push('etapa_desde = now()');
+      }
       // PostgreSQL reevalua la condicion tras esperar una escritura concurrente.
       const where = `id = ${p(id)} and estado = ${p(actual.estado)} and responsable_id is not distinct from ${p(actual.responsableId)}::uuid`;
       const filas = await consultar<{ id: string }>(
@@ -299,6 +308,20 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
           where id = $1`,
         [id, estado],
       );
+    },
+
+    async cerrar(id, datos, actorId) {
+      const filas = await consultar<{ id: string }>(
+        `update public.solicitudes
+            set estado = 'Finalizada', etapa_planner = 'Informe enviado',
+                resultado_proceso = $2, motivo_cierre = $3,
+                cerrada_en = now(), cerrada_por = $4,
+                etapa_desde = case when etapa_planner <> 'Informe enviado' then now() else etapa_desde end,
+                actualizado_en = now()
+          where id = $1 and (estado <> 'Finalizada' or resultado_proceso is null) returning id`,
+        [id, datos.resultado, datos.motivo, actorId],
+      );
+      return filas.length ? repo.obtener(id) : null;
     },
   };
   return repo;

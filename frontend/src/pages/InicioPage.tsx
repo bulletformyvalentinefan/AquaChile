@@ -76,6 +76,31 @@ function Cargos({ cargos }: { cargos: { cargo: string; total: number }[] }) {
   );
 }
 
+// Analista y admin: resultados acumulados del proceso y tiempos.
+function Resultados({ i }: { i: Extract<PanelDashboard, { alcance: 'global' }>['indicadores'] }) {
+  const metricas = [
+    { label: 'Contratados', value: i.contratados, icon: 'how_to_reg' },
+    { label: 'Rechazados', value: i.rechazados, icon: 'person_remove' },
+    { label: 'Desistieron', value: i.desistidos, icon: 'undo' },
+    { label: 'Sin resultado', value: i.sinResultado, icon: 'help' },
+    { label: 'Días a contratación', value: i.tiempoPromedioContratacionDias, icon: 'event_available' },
+    { label: 'Días promedio de cierre', value: i.tiempoPromedioCierreDias, icon: 'timer' },
+    { label: 'Días en etapa actual', value: i.tiempoPromedioEtapaDias, icon: 'hourglass_bottom' },
+    { label: 'No cumplen filtro', value: i.postulacionesNoCumplenFiltro, icon: 'filter_alt_off' },
+  ];
+  return (
+    <Card className="overflow-hidden p-0">
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Resultados del proceso</h2>
+        <p className="mt-0.5 text-[12px] text-muted">Cierre, tiempos y filtros de preselección.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+        {metricas.map((m) => <Kpi key={m.label} label={m.label} value={m.value} icon={m.icon} />)}
+      </div>
+    </Card>
+  );
+}
+
 // Analista y admin: qué entró hoy y qué está trabado.
 function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'global' }> | null; cargando: boolean }) {
   const { datos, cargando: cargandoPosts, error, recargar } = useCarga(
@@ -107,6 +132,8 @@ function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { 
           <Cargos cargos={i.cargosNuevos} />
         </Card>
       </div>
+
+      <Resultados i={i} />
 
       <Card className="p-0 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">

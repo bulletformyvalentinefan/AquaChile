@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { EstadoSolicitud } from '../../catalogos.js';
 
 describe('transiciones de solicitudes', () => {
@@ -304,5 +304,65 @@ describe('asignación masiva de responsables', () => {
       correo: EVALUADORA.correo,
       activas: 1,
     });
+  });
+});
+
+describe('cierre con resultado', () => {
+  it('exige evaluación completada para contratar o rechazar', async () => {
+    const s = solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/cierre`)
+      .set(como(ANALISTA))
+      .send({ resultado: 'Contratado', motivo: 'Cumple el perfil' });
+    expect(r.status).toBe(409);
+    expect(repos.datos[0].resultadoProceso).toBeNull();
+  });
+
+  it('cierra con resultado, motivo y evento de auditoría', async () => {
+    const s = solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: s.id, estado: 'Completada' }));
+    const app = crearApp(repos);
+
+    const r = await request(app)
+      .patch(`/api/solicitudes/${s.id}/cierre`)
+      .set(como(ANALISTA))
+      .send({ resultado: 'Contratado', motivo: 'Cumple el perfil y aprobó las pruebas' });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      estado: 'Finalizada',
+      etapaPlanner: 'Informe enviado',
+      resultadoProceso: 'Contratado',
+      motivoCierre: 'Cumple el perfil y aprobó las pruebas',
+    });
+    expect(repos.datos[0].cerradaPor).toBe(ANALISTA.id);
+    const eventos = await request(app).get(`/api/solicitudes/${s.id}/eventos`).set(como(ANALISTA));
+    expect(eventos.body).toEqual([
+      expect.objectContaining({ accion: 'solicitud_cerrada', datos: expect.objectContaining({ resultado: 'Contratado' }) }),
+    ]);
+  });
+
+  it('no permite sobrescribir un resultado y bloquea al evaluador', async () => {
+    const s = solicitud({ estado: 'Finalizada', resultadoProceso: 'Rechazado', motivoCierre: 'Sin experiencia' });
+    const repos = reposEnMemoria([s]);
+    const app = crearApp(repos);
+    expect((await request(app).patch(`/api/solicitudes/${s.id}/cierre`).set(como(ANALISTA)).send({ resultado: 'Contratado', motivo: 'Cambio' })).status).toBe(409);
+    expect((await request(app).patch(`/api/solicitudes/${s.id}/cierre`).set(como(EVALUADORA)).send({ resultado: 'Contratado', motivo: 'Cambio' })).status).toBe(403);
+  });
+
+  it('cierra varias solicitudes y reporta errores por separado', async () => {
+    const a = solicitud({ id: '20000000-0000-4000-8000-000000000001', estado: 'Pendiente' });
+    const b = solicitud({ id: '20000000-0000-4000-8000-000000000002', estado: 'En proceso' });
+    const repos = reposEnMemoria([a, b]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: b.id, estado: 'Completada' }));
+    const r = await request(crearApp(repos))
+      .patch('/api/solicitudes/cierre')
+      .set(como(ANALISTA))
+      .send({ ids: [a.id, b.id], resultado: 'Cerrado', motivo: 'Cierre administrativo' });
+    expect(r.status).toBe(200);
+    expect(r.body.cerradas).toEqual([a.id, b.id]);
+    expect(r.body.errores).toEqual([]);
   });
 });

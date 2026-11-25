@@ -19,3 +19,12 @@ it('conserva errores inesperados y devuelve 404 al editar inexistentes', async (
   vi.spyOn(repos.candidatos, 'crear').mockRejectedValue(error);
   await expect(servicio.crear(CANDIDATO)).rejects.toBe(error);
 });
+
+it('guarda tags y permite filtrar el banco de talentos', async () => {
+  const repos = reposEnMemoria();
+  const servicio = crearServicioCandidatos(repos.candidatos);
+  const creado = await servicio.crear({ ...CANDIDATO, correo: 'talento@correo.test', tags: ['soldadura', 'turnos'] });
+  expect(creado.tags).toEqual(['soldadura', 'turnos']);
+  expect((await servicio.listar({ tag: 'soldadura' })).map((c) => c.id)).toEqual([creado.id]);
+  expect(await servicio.listar({ tag: 'inexistente' })).toEqual([]);
+});

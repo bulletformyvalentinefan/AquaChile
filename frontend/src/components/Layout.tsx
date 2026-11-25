@@ -1,5 +1,5 @@
 // Layout interno: sidebar (escritorio) / barra superior (móvil).
-import { type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
 import { Avatar, Button } from './ui';
@@ -20,6 +20,7 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
     items: [
       { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
       { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
+      { to: '/talento', label: 'Banco de talentos', icon: 'diversity_3', accion: 'verCandidatos' },
       { to: '/requisiciones', label: 'Requisiciones', icon: 'work', accion: 'gestionarRequisiciones' },
     ],
   },
@@ -45,6 +46,7 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
     titulo: 'Administración',
     items: [
       { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
+      { to: '/administracion/plantillas', label: 'Plantillas', icon: 'mail', accion: 'editarPlantillas' },
       { to: '/m365', label: 'Microsoft 365', icon: 'cloud', accion: 'configurarM365' },
     ],
   },
@@ -58,12 +60,13 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
 export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const { usuario, cerrarSesion } = useSesion();
+  const cerrarMenu = () => menuRef.current?.removeAttribute('open');
   if (!usuario) return null;
   const secciones = SECCIONES
     .map((seccion) => ({ ...seccion, items: seccion.items.filter((item) => puede(usuario.rol, item.accion)) }))
     .filter((seccion) => seccion.items.length > 0);
-  const nav = secciones.flatMap((seccion) => seccion.items);
   // En las pantallas de alta no se repite el acceso a crear.
   const enCreacion = /(^|\/)(nueva|nuevo)$/.test(pathname);
 
@@ -119,28 +122,57 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="bg-paper/85 backdrop-blur-xl border-b border-line sticky top-0 z-30">
           <div className="flex items-center gap-2 px-4 py-2.5">
-            <Link to="/panel" className="md:hidden font-semibold" aria-label="AquaChile, ir al panel">
-              AquaChile
+            <Link to="/panel" className="md:hidden inline-flex items-center" aria-label="AquaChile, ir al panel">
+              <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-5 w-auto brightness-0" />
             </Link>
             {puede(usuario.rol, 'crearSolicitud') && !enCreacion && (
               <Button sm onClick={() => navigate('/solicitudes/nueva')}>
                 + Nueva Solicitud
               </Button>
             )}
+            <details ref={menuRef} className="relative ml-auto md:hidden">
+              <summary
+                aria-label="Abrir menú principal"
+                className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-[10px] border border-line bg-paper px-3 text-[12px] font-medium text-ink [&::-webkit-details-marker]:hidden"
+              >
+                <span className="material-symbols-rounded text-[18px]" aria-hidden>menu</span>
+                Menú
+              </summary>
+              <nav
+                aria-label="Principal móvil"
+                className="absolute right-0 top-full z-50 mt-2 max-h-[75vh] w-72 overflow-y-auto rounded-xl border border-line bg-paper p-2 shadow-xl"
+              >
+                {secciones.map((seccion) => (
+                  <div key={seccion.titulo ?? 'principal'} className="mb-1">
+                    {seccion.titulo && (
+                      <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
+                        {seccion.titulo}
+                      </p>
+                    )}
+                    {seccion.items.map((item) => (
+                      <NavLink key={item.to} to={item.to} end className={linkCls} onClick={cerrarMenu}>
+                        <span className="material-symbols-rounded text-[18px]" aria-hidden>{item.icon}</span>
+                        {item.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                ))}
+                <div className="mt-2 border-t border-line p-2">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={usuario.nombre} />
+                    <div className="min-w-0">
+                      <div className="truncate text-[13px] font-medium">{usuario.nombre}</div>
+                      <div className="text-[11px] capitalize text-muted">{usuario.rol}</div>
+                    </div>
+                  </div>
+                  <Button variant="ghost" sm className="mt-2 w-full" onClick={cerrarSesion}>Cerrar Sesión</Button>
+                </div>
+              </nav>
+            </details>
           </div>
-          <nav aria-label="Principal móvil" className="md:hidden flex gap-1 overflow-x-auto px-3 pb-2">
-            {nav.map((item) => (
-              <NavLink key={item.to} to={item.to} end className={linkCls}>
-                {item.label}
-              </NavLink>
-            ))}
-            <button type="button" onClick={cerrarSesion} className={linkCls({ isActive: false })}>
-              Cerrar Sesión
-            </button>
-          </nav>
         </header>
 
-        <main id="contenido" className="p-4 md:p-8 max-w-[1440px] w-full mx-auto flex-1">
+        <main id="contenido" className="w-full max-w-[1440px] flex-1 p-4 md:p-8">
           {children}
         </main>
       </div>
@@ -151,12 +183,12 @@ export function Layout({ children }: { children: ReactNode }) {
           onClick={() => navigate('/asistente')}
           title="Abrir Salmi"
           aria-label="Abrir Salmi"
-          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition animate-pop-in hover:bg-[#23211f] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition animate-pop-in hover:bg-[#23211f] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:inline-flex"
         >
           <span className="material-symbols-rounded text-[20px] animate-pulse-soft" aria-hidden>
             smart_toy
           </span>
-          Salmi
+          <span className="hidden md:inline">Salmi</span>
         </button>
       )}
     </div>

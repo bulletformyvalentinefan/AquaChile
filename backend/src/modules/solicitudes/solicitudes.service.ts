@@ -11,6 +11,7 @@ import { construirICS } from '../notificaciones/notificaciones.ics.js';
 import {
   transicionPermitida,
   type CambiosSolicitud,
+  type CierreSolicitud,
   type FiltrosSolicitud,
   type MoverPlanner,
   type NuevaSolicitud,
@@ -261,6 +262,44 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         datos: { estado },
       });
       return actualizada;
+    },
+
+    async cerrar(id: string, datos: CierreSolicitud, usuario: Usuario) {
+      const actual = await obtener(id);
+      if (actual.resultadoProceso) {
+        throw new HttpError(409, 'La solicitud ya tiene un resultado de cierre');
+      }
+      if (datos.resultado === 'Contratado' || datos.resultado === 'Rechazado') {
+        const evaluacionesSolicitud = await evaluaciones.listar(id);
+        if (!evaluacionesSolicitud.some((e) => e.estado === 'Completada')) {
+          throw new HttpError(409, 'Completa la evaluación antes de cerrar con resultado');
+        }
+      }
+      const cerrada = await solicitudes.cerrar(id, datos, usuario.id);
+      if (!cerrada) throw new HttpError(409, 'La solicitud ya fue cerrada o cambió');
+      await auditoria?.registrar({
+        actorId: usuario.id,
+        actorRol: usuario.rol,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'solicitud_cerrada',
+        datos: { resultado: datos.resultado, motivo: datos.motivo },
+      });
+      return cerrada;
+    },
+
+    async cerrarMasivo(ids: string[], datos: CierreSolicitud, usuario: Usuario) {
+      const cerradas: string[] = [];
+      const errores: { id: string; error: string }[] = [];
+      for (const id of ids) {
+        try {
+          await this.cerrar(id, datos, usuario);
+          cerradas.push(id);
+        } catch (error) {
+          errores.push({ id, error: error instanceof Error ? error.message : 'Error desconocido' });
+        }
+      }
+      return { cerradas, errores };
     },
 
     async moverPlanner(id: string, { etapa, fechaEntrevista }: MoverPlanner, usuario: Usuario) {

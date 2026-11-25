@@ -33,7 +33,7 @@ describe('dashboard', () => {
     const r = await request(crearApp(repos)).get('/api/dashboard').set(como(ANALISTA));
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
+    expect(r.body).toMatchObject({
       alcance: 'global',
       indicadores: {
         nuevasPostulaciones: 3,
@@ -47,6 +47,7 @@ describe('dashboard', () => {
         ],
       },
     });
+    expect(r.body.indicadores).toMatchObject({ sinResultado: 1, contratados: 0, rechazados: 0 });
     expect(r.body.indicadores).not.toHaveProperty('totalCandidatos');
     expect(r.body.indicadores).not.toHaveProperty('finalizadas');
   });

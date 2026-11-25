@@ -19,6 +19,9 @@ export const FAMILIAS_CARGO = [
 
 export const ESTADOS_SOLICITUD = ['Pendiente', 'En proceso', 'Finalizada'] as const;
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+
+export const RESULTADOS_PROCESO = ['Contratado', 'Rechazado', 'Desistió', 'Cerrado'] as const;
+export type ResultadoProceso = (typeof RESULTADOS_PROCESO)[number];
 export type FamiliaCargo = (typeof FAMILIAS_CARGO)[number];
 
 export const ETAPAS_PLANNER = [

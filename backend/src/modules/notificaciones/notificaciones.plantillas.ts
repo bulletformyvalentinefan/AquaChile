@@ -17,10 +17,25 @@ export interface DatosPlantilla {
   correo?: string;
 }
 
+function interpolar(texto: string, datos: DatosPlantilla): string {
+  return texto.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_todo, clave: string) => {
+    const valor = (datos as Record<string, unknown>)[clave];
+    if (Array.isArray(valor)) return valor.join(', ');
+    return valor === undefined || valor === null ? '' : String(valor);
+  });
+}
+
 export function construirMensaje(
   plantilla: PlantillaMensaje,
   datos: DatosPlantilla,
+  personalizada?: { asunto: string; cuerpo: string } | null,
 ): { asunto: string; cuerpo: string } {
+  if (personalizada) {
+    return {
+      asunto: interpolar(personalizada.asunto, datos),
+      cuerpo: interpolar(personalizada.cuerpo, datos),
+    };
+  }
   const nombre = datos.nombre ?? 'postulante';
   const cargo = datos.cargo ?? 'el cargo';
   const enlace = datos.enlace ? `\nEnlace: ${datos.enlace}` : '';

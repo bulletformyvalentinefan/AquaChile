@@ -59,6 +59,19 @@ export function RequisicionDetallePage() {
             <Dato label="Analista">{r.analistaNombre ?? '—'}</Dato>
           </div>
           <p className="mt-5 whitespace-pre-wrap text-[13px] text-muted">{r.descripcion || 'Sin descripción.'}</p>
+          {(r.filtros ?? []).length > 0 && (
+            <div className="mt-5 border-t border-line pt-4">
+              <h3 className="text-[13px] font-semibold text-ink">Preguntas de filtro</h3>
+              <ul className="mt-2 space-y-1 text-[12px] text-muted">
+                {(r.filtros ?? []).map((f) => (
+                  <li key={f.id}>
+                    {f.pregunta} · esperado: <b className="text-ink">{f.respuestaEsperada ? 'Sí' : 'No'}</b>
+                    {f.excluyente ? ' · excluyente' : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {r.motivoRechazo && <Alert tone="err">Motivo de rechazo: {r.motivoRechazo}</Alert>}
         </Card>
         <Card>

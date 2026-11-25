@@ -17,7 +17,7 @@ describe('hoyIso', () => {
 });
 
 it('acepta celulares y fijos chilenos con o sin espacios y envía el formato que exige el backend', async () => {
-  const candidato = { nombre: 'Persona Ficticia', correo: 'persona@example.test', telefono: '+56900000000', cargo: 'Admin', familia: 'Administrativo' as const };
+  const candidato = { nombre: 'Persona Ficticia', correo: 'persona@example.test', telefono: '+56900000000', cargo: 'Admin', familia: 'Administrativo' as const, tags: [] };
   const cvArchivo = new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' });
   const postulacion = { ...candidato, telefono: '+56 9 0000 0000', mensaje: '', cvArchivo, consentimiento: true };
   const cvWord = new File(['PK'], 'cv.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });

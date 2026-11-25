@@ -6,6 +6,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Revisión móvil de landing y dashboard] — 2026-11-25
+
+### Fixed
+- Corregido desborde horizontal del asistente en móvil.
+- Navegación móvil reemplazada por menú desplegable con secciones, usuario y cierre de sesión.
+- Listados de candidatos, requisiciones, solicitudes y postulaciones ahora usan tarjetas en móvil en vez de tablas comprimidas.
+- Dashboard en una columna bajo 360 px y dos columnas desde 360 px.
+- El botón flotante de Salmi queda solo en escritorio; en móvil se accede desde el menú.
+
+### Verification
+- Revisión automatizada con Playwright a 320, 360 y 390 px: sin overflow horizontal.
+- Frontend: 219 pruebas en verde.
+
+---
+
+## [ATS básico: cierre, scorecard y banco de talentos] — 2026-11-25
+
+### Added
+- Cierre de proceso con resultado (`Contratado`, `Rechazado`, `Desistió`, `Cerrado`), motivo, actor y fecha; cierre masivo.
+- Scorecard por competencias en la evaluación, usando la pauta del perfil aprobado del cargo.
+- Preguntas de filtro por requisición con respuesta esperada y knockout `cumple / no_cumple`.
+- Tags/habilidades de candidatos y página de banco de talentos.
+- Origen y campaña de postulación, capturados desde UTM en el formulario público.
+- Métricas de time-to-hire, tiempo promedio de cierre, tiempo en etapa y estancadas.
+- Plantillas de correo editables con variables y restauración al texto base.
+
+### Fixed
+- El cierre y las métricas distinguen resultados reales en lugar de un `Finalizada` genérico.
+
+### Verification
+- 83 archivos y 497 pruebas (backend 229, frontend 219, asistente 49).
+- `pnpm build` y `pnpm docs:check` en verde.
+
+---
+
 ## [Chat del asistente tipo copiloto] — 2026-11-23
 
 ### Changed

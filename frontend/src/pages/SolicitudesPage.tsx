@@ -7,7 +7,7 @@ import { mensajeError } from '../api/cliente';
 import { Alert, Button, Card, Empty, EstadoChip, Field, Input, PageHeader, Select } from '../components/ui';
 import { Modal } from '../components/Modal';
 import { puede, useSesion } from '../context/SesionContext';
-import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, FAMILIAS_CARGO } from '../lib/catalogos';
+import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, FAMILIAS_CARGO, RESULTADOS_PROCESO } from '../lib/catalogos';
 import { fechaCorta } from '../lib/fechas';
 import {
   agregarFiltroGuardado,
@@ -16,8 +16,9 @@ import {
   MAX_NOMBRE,
   type FiltroGuardado,
 } from '../lib/filtrosGuardados';
-import type { FiltrosSolicitud } from '../lib/types';
+import type { FiltrosSolicitud, ResultadoProceso } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
@@ -39,6 +40,7 @@ export function SolicitudesPage() {
   const puedeAsignar = usuario ? puede(usuario.rol, 'editarSolicitud') : false;
   const puedeVerArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
   const [params, setParams] = useSearchParams();
+  const esMovil = useMediaQuery('(max-width: 767px)');
   const filtros = Object.fromEntries(CLAVES.map((k) => [k, params.get(k) ?? ''])) as FiltrosSolicitud;
   const clave = params.toString();
   const offset = offsetValido(params.get('offset'));
@@ -57,6 +59,10 @@ export function SolicitudesPage() {
   const [responsableAsignar, setResponsableAsignar] = useState('');
   const [rotar, setRotar] = useState(false);
   const [asignando, setAsignando] = useState(false);
+  const [modalCerrar, setModalCerrar] = useState(false);
+  const [resultadoCerrar, setResultadoCerrar] = useState<ResultadoProceso | ''>('');
+  const [motivoCerrar, setMotivoCerrar] = useState('');
+  const [cerrando, setCerrando] = useState(false);
   const [resultado, setResultado] = useState<string | null>(null);
   const [guardados, setGuardados] = useState<FiltroGuardado[]>(leerFiltrosGuardados);
   const [nombreVista, setNombreVista] = useState('');
@@ -127,6 +133,26 @@ export function SolicitudesPage() {
       setResultado(mensajeError(e));
     } finally {
       setAsignando(false);
+    }
+  }
+
+  async function cerrarSeleccion() {
+    if (!seleccion.length || !resultadoCerrar) return;
+    setCerrando(true);
+    setResultado(null);
+    try {
+      const r = await apiSolicitudes.cerrarMasivo(seleccion, resultadoCerrar, motivoCerrar.trim());
+      const errores = r.errores.length ? ` · ${r.errores.length} con error: ${r.errores[0].error}` : '';
+      setResultado(`${r.cerradas.length} ${r.cerradas.length === 1 ? 'solicitud cerrada' : 'solicitudes cerradas'}${errores}`);
+      setSeleccion([]);
+      setModalCerrar(false);
+      setResultadoCerrar('');
+      setMotivoCerrar('');
+      await recargar();
+    } catch (e) {
+      setResultado(mensajeError(e));
+    } finally {
+      setCerrando(false);
     }
   }
 
@@ -274,13 +300,57 @@ export function SolicitudesPage() {
       {puedeAsignar && seleccion.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
           <p className="text-[12px] font-medium text-ink">{seleccion.length} seleccionadas</p>
-          <Button sm onClick={() => setModalAsignar(true)}>
-            Asignar responsable
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button sm onClick={() => setModalAsignar(true)}>
+              Asignar responsable
+            </Button>
+            <Button sm variant="ghost" onClick={() => setModalCerrar(true)}>
+              Cerrar seleccionadas
+            </Button>
+          </div>
         </div>
       )}
 
-      {!error && <Card className="p-0 overflow-x-auto">
+      {!error && (
+        esMovil ? (
+          <div className="space-y-3">
+            {cargando ? (
+              <Empty>Cargando…</Empty>
+            ) : !solicitudes?.length ? (
+              <Empty>{hayFiltros ? 'No hay solicitudes que coincidan con los filtros.' : 'Aún no hay solicitudes.'}</Empty>
+            ) : solicitudes.map((s) => (
+              <Card key={s.id} className="p-4">
+                <div className="flex items-start gap-3">
+                  {puedeAsignar && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${s.candidatoNombre}`}
+                      checked={seleccion.includes(s.id)}
+                      onChange={() => alternar(s.id)}
+                      className="mt-1"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/solicitudes/${s.id}`} className="font-medium text-ink hover:underline">{s.candidatoNombre}</Link>
+                    <p className="text-[12px] text-muted">{s.cargo} · {s.familia}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <EstadoChip estado={s.estado} />
+                      <span className="text-[11px] text-muted">{s.etapaPlanner}</span>
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted">
+                      {s.responsableNombre ?? 'Sin responsable'} · {fechaCorta(s.fechaSolicitud)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
+                  <Link to={`/solicitudes/${s.id}`} className="underline">Ver detalle</Link>
+                  {puedeVerArchivos && <Link to={`/archivos/${s.id}`} className="underline">Archivos</Link>}
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-0 overflow-x-auto">
         {cargando ? (
           <Empty>Cargando…</Empty>
         ) : !solicitudes?.length ? (
@@ -353,7 +423,9 @@ export function SolicitudesPage() {
             </tbody>
           </table>
         )}
-      </Card>}
+          </Card>
+        )
+      )}
       {/* Al cambiar de página, guarda el offset en la URL. */}
       <Paginacion offset={offset} cantidad={solicitudes?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {
         const p = new URLSearchParams(params);
@@ -406,6 +478,37 @@ export function SolicitudesPage() {
               onClick={() => void asignar()}
             >
               {asignando ? 'Asignando…' : `Asignar ${seleccion.length}`}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {modalCerrar && (
+        <Modal
+          titulo={`Cerrar ${seleccion.length} solicitudes`}
+          cerrar={() => {
+            setModalCerrar(false);
+            setResultadoCerrar('');
+            setMotivoCerrar('');
+          }}
+        >
+          <Field label="Resultado" htmlFor="cerrar-resultado" required>
+            <Select
+              id="cerrar-resultado"
+              value={resultadoCerrar}
+              onChange={(e) => setResultadoCerrar(e.target.value as ResultadoProceso | '')}
+            >
+              <option value="">Selecciona…</option>
+              {RESULTADOS_PROCESO.map((r) => <option key={r}>{r}</option>)}
+            </Select>
+          </Field>
+          <Field label="Motivo" htmlFor="cerrar-motivo" className="mt-3">
+            <Input id="cerrar-motivo" value={motivoCerrar} onChange={(e) => setMotivoCerrar(e.target.value)} />
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setModalCerrar(false)}>Cancelar</Button>
+            <Button disabled={cerrando || !resultadoCerrar} onClick={() => void cerrarSeleccion()}>
+              {cerrando ? 'Cerrando…' : `Cerrar ${seleccion.length}`}
             </Button>
           </div>
         </Modal>

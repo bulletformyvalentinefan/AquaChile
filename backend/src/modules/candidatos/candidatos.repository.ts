@@ -11,7 +11,7 @@ export interface RepoCandidatos {
 }
 
 const SELECT = `
-  select id, nombre, correo, telefono, cargo, familia,
+  select id, nombre, correo, telefono, cargo, familia, tags,
          creado_en as "creadoEn", actualizado_en as "actualizadoEn"
     from candidatos`;
 
@@ -22,6 +22,7 @@ const COLUMNAS: Record<string, string> = {
   telefono: 'telefono',
   cargo: 'cargo',
   familia: 'familia',
+  tags: 'tags',
 };
 
 export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
@@ -34,6 +35,9 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
         condiciones.push(
           `(extensions.unaccent(nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(correo) ilike extensions.unaccent(${q}))`,
         );
+      }
+      if (filtros.tag) {
+        condiciones.push(`$${params.push(filtros.tag.toLowerCase())} = any(tags)`);
       }
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
       const limit = `$${params.push(filtros.limit ?? 200)}`;
@@ -53,9 +57,9 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
 
     async crear(d) {
       const [{ id }] = await consultar<{ id: string }>(
-        `insert into candidatos (nombre, correo, telefono, cargo, familia)
-         values ($1, $2, $3, $4, $5) returning id`,
-        [d.nombre, d.correo, d.telefono, d.cargo, d.familia],
+        `insert into candidatos (nombre, correo, telefono, cargo, familia, tags)
+         values ($1, $2, $3, $4, $5, $6) returning id`,
+        [d.nombre, d.correo, d.telefono, d.cargo, d.familia, d.tags ?? []],
       );
       return (await repo.obtener(id))!;
     },

@@ -27,7 +27,18 @@ const OPERACION = `
     (select count(*) from solicitudes
       where estado <> 'Finalizada'
         and fecha_entrevista between current_date and current_date + 7
-        and confirmacion = 'pendiente')::int as "confirmacionesPendientes"`;
+        and confirmacion = 'pendiente')::int as "confirmacionesPendientes",
+    (select count(*) from solicitudes where resultado_proceso = 'Contratado')::int as "contratados",
+    (select count(*) from solicitudes where resultado_proceso = 'Rechazado')::int as "rechazados",
+    (select count(*) from solicitudes where resultado_proceso = 'Desistió')::int as "desistidos",
+    (select count(*) from solicitudes where estado = 'Finalizada' and resultado_proceso is null)::int as "sinResultado",
+    (select coalesce(round(avg(extract(epoch from (cerrada_en - creado_en)) / 86400)::numeric, 1), 0)
+       from solicitudes where cerrada_en is not null)::float as "tiempoPromedioCierreDias",
+    (select coalesce(round(avg(extract(epoch from (cerrada_en - creado_en)) / 86400)::numeric, 1), 0)
+       from solicitudes where resultado_proceso = 'Contratado')::float as "tiempoPromedioContratacionDias",
+    (select coalesce(round(avg(extract(epoch from (now() - etapa_desde)) / 86400)::numeric, 1), 0)
+       from solicitudes where estado <> 'Finalizada')::float as "tiempoPromedioEtapaDias",
+    (select count(*) from postulaciones where filtro_estado = 'no_cumple')::int as "postulacionesNoCumplenFiltro"`;
 
 const CARGOS_GLOBAL = `
   select cargo, count(*)::int as total

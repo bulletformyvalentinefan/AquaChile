@@ -5,6 +5,7 @@ import { Alert, Avatar, Button, Card, Empty, PageHeader } from '../components/ui
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 // Listado paginado de candidatos; la búsqueda y la página se guardan en la URL.
@@ -14,6 +15,7 @@ export function CandidatosPage() {
   const rol = usuario?.rol ?? 'jefatura';
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
+  const esMovil = useMediaQuery('(max-width: 767px)');
 
   const offset = offsetValido(params.get('offset'));
   const { datos: candidatos, cargando, error, recargar } = useCarga(() => apiCandidatos.listar(q, { limit: TAMANO_PAGINA, offset }), [q, offset]);
@@ -58,7 +60,37 @@ export function CandidatosPage() {
       )}
 
       {!error && (
-        <Card className="p-0 overflow-x-auto">
+        esMovil ? (
+          <div className="space-y-3">
+            {cargando ? (
+              <Empty>Cargando…</Empty>
+            ) : !candidatos?.length ? (
+              <Empty>{q ? 'No hay candidatos que coincidan con la búsqueda.' : 'Aún no hay candidatos registrados.'}</Empty>
+            ) : candidatos.map((c) => (
+              <Card key={c.id} className="p-4">
+                <div className="flex items-start gap-3">
+                  <Avatar name={c.nombre} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/candidatos/${c.id}`} className="font-medium text-ink hover:underline">{c.nombre}</Link>
+                    <p className="mt-0.5 text-[12px] text-muted">{c.cargo} · {c.familia}</p>
+                    <p className="break-all text-[12px] text-muted">{c.correo}</p>
+                    <p className="text-[12px] text-muted">{c.telefono}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {c.tags.length ? c.tags.map((tag) => (
+                        <span key={tag} className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] text-muted">{tag}</span>
+                      )) : <span className="text-[11px] text-muted">Sin tags</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
+                  <Link to={`/candidatos/${c.id}`} className="underline">Ver ficha</Link>
+                  {puede(rol, 'editarCandidato') && <Link to={`/candidatos/${c.id}/editar`} className="underline">Editar</Link>}
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-0 overflow-x-auto">
           {cargando ? (
             <Empty>Cargando…</Empty>
           ) : !candidatos?.length ? (
@@ -72,6 +104,7 @@ export function CandidatosPage() {
                   <th className="px-4 py-3 font-medium">Teléfono</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Familia</th>
+                  <th className="px-4 py-3 font-medium">Tags</th>
                   <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
@@ -88,6 +121,13 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 tabular-nums text-muted whitespace-nowrap">{c.telefono}</td>
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {c.tags.length ? c.tags.map((tag) => (
+                          <span key={tag} className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] text-muted">{tag}</span>
+                        )) : <span className="text-muted">—</span>}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-3">
                         <Link to={`/candidatos/${c.id}`} className="underline underline-offset-4 hover:text-muted">
@@ -105,7 +145,8 @@ export function CandidatosPage() {
               </tbody>
             </table>
           )}
-        </Card>
+          </Card>
+        )
       )}
       {/* Al cambiar de página, guarda el offset en la URL. */}
       <Paginacion offset={offset} cantidad={candidatos?.length ?? 0} cargando={cargando || Boolean(error)} cambiar={(nuevo) => {

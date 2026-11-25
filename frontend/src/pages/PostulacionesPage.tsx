@@ -9,6 +9,7 @@ import { Alert, Button, Card, Chip, Empty, Field, Input, PageHeader, Select } fr
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import type { EstadoPostulacion, Postulacion } from '../lib/types';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
@@ -37,6 +38,7 @@ type ModoAts = 'todas' | 'alguna' | 'excluir';
 
 function Contenido() {
   const [params, setParams] = useSearchParams();
+  const esMovil = useMediaQuery('(max-width: 767px)');
   const offset = offsetValido(params.get('offset'));
   const estado = (params.get('estado') ?? 'Pendiente') as EstadoPostulacion;
   const estadoPlural = estado === 'Pendiente' ? 'pendientes' : `${estado.toLowerCase()}s`;
@@ -274,7 +276,52 @@ function Contenido() {
       </Card>
 
       {!error && (
-        <Card className="p-0 overflow-x-auto">
+        esMovil ? (
+          <div className="space-y-3">
+            {cargando ? (
+              <Empty>Cargando…</Empty>
+            ) : !datos?.length ? (
+              <Empty>No hay postulaciones {estadoPlural}.</Empty>
+            ) : datos.map((p) => (
+              <Card key={p.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{p.nombre}</p>
+                    <p className="text-[12px] text-muted">{p.cargo} · {p.familia}</p>
+                    <p className="break-all text-[12px] text-muted">{p.correo}</p>
+                    <p className="text-[12px] text-muted">{p.telefono}</p>
+                    <p className="mt-1 text-[11px] text-muted">{p.fuente}{p.campana ? ` · ${p.campana}` : ''}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    {p.posibleDuplicado && <Chip tone="pendiente">Duplicado</Chip>}
+                    {p.filtroEstado === 'no_cumple' && <Chip tone="rechazo">No cumple</Chip>}
+                    {p.filtroEstado === 'cumple' && <Chip tone="exito">Cumple</Chip>}
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
+                  {enlaceCv(p.cvUrl) ? (
+                    <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+                  ) : <span className="text-muted">Sin CV</span>}
+                  <span className="text-muted">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</span>
+                </div>
+                {p.mensaje && <p className="mt-2 line-clamp-3 text-[12px] text-muted">{p.mensaje}</p>}
+                <div className="mt-3 flex justify-end gap-2 border-t border-line pt-3">
+                  {p.estado === 'Pendiente' ? (
+                    <>
+                      <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
+                      <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
+                    </>
+                  ) : p.estado === 'Aceptada' && p.solicitudId ? (
+                    <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
+                  ) : (
+                    <span className="text-[11px] text-muted">{p.estado}</span>
+                  )}
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-0 overflow-x-auto">
           {cargando ? (
             <Empty>Cargando…</Empty>
           ) : !datos?.length ? (
@@ -302,13 +349,16 @@ function Contenido() {
                   <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
                     <td className="px-4 py-3">
                       <div className="font-medium">{p.nombre}</div>
-                      {p.posibleDuplicado && (
-                        <Chip tone="pendiente" className="mt-1">Posible duplicado</Chip>
-                      )}
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {p.posibleDuplicado && <Chip tone="pendiente">Posible duplicado</Chip>}
+                        {p.filtroEstado === 'no_cumple' && <Chip tone="rechazo">No cumple filtro</Chip>}
+                        {p.filtroEstado === 'cumple' && <Chip tone="exito">Cumple filtro</Chip>}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div>{p.correo}</div>
                       <div className="text-muted tabular-nums">{p.telefono}</div>
+                      <div className="text-[11px] text-muted">{p.fuente}{p.campana ? ` · ${p.campana}` : ''}</div>
                     </td>
                     <td className="px-4 py-3">{p.cargo}</td>
                     <td className="px-4 py-3 hidden lg:table-cell">{p.responsableNombre ?? <span className="text-muted">Sin asignar</span>}</td>
@@ -366,7 +416,8 @@ function Contenido() {
               </tbody>
             </table>
           )}
-        </Card>
+          </Card>
+        )
       )}
       <Paginacion offset={offset} cantidad={datos?.length ?? 0} cargando={cargando || Boolean(error) || accion !== null} cambiar={cambiarPagina} />
 
