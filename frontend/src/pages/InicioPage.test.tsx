@@ -2,89 +2,141 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from '../api/cliente';
-import { renderEn, solicitud } from '../test/utils';
+import { postulacion, renderEn } from '../test/utils';
 import { InicioPage } from './InicioPage';
 
 const dashboard = vi.hoisted(() => ({ obtener: vi.fn() }));
-const solicitudes = vi.hoisted(() => ({ listar: vi.fn() }));
+const postulaciones = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/dashboard', () => ({ apiDashboard: dashboard }));
-vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
+vi.mock('../api/postulaciones', () => ({ apiPostulaciones: postulaciones }));
 
 const global = {
   alcance: 'global' as const,
-  indicadores: { totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3, postulacionesPendientes: 4, sinResponsable: 1, estancadas: 2 },
+  indicadores: {
+    nuevasPostulaciones: 3,
+    sinResponsable: 2,
+    entrevistasHoy: 1,
+    estancadas: 4,
+    confirmacionesPendientes: 2,
+    cargosNuevos: [
+      { cargo: 'Operador de planta', total: 2 },
+      { cargo: 'Analista de calidad', total: 1 },
+    ],
+  },
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   dashboard.obtener.mockResolvedValue(global);
-  solicitudes.listar.mockResolvedValue([]);
+  postulaciones.listar.mockResolvedValue([
+    postulacion(),
+    postulacion({ id: 'p2', nombre: 'María Ejemplo', cargo: 'Analista de calidad' }),
+  ]);
 });
 
 describe('InicioPage', () => {
-  it('muestra solo cinco solicitudes', async () => {
-    solicitudes.listar.mockResolvedValue(Array.from({ length: 6 }, (_, i) => solicitud({ id: `s${i + 1}`, candidatoNombre: `Candidato ${i + 1}` })));
+  it('muestra solo las tarjetas operativas del rol y las postulaciones por triar', async () => {
     renderEn(<InicioPage />, { ruta: '/panel' });
-    expect(await screen.findByText('Candidato 1')).toBeInTheDocument();
-    expect(screen.getByText('Candidato 5')).toBeInTheDocument();
-    expect(screen.queryByText('Candidato 6')).not.toBeInTheDocument();
-    expect(solicitudes.listar).toHaveBeenCalledWith({ limit: 5 });
-  });
 
-  it('muestra los siete indicadores globales', async () => {
-    renderEn(<InicioPage />);
-    expect(screen.getAllByText('Cargando')).toHaveLength(7);
-    expect(await screen.findByText('6')).toBeInTheDocument();
-    expect(screen.getByText('Postulaciones Por Triar')).toBeInTheDocument();
-    expect(await screen.findByText('Aún no hay solicitudes.')).toBeInTheDocument();
+    expect(await screen.findByText('Nuevas por triar hoy')).toBeInTheDocument();
+    expect(screen.getByText('Sin responsable')).toBeInTheDocument();
+    expect(screen.getByText('Entrevistas hoy')).toBeInTheDocument();
+    expect(screen.getByText('Requiere tu atención')).toBeInTheDocument();
+    expect(screen.getByText('Solicitudes estancadas 7+ días')).toBeInTheDocument();
+    expect(screen.getByText('Cargos con más postulaciones nuevas')).toBeInTheDocument();
+    expect(screen.getByText('Postulaciones pendientes por triar')).toBeInTheDocument();
+    expect(screen.getByText('Camila Rojas')).toBeInTheDocument();
+    expect(postulaciones.listar).toHaveBeenCalledWith('Pendiente', { limit: 5 });
+
+    // Los totales acumulados ya no viven en el home.
+    expect(screen.queryByText('Candidatos Registrados')).not.toBeInTheDocument();
+    expect(screen.queryByText('Evaluaciones Completadas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Solicitudes En Proceso')).not.toBeInTheDocument();
   });
 
   it('no inventa métricas si el dashboard falla', async () => {
     dashboard.obtener.mockRejectedValueOnce(new ErrorApi(500, 'No se pudo cargar el dashboard'));
     renderEn(<InicioPage />);
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Candidatos Registrados')).toBeInTheDocument();
-    expect(screen.getAllByText('—')).toHaveLength(7);
+    expect(screen.getAllByText('—')).toHaveLength(3);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
-    // No se muestra como vacío lo que en realidad falló.
-    expect(screen.queryByText('Aún no hay solicitudes.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument();
+    expect(screen.queryByText('Postulaciones pendientes por triar')).not.toBeInTheDocument();
   });
 
-  it('permite reintentar las solicitudes', async () => {
-    solicitudes.listar.mockRejectedValueOnce(new ErrorApi(500, 'Sin solicitudes')).mockResolvedValue([solicitud()]);
-    renderEn(<InicioPage />, { ruta: '/panel' });
-    expect(await screen.findByText('Sin solicitudes')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
-  });
-
-  it('limita el panel del evaluador a sus asignaciones', async () => {
+  it('limita el panel del evaluador a sus casos y muestra su agenda', async () => {
     dashboard.obtener.mockResolvedValue({
       alcance: 'asignado',
-      indicadores: { asignadas: 2, enProceso: 1, entrevistasSemana: 0, evaluacionesCompletadas: 1 },
+      indicadores: {
+        evaluacionesPendientes: 2,
+        entrevistasHoy: 1,
+        confirmacionesPendientes: 1,
+        estancadas: 0,
+        agenda: [
+          {
+            id: 's1',
+            candidatoNombre: 'Pedro Ficticio',
+            cargo: 'Operador de planta',
+            fecha: '2026-11-25',
+            hora: '10:00',
+            confirmacion: 'pendiente',
+          },
+        ],
+      },
     });
     renderEn(<InicioPage />, { rol: 'evaluador' });
-    expect(await screen.findByText('Mis Solicitudes Asignadas')).toBeInTheDocument();
-    expect(screen.getByText('Mis Solicitudes')).toBeInTheDocument();
-    expect(screen.queryByText('Candidatos Registrados')).not.toBeInTheDocument();
+
+    expect(await screen.findByText('Evaluaciones pendientes')).toBeInTheDocument();
+    expect(screen.getByText('Mi agenda')).toBeInTheDocument();
+    expect(screen.getByText('Pedro Ficticio')).toBeInTheDocument();
+    expect(screen.getByText('Sin confirmar')).toBeInTheDocument();
+    expect(screen.queryByText('Cargos con más postulaciones nuevas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mis casos estancados 7+ días')).not.toBeInTheDocument();
+    expect(postulaciones.listar).not.toHaveBeenCalled();
   });
 
-  it('muestra a jefatura sus requisiciones y el resumen anónimo', async () => {
+  it('muestra a jefatura solo sus requisiciones y postulaciones nuevas', async () => {
     dashboard.obtener.mockResolvedValue({
       alcance: 'jefatura',
-      indicadores: { totalCandidatos: 6, pendientes: 2, enProceso: 1, finalizadas: 3 },
+      indicadores: {
+        requisicionesEnRevision: 1,
+        publicadas: 0,
+        postulacionesNuevas: 2,
+        cargosNuevos: [{ cargo: 'Operador de planta', total: 2 }],
+      },
       requisiciones: {
-        total: 1, enRevision: 1, publicadas: 0, cerradas: 0,
-        items: [{ id: 'e1', codigo: 'REQ-1', titulo: 'Operador de planta', cargo: 'Operador', estado: 'borrador', creadoEn: '2026-11-20' }],
+        total: 1,
+        enRevision: 1,
+        publicadas: 0,
+        cerradas: 0,
+        items: [
+          {
+            id: 'e1',
+            codigo: 'REQ-1',
+            titulo: 'Operador de planta',
+            cargo: 'Operador',
+            estado: 'borrador',
+            creadoEn: '2026-11-20',
+            postulacionesNuevas: 2,
+          },
+        ],
       },
     });
     renderEn(<InicioPage />, { rol: 'jefatura' });
-    expect(await screen.findByText('Mis Requisiciones')).toBeInTheDocument();
-    // Los indicadores no repiten el acceso: solo navega la tabla.
-    expect(screen.queryByRole('link', { name: /Total/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Operador de planta')).toBeInTheDocument();
-    expect(screen.getByText('Resumen General')).toBeInTheDocument();
-    expect(solicitudes.listar).not.toHaveBeenCalled();
+
+    expect(await screen.findByText('Requisiciones por aprobar')).toBeInTheDocument();
+    expect(screen.getByText('Mis requisiciones')).toBeInTheDocument();
+    expect(screen.getByText('REQ-1')).toBeInTheDocument();
+    expect(screen.getByText('Cargos con postulaciones nuevas')).toBeInTheDocument();
+    expect(screen.queryByText('Resumen General')).not.toBeInTheDocument();
+    expect(screen.queryByText('Candidatos Registrados')).not.toBeInTheDocument();
+    expect(postulaciones.listar).not.toHaveBeenCalled();
+  });
+
+  it('permite reintentar la carga de postulaciones', async () => {
+    postulaciones.listar.mockRejectedValueOnce(new ErrorApi(500, 'Sin postulaciones')).mockResolvedValue([postulacion()]);
+    renderEn(<InicioPage />, { ruta: '/panel' });
+    expect(await screen.findByText('Sin postulaciones')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Camila Rojas')).toBeInTheDocument();
   });
 });
