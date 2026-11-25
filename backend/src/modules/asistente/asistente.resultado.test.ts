@@ -43,6 +43,7 @@ describe('resultadoParaModelo', () => {
     const datos = jsonDe(texto);
     const [postulacion] = datos.postulaciones as Record<string, unknown>[];
     expect(postulacion.creadoEn).toBe('2026-06-06T00:00:00.000Z');
+    expect(postulacion.fechaRecepcion).toBe('2026-06-06');
     expect(postulacion.correo).toBeUndefined();
     expect(postulacion.telefono).toBeUndefined();
     expect(postulacion.cvUrl).toBeUndefined();
