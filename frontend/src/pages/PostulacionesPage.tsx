@@ -316,6 +316,9 @@ function Contenido() {
                       {enlaceCv(p.cvUrl) ? (
                         <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
                       ) : <span className="text-muted">Sin CV adjunto</span>}
+                      {p.sinTexto && (
+                        <Chip tone="pendiente" className="!h-6 !text-[10px]">CV sin texto: revisar manual</Chip>
+                      )}
                       {keywords.length > 0 && (
                         p.coincidencias?.length ? (
                           <div className="mt-1 flex flex-wrap gap-1">

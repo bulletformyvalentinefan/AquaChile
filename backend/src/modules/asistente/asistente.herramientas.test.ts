@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ANALISTA, EVALUADORA, solicitud } from '../../test/fakes.js';
+import { ANALISTA, EVALUADORA, postulacion, solicitud } from '../../test/fakes.js';
 import {
   buscarHerramienta,
   catalogoParaRol,
@@ -91,8 +91,21 @@ describe('catálogo del agente', () => {
     )).rejects.toMatchObject({ status: 404 });
   });
 
-  it('busca CV por ATS y prepara rechazos solo con confirmación', async () => {
-    const listar = vi.fn(async () => []);
+  it('busca CV por ATS y solo rechaza los que no coinciden', async () => {
+    const sinCoincidencia = postulacion({
+      id: '40000000-0000-4000-8000-000000000001',
+      coincidencias: [],
+    });
+    const conCoincidencia = postulacion({
+      id: '40000000-0000-4000-8000-000000000002',
+      coincidencias: ['maquinaria'],
+    });
+    const sinTexto = postulacion({
+      id: '40000000-0000-4000-8000-000000000003',
+      coincidencias: [],
+      sinTexto: true,
+    });
+    const listar = vi.fn(async () => [sinCoincidencia, conCoincidencia, sinTexto]);
     const rechazar = vi.fn(async () => ({}));
     const conAts = crearHerramientas({
       postulaciones: { listar, rechazar },
@@ -101,25 +114,40 @@ describe('catálogo del agente', () => {
     const busqueda = buscarHerramienta(conAts, 'buscar_postulaciones_ats')!;
     await busqueda.ejecutar(
       { usuario: ANALISTA, conversacionId: 'c' },
-      { cargo: 'Operario', keywords: ['maquinaria'], modo: 'todas', soloCoincidencias: true, limite: 10 },
+      { cargo: 'Operario', keywords: ['maquinaria'], modo: 'todas', limite: 10 },
     );
     expect(listar).toHaveBeenCalledWith(expect.objectContaining({
       estado: 'Pendiente',
       cargo: 'Operario',
       keywords: ['maquinaria'],
       modo: 'todas',
-      soloCoincidencias: true,
+      soloCoincidencias: false,
       limit: 10,
     }));
 
     const rechazo = buscarHerramienta(conAts, 'rechazar_postulaciones_por_filtro')!;
     expect(rechazo.requiereConfirmacion).toBe(true);
-    expect(rechazo.resumir({ postulacionIds: ['a', 'b'], filtro: 'maquinaria' })).toContain('no prueba');
-    await rechazo.ejecutar(
+    expect(rechazo.resumir({
+      postulacionIds: [sinCoincidencia.id],
+      cargo: 'Operario',
+      keywords: ['maquinaria'],
+    })).toContain('no prueba');
+    const resultado = await rechazo.ejecutar(
       { usuario: ANALISTA, conversacionId: 'c' },
-      { postulacionIds: ['a', 'b'], filtro: 'maquinaria', motivo: '' },
-    );
-    expect(rechazar).toHaveBeenCalledTimes(2);
+      {
+        postulacionIds: [sinCoincidencia.id, conCoincidencia.id, sinTexto.id],
+        cargo: 'Operario',
+        keywords: ['maquinaria'],
+        modo: 'todas',
+        motivo: '',
+      },
+    ) as { rechazadas: string[]; errores: { id: string }[] };
+
+    expect(rechazar).toHaveBeenCalledWith(sinCoincidencia.id, '');
+    expect(rechazar).not.toHaveBeenCalledWith(conCoincidencia.id, '');
+    expect(rechazar).not.toHaveBeenCalledWith(sinTexto.id, '');
+    expect(resultado.rechazadas).toEqual([sinCoincidencia.id]);
+    expect(resultado.errores).toHaveLength(2);
   });
 
   it('limita el tablero de Planner para no inflar el mensaje', async () => {

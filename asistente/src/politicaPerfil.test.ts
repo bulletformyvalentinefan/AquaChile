@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizarPerfil, sanitizarTexto } from './politicaPerfil.js';
+import { enmascararDatosSensibles, sanitizarPerfil, sanitizarTexto } from './politicaPerfil.js';
 
 const CV = `Datos personales
 Nombre: Lucas Prueba
@@ -15,6 +15,16 @@ Experiencia laboral
 
 Referencias
 Disponibles a pedido.`;
+
+describe('enmascararDatosSensibles', () => {
+  it('conserva UUID operativos y enmascara contacto real', () => {
+    const id = '30000000-0000-4000-8000-000000000070';
+    const salida = enmascararDatosSensibles(`Solicitud ${id}, correo ana@correo.test`);
+    expect(salida).toContain(id);
+    expect(salida).toContain('[CONTACTO]');
+    expect(salida).not.toContain('ana@correo.test');
+  });
+});
 
 describe('sanitizarTexto', () => {
   it('conserva experiencia y elimina datos personales e inyecciones', () => {

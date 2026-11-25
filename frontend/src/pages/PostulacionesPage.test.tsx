@@ -57,6 +57,12 @@ describe('PostulacionesPage', () => {
     expect(screen.getByText(/Operé maquinaria/)).toBeInTheDocument();
   });
 
+  it('marca los CVs sin texto para revisión manual', async () => {
+    api.listar.mockResolvedValue([postulacion({ sinTexto: true })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    expect(await screen.findByText('CV sin texto: revisar manual')).toBeInTheDocument();
+  });
+
   it('pagina de 50 en 50 y vuelve al revisar la última fila', async () => {
     const primera = Array.from({ length: 50 }, (_, i) => postulacion({ id: `p${i}`, nombre: `Persona ${i}` }));
     api.listar.mockImplementation((_estado, { offset }) => Promise.resolve(offset === 50 ? [postulacion()] : primera));

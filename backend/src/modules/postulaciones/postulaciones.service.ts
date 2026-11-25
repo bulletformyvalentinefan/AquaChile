@@ -97,12 +97,14 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       const lista = await postulaciones.listar(filtros.estado, filtros);
       const keywords = filtros.keywords ?? [];
       return lista.map(({ cvTexto, ...postulacion }) => {
-        if (!keywords.length) return { ...postulacion, coincidencias: [] };
+        const sinTexto = !cvTexto?.trim();
+        if (!keywords.length) return { ...postulacion, coincidencias: [], sinTexto };
         const texto = normalizarAts(cvTexto ?? '');
         const coincidencias = keywords.filter((keyword) => texto.includes(normalizarAts(keyword)));
         return {
           ...postulacion,
           coincidencias,
+          sinTexto,
           ...(coincidencias[0] ? { extracto: extractoCv(cvTexto, coincidencias[0]) } : {}),
         };
       });

@@ -116,6 +116,7 @@ export interface Postulacion {
   cvNombre: string | null;
   coincidencias?: string[];
   extracto?: string;
+  sinTexto?: boolean;
   responsableNombre?: string | null;
   solicitudId?: string | null;
   enlaceCandidato?: string | null;

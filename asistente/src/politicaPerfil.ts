@@ -196,16 +196,27 @@ export function sanitizarTexto(
   };
 }
 
+// Los UUID son identificadores operativos necesarios para que el agente llame
+// herramientas. Se protegen antes del enmascarado de teléfonos porque una
+// secuencia de dígitos de un UUID puede confundirse con un fono.
+const RE_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
 // Enmascarado ligero para mensajes del usuario e historial. No intenta
 // interpretar secciones: solo evita que correos, teléfonos, RUT o IDs viajen
 // al proveedor del LLM.
 export function enmascararDatosSensibles(texto: string): string {
-  return limpiarInvisibles(texto)
+  const uuids: string[] = [];
+  const protegido = limpiarInvisibles(texto).replace(RE_UUID, (uuid) => {
+    uuids.push(uuid);
+    return `__UUID_${uuids.length - 1}__`;
+  });
+  return protegido
     .replace(RE_EMAIL, '[CONTACTO]')
     .replace(RE_TELEFONO, '[CONTACTO]')
     .replace(RE_RUT, '[ID]')
     .replace(RE_LINEA_IDENTIFICADOR, '[ID] ')
-    .replace(RE_URL, '[ENLACE]');
+    .replace(RE_URL, '[ENLACE]')
+    .replace(/__UUID_(\d+)__/g, (_m, indice) => uuids[Number(indice)] ?? '[UUID]');
 }
 
 function campoLimpiado(valor: string | null | undefined, max = 160): string {
