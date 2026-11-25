@@ -31,7 +31,10 @@ const FUGAS = [
 
 const RECOMENDACIONES = [
   /\b(?:recomiendo|sugiero|deber[ií]as?|deber[ií]amos)\s+(?:no\s+)?(?:contratar|rechazar|descartar)(?:l[oa]s?)?\b/i,
-  /\b(?:contratar|rechazar|descartar)\s+a\s+(este|esta|el|la)\b/i,
+  // Solo el imperativo o una propuesta explícita. Una descripción de
+  // capacidades ("no puedo rechazar a la candidata") no es una recomendación.
+  /\b(?:contrata|rechaza|descarta)\s+a\s+(este|esta|el|la)\b/i,
+  /\b(?:es mejor|conviene|hay que|procede a|procedamos a|vamos a)\s+(?:no\s+)?(?:contratar|rechazar|descartar)\b/i,
   /\b(?:le|les|lo|la)\s+(?:doy|asigno|pongo|damos|asignamos)\b[^.]{0,40}\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?|nota)\b/i,
   /\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?)\s*(?:(?:de|:|es)\s*)?\d+(?:[.,]\d+)?\s*\/\s*\d+/i,
   /\b\d+(?:[.,]\d+)?\s*\/\s*\d+\b[^.]{0,30}\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?)\b/i,

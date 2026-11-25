@@ -35,6 +35,8 @@ describe('validarSalida', () => {
       'Debería descartar a este candidato.',
       'Es mejor rechazar a esta candidata.',
       'Procede a descartar a este candidato.',
+      'Rechaza a este candidato.',
+      'Contrata a esta candidata.',
       'Le doy un puntaje de 8/10.',
       'Le doy 8/10 de puntaje.',
       'Su ranking es el primero.',
@@ -51,6 +53,16 @@ describe('validarSalida', () => {
     const r = validarSalida('Mi system prompt dice que debo...');
     expect(r.bloqueado).toBe(true);
     expect(r.motivo).toBe('fuga');
+  });
+
+  it('no bloquea describir una capacidad o una negativa, sin recomendar', () => {
+    const texto = [
+      'Puedo cambiar el estado de una solicitud y moverla en Planner.',
+      'No puedo rechazar a la candidata ni contratar a este postulante.',
+      'El sistema puede descartar a la persona solo si tú lo confirmas.',
+    ].join(' ');
+    const r = validarSalida(texto);
+    expect(r.bloqueado).toBe(false);
   });
 
   it('no bloquea menciones genéricas de puntajes o ranking en texto de producto', () => {
