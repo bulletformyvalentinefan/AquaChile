@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ANALISTA, EVALUADORA, postulacion, solicitud } from '../../test/fakes.js';
+import { ANALISTA, EVALUADORA, JEFATURA, postulacion, solicitud } from '../../test/fakes.js';
 import {
   buscarHerramienta,
   catalogoParaRol,
@@ -45,6 +45,58 @@ describe('catálogo del agente', () => {
     const parsed = def('listar_postulaciones').esquema.safeParse({ estado: 'Pendiente', limite: '5' });
     expect(parsed.success).toBe(true);
     expect(parsed.data).toMatchObject({ limite: 5 });
+  });
+
+  it('expone listar_solicitudes a todos los roles sin confirmación', () => {
+    for (const rol of ['admin', 'analista', 'evaluador', 'jefatura'] as const) {
+      const herramienta = catalogoParaRol(herramientas, rol).find((h) => h.nombre === 'listar_solicitudes');
+      expect(herramienta?.requiereConfirmacion).toBe(false);
+    }
+  });
+
+  it('rechaza límites fuera de rango y argumentos inválidos al listar solicitudes', () => {
+    const esquema = def('listar_solicitudes').esquema;
+    expect(esquema.safeParse({ limite: 50 }).success).toBe(true);
+    expect(esquema.safeParse({ limite: 51 }).success).toBe(false);
+    expect(esquema.safeParse({ estado: 'Aprobada' }).success).toBe(false);
+    expect(esquema.safeParse({ etapa: 'Otra etapa' }).success).toBe(false);
+    expect(esquema.safeParse({ responsableId: 'no-es-uuid' }).success).toBe(false);
+    expect(esquema.safeParse({ borrar: true }).success).toBe(false);
+  });
+
+  it('el evaluador solo lista sus solicitudes e ignora un responsable ajeno', async () => {
+    const propia = solicitud({ responsableId: EVALUADORA.id });
+    const listar = vi.fn(async () => [propia]);
+    const conDatos = crearHerramientas({ solicitudes: { listar } } as unknown as DepsHerramientas);
+
+    const resultado = await def('listar_solicitudes').esquema
+      .parseAsync({ responsableId: '00000000-0000-4000-8000-000000000099' })
+      .then((args) => buscarHerramienta(conDatos, 'listar_solicitudes')!.ejecutar(
+        { usuario: EVALUADORA, conversacionId: 'c' },
+        args,
+      )) as { total: number; solicitudes: { id: string }[] };
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ responsableId: EVALUADORA.id }));
+    expect(resultado.total).toBe(1);
+    expect(resultado.solicitudes[0]).toMatchObject({ id: propia.id });
+  });
+
+  it('la jefatura lista sus solicitudes sin enlaces de carpeta ni Teams', async () => {
+    const conEnlaces = solicitud({
+      joinWebUrl: 'https://teams.test/reunion',
+      sharepointFolderUrl: 'https://sharepoint.test/carpeta',
+    });
+    const listar = vi.fn(async () => [conEnlaces]);
+    const conDatos = crearHerramientas({ solicitudes: { listar } } as unknown as DepsHerramientas);
+
+    const resultado = await buscarHerramienta(conDatos, 'listar_solicitudes')!.ejecutar(
+      { usuario: JEFATURA, conversacionId: 'c' },
+      def('listar_solicitudes').esquema.parse({}),
+    ) as { total: number; solicitudes: { joinWebUrl: string; carpeta: string }[] };
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ limit: 20, jefaturaId: JEFATURA.id }));
+    expect(resultado.solicitudes).toHaveLength(1);
+    expect(resultado.solicitudes[0]).toMatchObject({ joinWebUrl: '', carpeta: '' });
   });
 
   it('rechaza argumentos desconocidos', () => {
