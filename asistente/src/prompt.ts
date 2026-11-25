@@ -368,7 +368,9 @@ ${catalogo}
     });
   }
 
-  mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos, 4000));
+  // Los resultados de listar_postulaciones/solicitudes pueden superar 4 KB;
+  // cortarlos aquí hacía que el modelo perdiera los registros más antiguos.
+  mensajes.push(...limpiarHistorial(historial, maxHistorialTurnos, 12000));
   mensajes.push({
     role: 'user',
     content: `<mensaje_usuario>\n${enmascararDatosSensibles(mensaje.trim()).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').slice(0, 12000)}\n</mensaje_usuario>`,
