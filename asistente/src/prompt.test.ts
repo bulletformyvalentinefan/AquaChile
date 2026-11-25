@@ -76,6 +76,8 @@ describe('delimitadores del perfil', () => {
     expect(sistema).toContain('<perfil_no_confiable>');
     expect(sistema).toMatch(/claves de "argumentos"/);
     expect(sistema).toMatch(/"uuid" es un identificador real/);
+    expect(sistema).toContain('creadoEn');
+    expect(sistema).toMatch(/ordenar por antigüedad/i);
     expect(mensajes.some((m) => m.content.startsWith('MAPA DE LA CONSOLA'))).toBe(true);
   });
 

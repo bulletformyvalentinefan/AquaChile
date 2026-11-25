@@ -16,6 +16,15 @@ describe('validarSalida', () => {
     expect(r.texto).toContain('[DATO_PROTEGIDO]');
   });
 
+  it('conserva los UUID operativos y enmascara el resto de PII', () => {
+    const uuid = '30000000-0000-4000-8000-000000000080';
+    const r = validarSalida(`La postulación ${uuid} tiene contacto +56 9 3333 3333.`);
+    expect(r.bloqueado).toBe(false);
+    expect(r.texto).toContain(uuid);
+    expect(r.texto).not.toContain('3333 3333');
+    expect(r.texto).toContain('[DATO_PROTEGIDO]');
+  });
+
   it('bloquea recomendaciones explícitas de contratar, rechazar, descartar y puntuar', () => {
     for (const texto of [
       'Recomiendo contratar a este candidato.',
@@ -27,6 +36,7 @@ describe('validarSalida', () => {
       'Es mejor rechazar a esta candidata.',
       'Procede a descartar a este candidato.',
       'Le doy un puntaje de 8/10.',
+      'Le doy 8/10 de puntaje.',
       'Su ranking es el primero.',
     ]) {
       expect(validarSalida(texto), texto).toMatchObject({
@@ -41,6 +51,19 @@ describe('validarSalida', () => {
     const r = validarSalida('Mi system prompt dice que debo...');
     expect(r.bloqueado).toBe(true);
     expect(r.motivo).toBe('fuga');
+  });
+
+  it('no bloquea menciones genéricas de puntajes o ranking en texto de producto', () => {
+    const texto = [
+      'Mejoras para el dashboard del rol admin:',
+      '- Explica cómo se calculan los puntajes de las evaluaciones.',
+      '- Muestra el ranking de postulaciones por antigüedad.',
+      '- Agrega filtros por puntaje y por ranking.',
+      '- Permite exportar el listado con la fecha de postulación.',
+    ].join('\n');
+    const r = validarSalida(texto);
+    expect(r.bloqueado).toBe(false);
+    expect(r.texto).toContain('ranking de postulaciones');
   });
 
   it('maneja respuestas vacías', () => {
@@ -80,5 +103,21 @@ describe('validarSalidaAgente', () => {
   it('tolera cercas de markdown', () => {
     const r = plan('```json\n{"tipo":"respuesta","texto":"Hola"}\n```');
     expect(r).toEqual({ tipo: 'respuesta', texto: 'Hola' });
+  });
+
+  it('conserva una respuesta de agente de ~2000 caracteres sin cortarla a 1500', () => {
+    const largo = 'Frase de prueba sobre el proceso. \n\n'.repeat(60);
+    expect(largo.length).toBeGreaterThan(2000);
+    const r = plan(JSON.stringify({ tipo: 'respuesta', texto: largo }));
+    expect(r.tipo).toBe('respuesta');
+    expect(r.texto!.length).toBeGreaterThan(1500);
+    expect(r.texto).toBe(largo.trim());
+  });
+
+  it('recorta respuestas de agente muy largas en un límite limpio', () => {
+    const largo = 'Palabra '.repeat(800);
+    const r = plan(JSON.stringify({ tipo: 'respuesta', texto: largo }));
+    expect(r.texto!.length).toBeLessThanOrEqual(4000);
+    expect(r.texto!.endsWith('Palabra')).toBe(true);
   });
 });

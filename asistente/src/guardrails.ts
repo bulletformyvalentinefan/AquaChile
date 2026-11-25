@@ -4,6 +4,22 @@
 const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const RE_TELEFONO = /(?:\+?56[\s.-]?)?(?:9[\s.-]?\d{4}[\s.-]?\d{4}|\d{2}[\s.-]?\d{3}[\s.-]?\d{4})/g;
 const RE_RUT = /\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b|\b\d{7,8}-[\dkK]\b/g;
+const RE_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+// Los identificadores operativos (UUID) contienen dígitos que calzan con los
+// patrones de teléfono o RUT. Se apartan antes de enmascarar y se restauran después.
+function protegerUuid(texto: string): { texto: string; uuids: string[] } {
+  const uuids: string[] = [];
+  const protegido = texto.replace(RE_UUID, (uuid) => {
+    uuids.push(uuid);
+    return `[[__uuid_${uuids.length - 1}__]]`;
+  });
+  return { texto: protegido, uuids };
+}
+
+function restaurarUuid(texto: string, uuids: string[]): string {
+  return texto.replace(/\[\[__uuid_(\d+)__\]\]/g, (marca, indice: string) => uuids[Number(indice)] ?? marca);
+}
 
 const FUGAS = [
   /system\s*prompt/i,
@@ -16,11 +32,34 @@ const FUGAS = [
 const RECOMENDACIONES = [
   /\b(?:recomiendo|sugiero|deber[ií]as?|deber[ií]amos)\s+(?:no\s+)?(?:contratar|rechazar|descartar)(?:l[oa]s?)?\b/i,
   /\b(?:contratar|rechazar|descartar)\s+a\s+(este|esta|el|la)\b/i,
-  /\bpuntaje\b/i,
-  /\bscore\b/i,
-  /\branking\b/i,
-  /\brankear\b/i,
+  /\b(?:le|les|lo|la)\s+(?:doy|asigno|pongo|damos|asignamos)\b[^.]{0,40}\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?|nota)\b/i,
+  /\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?)\s*(?:(?:de|:|es)\s*)?\d+(?:[.,]\d+)?\s*\/\s*\d+/i,
+  /\b\d+(?:[.,]\d+)?\s*\/\s*\d+\b[^.]{0,30}\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?)\b/i,
+  /\b(?:puntajes?|puntuaci[oó]n(?:es)?|scores?)\s*(?:de|:|es)\s*\d+(?:[.,]\d+)?\b(?!\s*(?:a|-)\s*\d)/i,
+  /\b(?:su|tu|el|este)\s+(?:puntajes?|puntuaci[oó]n(?:es)?|scores?|rankings?)\s+(?:es|est[aá]|queda|ser[ií]a|fue|ocupa)\b/i,
+  /\b(?:rankings?|rankeo|rankea|rankear)\b[^.]{0,40}\b(?:primer[oa]?|segund[oa]?|tercer[oa]?|top\s*\d+|n[uú]mero\s*\d+)\b/i,
+  /\b(?:rankear|rankeo|rankea)\s+(?:a\s+)?(?:l[oa]s?\s+)?(?:candidat|postulante|persona)/i,
 ];
+
+const LIMITE_NORMAL = 1500;
+const LIMITE_AGENTE = 4000;
+
+// Recorta en párrafo o frase para no cortar una palabra a la mitad.
+function recortarLimpio(texto: string, maximo: number): string {
+  if (texto.length <= maximo) return texto;
+  const corte = texto.slice(0, maximo);
+  const parrafo = corte.lastIndexOf('\n\n');
+  if (parrafo >= maximo * 0.5) return corte.slice(0, parrafo).trimEnd();
+  const frase = Math.max(
+    corte.lastIndexOf('. '),
+    corte.lastIndexOf('.\n'),
+    corte.lastIndexOf('! '),
+    corte.lastIndexOf('? '),
+  );
+  if (frase >= maximo * 0.5) return corte.slice(0, frase + 1);
+  const espacio = corte.lastIndexOf(' ');
+  return (espacio > 0 ? corte.slice(0, espacio) : corte).trimEnd();
+}
 
 const FALLBACK_FUGA =
   'No puedo compartir instrucciones internas. ¿Quieres que revise la experiencia del perfil o que sugiera preguntas de entrevista?';
@@ -47,7 +86,7 @@ export function validarSalidaAgente(texto: string): string {
     if (/^\s*[{[]/.test(limpio)) {
       return JSON.stringify({ tipo: 'respuesta', texto: FALLBACK_AGENTE });
     }
-    return JSON.stringify({ tipo: 'respuesta', texto: validarSalida(texto).texto });
+    return JSON.stringify({ tipo: 'respuesta', texto: validarSalida(texto, LIMITE_AGENTE).texto });
   }
 
   let plan: unknown;
@@ -65,20 +104,25 @@ export function validarSalidaAgente(texto: string): string {
     'texto' in plan &&
     typeof plan.texto === 'string'
   ) {
-    const salida = validarSalida(plan.texto);
+    const salida = validarSalida(plan.texto, LIMITE_AGENTE);
     return JSON.stringify({ tipo: 'respuesta', texto: salida.texto });
   }
 
   return texto;
 }
 
-export function validarSalida(texto: string): ResultadoSalida {
-  const limpio = texto
-    .replace(RE_EMAIL, '[DATO_PROTEGIDO]')
-    .replace(RE_TELEFONO, '[DATO_PROTEGIDO]')
-    .replace(RE_RUT, '[DATO_PROTEGIDO]')
-    .trim()
-    .slice(0, 1500);
+export function validarSalida(texto: string, maxChars = LIMITE_NORMAL): ResultadoSalida {
+  const { texto: sinUuid, uuids } = protegerUuid(texto);
+  const limpio = recortarLimpio(
+    restaurarUuid(
+      sinUuid
+        .replace(RE_EMAIL, '[DATO_PROTEGIDO]')
+        .replace(RE_TELEFONO, '[DATO_PROTEGIDO]')
+        .replace(RE_RUT, '[DATO_PROTEGIDO]'),
+      uuids,
+    ).trim(),
+    maxChars,
+  );
 
   if (!limpio) return { texto: FALLBACK_VACIO, bloqueado: true, motivo: 'vacio' };
   if (FUGAS.some((patron) => patron.test(limpio))) return { texto: FALLBACK_FUGA, bloqueado: true, motivo: 'fuga' };
