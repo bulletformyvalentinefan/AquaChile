@@ -73,10 +73,14 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
   }
 
   // El evaluador solo ve y sube documentos de sus solicitudes asignadas.
+  // La jefatura solo ve documentos de solicitudes ligadas a sus requisiciones.
   async function exigirAcceso(solicitudId: string, usuario?: Usuario) {
     const solicitud = await solicitudes.obtener(solicitudId);
     if (!solicitud) throw noEncontrado('Solicitud');
     if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+    if (usuario?.rol === 'jefatura' && !(await solicitudes.esDeJefatura(solicitudId, usuario.id))) {
+      throw noEncontrado('Solicitud');
+    }
   }
 
   // Devuelve el id de la carpeta de SharePoint de la solicitud, creándola si no existe.

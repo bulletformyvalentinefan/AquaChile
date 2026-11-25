@@ -102,6 +102,9 @@ export interface FiltrosSolicitud {
   responsableId?: string;
   sinResponsable?: 'true' | 'false' | '';
   estancadas?: 'true' | 'false' | '';
+  entrevista?: 'hoy' | 'proximos7' | '';
+  confirmacion?: ConfirmacionEntrevista | '';
+  evaluacionPendiente?: 'true' | '';
   desde?: string;
   hasta?: string;
 }

@@ -6,6 +6,7 @@ import type { EstadoPostulacion, FiltrosPostulacion, NuevaPostulacion, Postulaci
 export interface RepoPostulaciones {
   crear(datos: NuevaPostulacion, cv?: CvPublico): Promise<Postulacion>;
   listar(estado?: EstadoPostulacion, filtros?: Partial<FiltrosPostulacion>): Promise<Postulacion[]>;
+  contar(estado?: EstadoPostulacion): Promise<number>;
   obtener(id: string): Promise<Postulacion | null>;
   obtenerCv(id: string): Promise<CvPublico | null>;
   existe(correo: string, requisicionId?: string | null): Promise<boolean>;
@@ -107,6 +108,14 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
     async obtener(id) {
       const [fila] = await consultar<Postulacion>(`${SELECT} where p.id = $1`, [id]);
       return fila ?? null;
+    },
+
+    async contar(estado) {
+      const [fila] = await consultar<{ total: number }>(
+        `select count(*)::int as total from postulaciones${estado ? ' where estado = $1' : ''}`,
+        estado ? [estado] : [],
+      );
+      return fila.total;
     },
 
     async obtenerCv(id) {

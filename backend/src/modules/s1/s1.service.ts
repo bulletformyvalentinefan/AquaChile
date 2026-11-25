@@ -129,7 +129,10 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
     },
 
     async accion(id: string, accion: string, usuario: Usuario, decision?: Decision) {
-      const actual = await obtenerRequisicion(id);
+      const actual = await obtenerRequisicion(id, usuario);
+      if (usuario.rol === 'jefatura' && accion !== 'enviar') {
+        throw new HttpError(403, 'La jefatura solo puede enviar su requisición a revisión');
+      }
       const destino = await cambiarEstado(actual, accion, decision?.comentario);
       if (accion === 'aprobar' || accion === 'rechazar') {
         await repo.registrarAprobacion(id, usuario.id, destino === 'aprobada' ? 'aprobada' : 'rechazada', decision?.comentario ?? '');

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, como, crearRepoAccionesFake, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, EVALUADORA, como, crearRepoAccionesFake, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 
 const SOLICITUD = '20000000-0000-4000-8000-000000000001';
@@ -38,7 +38,7 @@ function appCon(respuestas: string[], aviso?: string) {
 async function crearConversacion(app: ReturnType<typeof crearApp>) {
   const r = await request(app)
     .post('/api/asistente/conversaciones')
-    .set(como(ANALISTA))
+    .set(como(ADMIN))
     .send({ tipo: 'postulaciones' });
   expect(r.status).toBe(200);
   return r.body.conversacion.id as string;
@@ -47,7 +47,7 @@ async function crearConversacion(app: ReturnType<typeof crearApp>) {
 async function proponerCambio(app: ReturnType<typeof crearApp>, id: string) {
   return request(app)
     .post(`/api/asistente/conversaciones/${id}/mensajes`)
-    .set(como(ANALISTA))
+    .set(como(ADMIN))
     .send({ mensaje: 'Pon la solicitud en proceso' });
 }
 
@@ -67,7 +67,7 @@ describe('agente del asistente', () => {
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: '¿Cuántas postulaciones hay?' });
 
     expect(r.status).toBe(200);
@@ -94,7 +94,7 @@ describe('agente del asistente', () => {
 
     const propuesta = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'Pon la solicitud en proceso' });
 
     expect(propuesta.status).toBe(200);
@@ -103,7 +103,7 @@ describe('agente del asistente', () => {
 
     const confirmada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(confirmada.status).toBe(200);
     expect(confirmada.body.resultado.solicitud.estado).toBe('En proceso');
@@ -118,7 +118,7 @@ describe('agente del asistente', () => {
 
     const cancelada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/cancelar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(cancelada.status).toBe(200);
     expect(repos.datos[0].estado).toBe('Pendiente');
@@ -131,7 +131,7 @@ describe('agente del asistente', () => {
     const url = `/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`;
 
     const respuestas = await Promise.all(
-      Array.from({ length: 4 }, () => request(app).post(url).set(como(ANALISTA))),
+      Array.from({ length: 4 }, () => request(app).post(url).set(como(ADMIN))),
     );
 
     expect(respuestas.every((r) => r.status === 200 || r.status === 409)).toBe(true);
@@ -149,7 +149,7 @@ describe('agente del asistente', () => {
 
     const confirmada = await request(app)
       .post(`/api/asistente/conversaciones/${id}/acciones/${propuesta.body.propuesta.accionId}/confirmar`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
 
     expect(confirmada.status).toBe(409);
     expect(repos.datos[0].estado).toBe('Pendiente');
@@ -164,7 +164,7 @@ describe('agente del asistente', () => {
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'Haz algo prohibido' });
 
     expect(r.status).toBe(200);
@@ -182,7 +182,7 @@ describe('agente del asistente', () => {
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: '¿Cuántas postulaciones hay?' });
 
     expect(r.status).toBe(200);
@@ -197,7 +197,7 @@ describe('agente del asistente', () => {
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'Hola' });
 
     expect(r.status).toBe(200);
@@ -212,7 +212,7 @@ describe('agente del asistente', () => {
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'Resume' });
 
     expect(r.status).toBe(200);
@@ -227,20 +227,20 @@ describe('agente del asistente', () => {
     ]);
     const creada = await request(app)
       .post('/api/asistente/conversaciones')
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ tipo: 'general' });
     const id = creada.body.conversacion.id as string;
 
     const r = await request(app)
       .post(`/api/asistente/conversaciones/${id}/mensajes`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ mensaje: 'cuantas solicitudes hay' });
 
     expect(r.status).toBe(200);
     expect(r.body.sugerencias).toContain('Muéstrame las postulaciones pendientes');
     const detalle = await request(app)
       .get(`/api/asistente/conversaciones/${id}`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
     expect(detalle.body.conversacion.titulo).toMatch(/^Indicadores del panel · /);
   });
 
@@ -250,19 +250,19 @@ describe('agente del asistente', () => {
 
     const renombrada = await request(app)
       .patch(`/api/asistente/conversaciones/${id}`)
-      .set(como(ANALISTA))
+      .set(como(ADMIN))
       .send({ titulo: 'Mi chat' });
     expect(renombrada.status).toBe(200);
     expect(renombrada.body.titulo).toBe('Mi chat');
 
     const eliminada = await request(app)
       .delete(`/api/asistente/conversaciones/${id}`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
     expect(eliminada.status).toBe(204);
 
     const inexistente = await request(app)
       .get(`/api/asistente/conversaciones/${id}`)
-      .set(como(ANALISTA));
+      .set(como(ADMIN));
     expect(inexistente.status).toBe(404);
   });
 });

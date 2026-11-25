@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, evaluacion, postulacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { EstadoSolicitud } from '../../catalogos.js';
 
 describe('transiciones de solicitudes', () => {
@@ -93,6 +93,47 @@ describe('confirmación de entrevista', () => {
     const finalizada = reposEnMemoria([solicitud({ estado: 'Finalizada', fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' })]);
     const r2 = await request(crearApp(finalizada)).patch(`/api/solicitudes/${finalizada.datos[0].id}/confirmacion`).set(como(ANALISTA)).send({ confirmacion: 'confirmada' });
     expect(r2.status).toBe(409);
+  });
+});
+
+describe('filtros de agenda y evaluación', () => {
+  it('filtra entrevistas de hoy y evaluación pendiente', async () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const repos = reposEnMemoria([
+      solicitud({ id: '20000000-0000-4000-8000-000000000001', estado: 'En proceso', fechaEntrevista: hoy, confirmacion: 'pendiente' }),
+      solicitud({ id: '20000000-0000-4000-8000-000000000002', estado: 'En proceso' }),
+    ]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[1].id, estado: 'Completada' }));
+    const app = crearApp(repos);
+
+    const agenda = await request(app).get('/api/solicitudes?entrevista=hoy&confirmacion=pendiente').set(como(ADMIN));
+    expect(agenda.status).toBe(200);
+    expect(agenda.body.map((s: { id: string }) => s.id)).toEqual([repos.datos[0].id]);
+
+    const pendientes = await request(app).get('/api/solicitudes?evaluacionPendiente=true').set(como(ADMIN));
+    expect(pendientes.body.map((s: { id: string }) => s.id)).toEqual([repos.datos[0].id]);
+  });
+});
+
+describe('alcance de jefatura', () => {
+  it('solo lista y abre solicitudes ligadas a sus requisiciones', async () => {
+    const propia = solicitud({ id: '20000000-0000-4000-8000-000000000001' });
+    const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000002', cargo: 'Analista de calidad' });
+    const repos = reposEnMemoria([propia, ajena]);
+    const app = crearApp(repos);
+    const req = await request(app).post('/api/requisiciones').set(como(JEFATURA)).send({
+      titulo: 'Operador de planta', cargo: 'Operador de planta', familia: 'Operativo',
+    });
+    expect(req.status).toBe(201);
+    repos.postulacionesDatos.push(postulacion({ solicitudId: propia.id, requisicionId: req.body.id }));
+
+    const lista = await request(app).get('/api/solicitudes').set(como(JEFATURA));
+    expect(lista.status).toBe(200);
+    expect(lista.body.map((s: { id: string }) => s.id)).toEqual([propia.id]);
+
+    expect((await request(app).get(`/api/solicitudes/${propia.id}`).set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}`).set(como(JEFATURA))).status).toBe(404);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}/eventos`).set(como(JEFATURA))).status).toBe(404);
   });
 });
 

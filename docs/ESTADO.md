@@ -43,10 +43,10 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **83 archivos y 497 pruebas en verde** (2026-11-25).
-- Backend: 36 archivos, 229 pruebas.
+- **83 archivos y 503 pruebas en verde** (2026-11-25).
+- Backend: 36 archivos, 234 pruebas.
 - Frontend: 40 archivos, 219 pruebas.
-- Asistente: 7 archivos, 49 pruebas.
+- Asistente: 7 archivos, 50 pruebas.
 
 ```bash
 pnpm test

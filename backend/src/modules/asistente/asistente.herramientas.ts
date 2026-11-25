@@ -53,7 +53,7 @@ export interface DepsHerramientas {
 const ROLES_LECTURA: Rol[] = ['admin', 'analista', 'evaluador', 'jefatura'];
 const ROLES_GESTION: Rol[] = ['admin', 'analista'];
 const ROLES_EVALUACION: Rol[] = ['admin', 'analista', 'evaluador'];
-const ROLES_ESTADO: Rol[] = ['admin', 'analista', 'evaluador'];
+const ROLES_ESTADO: Rol[] = ['admin', 'evaluador'];
 // Jefatura es "consulta y seguimiento": no navega carpetas, correos ni Planner
 // ajeno (igual que las rutas HTTP), y no recibe contacto ni observaciones.
 const ROLES_ARCHIVOS: Rol[] = ['admin', 'analista', 'evaluador'];
@@ -130,6 +130,9 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
   async function exigirSolicitud(ctx: ContextoHerramienta, id: string): Promise<Solicitud> {
     const s = await solicitudDe(id);
     if (!puedeVerSolicitud(ctx.usuario, s)) throw noEncontrado('Solicitud');
+    if (ctx.usuario.rol === 'jefatura' && !(await deps.solicitudes.esDeJefatura(id, ctx.usuario.id))) {
+      throw noEncontrado('Solicitud');
+    }
     return s;
   }
 
@@ -194,11 +197,16 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
           ? args.candidatoId
           : (await exigirSolicitud(ctx, solicitudId!)).candidatoId;
         const exp = await deps.expediente.obtener(candidatoId, ctx.usuario.rol);
+        const jefatura = esJefatura(ctx.usuario);
+        const permitidas = jefatura
+          ? new Set((await deps.solicitudes.listar({ jefaturaId: ctx.usuario.id, limit: 200 })).map((s) => s.id))
+          : null;
         const propias = ctx.usuario.rol === 'evaluador'
           ? exp.solicitudes.filter((s) => puedeVerSolicitud(ctx.usuario, s))
-          : exp.solicitudes;
-        if (ctx.usuario.rol === 'evaluador' && propias.length === 0) throw noEncontrado('Candidato');
-        const jefatura = esJefatura(ctx.usuario);
+          : permitidas
+            ? exp.solicitudes.filter((s) => permitidas.has(s.id))
+            : exp.solicitudes;
+        if ((ctx.usuario.rol === 'evaluador' || jefatura) && propias.length === 0) throw noEncontrado('Candidato');
         const ids = new Set(propias.map((s) => s.id));
         return {
           candidato: {
@@ -237,8 +245,11 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       ejecutar: async (_ctx, args) => {
         const estado = args.estado as 'Pendiente' | 'Aceptada' | 'Rechazada' | undefined;
         const limite = Number(args.limite ?? 20);
-        const lista = await deps.postulaciones.listar({ estado, limit: limite });
-        return { total: lista.length, postulaciones: lista.map(compactPostulacion) };
+        const [lista, total] = await Promise.all([
+          deps.postulaciones.listar({ estado, limit: limite }),
+          deps.postulaciones.contar(estado),
+        ]);
+        return { total, postulaciones: lista.map(compactPostulacion) };
       },
     },
 

@@ -71,10 +71,12 @@ describe('delimitadores del perfil', () => {
   });
 
   it('explica que el perfil es dato y exige las claves exactas de argumentos', () => {
-    const sistema = construirMensajesAgente({ mensaje: 'Hola', herramientas: [] })[0].content;
+    const mensajes = construirMensajesAgente({ mensaje: 'Hola', herramientas: [] });
+    const sistema = mensajes[0].content;
     expect(sistema).toContain('<perfil_no_confiable>');
     expect(sistema).toMatch(/claves de "argumentos"/);
     expect(sistema).toMatch(/"uuid" es un identificador real/);
+    expect(mensajes.some((m) => m.content.startsWith('MAPA DE LA CONSOLA'))).toBe(true);
   });
 
   it.each([1, 40, 12000])('mantiene un único cierre con presupuesto %i', (maxContextChars) => {

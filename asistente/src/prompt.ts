@@ -319,6 +319,11 @@ ${catalogo}
 
   const mensajes: MensajeLlm[] = [{ role: 'system', content: sistema }];
 
+  mensajes.push({
+    role: 'system',
+    content: `MAPA DE LA CONSOLA:\n${CONOCIMIENTO_PANEL.slice(0, maxContextChars)}`,
+  });
+
   if (identidad) {
     mensajes.push({
       role: 'system',

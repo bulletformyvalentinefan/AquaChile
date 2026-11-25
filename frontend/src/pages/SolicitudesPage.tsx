@@ -22,7 +22,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
-const CLAVES = ['q', 'estado', 'etapa', 'familia', 'responsableId', 'sinResponsable', 'estancadas', 'desde', 'hasta'] as const;
+const CLAVES = ['q', 'estado', 'etapa', 'familia', 'responsableId', 'sinResponsable', 'estancadas', 'entrevista', 'confirmacion', 'evaluacionPendiente', 'desde', 'hasta'] as const;
 
 // Etiqueta visible del filtro; el control conserva su nombre accesible.
 function Campo({ label, children }: { label: string; children: ReactNode }) {
@@ -192,17 +192,41 @@ export function SolicitudesPage() {
               ))}
             </Select>
           </Campo>
-          <Campo label="Asignación">
-            <Select aria-label="Filtrar por asignación" value={filtros.sinResponsable} onChange={(e) => setFiltro('sinResponsable', e.target.value)}>
-              <option value="">Todos</option>
-              <option value="true">Sin responsable</option>
-              <option value="false">Con responsable</option>
-            </Select>
-          </Campo>
+          {puedeAsignar && (
+            <Campo label="Asignación">
+              <Select aria-label="Filtrar por asignación" value={filtros.sinResponsable} onChange={(e) => setFiltro('sinResponsable', e.target.value)}>
+                <option value="">Todos</option>
+                <option value="true">Sin responsable</option>
+                <option value="false">Con responsable</option>
+              </Select>
+            </Campo>
+          )}
           <Campo label="Atención">
             <Select aria-label="Filtrar por atención" value={filtros.estancadas} onChange={(e) => setFiltro('estancadas', e.target.value)}>
               <option value="">Todas</option>
               <option value="true">Estancadas 7+ días</option>
+            </Select>
+          </Campo>
+          <Campo label="Entrevista">
+            <Select aria-label="Filtrar por entrevista" value={filtros.entrevista} onChange={(e) => setFiltro('entrevista', e.target.value)}>
+              <option value="">Todas</option>
+              <option value="hoy">Hoy</option>
+              <option value="proximos7">Próximos 7 días</option>
+            </Select>
+          </Campo>
+          <Campo label="Confirmación">
+            <Select aria-label="Filtrar por confirmación" value={filtros.confirmacion} onChange={(e) => setFiltro('confirmacion', e.target.value)}>
+              <option value="">Todas</option>
+              <option value="pendiente">Sin confirmar</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="rechazada">Rechazada</option>
+              <option value="reagendar">Pide reagendar</option>
+            </Select>
+          </Campo>
+          <Campo label="Evaluación">
+            <Select aria-label="Filtrar por evaluación" value={filtros.evaluacionPendiente} onChange={(e) => setFiltro('evaluacionPendiente', e.target.value)}>
+              <option value="">Todas</option>
+              <option value="true">Pendiente de completar</option>
             </Select>
           </Campo>
           <Campo label="Familia">
@@ -213,16 +237,18 @@ export function SolicitudesPage() {
               ))}
             </Select>
           </Campo>
-          <Campo label="Responsable">
-            <Select aria-label="Filtrar por responsable" value={filtros.responsableId} onChange={(e) => setFiltro('responsableId', e.target.value)}>
-              <option value="">Todos los responsables</option>
-              {responsables?.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.nombre}
-                </option>
-              ))}
-            </Select>
-          </Campo>
+          {puedeAsignar && (
+            <Campo label="Responsable">
+              <Select aria-label="Filtrar por responsable" value={filtros.responsableId} onChange={(e) => setFiltro('responsableId', e.target.value)}>
+                <option value="">Todos los responsables</option>
+                {responsables?.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nombre}
+                  </option>
+                ))}
+              </Select>
+            </Campo>
+          )}
           <Campo label="Desde">
             <Input aria-label="Desde" type="date" value={filtros.desde} onChange={(e) => setFiltro('desde', e.target.value)} />
           </Campo>

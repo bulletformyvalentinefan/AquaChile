@@ -138,10 +138,16 @@ export const filtrosSchema = z.object({
   responsableId: z.uuid().optional(),
   sinResponsable: z.enum(['true', 'false']).optional(),
   estancadas: z.enum(['true', 'false']).optional(),
+  entrevista: z.enum(['hoy', 'proximos7']).optional(),
+  confirmacion: z.enum(['pendiente', 'confirmada', 'rechazada', 'reagendar']).optional(),
+  evaluacionPendiente: z.enum(['true']).optional(),
   desde: z.iso.date().optional(),
   hasta: z.iso.date().optional(),
 });
-export type FiltrosSolicitud = z.infer<typeof filtrosSchema>;
+export type FiltrosSolicitud = z.infer<typeof filtrosSchema> & {
+  // Solo lo aplica el controlador según el rol; no se acepta desde la URL.
+  jefaturaId?: string;
+};
 
 export const asignarMasivoSchema = z
   .object({
