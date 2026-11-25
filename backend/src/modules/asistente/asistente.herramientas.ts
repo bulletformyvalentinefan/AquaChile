@@ -66,6 +66,7 @@ function esJefatura(usuario: Usuario): boolean {
 function compact(s: Solicitud, sinEnlaces = false) {
   return {
     id: s.id,
+    candidatoNombre: s.candidatoNombre,
     cargo: s.cargo,
     familia: s.familia,
     estado: s.estado,
@@ -228,6 +229,37 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
             .map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: jefatura ? '' : d.url })),
           proximaAccion: exp.proximaAccion,
         };
+      },
+    },
+
+    {
+      nombre: 'listar_solicitudes',
+      descripcion: 'Lista las solicitudes de evaluación, opcionalmente filtradas por estado, etapa o responsable. El evaluador solo ve las suyas.',
+      argumentos: '{"estado"?: "Pendiente" | "En proceso" | "Finalizada", "etapa"?: string, "responsableId"?: uuid, "limite"?: number}',
+      esquema: z.object({
+        estado: z.enum(['Pendiente', 'En proceso', 'Finalizada']).optional(),
+        etapa: z.enum(ETAPAS_PLANNER).optional(),
+        responsableId: z.uuid().optional(),
+        limite: z.coerce.number().int().min(1).max(50).default(20),
+      }).strict(),
+      roles: ROLES_LECTURA,
+      requiereConfirmacion: false,
+      resumir: (a) => `Listar solicitudes ${a.estado ? `en estado ${String(a.estado)}` : 'de todos los estados'}`,
+      ejecutar: async (ctx, args) => {
+        const limite = Number(args.limite ?? 20);
+        const filtros = {
+          ...(args.estado ? { estado: args.estado as Solicitud['estado'] } : {}),
+          ...(args.etapa ? { etapa: args.etapa as Solicitud['etapaPlanner'] } : {}),
+          ...(ctx.usuario.rol === 'evaluador'
+            ? { responsableId: ctx.usuario.id }
+            : {
+                ...(args.responsableId ? { responsableId: String(args.responsableId) } : {}),
+                ...(esJefatura(ctx.usuario) ? { jefaturaId: ctx.usuario.id } : {}),
+              }),
+        };
+        const lista = await deps.solicitudes.listar({ limit: limite, ...filtros });
+        const jefatura = esJefatura(ctx.usuario);
+        return { total: lista.length, solicitudes: lista.map((s) => compact(s, jefatura)) };
       },
     },
 

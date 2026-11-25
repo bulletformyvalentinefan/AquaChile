@@ -8,6 +8,7 @@ type Dato = Record<string, unknown>;
 
 const TITULOS: Record<string, string> = {
   ver_ficha: 'Ficha del candidato',
+  listar_solicitudes: 'Solicitudes',
   listar_postulaciones: 'Postulaciones',
   buscar_postulaciones_ats: 'Búsqueda ATS',
   ver_carpeta: 'Carpeta de SharePoint',
@@ -19,6 +20,7 @@ const TITULOS: Record<string, string> = {
 
 const ICONOS: Record<string, string> = {
   ver_ficha: 'badge',
+  listar_solicitudes: 'list_alt',
   listar_postulaciones: 'inbox',
   ver_carpeta: 'folder',
   buscar_postulaciones_ats: 'filter_alt',
@@ -278,6 +280,49 @@ function Ficha({ datos }: { datos: Dato }) {
           <Subtitulo>Documentos</Subtitulo>
           <ListaDocumentos documentos={documentos} />
         </div>
+      )}
+    </div>
+  );
+}
+
+function Solicitudes({ datos }: { datos: Dato }) {
+  const solicitudes = objetos(datos.solicitudes);
+  const total = num(datos.total) ?? solicitudes.length;
+
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] text-muted">
+        {total} {total === 1 ? 'solicitud' : 'solicitudes'}
+        {total > solicitudes.length ? ` · mostrando ${solicitudes.length}` : ''}
+      </p>
+      {solicitudes.length > 0 ? (
+        <Tabla cabeceras={['Nombre', 'Cargo', 'Estado', 'Etapa', 'Responsable', 'Entrevista']}>
+          {solicitudes.map((solicitud, i) => (
+            <tr key={txt(solicitud.id) || i} className="align-top">
+              <td className="px-2 py-1.5 font-medium text-ink">
+                {txt(solicitud.candidatoNombre) || '—'}
+              </td>
+              <td className="px-2 py-1.5">
+                <p className="text-muted">{txt(solicitud.cargo) || '—'}</p>
+                <p className="text-[10px] text-muted2">{txt(solicitud.familia)}</p>
+              </td>
+              <td className="px-2 py-1.5">
+                {txt(solicitud.estado) ? (
+                  <Chip tone={toneEstado(txt(solicitud.estado))}>{txt(solicitud.estado)}</Chip>
+                ) : (
+                  '—'
+                )}
+              </td>
+              <td className="px-2 py-1.5 text-muted">{txt(solicitud.etapaPlanner) || '—'}</td>
+              <td className="px-2 py-1.5 text-muted">{txt(solicitud.responsable) || '—'}</td>
+              <td className="whitespace-nowrap px-2 py-1.5 text-muted">
+                {fechaHora(solicitud.fechaEntrevista, solicitud.horaEntrevista)}
+              </td>
+            </tr>
+          ))}
+        </Tabla>
+      ) : (
+        <SinDatos>Sin solicitudes.</SinDatos>
       )}
     </div>
   );
@@ -653,6 +698,8 @@ function Contenido({ nombre, datos, original }: { nombre: string; datos: Dato; o
   switch (nombre) {
     case 'ver_ficha':
       return <Ficha datos={datos} />;
+    case 'listar_solicitudes':
+      return <Solicitudes datos={datos} />;
     case 'listar_postulaciones':
       return <Postulaciones datos={datos} />;
     case 'buscar_postulaciones_ats':

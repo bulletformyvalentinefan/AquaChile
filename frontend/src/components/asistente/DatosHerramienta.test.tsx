@@ -54,6 +54,37 @@ describe('DatosHerramienta', () => {
     );
   });
 
+  it('listar_solicitudes muestra la tabla compacta sin datos de contacto', () => {
+    ver('listar_solicitudes', {
+      total: 1,
+      solicitudes: [
+        {
+          id: 's1',
+          candidatoNombre: 'Lucas Pérez',
+          cargo: 'Técnico de mantención',
+          familia: 'Técnico B C',
+          estado: 'Pendiente',
+          etapaPlanner: 'Evaluación Recibida',
+          responsable: 'Ana Morales',
+          fechaEntrevista: '2026-11-20',
+          horaEntrevista: '10:30',
+          correo: 'lucas@demo.cl',
+          telefono: '+56 9 1111 1111',
+        },
+      ],
+    });
+
+    expect(screen.getByText('1 solicitud')).toBeInTheDocument();
+    expect(screen.getByText('Lucas Pérez')).toBeInTheDocument();
+    expect(screen.getByText('Técnico de mantención')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+    expect(screen.getByText('Evaluación Recibida')).toBeInTheDocument();
+    expect(screen.getByText('Ana Morales')).toBeInTheDocument();
+    expect(screen.getByText(/10:30/)).toBeInTheDocument();
+    expect(screen.queryByText('lucas@demo.cl')).not.toBeInTheDocument();
+    expect(screen.queryByText('+56 9 1111 1111')).not.toBeInTheDocument();
+  });
+
   it('listar_postulaciones muestra el contador y la tabla', () => {
     ver('listar_postulaciones', {
       total: 1,
