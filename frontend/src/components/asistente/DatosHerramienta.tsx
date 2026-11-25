@@ -9,6 +9,7 @@ type Dato = Record<string, unknown>;
 const TITULOS: Record<string, string> = {
   ver_ficha: 'Ficha del candidato',
   listar_solicitudes: 'Solicitudes',
+  buscar_postulacion: 'Postulaciones',
   listar_postulaciones: 'Postulaciones',
   buscar_postulaciones_ats: 'Búsqueda ATS',
   ver_carpeta: 'Carpeta de SharePoint',
@@ -21,6 +22,7 @@ const TITULOS: Record<string, string> = {
 const ICONOS: Record<string, string> = {
   ver_ficha: 'badge',
   listar_solicitudes: 'list_alt',
+  buscar_postulacion: 'person_search',
   listar_postulaciones: 'inbox',
   ver_carpeta: 'folder',
   buscar_postulaciones_ats: 'filter_alt',
@@ -700,6 +702,8 @@ function Contenido({ nombre, datos, original }: { nombre: string; datos: Dato; o
       return <Ficha datos={datos} />;
     case 'listar_solicitudes':
       return <Solicitudes datos={datos} />;
+    case 'buscar_postulacion':
+      return <Postulaciones datos={datos} />;
     case 'listar_postulaciones':
       return <Postulaciones datos={datos} />;
     case 'buscar_postulaciones_ats':

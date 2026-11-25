@@ -16,6 +16,26 @@ function clienteLocal() {
   return crearClienteAsistente({ nodeEnv: 'development' });
 }
 
+describe('cliente remoto del asistente', () => {
+  it('reintenta una vez un corte transitorio del pod', async () => {
+    let llamadas = 0;
+    const fetchImpl = (async () => {
+      llamadas += 1;
+      if (llamadas === 1) throw new Error('socket hang up');
+      return new Response(JSON.stringify({ respuesta: 'ok', modelo: 'test' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+    const cliente = crearClienteAsistente({ url: 'http://asistente', nodeEnv: 'production', fetchImpl });
+
+    const r = await cliente.chat({ modo: 'interno', mensaje: 'hola', historial: [] });
+
+    expect(r.respuesta).toBe('ok');
+    expect(llamadas).toBe(2);
+  });
+});
+
 describe('cliente local del asistente', () => {
   it('usa el CV y los archivos para sugerir preguntas sin LLM', async () => {
     const r = await clienteLocal().chat({

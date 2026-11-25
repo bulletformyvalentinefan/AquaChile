@@ -98,6 +98,7 @@ export type ModoFiltroAts = (typeof MODOS_FILTRO_ATS)[number];
 export const filtrosPostulacionSchema = z.object({
   ...paginacion,
   estado: z.enum(ESTADOS_POSTULACION).optional(),
+  q: z.string().trim().max(120).optional(),
   cargo: z.string().trim().max(120).optional(),
   requisicionId: z.uuid().optional(),
   // Se recibe como texto separado por comas para conservar URLs simples.

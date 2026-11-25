@@ -106,6 +106,29 @@ describe('DatosHerramienta', () => {
     expect(screen.getByText('Aceptada')).toBeInTheDocument();
   });
 
+  it('buscar_postulacion muestra postulaciones pendientes aunque no tengan ficha', () => {
+    ver('buscar_postulacion', {
+      total: 1,
+      postulaciones: [
+        {
+          id: 'p1',
+          nombre: 'Andrés Carrasco Sáez',
+          correo: 'andres@demo.cl',
+          cargo: 'Técnico en acuicultura',
+          estado: 'Pendiente',
+          creadoEn: '2026-05-05T00:00:00Z',
+          solicitudId: null,
+          sinTexto: true,
+        },
+      ],
+    });
+
+    expect(screen.getByText('Postulaciones')).toBeInTheDocument();
+    expect(screen.getByText('Andrés Carrasco Sáez')).toBeInTheDocument();
+    expect(screen.getByText('Técnico en acuicultura')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+  });
+
   it('listar_postulaciones vacío no rompe y muestra su mensaje', () => {
     ver('listar_postulaciones', { total: 0, postulaciones: [] });
     expect(screen.getByText('0 postulaciones')).toBeInTheDocument();

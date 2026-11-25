@@ -198,20 +198,33 @@ export function crearClienteAsistente(opciones: OpcionesClienteAsistente = {}): 
 
   return {
     async chat(payload) {
-      let res: Response;
-      try {
-        res = await fetchImpl(`${url}/chat`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-      } catch {
-        throw new HttpError(503, 'El asistente no está disponible. Intenta nuevamente.');
+      let res: Response | null = null;
+      // Un corte de red o un 502/503 transitorio del pod no debe terminar en
+      // "Asistente no disponible" sin reintentar una vez.
+      for (let intento = 0; intento < 2 && !res; intento += 1) {
+        try {
+          const respuesta = await fetchImpl(`${url}/chat`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+          if ([502, 503, 504].includes(respuesta.status) && intento === 0) {
+            await new Promise((seguir) => setTimeout(seguir, 250));
+            continue;
+          }
+          res = respuesta;
+        } catch {
+          if (intento === 0) {
+            await new Promise((seguir) => setTimeout(seguir, 250));
+            continue;
+          }
+        }
       }
+      if (!res) throw new HttpError(503, 'El asistente no está disponible. Intenta nuevamente.');
 
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) {

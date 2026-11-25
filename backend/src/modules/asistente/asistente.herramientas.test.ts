@@ -47,6 +47,24 @@ describe('catálogo del agente', () => {
     expect(parsed.data).toMatchObject({ limite: 5 });
   });
 
+  it('permite buscar postulaciones pendientes sin ficha a admin y analista', async () => {
+    expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).toContain('buscar_postulacion');
+    expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('buscar_postulacion');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('buscar_postulacion');
+
+    const pendiente = postulacion({ nombre: 'Andrés Carrasco Sáez', solicitudId: null });
+    const listar = vi.fn(async () => [pendiente]);
+    const conDatos = crearHerramientas({ postulaciones: { listar } } as unknown as DepsHerramientas);
+    const resultado = await buscarHerramienta(conDatos, 'buscar_postulacion')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      def('buscar_postulacion').esquema.parse({ q: 'Andrés Carrasco' }),
+    ) as { total: number; postulaciones: { id: string; solicitudId: string | null }[] };
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ q: 'Andrés Carrasco', limit: 10 }));
+    expect(resultado.total).toBe(1);
+    expect(resultado.postulaciones[0]).toMatchObject({ id: pendiente.id, solicitudId: null });
+  });
+
   it('expone listar_solicitudes a todos los roles sin confirmación', () => {
     for (const rol of ['admin', 'analista', 'evaluador', 'jefatura'] as const) {
       const herramienta = catalogoParaRol(herramientas, rol).find((h) => h.nombre === 'listar_solicitudes');
