@@ -229,17 +229,27 @@ function redactarPii(valor: unknown): unknown {
 // El modelo no necesita URLs ni mensajes completos para listar; enviarlos
 // agota el contexto y hace que pierda campos como creadoEn.
 const CAMPOS_LISTADO: Record<string, string[]> = {
-  listar_postulaciones: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'sinTexto', 'coincidencias', 'extracto'],
+  listar_postulaciones: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'coincidencias', 'extracto'],
+  buscar_postulacion: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'coincidencias', 'extracto'],
   listar_solicitudes: [
     'id', 'candidatoNombre', 'cargo', 'familia', 'estado', 'etapaPlanner', 'responsable',
     'fechaEntrevista', 'horaEntrevista', 'transcriptStatus', 'informeIaEstado',
   ],
 };
 
+function fechaChile(valor: unknown): string | null {
+  if (typeof valor !== 'string' && !(valor instanceof Date)) return null;
+  const fecha = valor instanceof Date ? valor : new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return typeof valor === 'string' ? valor.slice(0, 10) : null;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(fecha);
+}
+
 function compactarParaModelo(nombre: string, resultado: Record<string, unknown>): Record<string, unknown> {
   const campos = CAMPOS_LISTADO[nombre];
   if (!campos) return resultado;
-  const clave = nombre === 'listar_postulaciones' ? 'postulaciones' : 'solicitudes';
+  const clave = nombre === 'listar_postulaciones' || nombre === 'buscar_postulacion' ? 'postulaciones' : 'solicitudes';
   const lista = resultado[clave];
   if (!Array.isArray(lista)) return resultado;
   return {
@@ -249,12 +259,11 @@ function compactarParaModelo(nombre: string, resultado: Record<string, unknown>)
       const original = item as Record<string, unknown>;
       const salida = Object.fromEntries(campos.filter((campo) => campo in original).map((campo) => [campo, original[campo]]));
       // El modelo suele ignorar "creadoEn"; un nombre explícito evita que lo
-      // confunda con un campo ausente al ordenar por antigüedad.
-      const creado = original.creadoEn instanceof Date
-        ? original.creadoEn.toISOString()
-        : original.creadoEn;
-      if (nombre === 'listar_postulaciones' && typeof creado === 'string') {
-        salida.fechaRecepcion = creado.slice(0, 10);
+      // confunda con un campo ausente al ordenar por antigüedad. La fecha se
+      // expresa en horario de Chile, no en UTC.
+      if (nombre === 'listar_postulaciones' || nombre === 'buscar_postulacion') {
+        const fecha = fechaChile(original.creadoEn);
+        if (fecha) salida.fechaRecepcion = fecha;
       }
       return salida;
     }),

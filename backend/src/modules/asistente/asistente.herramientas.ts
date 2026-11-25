@@ -85,12 +85,14 @@ function compact(s: Solicitud, sinEnlaces = false) {
 function compactPostulacion(p: {
   id: string; nombre: string; correo: string; telefono: string; cargo: string;
   familia: string; estado: string; mensaje: string; cvNombre: string | null;
-  cvUrl: string | null; creadoEn: string; coincidencias?: string[]; extracto?: string; sinTexto?: boolean;
+  cvUrl: string | null; creadoEn: string; solicitudId?: string | null;
+  coincidencias?: string[]; extracto?: string; sinTexto?: boolean;
 }) {
   return {
     id: p.id, nombre: p.nombre, correo: p.correo, telefono: p.telefono,
     cargo: p.cargo, familia: p.familia, estado: p.estado, mensaje: p.mensaje,
     cvNombre: p.cvNombre, cvUrl: p.cvUrl, creadoEn: p.creadoEn,
+    solicitudId: p.solicitudId ?? null,
     ...(p.coincidencias ? { coincidencias: p.coincidencias } : {}),
     ...(p.extracto ? { extracto: p.extracto } : {}),
     ...(p.sinTexto ? { sinTexto: true } : {}),
@@ -282,6 +284,29 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
           deps.postulaciones.contar(estado),
         ]);
         return { total, postulaciones: lista.map(compactPostulacion) };
+      },
+    },
+
+    {
+      nombre: 'buscar_postulacion',
+      descripcion: 'Busca postulaciones por nombre o correo, incluidas las Pendientes que todavía no tienen ficha. Devuelve el id de la postulación, el solicitudId si ya existe, estado y fecha de recepción.',
+      argumentos: '{"q": string, "estado"?: "Pendiente" | "Aceptada" | "Rechazada", "limite"?: number}',
+      esquema: z.object({
+        q: z.string().trim().min(2).max(120),
+        estado: z.enum(['Pendiente', 'Aceptada', 'Rechazada']).optional(),
+        limite: z.coerce.number().int().min(1).max(20).default(10),
+      }).strict(),
+      roles: ROLES_GESTION,
+      requiereConfirmacion: false,
+      resumir: (a) => `Buscar postulación de "${String(a.q)}"`,
+      ejecutar: async (_ctx, args) => {
+        const estado = args.estado as 'Pendiente' | 'Aceptada' | 'Rechazada' | undefined;
+        const lista = await deps.postulaciones.listar({
+          q: String(args.q),
+          estado,
+          limit: Number(args.limite ?? 10),
+        });
+        return { total: lista.length, postulaciones: lista.map(compactPostulacion) };
       },
     },
 

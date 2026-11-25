@@ -25,6 +25,19 @@ describe('repo de postulaciones', () => {
     expect(consultar.mock.calls[0][0]).toContain('order by p.creado_en desc, p.id desc');
   });
 
+  it('busca por nombre o correo sin distinguir tildes', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar(undefined, { limit: 10, offset: 0, q: 'Andrés Carrasco' });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    const params = consultar.mock.calls[0][1] as unknown[];
+    expect(sql).toContain('extensions.unaccent(p.nombre) ilike');
+    expect(sql).toContain('extensions.unaccent(p.correo) ilike');
+    expect(params).toContain('%Andrés Carrasco%');
+  });
+
   it('filtra por cargo y palabras clave con unaccent', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
