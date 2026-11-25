@@ -216,6 +216,9 @@ function enmascararPii(texto: string): string {
 
 function redactarPii(valor: unknown): unknown {
   if (typeof valor === 'string') return enmascararPii(valor);
+  // PostgreSQL devuelve timestamptz como Date; sin esto Object.entries lo
+  // convertiría en {} y el modelo perdería las fechas.
+  if (valor instanceof Date) return valor.toISOString();
   if (Array.isArray(valor)) return valor.map(redactarPii);
   if (valor && typeof valor === 'object') {
     return Object.fromEntries(Object.entries(valor).map(([clave, dato]) => [clave, redactarPii(dato)]));
@@ -247,8 +250,11 @@ function compactarParaModelo(nombre: string, resultado: Record<string, unknown>)
       const salida = Object.fromEntries(campos.filter((campo) => campo in original).map((campo) => [campo, original[campo]]));
       // El modelo suele ignorar "creadoEn"; un nombre explícito evita que lo
       // confunda con un campo ausente al ordenar por antigüedad.
-      if (nombre === 'listar_postulaciones' && typeof original.creadoEn === 'string') {
-        salida.fechaRecepcion = original.creadoEn.slice(0, 10);
+      const creado = original.creadoEn instanceof Date
+        ? original.creadoEn.toISOString()
+        : original.creadoEn;
+      if (nombre === 'listar_postulaciones' && typeof creado === 'string') {
+        salida.fechaRecepcion = creado.slice(0, 10);
       }
       return salida;
     }),

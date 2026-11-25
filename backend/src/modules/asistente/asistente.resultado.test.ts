@@ -25,6 +25,14 @@ describe('resultadoParaModelo', () => {
     expect(texto).toContain('[DATO_PROTEGIDO]');
   });
 
+  it('serializa las fechas Date de PostgreSQL en vez de dejarlas vacías', () => {
+    const texto = resultadoParaModelo('ver_ficha', {
+      solicitud: { creadoEn: new Date('2026-06-06T00:00:00.000Z') },
+    });
+    const datos = jsonDe(texto);
+    expect((datos.solicitud as Record<string, unknown>).creadoEn).toBe('2026-06-06T00:00:00.000Z');
+  });
+
   it('compacta listar_postulaciones y mantiene la fecha de recepción', () => {
     const texto = resultadoParaModelo('listar_postulaciones', {
       total: 1,
@@ -33,7 +41,7 @@ describe('resultadoParaModelo', () => {
         nombre: 'Ana',
         cargo: 'Operaria',
         estado: 'Pendiente',
-        creadoEn: '2026-06-06T00:00:00.000Z',
+        creadoEn: new Date('2026-06-06T00:00:00.000Z'),
         correo: 'ana@postulante.test',
         telefono: '+56 9 4080 7080',
         cvUrl: 'https://sharepoint.test/cv.pdf',
