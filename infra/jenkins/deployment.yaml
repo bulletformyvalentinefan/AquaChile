@@ -23,17 +23,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
-        - name: known-hosts
-          image: jenkins/jenkins:lts-jdk21
-          command:
-            - /bin/sh
-            - -c
-            - mkdir -p /var/jenkins_home/.ssh && ssh-keyscan github.com >> /var/jenkins_home/.ssh/known_hosts && chmod 700 /var/jenkins_home/.ssh && chmod 600 /var/jenkins_home/.ssh/known_hosts && chown -R 1000:1000 /var/jenkins_home/.ssh
-          securityContext:
-            runAsUser: 0
-          volumeMounts:
-            - name: jenkins-home
-              mountPath: /var/jenkins_home
         - name: instalar-plugins
           image: jenkins/jenkins:lts-jdk21
           command:

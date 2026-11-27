@@ -9,18 +9,6 @@ apiVersion: v1
 kind: Pod
 spec:
   serviceAccountName: jenkins-agent
-  initContainers:
-    - name: known-hosts
-      image: jenkins/jenkins:lts-jdk21
-      command:
-        - /bin/sh
-        - -c
-        - mkdir -p /home/jenkins/agent/.ssh && ssh-keyscan github.com >> /home/jenkins/agent/.ssh/known_hosts && chmod 700 /home/jenkins/agent/.ssh && chmod 600 /home/jenkins/agent/.ssh/known_hosts && chown -R 1000:1000 /home/jenkins/agent/.ssh
-      securityContext:
-        runAsUser: 0
-      volumeMounts:
-        - name: workspace-volume
-          mountPath: /home/jenkins/agent
   containers:
     - name: node
       image: node:22-alpine
