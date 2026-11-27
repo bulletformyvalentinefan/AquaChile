@@ -61,8 +61,8 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        # Los Dockerfiles compilan frontend y backend; aquí solo se prepara el
-        # dist que el Dockerfile del asistente copia tal cual.
+        // Los Dockerfiles compilan frontend y backend; aquí solo se prepara el
+        // dist que el Dockerfile del asistente copia tal cual.
         sh 'pnpm --filter asistente build'
       }
     }
