@@ -53,17 +53,6 @@ pipeline {
       steps {
         sh '''
           set -eu
-          set +x
-
-          mkdir -p "$HOME/.docker" /kaniko/.docker
-          trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
-          printf '{"auths":{"%s":{"username":"%s","password":"%s"},"http://%s":{"username":"%s","password":"%s"}}}\n' \
-            "$REGISTRY" "$ZOT_USER" "$ZOT_PASSWORD" "$REGISTRY" "$ZOT_USER" "$ZOT_PASSWORD" \
-            > "$HOME/.docker/config.json"
-          chmod 600 "$HOME/.docker/config.json"
-          cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
-
-          set -x
 
           /kaniko/executor \
             --context="dir://${WORKSPACE}" \
