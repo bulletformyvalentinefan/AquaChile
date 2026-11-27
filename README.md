@@ -128,8 +128,9 @@ flowchart LR
   API -->|opcional| M365[Microsoft Graph]
   IA --> LLM[OpenCode Go / OpenRouter]
 
-  CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
-  GHCR --> K3S
+  GH[GitHub] -->|webhook| J[Jenkins en k3s]
+  J -->|imágenes arm64| ZOT[(Zot local)]
+  ZOT --> K3S
 ```
 
 ### Componentes
@@ -141,8 +142,8 @@ flowchart LR
 | Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
-| Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
-| Calidad | Vitest, Testing Library, Supertest y GitHub Actions | Pruebas automatizadas e integración continua. |
+| Infraestructura | k3s, Traefik, Cloudflare Tunnel, Zot y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
+| Calidad | Vitest, Testing Library, Supertest y Jenkins | Pruebas automatizadas e integración continua. |
 
 ## Flujo principal
 
@@ -168,7 +169,7 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 - Endpoints de salud y readiness para monitoreo.
 - Documentos en SharePoint, con descarga que exige sesión y límite de 5 MB.
 - Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
-- Imágenes `linux/arm64` publicadas en GHCR y desplegadas en k3s.
+- Imágenes `linux/arm64` construidas por Jenkins y publicadas en el registry local Zot.
 - El asistente no recibe el contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
 - Solo se usan datos sintéticos; los tiers gratuitos no son aptos para PII real.
 
@@ -178,8 +179,8 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 - **Frontend:** 42 archivos y 226 pruebas con Vitest y Testing Library.
 - **Backend:** 38 archivos y 250 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 57 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** verificación de documentación y jobs independientes `Test Frontend`, `Test Backend` y `Test Asistente`; la publicación de imágenes requiere que todos pasen.
-- **Despliegue:** imágenes versionadas en GHCR y manifiestos de Kubernetes versionados en el repositorio.
+- **Integración continua:** Jenkins ejecuta los tests de frontend, backend y asistente; la publicación de imágenes requiere que todos pasen.
+- **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
 
 El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 

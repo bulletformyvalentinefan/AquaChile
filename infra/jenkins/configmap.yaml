@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jenkins-casc
+  namespace: jenkins
+data:
+  plugins.txt: |
+    configuration-as-code
+    credentials-binding
+    git
+    github
+    job-dsl
+    kubernetes
+    kubernetes-credentials
+    pipeline-stage-view
+    plain-credentials
+    ssh-credentials
+    timestamper
+    workflow-aggregator
+    ws-cleanup
+  jenkins.yaml: |
+    jenkins:
+      systemMessage: "AquaChile CI - Jenkins en k3s"
+      numExecutors: 0
+      mode: EXCLUSIVE
+      securityRealm:
+        local:
+          allowsSignup: false
+          users:
+            - id: "${JENKINS_ADMIN_ID}"
+              password: "${JENKINS_ADMIN_PASSWORD}"
+      authorizationStrategy:
+        loggedInUsersCanDoAnything:
+          allowAnonymousRead: false
+      clouds:
+        - kubernetes:
+            name: "k3s"
+            serverUrl: "https://kubernetes.default.svc"
+            skipTlsVerify: true
+            namespace: "jenkins"
+            webSocket: true
+            credentialsId: "k3s-sa"
+            jenkinsUrl: "http://jenkins.jenkins.svc.cluster.local:8080"
+            containerCap: 4
+            templates:
+              - name: "kaniko"
+                label: "kaniko"
+                serviceAccount: "jenkins-agent"
+                idleMinutes: 0
+                containers:
+                  - name: "node"
+                    image: "node:22-alpine"
+                    command: "cat"
+                    ttyEnabled: true
+                    workingDir: "/home/jenkins/agent/workspace"
+                    resourceRequestCpu: "1"
+                    resourceRequestMemory: "2Gi"
+                    resourceLimitCpu: "2"
+                    resourceLimitMemory: "4Gi"
+                  - name: "kaniko"
+                    image: "gcr.io/kaniko-project/executor:v1.24.0-debug"
+                    command: "cat"
+                    ttyEnabled: true
+                    workingDir: "/home/jenkins/agent/workspace"
+                    resourceRequestCpu: "500m"
+                    resourceRequestMemory: "1Gi"
+                    resourceLimitCpu: "2"
+                    resourceLimitMemory: "2Gi"
+
+    credentials:
+      system:
+        domainCredentials:
+          - credentials:
+              - basicSSHUserPrivateKey:
+                  scope: GLOBAL
+                  id: "github-deploy-key"
+                  description: "Deploy key de lectura para AquaChile"
+                  username: "git"
+                  privateKeySource:
+                    directEntry:
+                      privateKey: "${GITHUB_DEPLOY_KEY}"
+              - usernamePassword:
+                  scope: GLOBAL
+                  id: "zot-push"
+                  description: "Registry local Zot"
+                  username: "${ZOT_USER}"
+                  password: "${ZOT_PASSWORD}"
+              - string:
+                  scope: GLOBAL
+                  id: "github-webhook-secret"
+                  description: "Secreto del webhook de GitHub"
+                  secret: "${GITHUB_WEBHOOK_SECRET}"
+              - fileSystemServiceAccountCredential:
+                  scope: GLOBAL
+                  id: "k3s-sa"
+                  description: "Service account para crear agentes en k3s"
+
+    gitHostKeyVerificationConfiguration:
+      sshHostKeyVerificationStrategy:
+        acceptFirstConnectionStrategy: {}
+
+    unclassified:
+      location:
+        url: "https://jenkins.plop.blog/"
+        adminAddress: "jenkins@aquachile.local"
+      githubpluginconfig:
+        hookUrl: "https://jenkins.plop.blog/github-webhook/"
+        hookSecretConfigs:
+          - credentialsId: "github-webhook-secret"
+
+    jobs:
+      - script: |
+          pipelineJob('aquachile-main') {
+            description('Tests, build y publicación de imágenes de AquaChile.')
+            logRotator(-1, 30)
+            triggers {
+              githubPush()
+            }
+            definition {
+              cpsScm {
+                scm {
+                  git {
+                    remote {
+                      url('git@github.com:bulletformyvalentinefan/AquaChile.git')
+                      credentials('github-deploy-key')
+                    }
+                    branch('*/main')
+                  }
+                }
+                scriptPath('Jenkinsfile')
+                lightweight(true)
+              }
+            }
+          }
+          pipelineJob('aquachile-migracion-jenkins') {
+            description('Job temporal para validar la migración a Jenkins. Se elimina después del corte.')
+            logRotator(-1, 5)
+            definition {
+              cpsScm {
+                scm {
+                  git {
+                    remote {
+                      url('git@github.com:bulletformyvalentinefan/AquaChile.git')
+                      credentials('github-deploy-key')
+                    }
+                    branch('*/feat/jenkins-zot-k3s')
+                  }
+                }
+                scriptPath('Jenkinsfile')
+                lightweight(true)
+              }
+            }
+          }

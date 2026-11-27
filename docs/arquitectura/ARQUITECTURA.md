@@ -42,15 +42,16 @@ flowchart LR
   API -->|opcional| M365[Microsoft Graph]
   IA --> LLM[OpenCode Go / OpenRouter]
 
-  CI[GitHub Actions] -->|imágenes arm64| GHCR[(GHCR)]
-  GHCR --> K3S
+  GH[GitHub] -->|webhook| J[Jenkins en k3s]
+  J -->|imágenes arm64| ZOT[(Zot local)]
+  ZOT --> K3S
 ```
 
 - El frontend y la API comparten dominio; el Ingress separa `/` de `/api`.
 - La API es la única capa con acceso a PostgreSQL.
 - El asistente es un pod interno `ClusterIP`, sin Ingress ni acceso a la base.
 - Microsoft Graph es opcional: solo se usa si el workspace está configurado en `/m365`.
-- Flux reconcilia los manifiestos de `k8s/` y actualiza las imágenes publicadas en GHCR.
+- Flux reconcilia los manifiestos de `k8s/` y actualiza las imágenes publicadas en Zot.
 
 ## 3. Stack
 
@@ -61,8 +62,8 @@ flowchart LR
 | Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Sanitiza el perfil y responde con fallback nativo. |
 | Datos | PostgreSQL en Supabase, migraciones SQL | Persistencia y evolución del esquema. |
 | Integraciones | Microsoft Graph app-only | Planner, SharePoint, Teams y Exchange (opcional por workspace). |
-| Infraestructura | k3s, Traefik, Cloudflare Tunnel, GHCR, Flux | Ejecución, enrutamiento, TLS y distribución. |
-| Calidad | Vitest, Testing Library, Supertest, GitHub Actions | Pruebas automatizadas e integración continua. |
+| Infraestructura | k3s, Traefik, Cloudflare Tunnel, Zot, Flux | Ejecución, enrutamiento, TLS y distribución. |
+| Calidad | Vitest, Testing Library, Supertest, Jenkins | Pruebas automatizadas e integración continua. |
 
 ## 4. Estructura del repositorio
 
