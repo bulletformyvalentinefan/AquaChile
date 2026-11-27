@@ -1,42 +1,5 @@
 pipeline {
-  agent {
-    kubernetes {
-      cloud 'k3s'
-      label 'kaniko'
-      defaultContainer 'node'
-      yaml """
-apiVersion: v1
-kind: Pod
-spec:
-  serviceAccountName: jenkins-agent
-  containers:
-    - name: node
-      image: node:22-alpine
-      command: ['cat']
-      tty: true
-      workingDir: /home/jenkins/agent/workspace
-      resources:
-        requests:
-          cpu: "1"
-          memory: 2Gi
-        limits:
-          cpu: "2"
-          memory: 4Gi
-    - name: kaniko
-      image: gcr.io/kaniko-project/executor:v1.24.0-debug
-      command: ['cat']
-      tty: true
-      workingDir: /home/jenkins/agent/workspace
-      resources:
-        requests:
-          cpu: 500m
-          memory: 1Gi
-        limits:
-          cpu: "2"
-          memory: 2Gi
-"""
-    }
-  }
+  agent any
 
   options {
     timestamps()
@@ -67,10 +30,8 @@ spec:
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        container('node') {
-          sh 'corepack enable'
-          sh 'pnpm install --frozen-lockfile'
-        }
+        sh 'corepack enable'
+        sh 'pnpm install --frozen-lockfile'
       }
     }
 
@@ -79,11 +40,9 @@ spec:
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        container('node') {
-          sh 'pnpm --filter frontend test'
-          sh 'pnpm --filter backend test'
-          sh 'pnpm --filter asistente test'
-        }
+        sh 'pnpm --filter frontend test'
+        sh 'pnpm --filter backend test'
+        sh 'pnpm --filter asistente test'
       }
     }
 
@@ -92,11 +51,9 @@ spec:
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        container('node') {
-          sh 'pnpm --filter frontend build'
-          sh 'pnpm --filter backend build'
-          sh 'pnpm --filter asistente build'
-        }
+        sh 'pnpm --filter frontend build'
+        sh 'pnpm --filter backend build'
+        sh 'pnpm --filter asistente build'
       }
     }
 
@@ -105,44 +62,42 @@ spec:
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        container('kaniko') {
-          withCredentials([usernamePassword(
-            credentialsId: 'zot-push',
-            usernameVariable: 'ZOT_USER',
-            passwordVariable: 'ZOT_PASS',
-          )]) {
-            sh '''
-              set -eu
+        withCredentials([usernamePassword(
+          credentialsId: 'zot-push',
+          usernameVariable: 'ZOT_USER',
+          passwordVariable: 'ZOT_PASS',
+        )]) {
+          sh '''
+            set -eu
 
-              /kaniko/executor \
-                --context="dir://${WORKSPACE}" \
-                --dockerfile="${WORKSPACE}/backend/Dockerfile" \
-                --destination="${REGISTRY}/aquachile-api:${TAG}" \
-                --insecure --insecure-pull \
-                --registry-username="${ZOT_USER}" \
-                --registry-password="${ZOT_PASS}" \
-                --snapshot-mode=redo
+            /opt/tools/kaniko/executor \
+              --context="dir://${WORKSPACE}" \
+              --dockerfile="${WORKSPACE}/backend/Dockerfile" \
+              --destination="${REGISTRY}/aquachile-api:${TAG}" \
+              --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
+              --snapshot-mode=redo
 
-              /kaniko/executor \
-                --context="dir://${WORKSPACE}" \
-                --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
-                --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
-                --destination="${REGISTRY}/aquachile-web:${TAG}" \
-                --insecure --insecure-pull \
-                --registry-username="${ZOT_USER}" \
-                --registry-password="${ZOT_PASS}" \
-                --snapshot-mode=redo
+            /opt/tools/kaniko/executor \
+              --context="dir://${WORKSPACE}" \
+              --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
+              --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
+              --destination="${REGISTRY}/aquachile-web:${TAG}" \
+              --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
+              --snapshot-mode=redo
 
-              /kaniko/executor \
-                --context="dir://${WORKSPACE}" \
-                --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
-                --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
-                --insecure --insecure-pull \
-                --registry-username="${ZOT_USER}" \
-                --registry-password="${ZOT_PASS}" \
-                --snapshot-mode=redo
-            '''
-          }
+            /opt/tools/kaniko/executor \
+              --context="dir://${WORKSPACE}" \
+              --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
+              --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
+              --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
+              --snapshot-mode=redo
+          '''
         }
       }
     }
@@ -153,7 +108,10 @@ spec:
       echo "Imágenes publicadas en ${REGISTRY} con el tag ${TAG}."
     }
     failure {
-      echo 'Build fallido. Revisa los logs del pod agente antes de reintentar.'
+      echo 'Build fallido. Revisa los logs antes de reintentar.'
+    }
+    always {
+      cleanWs()
     }
   }
 }

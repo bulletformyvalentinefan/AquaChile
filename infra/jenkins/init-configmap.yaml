@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jenkins-init
+  namespace: jenkins
+data:
+  # El plugin de Git no expone esta opción en JCasC; se fija al arrancar.
+  host-key.groovy: |
+    import org.jenkinsci.plugins.gitclient.GitHostKeyVerificationConfiguration
+    import org.jenkinsci.plugins.gitclient.verifier.AcceptFirstConnectionStrategy
+
+    GitHostKeyVerificationConfiguration.get()
+      .setSshHostKeyVerificationStrategy(new AcceptFirstConnectionStrategy())

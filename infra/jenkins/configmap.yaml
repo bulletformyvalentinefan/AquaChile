@@ -10,8 +10,6 @@ data:
     git
     github
     job-dsl
-    kubernetes
-    kubernetes-credentials
     pipeline-stage-view
     plain-credentials
     ssh-credentials
@@ -21,7 +19,7 @@ data:
   jenkins.yaml: |
     jenkins:
       systemMessage: "AquaChile CI - Jenkins en k3s"
-      numExecutors: 0
+      numExecutors: 1
       mode: EXCLUSIVE
       securityRealm:
         local:
@@ -32,40 +30,6 @@ data:
       authorizationStrategy:
         loggedInUsersCanDoAnything:
           allowAnonymousRead: false
-      clouds:
-        - kubernetes:
-            name: "k3s"
-            serverUrl: "https://kubernetes.default.svc"
-            skipTlsVerify: true
-            namespace: "jenkins"
-            webSocket: true
-            credentialsId: "k3s-sa"
-            jenkinsUrl: "http://jenkins.jenkins.svc.cluster.local:8080"
-            containerCap: 4
-            templates:
-              - name: "kaniko"
-                label: "kaniko"
-                serviceAccount: "jenkins-agent"
-                idleMinutes: 0
-                containers:
-                  - name: "node"
-                    image: "node:22-alpine"
-                    command: "cat"
-                    ttyEnabled: true
-                    workingDir: "/home/jenkins/agent/workspace"
-                    resourceRequestCpu: "1"
-                    resourceRequestMemory: "2Gi"
-                    resourceLimitCpu: "2"
-                    resourceLimitMemory: "4Gi"
-                  - name: "kaniko"
-                    image: "gcr.io/kaniko-project/executor:v1.24.0-debug"
-                    command: "cat"
-                    ttyEnabled: true
-                    workingDir: "/home/jenkins/agent/workspace"
-                    resourceRequestCpu: "500m"
-                    resourceRequestMemory: "1Gi"
-                    resourceLimitCpu: "2"
-                    resourceLimitMemory: "2Gi"
 
     credentials:
       system:
@@ -90,14 +54,6 @@ data:
                   id: "github-webhook-secret"
                   description: "Secreto del webhook de GitHub"
                   secret: "${GITHUB_WEBHOOK_SECRET}"
-              - fileSystemServiceAccountCredential:
-                  scope: GLOBAL
-                  id: "k3s-sa"
-                  description: "Service account para crear agentes en k3s"
-
-    gitHostKeyVerificationConfiguration:
-      sshHostKeyVerificationStrategy:
-        acceptFirstConnectionStrategy: {}
 
     unclassified:
       location:
