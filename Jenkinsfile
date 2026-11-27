@@ -60,7 +60,7 @@ pipeline {
             set -eu
             mkdir -p "$HOME/.docker" /kaniko/.docker
             trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
-            printf '{"auths":{"%s":{"username":"%s","password":"%s"}}}\n' "$REGISTRY" "$ZOT_USER" "$ZOT_PASS" > "$HOME/.docker/config.json"
+            printf '{"auths":{"%s":{"username":"%s","password":"%s"},"http://%s":{"username":"%s","password":"%s"}}}\n' "$REGISTRY" "$ZOT_USER" "$ZOT_PASS" "$REGISTRY" "$ZOT_USER" "$ZOT_PASS" > "$HOME/.docker/config.json"
             chmod 600 "$HOME/.docker/config.json"
             cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
 
