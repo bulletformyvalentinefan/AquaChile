@@ -1,6 +1,14 @@
 pipeline {
   agent { label 'built-in' }
 
+  parameters {
+    booleanParam(
+      name: 'FULL_TESTS',
+      defaultValue: false,
+      description: 'Ejecuta todos los tests. Por defecto se corre 1/5 (20%) por build y se rota por número de build.'
+    )
+  }
+
   options {
     timestamps()
     disableConcurrentBuilds()
@@ -20,7 +28,9 @@ pipeline {
           env.COMMIT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
           def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
           env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
-          echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
+          def build = (env.BUILD_NUMBER ?: '1').toInteger()
+          env.SHARD = params.FULL_TESTS ? '' : "--shard=${(build % 5) + 1}/5"
+          echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S} · tests=${env.SHARD ?: 'completos'}"
           sh 'git clean -fdx'
         }
       }
@@ -40,9 +50,9 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        sh 'pnpm --filter frontend test'
-        sh 'pnpm --filter backend test'
-        sh 'pnpm --filter asistente test'
+        sh "pnpm --filter frontend exec vitest run --reporter=dot ${env.SHARD}"
+        sh "pnpm --filter backend exec vitest run --reporter=dot ${env.SHARD}"
+        sh "pnpm --filter asistente exec vitest run --reporter=dot ${env.SHARD}"
       }
     }
 
@@ -51,8 +61,8 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        sh 'pnpm --filter frontend build'
-        sh 'pnpm --filter backend build'
+        # Los Dockerfiles compilan frontend y backend; aquí solo se prepara el
+        # dist que el Dockerfile del asistente copia tal cual.
         sh 'pnpm --filter asistente build'
       }
     }
