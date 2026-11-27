@@ -47,6 +47,7 @@ export type Accion =
   | 'verEstadisticas'
   | 'verArchivos'
   | 'verAsistente'
+  | 'verAjustes'
   | 'crearSolicitud'
   | 'cambiarEstado'
   | 'editarSolicitud'
@@ -79,6 +80,8 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verArchivos':
       return rol === 'admin' || rol === 'analista';
     case 'verAsistente':
+      return true;
+    case 'verAjustes':
       return true;
     case 'crearSolicitud':
     case 'editarSolicitud':

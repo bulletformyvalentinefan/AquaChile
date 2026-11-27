@@ -48,6 +48,7 @@ export interface ChatAsistenteRequest {
   herramientas?: HerramientaAgente[];
   identidad?: IdentidadAgente;
   contexto?: ContextoAgente;
+  recordatorios?: string[];
 }
 
 const respuestaSchema = z.object({

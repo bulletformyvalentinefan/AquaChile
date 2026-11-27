@@ -6,6 +6,7 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioDocumentos } from '../documentos/documentos.service.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioAvisos } from '../avisos/avisos.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoS1 } from '../s1/s1.repository.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
@@ -20,6 +21,7 @@ interface Deps {
   solicitudes: RepoSolicitudes;
   documentos: ServicioDocumentos;
   notificaciones?: ServicioNotificaciones;
+  avisos?: ServicioAvisos;
   s1?: RepoS1;
   auditoria?: ServicioAuditoria;
   m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'encolarMoverCv'>;
@@ -54,7 +56,7 @@ function extractoCv(cv: string | null | undefined, termino: string): string | un
   return texto || undefined;
 }
 
-export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, s1, auditoria, m365, usuarios, portal, appUrl = '' }: Deps) {
+export function crearServicioPostulaciones({ postulaciones, candidatos, solicitudes, documentos, notificaciones, avisos, s1, auditoria, m365, usuarios, portal, appUrl = '' }: Deps) {
   async function obtener(id: string) {
     const postulacion = await postulaciones.obtener(id);
     if (!postulacion) throw noEncontrado('Postulación');
@@ -74,11 +76,13 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
       }
       let entrada = datos;
+      let solicitanteId: string | null = null;
       if (datos.requisicionId && s1) {
         const requisicion = await s1.obtenerRequisicion(datos.requisicionId);
         if (!requisicion || requisicion.estado !== 'publicada') {
           throw new HttpError(409, 'La vacante no está disponible');
         }
+        solicitanteId = requisicion.solicitanteId;
         const filtros = requisicion.filtros ?? [];
         const faltantes = filtros.filter((f) => datos.respuestasFiltro[f.id] === undefined);
         if (faltantes.length) {
@@ -99,13 +103,31 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       const cv = await documentos.subirCvPublico(datos.cv);
       const postulacion = await postulaciones.crear(entrada, cv);
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: postulacion.id, accion: 'postulacion_creada', datos: { cargo: postulacion.cargo } });
+      const codigoRef = codigo(postulacion.id);
       await notificaciones?.encolar({
         plantilla: 'postulacion_recibida',
         destinatario: postulacion.correo,
         postulacionId: postulacion.id,
-        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, codigo: codigo(postulacion.id) },
+        datos: { nombre: postulacion.nombre, cargo: postulacion.cargo, codigo: codigoRef },
       });
-      return { codigo: codigo(postulacion.id) };
+      await avisos?.crearParaRol('analista', {
+        tipo: 'postulacion_nueva',
+        titulo: 'Nueva postulación recibida',
+        cuerpo: `${postulacion.nombre} postuló a ${postulacion.cargo} (${codigoRef}).`,
+        enlace: '/postulaciones',
+        clave: `postulacion:${postulacion.id}`,
+      });
+      if (solicitanteId) {
+        // La jefatura solo recibe avisos de sus propias requisiciones.
+        await avisos?.crearParaUsuario(solicitanteId, {
+          tipo: 'postulacion_nueva',
+          titulo: 'Nueva postulación en tu requisición',
+          cuerpo: `${postulacion.nombre} postuló a ${postulacion.cargo} (${codigoRef}).`,
+          enlace: datos.requisicionId ? `/requisiciones/${datos.requisicionId}` : '/postulaciones',
+          clave: `postulacion:${postulacion.id}:jefatura`,
+        });
+      }
+      return { codigo: codigoRef };
     },
 
     listar: async (filtros: Partial<FiltrosPostulacion>) => {

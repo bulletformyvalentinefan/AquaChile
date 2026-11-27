@@ -73,6 +73,8 @@ const chatSchema = z
     herramientas: z.array(herramientaSchema).max(50).optional(),
     identidad: identidadSchema.optional(),
     contexto: contextoAgenteSchema.optional(),
+    // Avisos sin leer del usuario. Viajan solo como títulos, sin nombres.
+    recordatorios: z.array(z.string().trim().max(300)).max(5).default([]),
   })
   .strict()
   .superRefine((datos, ctx) => {
@@ -154,6 +156,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
           herramientas: datos.herramientas ?? [],
           identidad: datos.identidad,
           contexto: datos.contexto,
+          recordatorios: datos.recordatorios,
           maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 12),
           maxContextChars: config.maxContextChars,
         })

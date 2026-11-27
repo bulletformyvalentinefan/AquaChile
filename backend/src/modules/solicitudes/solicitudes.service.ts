@@ -5,6 +5,7 @@ import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioAvisos } from '../avisos/avisos.service.js';
 import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
 import { construirICS } from '../notificaciones/notificaciones.ics.js';
@@ -12,6 +13,7 @@ import {
   transicionPermitida,
   type CambiosSolicitud,
   type CierreSolicitud,
+  type ContactarCandidato,
   type FiltrosSolicitud,
   type MoverPlanner,
   type NuevaSolicitud,
@@ -27,13 +29,14 @@ interface Deps {
   usuarios: RepoUsuarios;
   evaluaciones: RepoEvaluaciones;
   notificaciones?: ServicioNotificaciones;
+  avisos?: ServicioAvisos;
   auditoria?: ServicioAuditoria;
   m365?: Pick<ServicioM365, 'sincronizarSolicitud' | 'moverTareaPlanner' | 'reubicarCarpeta' | 'moverReunionEntrevista' | 'cancelarReunionEntrevista'>;
   // Buzón real que figura como ORGANIZER del .ics.
   organizadorCorreo?: string;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, auditoria, m365, organizadorCorreo }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, avisos, auditoria, m365, organizadorCorreo }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -174,6 +177,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
           });
           asignadas.push({ id, responsableId: responsable.id, responsableNombre: responsable.nombre });
           cargas.set(responsable.id, (cargas.get(responsable.id) ?? 0) + 1);
+          await avisos?.crearParaUsuario(responsable.id, {
+            tipo: 'solicitud_asignada',
+            titulo: 'Nueva evaluación asignada',
+            cuerpo: `Solicitud ${id.slice(0, 8)}`,
+            enlace: `/solicitudes/${id}`,
+            clave: `solicitud:${id}`,
+          });
         } catch (error) {
           errores.push({ id, error: error instanceof Error ? error.message : 'Error desconocido' });
         }
@@ -213,6 +223,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
           candidatoId: candidato.id,
           solicitudId: creada.id,
           datos: { nombre: candidato.nombre, cargo: creada.cargo, responsable: responsable.nombre },
+        });
+        await avisos?.crearParaUsuario(responsable.id, {
+          tipo: 'solicitud_asignada',
+          titulo: 'Nueva evaluación asignada',
+          cuerpo: `${candidato.nombre} · ${creada.cargo}`,
+          enlace: `/solicitudes/${creada.id}`,
+          clave: `solicitud:${creada.id}`,
         });
       }
       return creada;
@@ -423,6 +440,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
             responsable: responsable.nombre,
           },
         });
+        await avisos?.crearParaUsuario(responsable.id, {
+          tipo: 'entrevista_agendada',
+          titulo: reagenda ? 'Entrevista reagendada' : 'Entrevista agendada',
+          cuerpo: `${actualizada.cargo} · ${datos.fecha} ${datos.hora}`,
+          enlace: `/solicitudes/${actualizada.id}`,
+          clave: `entrevista:${actualizada.id}:${datos.fecha}:${datos.hora}`,
+        });
       }
       return actualizada;
     },
@@ -525,6 +549,34 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       });
       return { ok: true };
     },
+
+    // Correo libre al postulante, fuera del estado de la etapa.
+    async contactar(id: string, datos: ContactarCandidato, usuario?: Usuario) {
+      const actual = await obtener(id);
+      const candidato = await candidatos.obtener(actual.candidatoId);
+      if (!candidato) throw noEncontrado('Candidato');
+      await notificaciones?.encolar({
+        plantilla: 'mensaje_candidato',
+        destinatario: candidato.correo,
+        candidatoId: candidato.id,
+        solicitudId: actual.id,
+        datos: {
+          nombre: candidato.nombre,
+          cargo: actual.cargo,
+          asunto: datos.asunto,
+          mensaje: datos.mensaje,
+        },
+      });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'mensaje_enviado',
+        datos: { asunto: datos.asunto },
+      });
+      return { ok: true };
+    },
   };
 
   async function actualizarPlanner(
@@ -560,6 +612,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
           datos: { nombre: candidato.nombre, cargo: actualizada.cargo },
         });
       }
+      await avisos?.crearParaRol('analista', {
+        tipo: 'informe_enviado',
+        titulo: 'Informe enviado',
+        cuerpo: `${actualizada.cargo} · solicitud ${actualizada.id.slice(0, 8)}`,
+        enlace: `/solicitudes/${actualizada.id}`,
+        clave: `informe:${actualizada.id}`,
+      });
     }
     return actualizada;
   }

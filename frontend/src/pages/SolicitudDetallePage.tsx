@@ -17,6 +17,7 @@ import {
   Empty,
   EstadoChip,
   Field,
+  Input,
   PageHeader,
   Select,
   Textarea,
@@ -190,7 +191,7 @@ export function SolicitudDetallePage() {
           <Historial eventos={eventos ?? []} error={errorEventos} recargar={recargarEventos} />
         )}
         {pestana === 'comunicaciones' && (
-          <Comunicaciones mensajes={mensajes ?? []} errores={erroresCorreo} error={errorMensajes} recargar={recargarMensajes} />
+          <Comunicaciones solicitud={s} mensajes={mensajes ?? []} errores={erroresCorreo} error={errorMensajes} recargar={recargarMensajes} />
         )}
       </div>
     </>
@@ -626,13 +627,18 @@ function explicarError(error: string | null): string {
   return error;
 }
 
-function Comunicaciones({ mensajes, errores, error, recargar }: { mensajes: Mensaje[]; errores: number; error: string | null; recargar: () => Promise<void> }) {
+function Comunicaciones({ solicitud, mensajes, errores, error, recargar }: { solicitud: Solicitud; mensajes: Mensaje[]; errores: number; error: string | null; recargar: () => Promise<void> }) {
   const { usuario } = useSesion();
   const puedeReenviar = puede(usuario?.rol ?? 'jefatura', 'editarSolicitud');
   const [todos, setTodos] = useState(false);
   const [reintentando, setReintentando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [asunto, setAsunto] = useState('');
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [avisoEnvio, setAvisoEnvio] = useState<string | null>(null);
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
   // Los errores primero; dentro de cada grupo, lo más reciente arriba.
   const ordenados = [...mensajes].sort((a, b) =>
@@ -676,6 +682,23 @@ function Comunicaciones({ mensajes, errores, error, recargar }: { mensajes: Mens
         : `${conError.length} correo(s) en cola.`,
     );
     setReintentando(null);
+  }
+
+  async function enviarMensaje() {
+    setEnviando(true);
+    setErrorEnvio(null);
+    setAvisoEnvio(null);
+    try {
+      await apiSolicitudes.contactar(solicitud.id, { asunto: asunto.trim(), mensaje: texto.trim() });
+      setAsunto('');
+      setTexto('');
+      setAvisoEnvio('Mensaje encolado para el postulante.');
+      await recargar();
+    } catch (e) {
+      setErrorEnvio(mensajeError(e));
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -723,6 +746,44 @@ function Comunicaciones({ mensajes, errores, error, recargar }: { mensajes: Mens
           <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
           {aviso}
         </p>
+      )}
+
+      {puedeReenviar && (
+        <div className="mb-4 rounded-lg border border-line bg-surface/50 p-3">
+          <p className="mb-2 text-[12px] font-medium text-ink">Enviar un mensaje al postulante</p>
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <Field label="Asunto" htmlFor="mensaje-asunto">
+              <Input
+                id="mensaje-asunto"
+                value={asunto}
+                maxLength={120}
+                placeholder="Disponibilidad para entrevista"
+                onChange={(e) => setAsunto(e.target.value)}
+              />
+            </Field>
+            <div className="flex items-end">
+              <Button
+                sm
+                disabled={enviando || asunto.trim().length < 3 || texto.trim().length < 10}
+                onClick={() => void enviarMensaje()}
+              >
+                {enviando ? 'Enviando…' : 'Enviar correo'}
+              </Button>
+            </div>
+          </div>
+          <Field label="Mensaje" htmlFor="mensaje-texto" className="mt-2">
+            <Textarea
+              id="mensaje-texto"
+              rows={3}
+              maxLength={2000}
+              value={texto}
+              placeholder="Escribe el mensaje que recibirá el postulante."
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </Field>
+          {avisoEnvio && <p role="status" className="mt-2 text-[12px] text-muted">{avisoEnvio}</p>}
+          {errorEnvio && <p role="alert" className="mt-2 text-[12px] text-red-700">{errorEnvio}</p>}
+        </div>
       )}
 
       {error ? null : !mensajes.length ? (

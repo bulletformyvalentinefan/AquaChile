@@ -90,6 +90,12 @@ export const solicitarInformacionSchema = z.object({
 });
 export type SolicitarInformacion = z.infer<typeof solicitarInformacionSchema>;
 
+export const contactarCandidatoSchema = z.object({
+  asunto: z.string().trim().min(3, { error: 'Ingresa un asunto' }).max(120),
+  mensaje: z.string().trim().min(10, { error: 'Escribe el mensaje' }).max(2000),
+});
+export type ContactarCandidato = z.infer<typeof contactarCandidatoSchema>;
+
 export const moverPlannerSchema = z.object({
   etapa: z.enum(ETAPAS_PLANNER, { error: 'Etapa del Planner inválida' }),
   fechaEntrevista: z.iso.date({ error: 'Fecha de entrevista inválida' }).nullable().optional(),

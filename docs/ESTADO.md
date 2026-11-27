@@ -15,7 +15,7 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 | Evaluaciones | Implementado | `EvaluacionSeccion`, scorecard por competencias, módulo `evaluaciones` |
 | ATS básico | Implementado | Cierre con resultado, knockout, banco de talentos, origen/campaña, plantillas y métricas |
 | Planner y SharePoint | Implementado | `PlannerPage`, `ArchivosPage`, módulo `m365` |
-| Correos y notificaciones | Implementado | módulo `notificaciones`, Brevo, `.ics` |
+| Correos y notificaciones | Implementado | módulo `notificaciones`, `avisos`, Brevo, `.ics`, campanita y preferencias |
 | Teams, transcripción e informe IA | Implementado | `m365.worker`, `MOTOR_INFORME_IA.md` |
 | Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage` |
 | Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo |

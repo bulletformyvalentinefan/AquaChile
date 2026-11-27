@@ -56,4 +56,9 @@ export const apiSolicitudes = {
       method: 'PATCH',
       body: JSON.stringify({ confirmacion }),
     }),
+  contactar: (id: string, datos: { asunto: string; mensaje: string }) =>
+    pedir<{ ok: boolean }>(`/api/solicitudes/${id}/contactar`, {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    }),
 };

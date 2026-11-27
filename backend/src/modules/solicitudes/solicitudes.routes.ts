@@ -21,6 +21,7 @@ export function rutasSolicitudes(servicio: ServicioSolicitudes): Router {
   r.patch('/:id/entrevista', exigirRol('admin', 'analista', 'evaluador'), c.registrarEntrevista);
   r.delete('/:id/entrevista', exigirRol('admin', 'analista'), c.cancelarEntrevista);
   r.post('/:id/solicitar-datos', exigirRol('admin', 'analista'), c.solicitarInformacion);
+  r.post('/:id/contactar', exigirRol('admin', 'analista'), c.contactar);
   r.patch('/:id/confirmacion', exigirRol('admin', 'analista'), c.marcarConfirmacion);
   return r;
 }

@@ -227,8 +227,25 @@ describe('correos del flujo de entrevista', () => {
     expect(mensaje?.cuerpo).toContain('Certificado de antecedentes');
   });
 
-  it('rechaza pedir antecedentes sin detalle', async () => {
+  it('envía un mensaje libre al postulante', async () => {
     const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+
+    const r = await request(crearApp(repos))
+      .post(`/api/solicitudes/${s.id}/contactar`)
+      .set(como(ANALISTA))
+      .send({ asunto: 'Disponibilidad para entrevista', mensaje: '¿Puedes asistir el viernes a las 10:00?' });
+
+    expect(r.status).toBe(202);
+    const mensaje = repos.mensajesCola.find((m) => m.destinatario === 'pedro@correo.test');
+    expect(mensaje).toMatchObject({
+      plantilla: 'mensaje_candidato',
+      asunto: 'Disponibilidad para entrevista',
+    });
+    expect(mensaje?.cuerpo).toContain('¿Puedes asistir el viernes a las 10:00?');
+  });
+
+  it('rechaza pedir antecedentes sin detalle', async () => {    const s = solicitud({ responsableId: EVALUADORA.id });
     const repos = reposEnMemoria([s]);
 
     const r = await request(crearApp(repos))
@@ -278,6 +295,7 @@ describe('asignación masiva de responsables', () => {
       actorId: ANALISTA.id,
       actorRol: 'analista',
     });
+    expect(repos.avisosDatos.filter((a) => a.usuarioId === EVALUADORA.id)).toHaveLength(2);
   });
 
   it('rota al evaluador con menos solicitudes activas', async () => {

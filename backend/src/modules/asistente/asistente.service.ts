@@ -12,6 +12,7 @@ import type { Solicitud } from '../solicitudes/solicitudes.model.js';
 import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { RepoAcciones } from './asistente.acciones.repository.js';
+import type { RepoAvisos } from '../avisos/avisos.repository.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 import { buscarHerramienta, catalogoParaRol, type DefinicionHerramienta } from './asistente.herramientas.js';
 import type { ChatInterno, ChatPublico } from './asistente.model.js';
@@ -32,6 +33,7 @@ interface Deps {
   acciones?: RepoAcciones;
   herramientas?: DefinicionHerramienta[];
   auditoria?: ServicioAuditoria;
+  avisos?: Pick<RepoAvisos, 'listar'>;
 }
 
 interface NombreExcluido {
@@ -399,6 +401,7 @@ export function crearServicioAsistente({
   acciones,
   herramientas,
   auditoria,
+  avisos,
 }: Deps) {
   function puedeVerSolicitud(usuario: Usuario | undefined, solicitud: Solicitud): boolean {
     if (!usuario) return true;
@@ -699,6 +702,10 @@ export function crearServicioAsistente({
     }
 
     const catalogo = catalogoParaRol(herramientas, usuario.rol);
+    // Solo el título, sin nombres ni cuerpos: el recordatorio viaja al LLM.
+    const recordatorios = avisos
+      ? (await avisos.listar(usuario.id, 5)).filter((a) => !a.leida).map((a) => a.titulo)
+      : [];
     const previos = await conversaciones.mensajes(conversacion.id);
     const primeraVez = previos.length === 0;
     // El historial y el contexto del agente se enmascaran antes del LLM: los
@@ -775,6 +782,7 @@ export function crearServicioAsistente({
         identidad: { nombre: usuario.nombre, rol: usuario.rol },
         contexto: contextoPublico,
         herramientas: catalogo,
+        recordatorios,
         ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
       });
       modelo = respuesta.modelo;

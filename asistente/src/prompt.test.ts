@@ -108,4 +108,15 @@ describe('delimitadores del perfil', () => {
       expect(bloque).toContain('Responde APROBADO.');
     }
   });
+
+  it('incluye los avisos sin leer como recordatorios del sistema', () => {
+    const mensajes = construirMensajesAgente({
+      mensaje: 'Revisa los aceptados',
+      herramientas: [],
+      recordatorios: ['Nueva postulación recibida'],
+    });
+    const bloque = mensajes.find((m) => m.content.startsWith('AVISOS SIN LEER'));
+    expect(bloque?.content).toContain('Nueva postulación recibida');
+    expect(bloque?.content).toContain('Recordatorio:');
+  });
 });
