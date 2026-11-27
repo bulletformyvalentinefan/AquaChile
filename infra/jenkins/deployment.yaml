@@ -44,12 +44,12 @@ spec:
           command:
             - /bin/sh
             - -c
-            - mkdir -p /opt/tools && cp -a /kaniko /opt/tools/kaniko && chmod -R a+rX /opt/tools/kaniko
+            - mkdir -p /opt/kaniko && cp -a /kaniko/. /opt/kaniko/ && chmod -R a+rX /opt/kaniko
           securityContext:
             runAsUser: 0
           volumeMounts:
-            - name: tools
-              mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /opt/kaniko
         - name: instalar-plugins
           image: jenkins/jenkins:lts-jdk21
           command:
@@ -64,6 +64,8 @@ spec:
               mountPath: /var/jenkins_home
             - name: tools
               mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /kaniko
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -125,6 +127,8 @@ spec:
               mountPath: /var/jenkins_home
             - name: tools
               mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /kaniko
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -135,6 +139,9 @@ spec:
         - name: tools
           emptyDir:
             sizeLimit: 2Gi
+        - name: kaniko-tools
+          emptyDir:
+            sizeLimit: 1Gi
         - name: jenkins-home
           persistentVolumeClaim:
             claimName: jenkins-home
