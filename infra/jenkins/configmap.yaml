@@ -95,10 +95,11 @@ data:
                   id: "k3s-sa"
                   description: "Service account para crear agentes en k3s"
 
+    gitHostKeyVerificationConfiguration:
+      sshHostKeyVerificationStrategy:
+        acceptFirstConnectionStrategy: {}
+
     unclassified:
-      gitHostKeyVerificationConfiguration:
-        sshHostKeyVerificationStrategy:
-          acceptFirstConnectionStrategy: {}
       location:
         url: "https://jenkins.plop.blog/"
         adminAddress: "jenkins@aquachile.local"
