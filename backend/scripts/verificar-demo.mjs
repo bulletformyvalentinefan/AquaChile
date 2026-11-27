@@ -98,6 +98,8 @@ async function main() {
 
   const postConCv = await cuenta('postulaciones', "estado in ('Pendiente','Rechazada') and cv_url is not null");
   revisar(postConCv === 40, `CV en postulaciones pendientes/rechazadas: ${postConCv} (esperado 40)`);
+  const postSinTexto = await cuenta('postulaciones', "cv_url is not null and (cv_texto is null or btrim(cv_texto) = '')");
+  revisar(postSinTexto === 0, `CV con enlace y sin texto extraído: ${postSinTexto}`);
 
   const basura = await db.query(`
     select nombre from public.candidatos

@@ -61,6 +61,27 @@ describe('repo de postulaciones', () => {
     expect(params).toContain('%turnos%');
   });
 
+  it('filtra por familia exacta', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', { limit: 50, offset: 0, familia: 'Subgerente' });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    const params = consultar.mock.calls[0][1] as unknown[];
+    expect(sql).toContain('p.familia = ');
+    expect(params).toContain('Subgerente');
+  });
+
+  it('expone el candidato existente para abrir su ficha', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', { limit: 50, offset: 0 });
+
+    expect(consultar.mock.calls[0][0]).toContain('resp.candidato_id as "candidatoId"');
+  });
+
   it('excluye las palabras clave cuando el modo es excluir', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoPostulaciones(consultar as unknown as Consultar);

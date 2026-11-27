@@ -33,6 +33,8 @@ export interface Postulacion {
   sinTexto?: boolean;
   // Último responsable de la solicitud creada para este correo, si existe.
   responsableNombre?: string | null;
+  // Candidato existente con el mismo correo, si ya tiene ficha.
+  candidatoId?: string | null;
   // Solicitud creada al aceptar esta postulación (registrada en auditoría).
   solicitudId?: string | null;
   // Hay otra postulación pendiente o una solicitud vigente del mismo correo y cargo.
@@ -100,6 +102,7 @@ export const filtrosPostulacionSchema = z.object({
   estado: z.enum(ESTADOS_POSTULACION).optional(),
   q: z.string().trim().max(120).optional(),
   cargo: z.string().trim().max(120).optional(),
+  familia: z.string().trim().max(60).optional(),
   requisicionId: z.uuid().optional(),
   // Se recibe como texto separado por comas para conservar URLs simples.
   keywords: z.string().trim().max(500).optional().transform((valor) => valor

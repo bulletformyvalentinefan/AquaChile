@@ -10,6 +10,8 @@ const portal = vi.hoisted(() => ({ crearAcceso: vi.fn() }));
 vi.mock('../api/portal', () => ({ apiPortal: portal }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
+const s1 = vi.hoisted(() => ({ catalogos: vi.fn() }));
+vi.mock('../api/s1', () => ({ apiS1: s1 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -18,6 +20,11 @@ beforeEach(() => {
   api.rechazar.mockResolvedValue(postulacion({ estado: 'Rechazada' }));
   portal.crearAcceso.mockResolvedValue({ token: 'token-demo', expiraEn: '2026-11-27T00:00:00Z' });
   usuarios.listar.mockResolvedValue([{ id: 'e1', nombre: 'Elena Evaluadora', correo: 'e@demo.cl', rol: 'evaluador' }]);
+  s1.catalogos.mockResolvedValue({
+    plantas: [],
+    familias: [],
+    cargos: [{ id: 'c1', nombre: 'Operador de planta', familia: 'Operativo' }],
+  });
 });
 
 describe('PostulacionesPage', () => {
@@ -46,6 +53,48 @@ describe('PostulacionesPage', () => {
     expect(screen.getByText('maquinaria')).toBeInTheDocument();
   });
 
+  it('sugiere los cargos que existen en el sistema', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+
+    const cargo = screen.getByLabelText('Cargo');
+    expect(cargo).toHaveAttribute('list', 'cargos-postulaciones');
+    await waitFor(() => expect(document.querySelector('#cargos-postulaciones option'))
+      .toHaveAttribute('value', 'Operador de planta'));
+  });
+
+  it('filtra por la etiqueta de familia y permite quitarla', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    await screen.findByText('Camila Rojas');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Operativo' }));
+    await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(
+      'Pendiente',
+      expect.objectContaining({ familia: 'Operativo' }),
+    ));
+    expect(screen.getByText('Familia: Operativo')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar familia Operativo' }));
+    expect(screen.queryByText('Familia: Operativo')).not.toBeInTheDocument();
+  });
+
+  it('abre el detalle de la persona sin agregar otro botón a la fila', async () => {
+    api.listar.mockResolvedValue([postulacion({ mensaje: 'Disponibilidad inmediata', candidatoId: 'c1' })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Camila Rojas' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Camila Rojas' });
+    expect(dialogo).toHaveTextContent('camila@correo.test');
+    expect(dialogo).toHaveTextContent('Disponibilidad inmediata');
+    expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', '/candidatos/c1');
+  });
+
+  it('muestra el total cuando no hay más páginas', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+
+    expect(await screen.findByText('1–1 de 1')).toBeInTheDocument();
+  });
+
   it('muestra coincidencias y extracto del CV', async () => {
     api.listar.mockResolvedValue([postulacion({
       coincidencias: ['maquinaria', 'turnos'],
@@ -58,7 +107,7 @@ describe('PostulacionesPage', () => {
   });
 
   it('marca los CVs sin texto para revisión manual', async () => {
-    api.listar.mockResolvedValue([postulacion({ sinTexto: true })]);
+    api.listar.mockResolvedValue([postulacion({ sinTexto: true, cvUrl: 'https://example.com/cv.pdf' })]);
     renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
     expect(await screen.findByText('CV sin texto: revisar manual')).toBeInTheDocument();
   });
@@ -97,7 +146,7 @@ describe('PostulacionesPage', () => {
     const primera = Array.from({ length: 50 }, (_, i) => postulacion({ id: `p${i}`, nombre: `Persona ${i}` }));
     api.listar.mockImplementation((_estado, { offset }) => Promise.resolve(offset === 50 ? [postulacion()] : primera));
     renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
-    expect(await screen.findByText('50 pendientes en esta página')).toBeInTheDocument();
+    expect(await screen.findByText('Mostrando 50 postulaciones pendientes')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     expect(await screen.findByText('Camila Rojas')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
