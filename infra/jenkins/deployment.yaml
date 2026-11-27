@@ -57,7 +57,7 @@ spec:
             - name: tools
               mountPath: /opt/tools
         - name: kaniko-tools
-          image: gcr.io/kaniko-project/executor:v1.24.0-debug
+          image: gcr.io/kaniko-project/executor:v1.23.2-debug
           command:
             - /bin/sh
             - -c
