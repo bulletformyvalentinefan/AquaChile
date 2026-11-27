@@ -94,7 +94,7 @@ spec:
             runAsGroup: 0
           env:
             - name: JAVA_OPTS
-              value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
+              value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true -Djdk.lang.Process.launchMechanism=VFORK"
             - name: PATH
               value: "/opt/tools/bin:/opt/tools/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: GIT_EXEC_PATH
