@@ -13,7 +13,7 @@ spec:
     - name: node
       image: node:22-alpine
       command: ['/bin/sh', '-c', 'while true; do sleep 3600; done']
-      tty: true
+      tty: false
       workingDir: /home/jenkins/agent/workspace
       resources:
         requests:
@@ -25,7 +25,7 @@ spec:
     - name: kaniko
       image: gcr.io/kaniko-project/executor:v1.24.0-debug
       command: ['/bin/sh', '-c', 'while true; do sleep 3600; done']
-      tty: true
+      tty: false
       workingDir: /home/jenkins/agent/workspace
       resources:
         requests:
