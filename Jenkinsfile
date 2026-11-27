@@ -2,6 +2,7 @@ pipeline {
   agent {
     kubernetes {
       cloud 'k3s'
+      inheritFrom 'kaniko'
       label 'kaniko'
       defaultContainer 'node'
     }
