@@ -28,7 +28,6 @@ export const CANDIDATO: Candidato = {
   telefono: '+56 9 1111 1111',
   cargo: 'Operador de planta',
   familia: 'Operativo',
-  tags: [],
   creadoEn: '2026-10-01T00:00:00Z',
   actualizadoEn: '2026-10-01T00:00:00Z',
 };
@@ -225,9 +224,7 @@ export function reposEnMemoria(
     candidatos: {
       listar: async (f = {}) => {
         const q = f.q?.toLowerCase();
-        const tag = f.tag?.toLowerCase();
-        return candidatosDatos.filter((c) => (!q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
-          && (!tag || c.tags.includes(tag)))
+        return candidatosDatos.filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.correo.toLowerCase().includes(q))
           .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id.localeCompare(a.id))
           .slice(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 200));
       },

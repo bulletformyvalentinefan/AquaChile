@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiPostulaciones } from '../api/postulaciones';
-import { Alert, Button, Card, Chip, Empty, Kpi, LinkButton, PageHeader, toneEstado } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Kpi, LinkButton, PageHeader, capitalizar, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { fechaCorta } from '../lib/fechas';
 import type { ConfirmacionEntrevista, PanelDashboard, Postulacion, Rol } from '../lib/types';
@@ -250,7 +250,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
                   <td className="px-4 py-3 font-medium">{r.titulo}</td>
                   <td className="px-4 py-3 text-muted hidden sm:table-cell">{r.cargo}</td>
                   <td className="px-4 py-3">
-                    <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
+                    <Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip>
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums text-muted hidden sm:table-cell">{r.postulacionesNuevas ?? 0}</td>
                   <td className="px-4 py-3 text-right">

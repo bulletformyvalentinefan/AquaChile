@@ -21,7 +21,6 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
     items: [
       { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
       { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
-      { to: '/talento', label: 'Banco de talentos', icon: 'diversity_3', accion: 'verCandidatos' },
       { to: '/requisiciones', label: 'Requisiciones', icon: 'work', accion: 'gestionarRequisiciones' },
     ],
   },
@@ -48,7 +47,6 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
     titulo: 'Administración',
     items: [
       { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
-      { to: '/administracion/plantillas', label: 'Plantillas', icon: 'mail', accion: 'editarPlantillas' },
       { to: '/m365', label: 'Microsoft 365', icon: 'cloud', accion: 'configurarM365' },
     ],
   },

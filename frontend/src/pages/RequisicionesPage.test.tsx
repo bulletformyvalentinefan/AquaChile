@@ -18,4 +18,17 @@ describe('RequisicionesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     expect(screen.queryByText('Aún no hay requisiciones.')).not.toBeInTheDocument();
   });
+
+  it('muestra los estados con mayúscula inicial', async () => {
+    api.requisiciones.listar.mockResolvedValue([{
+      id: 'r1',
+      codigo: 'REQ-1',
+      titulo: 'Operador de planta',
+      cargo: 'Operador de planta',
+      plantaNombre: null,
+      estado: 'aprobada',
+    }]);
+    renderEn(<RequisicionesPage />, { ruta: '/requisiciones' });
+    expect(await screen.findByText('Aprobada')).toBeInTheDocument();
+  });
 });

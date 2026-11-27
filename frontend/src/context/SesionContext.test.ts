@@ -18,4 +18,11 @@ describe('permisos de acceso al asistente', () => {
     expect(puede('jefatura', 'editarSolicitud')).toBe(false);
     expect(puede('jefatura', 'editarEvaluacion')).toBe(false);
   });
+
+  it('deja los perfiles solo en admin y jefatura', () => {
+    expect(puede('admin', 'editarPerfiles')).toBe(true);
+    expect(puede('jefatura', 'editarPerfiles')).toBe(true);
+    expect(puede('analista', 'editarPerfiles')).toBe(false);
+    expect(puede('evaluador', 'editarPerfiles')).toBe(false);
+  });
 });

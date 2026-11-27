@@ -740,9 +740,14 @@ export function crearServicioAsistente({
       tipo: 'texto' | 'resultado' | 'error' | 'propuesta',
       propuesta?: PropuestaAccion,
     ): Promise<RespuestaAgente> {
+      // El detalle vive en la tarjeta de resultados; el texto no repite tablas.
+      const sinTablas = resultados.length
+        ? final.split('\n').filter((linea) => !/^\s*\|.*\|\s*$/.test(linea)).join('\n').trim()
+        : final;
+      const finalLimpio = sinTablas || 'Resultado listo. Revisa el detalle en la tarjeta de abajo.';
       const sugerencias = propuesta ? [] : sugerenciasDe(trazas, contexto);
       if (primeraVez && conversacion.contextoTipo === 'general') {
-        await conversaciones.renombrar(conversacion.id, tituloDeRespuesta(trazas, final));
+        await conversaciones.renombrar(conversacion.id, tituloDeRespuesta(trazas, finalLimpio));
       }
       const metadata = {
         herramientas: trazas,
@@ -754,7 +759,7 @@ export function crearServicioAsistente({
       const mensajeAsistente = await conversaciones.agregarMensaje({
         conversacionId: conversacion.id,
         rol: 'asistente',
-        texto: final,
+        texto: finalLimpio,
         tipo,
         metadata,
         aviso: aviso ?? null,
@@ -762,7 +767,7 @@ export function crearServicioAsistente({
       });
       await conversaciones.tocar(conversacion.id);
       return {
-        respuesta: final,
+        respuesta: finalLimpio,
         modelo,
         ...(aviso ? { aviso } : {}),
         mensajeUsuario,

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, JEFATURA, como, reposEnMemoria } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, reposEnMemoria } from '../../test/fakes.js';
 
 const cuerpo = {
   titulo: 'Operador de planta',
@@ -61,7 +61,16 @@ describe('S1 requisiciones', () => {
   it('versiona perfiles y no edita uno aprobado', async () => {
     const repos = reposEnMemoria();
     const app = crearApp(repos);
-    const perfil = await request(app).post('/api/perfiles').set(como(ANALISTA)).send({
+    // Lectura para evaluar; escritura solo admin y jefatura.
+    expect((await request(app).get('/api/perfiles').set(como(EVALUADORA))).status).toBe(200);
+    expect((await request(app).post('/api/perfiles').set(como(ANALISTA)).send({
+      cargo: 'Operador de planta',
+      familia: 'Operativo',
+      competencias: [],
+      tests: [],
+      preguntas: [],
+    })).status).toBe(403);
+    const perfil = await request(app).post('/api/perfiles').set(como(JEFATURA)).send({
       cargo: 'Operador de planta',
       familia: 'Operativo',
       competencias: ['Seguridad'],
@@ -70,7 +79,8 @@ describe('S1 requisiciones', () => {
     });
     expect(perfil.status).toBe(201);
     expect(perfil.body.version).toBe(1);
-    expect((await request(app).post(`/api/perfiles/${perfil.body.id}/aprobar`).set(como(ANALISTA)).send({})).body.estado).toBe('aprobado');
-    expect((await request(app).put(`/api/perfiles/${perfil.body.id}`).set(como(ANALISTA)).send({ cargo: 'Operador de planta', familia: 'Operativo' })).status).toBe(409);
+    expect((await request(app).get('/api/perfiles').set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).post(`/api/perfiles/${perfil.body.id}/aprobar`).set(como(JEFATURA)).send({})).body.estado).toBe('aprobado');
+    expect((await request(app).put(`/api/perfiles/${perfil.body.id}`).set(como(JEFATURA)).send({ cargo: 'Operador de planta', familia: 'Operativo' })).status).toBe(409);
   });
 });

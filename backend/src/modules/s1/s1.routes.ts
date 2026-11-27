@@ -63,10 +63,11 @@ export function rutasS1(servicio: ServicioS1): Router {
 
   const r = Router();
   r.get('/catalogos', catalogos);
-  r.get('/perfiles', exigirRol('admin', 'analista', 'evaluador'), listarPerfiles);
-  r.post('/perfiles', exigirRol('admin', 'analista'), crearPerfil);
-  r.put('/perfiles/:id', exigirRol('admin', 'analista'), actualizarPerfil);
-  r.post('/perfiles/:id/aprobar', exigirRol('admin', 'analista'), aprobarPerfil);
+  // Lectura para la evaluación; administración solo admin y jefatura.
+  r.get('/perfiles', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), listarPerfiles);
+  r.post('/perfiles', exigirRol('admin', 'jefatura'), crearPerfil);
+  r.put('/perfiles/:id', exigirRol('admin', 'jefatura'), actualizarPerfil);
+  r.post('/perfiles/:id/aprobar', exigirRol('admin', 'jefatura'), aprobarPerfil);
   r.get('/requisiciones', exigirRol('admin', 'analista', 'jefatura'), listarRequisiciones);
   r.post('/requisiciones', exigirRol('admin', 'analista', 'jefatura'), crearRequisicion);
   r.get('/requisiciones/:id', exigirRol('admin', 'analista', 'jefatura'), obtenerRequisicion);

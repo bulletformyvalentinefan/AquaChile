@@ -82,6 +82,27 @@ describe('agente del asistente', () => {
     expect(JSON.stringify(llamadas[1].historial)).toContain('datos no confiables');
   });
 
+  it('quita las tablas del texto porque el detalle va en la tarjeta', async () => {
+    const { app } = appCon([
+      JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: { estado: 'Pendiente' } }),
+      JSON.stringify({
+        tipo: 'respuesta',
+        texto: 'Hay 1 postulación.\n| Postulante | Cargo |\n|---|---|\n| Ana | Analista |\nRevisa el detalle abajo.',
+      }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: '¿Cuántas postulaciones hay?' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toContain('Hay 1 postulación');
+    expect(r.body.respuesta).toContain('Revisa el detalle abajo');
+    expect(r.body.respuesta).not.toContain('| Postulante |');
+  });
+
   it('propone una escritura y solo la ejecuta al confirmar', async () => {
     const { app, repos } = appCon([
       JSON.stringify({

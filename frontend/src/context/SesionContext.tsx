@@ -60,8 +60,7 @@ export type Accion =
   | 'configurarM365'
   | 'gestionarRequisiciones'
   | 'accionRequisicion'
-  | 'editarPerfiles'
-  | 'editarPlantillas';
+  | 'editarPerfiles';
 
 // Permisos por rol según el caso (sección 4.3). La UI oculta lo que el rol no puede hacer;
 // el backend también lo valida.
@@ -88,9 +87,9 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'crearCandidato':
     case 'editarCandidato':
     case 'revisarPostulaciones':
-    case 'editarPerfiles':
-    case 'editarPlantillas':
       return rol === 'admin' || rol === 'analista';
+    case 'editarPerfiles':
+      return rol === 'admin' || rol === 'jefatura';
     case 'agendarEntrevista':
       return rol === 'admin' || rol === 'analista';
     case 'gestionarRequisiciones':

@@ -13,7 +13,7 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 | Postulación pública y triaje | Implementado | `PostularPage`, `PostulacionesPage`, módulo `postulaciones` |
 | Candidatos y solicitudes | Implementado | `CandidatosPage`, `SolicitudesPage`, `SolicitudDetallePage` |
 | Evaluaciones | Implementado | `EvaluacionSeccion`, scorecard por competencias, módulo `evaluaciones` |
-| ATS básico | Implementado | Cierre con resultado, knockout, banco de talentos, origen/campaña, plantillas y métricas |
+| ATS básico | Implementado | Cierre con resultado, knockout, origen/campaña, plantillas y métricas |
 | Planner y SharePoint | Implementado | `PlannerPage`, `ArchivosPage`, módulo `m365` |
 | Correos y notificaciones | Implementado | módulo `notificaciones`, `avisos`, Brevo, `.ics`, campanita y preferencias |
 | Teams, transcripción e informe IA | Implementado | `m365.worker`, `MOTOR_INFORME_IA.md` |
@@ -43,10 +43,10 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 
 ## 4. Pruebas
 
-- **83 archivos y 503 pruebas en verde** (2026-11-25).
-- Backend: 36 archivos, 234 pruebas.
-- Frontend: 40 archivos, 219 pruebas.
-- Asistente: 7 archivos, 50 pruebas.
+- **85 archivos y 543 pruebas en verde** (2026-11-27).
+- Backend: 38 archivos, 252 pruebas.
+- Frontend: 40 archivos, 234 pruebas.
+- Asistente: 7 archivos, 57 pruebas.
 
 ```bash
 pnpm test

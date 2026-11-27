@@ -37,7 +37,7 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Portal de empleo | Listado público de vacantes publicadas, postulación ligada a la vacante y knockout automático. |
 | Perfiles de cargo | Competencias, tests y preguntas versionadas por cargo. |
 | Triaje | Bandeja de postulaciones, aceptación o rechazo, marca de filtro y origen/campaña. |
-| Candidatos | Registro, edición, búsqueda, tags de habilidades y banco de talentos. |
+| Candidatos | Registro, edición y búsqueda. |
 | Solicitudes | Creación, asignación masiva, estados, filtros, seguimiento y cierre con resultado. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y scorecard por competencias. |
 | Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
@@ -97,7 +97,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP; avisos internos en la campanita y correo alternativo configurable por usuario.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **87 archivos y 533 pruebas**; CI por paquete y `docs:check`.
+- **85 archivos y 543 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -175,9 +175,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **87 archivos y 533 pruebas en verde** al 2026-11-27.
-- **Frontend:** 42 archivos y 226 pruebas con Vitest y Testing Library.
-- **Backend:** 38 archivos y 250 pruebas con Vitest y Supertest.
+- **85 archivos y 543 pruebas en verde** al 2026-11-27.
+- **Frontend:** 40 archivos y 234 pruebas con Vitest y Testing Library.
+- **Backend:** 38 archivos y 252 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 57 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** Jenkins ejecuta los tests de frontend, backend y asistente; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
