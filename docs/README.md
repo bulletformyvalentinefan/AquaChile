@@ -28,7 +28,7 @@
 |---|---|
 | [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Capas, stack, modelo de datos, seguridad y límites |
 | [arquitectura/DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | CV, entrevista, informe y carpetas en SharePoint |
-| [despliegue/K3S.md](despliegue/K3S.md) | k3s, GHCR, Cloudflare Tunnel, Flux y operación |
+| [despliegue/K3S.md](despliegue/K3S.md) | k3s, Zot, Jenkins, Cloudflare Tunnel, Flux y operación |
 
 ## Asistente Salmi
 

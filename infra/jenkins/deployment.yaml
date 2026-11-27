@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkins
+  namespace: jenkins
+  labels:
+    app: jenkins
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: jenkins
+  template:
+    metadata:
+      labels:
+        app: jenkins
+    spec:
+      serviceAccountName: jenkins
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      initContainers:
+        - name: instalar-plugins
+          image: jenkins/jenkins:lts-jdk21
+          command:
+            - /bin/sh
+            - -c
+            - /usr/bin/jenkins-plugin-cli --plugin-file /var/jenkins_home/casc/plugins.txt --plugin-download-directory /var/jenkins_home/plugins
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          volumeMounts:
+            - name: jenkins-home
+              mountPath: /var/jenkins_home
+            - name: casc
+              mountPath: /var/jenkins_home/casc
+              readOnly: true
+      containers:
+        - name: jenkins
+          image: jenkins/jenkins:lts-jdk21
+          env:
+            - name: JAVA_OPTS
+              value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
+            - name: CASC_JENKINS_CONFIG
+              value: /var/jenkins_home/casc/jenkins.yaml
+            - name: JENKINS_ADMIN_ID
+              value: admin
+            - name: JENKINS_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-secrets
+                  key: JENKINS_ADMIN_PASSWORD
+            - name: GITHUB_DEPLOY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-secrets
+                  key: GITHUB_DEPLOY_KEY
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-secrets
+                  key: GITHUB_WEBHOOK_SECRET
+            - name: ZOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-secrets
+                  key: ZOT_USER
+            - name: ZOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-secrets
+                  key: ZOT_PASSWORD
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: jenkins-home
+              mountPath: /var/jenkins_home
+            - name: casc
+              mountPath: /var/jenkins_home/casc
+              readOnly: true
+      volumes:
+        - name: jenkins-home
+          persistentVolumeClaim:
+            claimName: jenkins-home
+        - name: casc
+          configMap:
+            name: jenkins-casc
