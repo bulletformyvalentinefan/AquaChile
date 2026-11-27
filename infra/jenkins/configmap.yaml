@@ -31,6 +31,12 @@ data:
         loggedInUsersCanDoAnything:
           allowAnonymousRead: false
 
+    tool:
+      git:
+        installations:
+          - name: Default
+            home: /opt/tools/bin/git
+
     credentials:
       system:
         domainCredentials:
