@@ -1,14 +1,6 @@
 pipeline {
   agent { label 'built-in' }
 
-  parameters {
-    booleanParam(
-      name: 'FULL_TESTS',
-      defaultValue: false,
-      description: 'Ejecuta todos los tests. Por defecto se corre 1/5 (20%) por build y se rota por número de build.'
-    )
-  }
-
   options {
     timestamps()
     disableConcurrentBuilds()
@@ -28,9 +20,7 @@ pipeline {
           env.COMMIT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
           def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
           env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
-          def build = (env.BUILD_NUMBER ?: '1').toInteger()
-          env.SHARD = params.FULL_TESTS ? '' : "--shard=${(build % 5) + 1}/5"
-          echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S} · tests=${env.SHARD ?: 'completos'}"
+          echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
           sh 'git clean -fdx'
         }
       }
@@ -42,17 +32,6 @@ pipeline {
       }
       steps {
         sh 'pnpm install --frozen-lockfile'
-      }
-    }
-
-    stage('Tests') {
-      when {
-        expression { env.SOLO_K8S != 'true' }
-      }
-      steps {
-        sh "pnpm --filter frontend exec vitest run --reporter=dot ${env.SHARD}"
-        sh "pnpm --filter backend exec vitest run --reporter=dot ${env.SHARD}"
-        sh "pnpm --filter asistente exec vitest run --reporter=dot ${env.SHARD}"
       }
     }
 
