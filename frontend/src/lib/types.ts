@@ -31,7 +31,6 @@ export interface Candidato {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo;
-  tags: string[];
   creadoEn: string;
   actualizadoEn: string;
 }
@@ -42,7 +41,6 @@ export interface NuevoCandidato {
   telefono: string;
   cargo: string;
   familia: FamiliaCargo | '';
-  tags: string[];
 }
 
 export interface Solicitud {
@@ -262,18 +260,6 @@ export interface Mensaje {
   metadata: Record<string, unknown>;
   creadoEn: string;
   enviadoEn: string | null;
-}
-
-export interface PlantillaMensajeVista {
-  clave: string;
-  nombre: string;
-  variables: string[];
-  ejemplo: string;
-  asunto: string;
-  cuerpo: string;
-  actualizadoEn: string;
-  actualizadoPor: string | null;
-  personalizada: boolean;
 }
 
 export interface EventoAuditoria {

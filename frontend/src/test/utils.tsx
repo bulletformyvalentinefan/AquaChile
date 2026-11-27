@@ -14,7 +14,6 @@ export const CANDIDATO: Candidato = {
   telefono: '+56 9 1111 1111',
   cargo: 'Operador de planta',
   familia: 'Operativo',
-  tags: [],
   creadoEn: '2026-10-01T00:00:00Z',
   actualizadoEn: '2026-10-01T00:00:00Z',
 };

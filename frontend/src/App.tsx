@@ -6,7 +6,6 @@ import { RutaPermitida } from './components/RutaPermitida';
 import { RutaPrivada } from './components/RutaPrivada';
 import { ArchivosPage } from './pages/ArchivosPage';
 import { AjustesPage } from './pages/AjustesPage';
-import { BancoTalentosPage } from './pages/BancoTalentosPage';
 import { AsistentePage } from './pages/AsistentePage';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
 import { CandidatosPage } from './pages/CandidatosPage';
@@ -19,7 +18,6 @@ import { LoginPage } from './pages/LoginPage';
 import { M365Page } from './pages/M365Page';
 import { MiPostulacionPage } from './pages/MiPostulacionPage';
 import { PerfilesPage } from './pages/PerfilesPage';
-import { PlantillasPage } from './pages/PlantillasPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { PostularPage } from './pages/PostularPage';
 import { PostulacionesPage } from './pages/PostulacionesPage';
@@ -77,7 +75,6 @@ export function App() {
       <Route element={<Interno />}>
         <Route path="/panel" element={<RutaPermitida accion="verPanel"><InicioPage /></RutaPermitida>} />
         <Route path="/candidatos" element={<RutaPermitida accion="verCandidatos"><CandidatosPage /></RutaPermitida>} />
-        <Route path="/talento" element={<RutaPermitida accion="verCandidatos"><BancoTalentosPage /></RutaPermitida>} />
         <Route path="/candidatos/nuevo" element={<RutaPermitida accion="crearCandidato"><CandidatoFormPage /></RutaPermitida>} />
         <Route path="/candidatos/:id" element={<RutaPermitida accion="verCandidatos"><ExpedientePage /></RutaPermitida>} />
         <Route path="/candidatos/:id/editar" element={<RutaPermitida accion="editarCandidato"><CandidatoFormPage /></RutaPermitida>} />
@@ -85,7 +82,6 @@ export function App() {
         <Route path="/requisiciones/nueva" element={<RutaPermitida accion="gestionarRequisiciones"><RequisicionFormPage /></RutaPermitida>} />
         <Route path="/requisiciones/:id" element={<RutaPermitida accion="gestionarRequisiciones"><RequisicionDetallePage /></RutaPermitida>} />
         <Route path="/administracion/perfiles" element={<RutaPermitida accion="editarPerfiles"><PerfilesPage /></RutaPermitida>} />
-        <Route path="/administracion/plantillas" element={<RutaPermitida accion="editarPlantillas"><PlantillasPage /></RutaPermitida>} />
         <Route path="/solicitudes" element={<RutaPermitida accion="verSolicitudes"><SolicitudesPage /></RutaPermitida>} />
         <Route path="/solicitudes/nueva" element={<RutaPermitida accion="crearSolicitud"><SolicitudNuevaPage /></RutaPermitida>} />
         <Route path="/solicitudes/:id" element={<RutaPermitida accion="verSolicitudes"><SolicitudDetallePage /></RutaPermitida>} />

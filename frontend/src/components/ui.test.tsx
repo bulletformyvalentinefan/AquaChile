@@ -1,6 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Button, toneEstado } from './ui';
+import { Button, capitalizar, toneEstado } from './ui';
+
+describe('capitalizar', () => {
+  it('deja el estado visible con mayúscula inicial', () => {
+    expect(capitalizar('aprobada')).toBe('Aprobada');
+    expect(capitalizar('')).toBe('');
+  });
+});
 
 describe('toneEstado', () => {
   it('asigna un tono semántico por estado sin distinguir mayúsculas', () => {

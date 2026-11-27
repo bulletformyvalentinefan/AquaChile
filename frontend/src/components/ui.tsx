@@ -126,6 +126,11 @@ const CHIP_TONE: Record<ChipTone, string> = {
   rechazo: 'bg-rechazo text-ink border-rechazo',
 };
 
+// Los estados se guardan en minúscula, pero se muestran con mayúscula inicial.
+export function capitalizar(texto: string): string {
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
+
 // Mismo estado, mismo color en toda la consola.
 export function toneEstado(estado: string): ChipTone {
   const clave = estado.trim().toLowerCase();

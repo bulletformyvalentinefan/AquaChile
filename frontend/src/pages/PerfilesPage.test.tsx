@@ -22,4 +22,9 @@ describe('PerfilesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     expect(screen.queryByText('Sin perfiles.')).not.toBeInTheDocument();
   });
+
+  it('permite crear perfiles a jefatura', async () => {
+    renderEn(<PerfilesPage />, { ruta: '/administracion/perfiles', rol: 'jefatura' });
+    expect(await screen.findByRole('button', { name: 'Crear perfil' })).toBeEnabled();
+  });
 });

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, Chip, Empty, LinkButton, PageHeader, Select, toneEstado } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, LinkButton, PageHeader, Select, capitalizar, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -49,7 +49,7 @@ export function RequisicionesPage() {
                     <Link to={`/requisiciones/${r.id}`} className="font-medium text-ink hover:underline">{r.titulo}</Link>
                     <p className="mt-1 text-[12px] text-muted">{r.cargo} · {r.plantaNombre ?? 'Sin planta'}</p>
                   </div>
-                  <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
+                  <Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip>
                 </div>
                 <div className="mt-3 border-t border-line pt-3 text-right text-[12px]">
                   <LinkButton to={`/requisiciones/${r.id}`}>Ver detalle</LinkButton>
@@ -78,7 +78,7 @@ export function RequisicionesPage() {
                   <td className="px-4 py-3 font-medium">{r.titulo}</td>
                   <td className="px-4 py-3">{r.cargo}</td>
                   <td className="px-4 py-3 text-muted">{r.plantaNombre ?? '—'}</td>
-                  <td className="px-4 py-3"><Chip tone={toneEstado(r.estado)}>{r.estado}</Chip></td>
+                  <td className="px-4 py-3"><Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip></td>
                   <td className="px-4 py-3 text-right"><LinkButton to={`/requisiciones/${r.id}`}>Ver</LinkButton></td>
                 </tr>
               ))}
@@ -96,7 +96,7 @@ export function FiltroEstadoRequisicion({ valor, cambiar }: { valor: EstadoRequi
   return (
     <Select aria-label="Filtrar requisiciones" value={valor} onChange={(e) => cambiar(e.target.value as EstadoRequisicion | '')} className="!h-9 !w-auto">
       <option value="">Todos los estados</option>
-      {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
+      {ESTADOS.map((e) => <option key={e} value={e}>{capitalizar(e)}</option>)}
     </Select>
   );
 }

@@ -2,7 +2,7 @@
 
 **Última verificación:** 2026-11-27.
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
-**Resultado:** 87 archivos y 533 pruebas en verde.
+**Resultado:** 85 archivos y 543 pruebas en verde.
 
 Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
 
@@ -10,10 +10,10 @@ Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta
 
 | Paquete | Herramientas | Archivos | Pruebas |
 |---|---|---|---|
-| Frontend | Vitest, Testing Library, jsdom | 42 | 226 |
-| Backend | Vitest, Supertest, repositorios en memoria | 38 | 250 |
+| Frontend | Vitest, Testing Library, jsdom | 40 | 234 |
+| Backend | Vitest, Supertest, repositorios en memoria | 38 | 252 |
 | Asistente | Vitest, Supertest | 7 | 57 |
-| **Total** | | **87** | **533** |
+| **Total** | | **85** | **543** |
 
 ```bash
 pnpm -r --workspace-concurrency=1 test
@@ -68,8 +68,6 @@ pnpm --filter frontend test:coverage
 | `src/pages/PostularPage.test.tsx` | Formulario público, validaciones y consentimiento. |
 | `src/pages/PlannerPage.test.tsx` | Tablero, filtros y movimiento de etapas. |
 | `src/pages/ArchivosPage.test.tsx` | Carpetas, carga y descarga de documentos. |
-| `src/pages/BancoTalentosPage.test.tsx` | Listado de candidatos y tags del banco de talentos. |
-| `src/pages/PlantillasPage.test.tsx` | Listado y guardado de plantillas editables. |
 | `src/context/SesionContext.test.ts` | Acceso a Salmi para los 4 roles y lectura de jefatura. |
 | `src/pages/SolicitudDetallePage.test.tsx` | Detalle, gestión, evaluación y confirmación de entrevista. |
 | `src/pages/SolicitudesPage.test.tsx` | Listado, filtros, vistas guardadas, asignación masiva y enlaces. |

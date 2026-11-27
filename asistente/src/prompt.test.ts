@@ -90,6 +90,8 @@ describe('delimitadores del perfil', () => {
     expect(sistema).toMatch(/ordenar por antigüedad/i);
     expect(sistema).toContain('listar_solicitudes');
     expect(sistema).toContain('buscar_postulacion');
+    expect(sistema).toMatch(/no incluyas tablas/i);
+    expect(sistema).toMatch(/tarjeta de resultados/i);
     expect(mensajes.some((m) => /FECHA ACTUAL \(Chile\)/.test(m.content))).toBe(true);
     expect(mensajes.some((m) => m.content.startsWith('MAPA DE LA CONSOLA'))).toBe(true);
   });
