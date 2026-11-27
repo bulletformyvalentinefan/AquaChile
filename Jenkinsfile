@@ -21,6 +21,7 @@ pipeline {
           def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
           env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
           echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
+          sh 'git clean -fdx'
         }
       }
     }
@@ -107,9 +108,6 @@ pipeline {
     }
     failure {
       echo 'Build fallido. Revisa los logs antes de reintentar.'
-    }
-    always {
-      cleanWs()
     }
   }
 }
