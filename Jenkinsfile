@@ -2,9 +2,39 @@ pipeline {
   agent {
     kubernetes {
       cloud 'k3s'
-      inheritFrom 'kaniko'
       label 'kaniko'
       defaultContainer 'node'
+      yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-agent
+  containers:
+    - name: node
+      image: node:22-alpine
+      command: ['cat']
+      tty: true
+      workingDir: /home/jenkins/agent/workspace
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.24.0-debug
+      command: ['cat']
+      tty: true
+      workingDir: /home/jenkins/agent/workspace
+      resources:
+        requests:
+          cpu: 500m
+          memory: 1Gi
+        limits:
+          cpu: "2"
+          memory: 2Gi
+"""
     }
   }
 
