@@ -74,26 +74,23 @@ pipeline {
             printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$AUTH" > "$HOME/.docker/config.json"
             chmod 600 "$HOME/.docker/config.json"
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
-              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/backend/Dockerfile" \
               --destination="${REGISTRY}/aquachile-api:${TAG}" \
               --insecure --insecure-pull \
               --snapshot-mode=redo
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
-              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
               --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
               --destination="${REGISTRY}/aquachile-web:${TAG}" \
               --insecure --insecure-pull \
               --snapshot-mode=redo
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
-              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
               --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
               --insecure --insecure-pull \
