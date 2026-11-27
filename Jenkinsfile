@@ -81,6 +81,8 @@ pipeline {
               --dockerfile="${WORKSPACE}/backend/Dockerfile" \
               --destination="${REGISTRY}/aquachile-api:${TAG}" \
               --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
             /kaniko/executor \
@@ -89,6 +91,8 @@ pipeline {
               --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
               --destination="${REGISTRY}/aquachile-web:${TAG}" \
               --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
             /kaniko/executor \
@@ -96,6 +100,8 @@ pipeline {
               --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
               --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
               --insecure --insecure-pull \
+              --registry-username="${ZOT_USER}" \
+              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
           '''
         }
