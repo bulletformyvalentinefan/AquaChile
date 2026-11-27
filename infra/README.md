@@ -27,6 +27,12 @@ Namespace: `registry`.
 
 ### Crear el Secret de autenticación
 
+Crea el namespace del registry:
+
+```bash
+kubectl create namespace registry --dry-run=client -o yaml | kubectl apply -f -
+```
+
 Genera una contraseña y su hash bcrypt:
 
 ```bash
@@ -46,12 +52,7 @@ rm -f /tmp/zot-htpasswd
 Este paso requiere `sudo` y reinicia k3s:
 
 ```bash
-sudo tee /etc/rancher/k3s/registries.yaml >/dev/null <<'EOF'
-mirrors:
-  "10.20.0.8:30500":
-    endpoint:
-      - "http://10.20.0.8:30500"
-EOF
+sudo install -m 600 infra/registry/registries.yaml /etc/rancher/k3s/registries.yaml
 sudo systemctl restart k3s
 ```
 
@@ -87,7 +88,14 @@ Namespace: `jenkins`.
 
 ### Crear el Secret de Jenkins
 
-Antes de aplicar los manifiestos:
+Primero crea los namespaces:
+
+```bash
+kubectl create namespace registry --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace jenkins --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Luego el Secret:
 
 ```bash
 read -rsp "Password admin de Jenkins: " JENKINS_ADMIN_PASSWORD; echo

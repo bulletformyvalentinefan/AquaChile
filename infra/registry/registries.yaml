@@ -1,0 +1,6 @@
+# Configuración del host k3s, no un recurso de Kubernetes.
+# Copiar a /etc/rancher/k3s/registries.yaml y reiniciar k3s.
+mirrors:
+  "10.20.0.8:30500":
+    endpoint:
+      - "http://10.20.0.8:30500"
