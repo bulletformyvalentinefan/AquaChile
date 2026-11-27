@@ -95,10 +95,6 @@ data:
                   id: "k3s-sa"
                   description: "Service account para crear agentes en k3s"
 
-    gitHostKeyVerificationConfiguration:
-      sshHostKeyVerificationStrategy:
-        acceptFirstConnectionStrategy: {}
-
     unclassified:
       location:
         url: "https://jenkins.plop.blog/"

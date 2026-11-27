@@ -6,6 +6,7 @@ resources:
   - rbac.yaml
   - pvc.yaml
   - configmap.yaml
+  - init-configmap.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
