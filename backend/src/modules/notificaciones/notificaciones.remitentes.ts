@@ -10,6 +10,7 @@ export function remitenteDe(plantilla: PlantillaMensaje): string {
     case 'recordatorio_entrevista':
       return 'entrevistas';
     case 'informacion_adicional':
+    case 'mensaje_candidato':
       return 'documentacion';
     case 'soporte_solicitud':
     case 'soporte_recibido':

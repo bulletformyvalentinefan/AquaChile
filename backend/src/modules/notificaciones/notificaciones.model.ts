@@ -18,6 +18,8 @@ export const PLANTILLAS = [
   'alerta_correos',
   'evaluacion_completada',
   'informe_enviado',
+  'aviso_interno',
+  'mensaje_candidato',
 ] as const;
 export type PlantillaMensaje = (typeof PLANTILLAS)[number];
 

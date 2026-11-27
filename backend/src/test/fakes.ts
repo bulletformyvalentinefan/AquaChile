@@ -11,6 +11,7 @@ import type { PlantillaMensajeEditada } from '../modules/notificaciones/plantill
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Cargo, PerfilCargo, Requisicion } from '../modules/s1/s1.model.js';
 import type { EventoAuditoria } from '../modules/auditoria/auditoria.repository.js';
+import type { Aviso, PreferenciasAviso } from '../modules/avisos/avisos.model.js';
 import type { AccesoCandidato, Derecho } from '../modules/portal/portal.repository.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
@@ -163,6 +164,8 @@ export function reposEnMemoria(
   m365Datos: WorkspaceM365 | null;
   outboxDatos: EntradaOutbox[];
   eventos: EventoAuditoria[];
+  avisosDatos: Aviso[];
+  preferenciasAvisos: Map<string, PreferenciasAviso>;
 } {
   const datos = [...inicial];
   let workspaceM365: WorkspaceM365 | null = null;
@@ -170,6 +173,8 @@ export function reposEnMemoria(
   const outboxDatos: EntradaOutbox[] = [];
   const mensajesCola: Mensaje[] = [];
   const plantillasDatos: PlantillaMensajeEditada[] = [];
+  const avisosDatos: Aviso[] = [];
+  const preferenciasAvisos = new Map<string, PreferenciasAviso>();
   const plantas = [{ id: 'a0000000-0000-4000-8000-000000000001', nombre: 'Puerto Montt' }];
   const familias = [{ id: 'b0000000-0000-4000-8000-000000000001', nombre: 'Operativo' }];
   const cargos: Cargo[] = [];
@@ -194,6 +199,7 @@ export function reposEnMemoria(
   let nDocumento = documentosDatos.length;
   let nConversacion = conversacionesDatos.length;
   let nMensaje = mensajesDatos.length;
+  let nAviso = 0;
   return {
     datos,
     candidatosDatos,
@@ -553,6 +559,58 @@ export function reposEnMemoria(
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,
       obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,
+    },
+    avisosDatos,
+    preferenciasAvisos,
+    avisos: {
+      async crear(d) {
+        if (d.clave && avisosDatos.some((a) => a.usuarioId === d.usuarioId && a.clave === d.clave)) return null;
+        nAviso += 1;
+        const aviso: Aviso = {
+          id: `a1000000-0000-4000-8000-${String(nAviso).padStart(12, '0')}`,
+          usuarioId: d.usuarioId,
+          tipo: d.tipo,
+          titulo: d.titulo,
+          cuerpo: d.cuerpo ?? '',
+          enlace: d.enlace ?? null,
+          leida: false,
+          clave: d.clave ?? null,
+          creadoEn: '2026-11-27T00:00:00Z',
+        };
+        avisosDatos.push(aviso);
+        return aviso;
+      },
+      listar: async (usuarioId, limite = 20) =>
+        avisosDatos
+          .filter((a) => a.usuarioId === usuarioId)
+          .sort((a, b) => Number(a.leida) - Number(b.leida))
+          .slice(0, limite),
+      resumen: async (usuarioId) => ({
+        noLeidos: avisosDatos.filter((a) => a.usuarioId === usuarioId && !a.leida).length,
+        total: avisosDatos.filter((a) => a.usuarioId === usuarioId).length,
+      }),
+      marcarLeida: async (id, usuarioId) => {
+        const aviso = avisosDatos.find((a) => a.id === id && a.usuarioId === usuarioId);
+        if (!aviso) return false;
+        aviso.leida = true;
+        return true;
+      },
+      marcarTodas: async (usuarioId) => {
+        let total = 0;
+        for (const aviso of avisosDatos) {
+          if (aviso.usuarioId === usuarioId && !aviso.leida) {
+            aviso.leida = true;
+            total += 1;
+          }
+        }
+        return total;
+      },
+      preferencias: async (usuarioId) =>
+        preferenciasAvisos.get(usuarioId) ?? { campanita: true, correo: true, correoDestino: null },
+      guardarPreferencias: async (usuarioId, datos) => {
+        preferenciasAvisos.set(usuarioId, datos);
+        return datos;
+      },
     },
     m365: {
       obtener: async () => workspaceM365,

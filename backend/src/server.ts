@@ -27,6 +27,7 @@ import { crearRepoPortal } from './modules/portal/portal.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
+import { crearRepoAvisos } from './modules/avisos/avisos.repository.js';
 
 const repoM365 = crearRepoM365(consultar);
 const outbox = crearRepoOutbox(consultar);
@@ -37,6 +38,7 @@ const auditoria = crearRepoAuditoria(consultar);
 const expediente = crearRepoExpediente(consultar);
 const portal = crearRepoPortal(consultar);
 const solicitudes = crearRepoSolicitudes(consultar);
+const avisos = crearRepoAvisos(consultar);
 const notificaciones = crearServicioNotificaciones({
   repo: mensajes,
   proveedor: crearProveedorCorreo({
@@ -103,6 +105,7 @@ const app = crearApp(
     outbox,
     mensajes,
     plantillas,
+    avisos,
     s1,
     auditoria,
     expediente,

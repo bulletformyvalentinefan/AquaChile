@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Avisos internos y comunicación con postulantes] — 2026-11-27
+
+### Added
+- Campanita en el header con avisos por rol, contador de no leídos y marca de leída.
+- Preferencias por usuario en `/ajustes`: campanita, correo y dirección alternativa.
+- Aviso al analista y a la jefatura dueña de la requisición al recibir una postulación.
+- Avisos de asignación, entrevista e informe enviado, con deduplicación por evento.
+- Correo libre al postulante desde la pestaña Comunicaciones.
+- Salmi recibe los avisos sin leer como recordatorios del sistema, sin nombres de candidatos.
+
+### Verification
+- Backend: 250 pruebas. Frontend: 226 pruebas. Asistente: 57 pruebas.
+
+---
+
 ## [Revisión móvil de landing y dashboard] — 2026-11-25
 
 ### Fixed

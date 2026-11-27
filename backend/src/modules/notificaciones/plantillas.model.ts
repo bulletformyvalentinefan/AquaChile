@@ -49,6 +49,18 @@ export const PLANTILLAS_EDITABLES = [
     variables: ['nombre', 'cargo', 'detalle', 'documentos'],
     ejemplo: 'Hola {{nombre}},\n\nNecesitamos más antecedentes para {{cargo}}.\n{{detalle}}',
   },
+  {
+    clave: 'aviso_interno',
+    nombre: 'Aviso interno',
+    variables: ['asunto', 'mensaje'],
+    ejemplo: '{{asunto}}\n\n{{mensaje}}',
+  },
+  {
+    clave: 'mensaje_candidato',
+    nombre: 'Mensaje al postulante',
+    variables: ['nombre', 'cargo', 'asunto', 'mensaje'],
+    ejemplo: 'Hola {{nombre}},\n\n{{mensaje}}\n\nQuedamos atentos.',
+  },
 ] as const;
 
 export type ClavePlantillaEditable = (typeof PLANTILLAS_EDITABLES)[number]['clave'];

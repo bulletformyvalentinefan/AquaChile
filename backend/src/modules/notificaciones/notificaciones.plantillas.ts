@@ -216,5 +216,21 @@ export function construirMensaje(
           datos.responsable ? `Quedó a cargo de ${datos.responsable}.` : '',
         ].filter(Boolean).join('\n'),
       };
+    case 'aviso_interno':
+      return {
+        asunto: datos.asunto || 'Aviso de la consola',
+        cuerpo: datos.mensaje ?? '',
+      };
+    case 'mensaje_candidato':
+      return {
+        asunto: datos.asunto || `Mensaje sobre tu postulación a ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          datos.mensaje ?? '',
+          '',
+          'Quedamos atentos. Puedes responder a este correo.',
+        ].join('\n'),
+      };
   }
 }

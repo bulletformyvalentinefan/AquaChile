@@ -2,6 +2,7 @@
 import { type ReactNode, useRef } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
+import { AvisosBell } from './AvisosBell';
 import { Avatar, Button } from './ui';
 
 interface NavItem {
@@ -40,6 +41,7 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
     items: [
       { to: '/archivos', label: 'Archivos', icon: 'folder', accion: 'verArchivos' },
       { to: '/asistente', label: 'Asistente', icon: 'smart_toy', accion: 'verAsistente' },
+      { to: '/ajustes', label: 'Ajustes', icon: 'notifications', accion: 'verAjustes' },
     ],
   },
   {
@@ -130,7 +132,10 @@ export function Layout({ children }: { children: ReactNode }) {
                 + Nueva Solicitud
               </Button>
             )}
-            <details ref={menuRef} className="relative ml-auto md:hidden">
+            <div className="ml-auto">
+              <AvisosBell />
+            </div>
+            <details ref={menuRef} className="relative md:hidden">
               <summary
                 aria-label="Abrir menú principal"
                 className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-[10px] border border-line bg-paper px-3 text-[12px] font-medium text-ink [&::-webkit-details-marker]:hidden"

@@ -46,6 +46,9 @@ import type { RepoS1 } from './modules/s1/s1.repository.js';
 import { rutasPublicasEmpleos, rutasS1 } from './modules/s1/s1.routes.js';
 import { crearServicioAuditoria } from './modules/auditoria/auditoria.service.js';
 import type { RepoAuditoria } from './modules/auditoria/auditoria.repository.js';
+import { crearServicioAvisos } from './modules/avisos/avisos.service.js';
+import type { RepoAvisos } from './modules/avisos/avisos.repository.js';
+import { rutasAvisos } from './modules/avisos/avisos.routes.js';
 import type { RepoExpediente } from './modules/expediente/expediente.repository.js';
 import { crearServicioExpediente } from './modules/expediente/expediente.service.js';
 import { rutasExpediente } from './modules/expediente/expediente.routes.js';
@@ -78,6 +81,7 @@ export interface Repositorios {
   outbox: RepoOutbox;
   mensajes: RepoMensajes;
   plantillas: RepoPlantillas;
+  avisos: RepoAvisos;
   s1: RepoS1;
   auditoria: RepoAuditoria;
   expediente: RepoExpediente;
@@ -191,6 +195,12 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     solicitudes: repos.solicitudes,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
+  const avisos = crearServicioAvisos({
+    repo: repos.avisos,
+    usuarios: repos.usuarios,
+    notificaciones,
+    appUrl: config.appUrl,
+  });
   const s1 = crearServicioS1(repos.s1, auditoria);
   const expediente = crearServicioExpediente(repos.expediente, auditoria);
   const portal = crearServicioPortal(repos.portal);
@@ -222,6 +232,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const servicioSolicitudes = crearServicioSolicitudes({
     ...repos,
     notificaciones,
+    avisos,
     auditoria,
     m365: servicioM365,
     organizadorCorreo: config.mailOrganizador,
@@ -231,6 +242,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     ...repos,
     documentos: servicioDocumentos,
     notificaciones,
+    avisos,
     auditoria,
     m365: servicioM365,
     portal,
@@ -258,6 +270,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     acciones: repos.acciones,
     herramientas: herramientasAsistente,
     auditoria,
+    avisos,
   });
 
   app.use('/api/asistente', rutasAsistente(servicioAsistente));
@@ -278,6 +291,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api/estadisticas', exigirSesion, rutasEstadisticas(repos.estadisticas));
   app.use('/api/postulaciones', exigirSesion, rutasPostulaciones(servicioPostulaciones));
   app.use('/api/notificaciones', exigirSesion, rutasNotificaciones(notificaciones));
+  app.use('/api/avisos', exigirSesion, rutasAvisos(avisos));
   app.use('/api/plantillas', rutasPlantillas(crearServicioPlantillas(repos.plantillas)));
   app.use('/api/m365', exigirSesion, rutasM365(servicioM365));
 
