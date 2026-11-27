@@ -75,7 +75,7 @@ spec:
           command:
             - /bin/sh
             - -c
-            - apk add --no-cache git >/dev/null && exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
+            - (command -v apk >/dev/null && apk add --no-cache git || (command -v apt-get >/dev/null && apt-get update && apt-get install -y git)) >/dev/null 2>&1; exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
           securityContext:
             runAsUser: 0
             runAsGroup: 0
