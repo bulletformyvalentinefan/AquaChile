@@ -8,10 +8,18 @@ const m365 = vi.hoisted(() => ({ tablero: vi.fn(), agendar: vi.fn(), reuniones: 
 const solicitudes = vi.hoisted(() => ({ moverPlanner: vi.fn(), actualizar: vi.fn(), obtener: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const documentos = vi.hoisted(() => ({ listar: vi.fn() }));
+const google = vi.hoisted(() => ({
+  cargarGoogleCalendar: vi.fn(),
+  crearEventoGoogle: vi.fn(),
+  idEventoGoogle: vi.fn(),
+  leerConexionGoogle: vi.fn(),
+  solicitarTokenGoogle: vi.fn(),
+}));
 vi.mock('../api/m365', () => ({ apiM365: m365 }));
 vi.mock('../api/solicitudes', () => ({ apiSolicitudes: solicitudes }));
 vi.mock('../api/usuarios', () => ({ apiUsuarios: usuarios }));
 vi.mock('../api/documentos', () => ({ apiDocumentos: documentos }));
+vi.mock('../api/googleCalendar', () => google);
 
 const tarea = {
   id: 't1',
@@ -55,6 +63,11 @@ beforeEach(() => {
   solicitudes.obtener.mockResolvedValue({ id: 's1', observaciones: 'Notas', candidatoNombre: 'Pedro Ficticio' });
   documentos.listar.mockResolvedValue([]);
   usuarios.listar.mockResolvedValue([{ id: 'u1', nombre: 'Elena', correo: 'e@demo.cl', rol: 'evaluador' }]);
+  google.cargarGoogleCalendar.mockResolvedValue(undefined);
+  google.crearEventoGoogle.mockResolvedValue('https://calendar.google.com/event?eid=x');
+  google.idEventoGoogle.mockReturnValue('ac00000000000040008000000000000001');
+  google.leerConexionGoogle.mockReturnValue(null);
+  google.solicitarTokenGoogle.mockResolvedValue('token');
 });
 
 describe('PlannerPage', () => {
@@ -137,6 +150,37 @@ describe('PlannerPage', () => {
     fireEvent.change(screen.getByLabelText('Hora de entrevista'), { target: { value: '10:00' } });
     await userEvent.click(screen.getByRole('button', { name: 'Crear reunión de Teams' }));
     await waitFor(() => expect(m365.agendar).toHaveBeenCalledWith('s1', '2026-11-25', '10:00'));
+  });
+
+  it('agrega la entrevista al Google Calendar de quien agenda', async () => {
+    google.leerConexionGoogle.mockReturnValue({
+      email: 'ana@demo.cl',
+      resumen: 'Calendario de Ana',
+      conectadoEn: '2026-11-27T00:00:00Z',
+    });
+    renderEn(<PlannerPage />, { ruta: '/planner' });
+    const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;
+    fireEvent.dragStart(tarjeta, { dataTransfer: { setData: vi.fn(), effectAllowed: '' } });
+    fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!, { dataTransfer: { getData: () => 't1' } });
+    fireEvent.change(await screen.findByLabelText('Fecha de entrevista'), { target: { value: '2026-11-25' } });
+    fireEvent.change(screen.getByLabelText('Hora de entrevista'), { target: { value: '10:00' } });
+    expect(screen.getByRole('checkbox', { name: /Añadir también a mi Google Calendar/ })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Crear reunión de Teams' }));
+
+    await waitFor(() => expect(google.crearEventoGoogle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 's1',
+        fecha: '2026-11-25',
+        hora: '10:00',
+        ubicacion: 'https://teams/join',
+      }),
+      'token',
+    ));
+    await waitFor(() => expect(solicitudes.actualizar).toHaveBeenCalledWith('s1', expect.objectContaining({
+      calendarEventUrl: 'https://calendar.google.com/event?eid=x',
+      googleEventId: 'ac00000000000040008000000000000001',
+    })));
   });
 
   it('el evaluador no puede agendar ni asignar', async () => {

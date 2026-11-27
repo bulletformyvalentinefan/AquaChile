@@ -1,5 +1,7 @@
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events.owned';
 const EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const CALENDARIO = 'https://www.googleapis.com/calendar/v3/calendars/primary';
+const CLAVE_CONEXION = 'aquachile.googleCalendar';
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID?.trim() ?? '';
 export const ZONA_ENTREVISTA = 'America/Santiago';
 
@@ -46,7 +48,7 @@ export function cargarGoogleCalendar(): Promise<void> {
 }
 
 // Debe ejecutarse directamente desde el clic para que el navegador permita el popup.
-function pedirToken(): Promise<string> {
+function pedirToken(prompt: 'select_account' | ''): Promise<string> {
   return new Promise((resolve, reject) => {
     const oauth = oauthGoogle();
     if (!oauth || !GOOGLE_CLIENT_ID) {
@@ -62,37 +64,126 @@ function pedirToken(): Promise<string> {
         else reject(new Error('Autoriza el acceso al calendario para crear el evento.'));
       },
       error_callback: () => reject(new Error('No se completó la conexión con Google. Vuelve a intentarlo.')),
-    }).requestAccessToken({ prompt: 'select_account' });
+    }).requestAccessToken({ prompt });
   });
+}
+
+export interface ConexionGoogle {
+  email: string;
+  resumen: string;
+  conectadoEn: string;
+}
+
+function claveConexion(usuarioId: string): string {
+  return `${CLAVE_CONEXION}.${usuarioId}`;
+}
+
+export function leerConexionGoogle(usuarioId: string): ConexionGoogle | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const crudo = window.localStorage.getItem(claveConexion(usuarioId));
+    if (!crudo) return null;
+    const datos = JSON.parse(crudo) as Partial<ConexionGoogle>;
+    if (!datos.email) return null;
+    return {
+      email: datos.email,
+      resumen: datos.resumen ?? 'Calendario principal',
+      conectadoEn: datos.conectadoEn ?? '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function guardarConexionGoogle(usuarioId: string, conexion: ConexionGoogle): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(claveConexion(usuarioId), JSON.stringify(conexion));
+  } catch {
+    // Sin almacenamiento local la conexión dura solo esta sesión.
+  }
+}
+
+export function borrarConexionGoogle(usuarioId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(claveConexion(usuarioId));
+  } catch {
+    // Nada que borrar.
+  }
+}
+
+// Conecta la cuenta de Google del usuario y recuerda el calendario elegido.
+export async function conectarGoogleCalendar(usuarioId: string): Promise<ConexionGoogle> {
+  if (!oauthGoogle()) await cargarGoogleCalendar();
+  const token = await pedirToken('select_account');
+  const respuesta = await fetch(CALENDARIO, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!respuesta.ok) throw new Error('No se pudo leer tu calendario de Google.');
+  const calendario = await respuesta.json() as { id?: string; summary?: string };
+  if (!calendario.id) throw new Error('Google no devolvió el correo del calendario.');
+  const conexion: ConexionGoogle = {
+    email: calendario.id,
+    resumen: calendario.summary ?? 'Calendario principal',
+    conectadoEn: new Date().toISOString(),
+  };
+  guardarConexionGoogle(usuarioId, conexion);
+  return conexion;
+}
+
+// Token nuevo para el flujo de agendamiento. Se llama antes del primer await
+// para que el popup siga considerado una acción del usuario.
+export function solicitarTokenGoogle(): Promise<string> {
+  if (!oauthGoogle()) return Promise.reject(new Error('Google Calendar aún se está preparando. Vuelve a intentarlo.'));
+  return pedirToken('');
 }
 
 export interface EntrevistaCalendar {
   id: string;
   fecha: string;
   hora: string;
+  resumen?: string;
+  descripcion?: string;
+  ubicacion?: string;
 }
 
-export async function crearEventoGoogle({ id, fecha, hora }: EntrevistaCalendar): Promise<string> {
+// ID estable por solicitud: reintentar o reagendar actualiza el mismo evento.
+export function idEventoGoogle(id: string): string {
+  return `ac${id.replaceAll('-', '').toLowerCase()}`;
+}
+
+export async function crearEventoGoogle(
+  { id, fecha, hora, resumen, descripcion, ubicacion }: EntrevistaCalendar,
+  token?: string,
+): Promise<string> {
   const inicio = `${fecha}T${hora}:00`;
   // Aritmética de calendario local, independiente de la zona del navegador.
   const fin = new Date(Date.parse(`${inicio}Z`) + 30 * 60_000).toISOString().slice(0, 19);
-  // El ID de Google admite base32hex. Reintentar la misma entrevista no duplica el evento.
-  const eventId = `ac${id.replaceAll('-', '').toLowerCase()}${(fecha + hora).replace(/\D/g, '')}`;
-  const token = await pedirToken();
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const eventId = idEventoGoogle(id);
+  const accessToken = token ?? await pedirToken('select_account');
+  const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+  const cuerpo = {
+    summary: resumen ?? 'Entrevista de evaluación',
+    ...(descripcion ? { description: descripcion } : {}),
+    ...(ubicacion ? { location: ubicacion } : {}),
+    start: { dateTime: inicio, timeZone: ZONA_ENTREVISTA },
+    end: { dateTime: fin, timeZone: ZONA_ENTREVISTA },
+  };
   let respuesta = await fetch(`${EVENTS}?sendUpdates=none`, {
     method: 'POST',
     headers,
     signal: AbortSignal.timeout(15_000),
-    body: JSON.stringify({
-      id: eventId,
-      summary: 'Entrevista de evaluación (demo)',
-      start: { dateTime: inicio, timeZone: ZONA_ENTREVISTA },
-      end: { dateTime: fin, timeZone: ZONA_ENTREVISTA },
-    }),
+    body: JSON.stringify({ id: eventId, ...cuerpo }),
   });
   if (respuesta.status === 409) {
-    respuesta = await fetch(`${EVENTS}/${eventId}`, { headers, signal: AbortSignal.timeout(15_000) });
+    respuesta = await fetch(`${EVENTS}/${eventId}?sendUpdates=none`, {
+      method: 'PATCH',
+      headers,
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify(cuerpo),
+    });
   }
   if (!respuesta.ok) throw new Error('Google Calendar no pudo guardar el evento. Vuelve a intentarlo.');
   const evento: { htmlLink?: string; status?: string } = await respuesta.json();

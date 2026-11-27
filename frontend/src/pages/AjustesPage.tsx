@@ -2,10 +2,20 @@
 import { useEffect, useState } from 'react';
 import { apiAvisos } from '../api/avisos';
 import { mensajeError } from '../api/cliente';
+import {
+  GOOGLE_CLIENT_ID,
+  borrarConexionGoogle,
+  cargarGoogleCalendar,
+  conectarGoogleCalendar,
+  leerConexionGoogle,
+  type ConexionGoogle,
+} from '../api/googleCalendar';
 import { Alert, Button, Card, CardTitle, Empty, Field, Input, PageHeader } from '../components/ui';
+import { useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
 export function AjustesPage() {
+  const { usuario } = useSesion();
   const { datos, cargando, error, recargar } = useCarga(() => apiAvisos.preferencias(), []);
   const [campanita, setCampanita] = useState(true);
   const [correo, setCorreo] = useState(true);
@@ -13,6 +23,10 @@ export function AjustesPage() {
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [google, setGoogle] = useState<ConexionGoogle | null>(null);
+  const [googleListo, setGoogleListo] = useState(false);
+  const [conectando, setConectando] = useState(false);
+  const [errorGoogle, setErrorGoogle] = useState<string | null>(null);
 
   useEffect(() => {
     if (!datos) return;
@@ -20,6 +34,37 @@ export function AjustesPage() {
     setCorreo(datos.correo);
     setDestino(datos.correoDestino ?? '');
   }, [datos]);
+
+  useEffect(() => {
+    if (!usuario) return;
+    setGoogle(leerConexionGoogle(usuario.id));
+    if (!GOOGLE_CLIENT_ID) return;
+    let activo = true;
+    cargarGoogleCalendar().then(
+      () => { if (activo) setGoogleListo(true); },
+      () => { if (activo) setErrorGoogle('No se pudo cargar la conexión con Google Calendar.'); },
+    );
+    return () => { activo = false; };
+  }, [usuario?.id]);
+
+  async function conectar() {
+    if (!usuario) return;
+    setConectando(true);
+    setErrorGoogle(null);
+    try {
+      setGoogle(await conectarGoogleCalendar(usuario.id));
+    } catch (e) {
+      setErrorGoogle(mensajeError(e));
+    } finally {
+      setConectando(false);
+    }
+  }
+
+  function desconectar() {
+    if (!usuario) return;
+    borrarConexionGoogle(usuario.id);
+    setGoogle(null);
+  }
 
   async function guardar() {
     setGuardando(true);
@@ -46,8 +91,8 @@ export function AjustesPage() {
   return (
     <>
       <PageHeader
-        title="Ajustes De Avisos"
-        subtitle="Elige cómo enterarte de lo que pasa en tu bandeja de reclutamiento."
+        title="Ajustes"
+        subtitle="Notificaciones, correo y calendario personal."
       />
       {aviso && <Alert tone="info">{aviso}</Alert>}
       {errorLocal && <Alert tone="err">{errorLocal}</Alert>}
@@ -109,6 +154,34 @@ export function AjustesPage() {
             {guardando ? 'Guardando…' : 'Guardar preferencias'}
           </Button>
         </div>
+      </Card>
+
+      <Card className="mt-4">
+        <CardTitle
+          title="Google Calendar"
+          description="Conecta tu cuenta para añadir a tu calendario las entrevistas que agendes."
+        />
+        {!GOOGLE_CLIENT_ID ? (
+          <Alert tone="err">Falta configurar el cliente OAuth de Google Calendar en la aplicación.</Alert>
+        ) : google ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[13px] text-ink">Conectado como <b>{google.email}</b></p>
+              <p className="text-[11px] text-muted">{google.resumen}</p>
+            </div>
+            <Button variant="ghost" onClick={desconectar}>Desconectar</Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13px] text-muted">
+              Aún no conectas una cuenta. La conexión queda guardada en este navegador.
+            </p>
+            <Button disabled={!googleListo || conectando} onClick={() => void conectar()}>
+              {conectando ? 'Conectando…' : googleListo ? 'Conectar Google Calendar' : 'Preparando Google…'}
+            </Button>
+          </div>
+        )}
+        {errorGoogle && <Alert tone="err">{errorGoogle}</Alert>}
       </Card>
     </>
   );

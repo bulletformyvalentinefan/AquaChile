@@ -20,6 +20,7 @@ function simularGoogle(autoriza = true) {
 
 beforeEach(() => {
   vi.resetModules();
+  window.localStorage.clear();
   fetchGoogle.mockReset();
   vi.stubEnv('VITE_GOOGLE_CALENDAR_CLIENT_ID', 'client.apps.googleusercontent.com');
   vi.stubGlobal('fetch', fetchGoogle);
@@ -43,21 +44,62 @@ describe('Google Calendar', () => {
     expect(request.headers.Authorization).toBe('Bearer token');
     expect(JSON.parse(request.body)).toEqual({
       id: expect.stringMatching(/^[0-9a-v]+$/),
-      summary: 'Entrevista de evaluación (demo)',
+      summary: 'Entrevista de evaluación',
       start: { dateTime: '2026-11-10T23:45:00', timeZone: 'America/Santiago' },
       end: { dateTime: '2026-11-11T00:15:00', timeZone: 'America/Santiago' },
     });
   });
 
-  it('recupera el evento existente si se vuelve a guardar la misma entrevista', async () => {
+  it('incluye el detalle de la entrevista y usa el token entregado', async () => {
+    fetchGoogle.mockResolvedValueOnce(Response.json({ htmlLink }));
+    const { crearEventoGoogle } = await import('./googleCalendar');
+
+    await crearEventoGoogle({
+      ...entrevista,
+      resumen: 'Entrevista AquaChile · Operador',
+      descripcion: 'Entrevista con Pedro Ficticio.',
+      ubicacion: 'https://teams.microsoft.com/l/meetup-join/demo',
+    }, 'token-directo');
+
+    const [, request] = fetchGoogle.mock.calls[0]!;
+    expect(request.headers.Authorization).toBe('Bearer token-directo');
+    expect(JSON.parse(request.body)).toMatchObject({
+      summary: 'Entrevista AquaChile · Operador',
+      description: 'Entrevista con Pedro Ficticio.',
+      location: 'https://teams.microsoft.com/l/meetup-join/demo',
+    });
+  });
+
+  it('actualiza el evento existente si se vuelve a guardar la misma entrevista', async () => {
     fetchGoogle.mockResolvedValueOnce(new Response(null, { status: 409 })).mockResolvedValueOnce(Response.json({ htmlLink }));
     const { crearEventoGoogle } = await import('./googleCalendar');
 
     await expect(crearEventoGoogle(entrevista)).resolves.toBe(htmlLink);
-    const [insercion, consulta] = fetchGoogle.mock.calls;
+    const [insercion, actualizacion] = fetchGoogle.mock.calls;
     const id = JSON.parse(insercion![1].body).id;
-    expect(consulta![0]).toBe(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${id}`);
-    expect(consulta![1].method).toBeUndefined();
+    expect(actualizacion![0]).toBe(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${id}?sendUpdates=none`);
+    expect(actualizacion![1].method).toBe('PATCH');
+    expect(JSON.parse(actualizacion![1].body)).not.toHaveProperty('id');
+  });
+
+  it('conecta la cuenta y recuerda el correo del calendario', async () => {
+    fetchGoogle.mockResolvedValueOnce(Response.json({ id: 'ana@demo.cl', summary: 'Ana' }));
+    const { conectarGoogleCalendar, leerConexionGoogle } = await import('./googleCalendar');
+
+    const conexion = await conectarGoogleCalendar('u-admin');
+
+    expect(conexion).toMatchObject({ email: 'ana@demo.cl', resumen: 'Ana' });
+    expect(leerConexionGoogle('u-admin')).toMatchObject({ email: 'ana@demo.cl' });
+    expect(leerConexionGoogle('otro')).toBeNull();
+    expect(fetchGoogle.mock.calls[0]![0]).toBe('https://www.googleapis.com/calendar/v3/calendars/primary');
+  });
+
+  it('desconecta la cuenta del navegador', async () => {
+    const { conectarGoogleCalendar, borrarConexionGoogle, leerConexionGoogle } = await import('./googleCalendar');
+    fetchGoogle.mockResolvedValueOnce(Response.json({ id: 'ana@demo.cl', summary: 'Ana' }));
+    await conectarGoogleCalendar('u-admin');
+    borrarConexionGoogle('u-admin');
+    expect(leerConexionGoogle('u-admin')).toBeNull();
   });
 
   it('no llama a la API cuando se cierra la ventana de autorización', async () => {

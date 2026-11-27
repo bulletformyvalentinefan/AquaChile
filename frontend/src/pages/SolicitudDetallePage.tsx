@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER, RESULTADOS_PROCESO } from '../lib/catalogos';
+import { enlaceHttps } from '../lib/enlaces';
 import { fechaCorta } from '../lib/fechas';
 import type { ConfirmacionEntrevista, Documento, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -365,6 +366,7 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
   const puedeConfirmar = puede(rol, 'agendarEntrevista');
   const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
+  const enlaceGoogle = enlaceHttps(s.calendarEventUrl);
 
   async function confirmar(respuesta: ConfirmacionEntrevista) {
     setConfirmando(true);
@@ -477,6 +479,11 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
           <span className="text-[12px] text-muted">Confirmación del candidato</span>
           <Chip tone={confirmacion.tone}>{confirmacion.label}</Chip>
+          {enlaceGoogle && (
+            <a className="text-[12px] underline" href={enlaceGoogle} target="_blank" rel="noopener noreferrer">
+              Ver en Google Calendar
+            </a>
+          )}
           {puedeConfirmar && s.estado !== 'Finalizada' && (
             <div className="flex flex-wrap gap-1.5 sm:ml-auto">
               {CONFIRMACIONES.filter((c) => c.id !== s.confirmacion).map((c) => (
