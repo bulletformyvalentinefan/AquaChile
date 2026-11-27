@@ -1,7 +1,7 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
-import { Alert, Avatar, Button, Card, Empty, PageHeader } from '../components/ui';
+import { Alert, Avatar, Button, Card, Empty, LinkButton, PageHeader } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -83,8 +83,8 @@ export function CandidatosPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                  <Link to={`/candidatos/${c.id}`} className="underline">Ver ficha</Link>
-                  {puede(rol, 'editarCandidato') && <Link to={`/candidatos/${c.id}/editar`} className="underline">Editar</Link>}
+                  <LinkButton to={`/candidatos/${c.id}`}>Ver ficha</LinkButton>
+                  {puede(rol, 'editarCandidato') && <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>}
                 </div>
               </Card>
             ))}
@@ -130,13 +130,9 @@ export function CandidatosPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-3">
-                        <Link to={`/candidatos/${c.id}`} className="underline underline-offset-4 hover:text-muted">
-                          Ver ficha
-                        </Link>
+                        <LinkButton to={`/candidatos/${c.id}`}>Ver ficha</LinkButton>
                         {puede(rol, 'editarCandidato') && (
-                          <Link to={`/candidatos/${c.id}/editar`} className="underline underline-offset-4 hover:text-muted">
-                            Editar
-                          </Link>
+                          <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
                         )}
                       </div>
                     </td>

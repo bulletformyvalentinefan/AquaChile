@@ -17,19 +17,6 @@ const global = {
     sinResponsable: 2,
     entrevistasHoy: 1,
     estancadas: 4,
-    confirmacionesPendientes: 2,
-    cargosNuevos: [
-      { cargo: 'Operador de planta', total: 2 },
-      { cargo: 'Analista de calidad', total: 1 },
-    ],
-    contratados: 2,
-    rechazados: 1,
-    desistidos: 0,
-    sinResultado: 1,
-    tiempoPromedioCierreDias: 12.5,
-    tiempoPromedioContratacionDias: 15,
-    tiempoPromedioEtapaDias: 3.2,
-    postulacionesNoCumplenFiltro: 0,
   },
 };
 
@@ -46,18 +33,19 @@ describe('InicioPage', () => {
   it('muestra solo las tarjetas operativas del rol y las postulaciones por triar', async () => {
     renderEn(<InicioPage />, { ruta: '/panel' });
 
-    expect(await screen.findByText('Nuevas por triar hoy')).toBeInTheDocument();
+    expect(await screen.findByText('Nuevas solicitudes hoy')).toBeInTheDocument();
     expect(screen.getByText('Sin responsable')).toBeInTheDocument();
     expect(screen.getByText('Entrevistas hoy')).toBeInTheDocument();
     expect(screen.getByText('Requiere tu atención')).toBeInTheDocument();
+    expect(screen.getByText('Solicitudes sin evaluador asignado')).toBeInTheDocument();
     expect(screen.getByText('Solicitudes estancadas 7+ días')).toBeInTheDocument();
-    expect(screen.getByText('Cargos con más postulaciones nuevas')).toBeInTheDocument();
-    expect(screen.getByText('Postulaciones pendientes por triar')).toBeInTheDocument();
-    expect(screen.getByText('Resultados del proceso')).toBeInTheDocument();
+    expect(screen.getByText('Postulaciones pendientes')).toBeInTheDocument();
     expect(screen.getByText('Camila Rojas')).toBeInTheDocument();
     expect(postulaciones.listar).toHaveBeenCalledWith('Pendiente', { limit: 5 });
 
-    // Los totales acumulados ya no viven en el home.
+    expect(screen.queryByText('Cargos con más postulaciones nuevas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Resultados del proceso')).not.toBeInTheDocument();
+    expect(screen.queryByText('Confirmaciones pendientes')).not.toBeInTheDocument();
     expect(screen.queryByText('Candidatos Registrados')).not.toBeInTheDocument();
     expect(screen.queryByText('Evaluaciones Completadas')).not.toBeInTheDocument();
     expect(screen.queryByText('Solicitudes En Proceso')).not.toBeInTheDocument();

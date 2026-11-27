@@ -15,8 +15,6 @@ vi.mock('./api/dashboard', () => ({
         sinResponsable: 0,
         entrevistasHoy: 0,
         estancadas: 0,
-        confirmacionesPendientes: 0,
-        cargosNuevos: [],
       },
     }),
   },

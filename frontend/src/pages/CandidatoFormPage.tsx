@@ -6,7 +6,7 @@ import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiExpediente } from '../api/expediente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
-import { Alert, Button, Card, Empty, Field, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Empty, Field, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevoCandidato } from '../lib/types';
@@ -126,13 +126,9 @@ export function CandidatoFormPage() {
         subtitle="Los campos marcados con * son obligatorios."
         actions={
           editando && datos ? (
-            <Link
-              to="/asistente"
-              state={{ candidatoId: datos.id }}
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface"
-            >
+            <LinkButton to="/asistente" state={{ candidatoId: datos.id }}>
               Abrir En Salmi
-            </Link>
+            </LinkButton>
           ) : undefined
         }
       />

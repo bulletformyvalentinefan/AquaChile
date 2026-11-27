@@ -1,6 +1,7 @@
 // Componentes UI reutilizables. Un solo módulo con dos variantes visuales:
 // "panel" para la consola interna y "public" para el portal de postulación.
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 import type { EstadoSolicitud } from '../lib/types';
 
 type Look = 'public' | 'panel';
@@ -61,6 +62,24 @@ export function Button({
       {loading && <Spinner />}
       {children}
     </button>
+  );
+}
+
+// Mismo botón de la consola, pero navegando con React Router.
+export function LinkButton({
+  variant = 'ghost',
+  sm = true,
+  className = '',
+  children,
+  ...rest
+}: LinkProps & { variant?: BtnVariant; sm?: boolean }) {
+  const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition ${BTN_BASE.panel}`;
+  const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
+  const styles = variant === 'solid' ? BTN_SOLID.panel : variant === 'danger' ? BTN_DANGER.panel : BTN_GHOST.panel;
+  return (
+    <Link className={`${base} ${size} ${styles} ${className}`} {...rest}>
+      {children}
+    </Link>
   );
 }
 

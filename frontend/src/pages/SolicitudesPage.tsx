@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Empty, EstadoChip, Field, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Empty, EstadoChip, Field, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { Modal } from '../components/Modal';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD, ETAPAS_PLANNER, FAMILIAS_CARGO, RESULTADOS_PROCESO } from '../lib/catalogos';
@@ -380,8 +380,8 @@ export function SolicitudesPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                  <Link to={`/solicitudes/${s.id}`} className="underline">Ver detalle</Link>
-                  {puedeVerArchivos && <Link to={`/archivos/${s.id}`} className="underline">Archivos</Link>}
+                  <LinkButton to={`/solicitudes/${s.id}`}>Ver detalle</LinkButton>
+                  {puedeVerArchivos && <LinkButton to={`/archivos/${s.id}`}>Archivos</LinkButton>}
                 </div>
               </Card>
             ))}
@@ -446,13 +446,12 @@ export function SolicitudesPage() {
                   <td className="px-4 py-3 hidden xl:table-cell text-muted">{s.etapaPlanner}</td>
                   {puedeVerArchivos && (
                     <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
-                      <Link
+                      <LinkButton
                         to={`/archivos/${s.id}`}
                         aria-label={`Ver Archivos de ${s.candidatoNombre}`}
-                        className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-paper px-3 text-[12px] font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       >
                         Ver Archivos
-                      </Link>
+                      </LinkButton>
                     </td>
                   )}
                 </tr>

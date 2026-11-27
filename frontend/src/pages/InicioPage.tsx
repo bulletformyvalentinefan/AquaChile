@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiPostulaciones } from '../api/postulaciones';
-import { Alert, Button, Card, Chip, Empty, Kpi, PageHeader, toneEstado } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Kpi, LinkButton, PageHeader, toneEstado } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 import { fechaCorta } from '../lib/fechas';
 import type { ConfirmacionEntrevista, PanelDashboard, Postulacion, Rol } from '../lib/types';
@@ -42,7 +42,7 @@ function tarjetas(panel: PanelDashboard | null, rol: Rol): Tarjeta[] {
   }
   const i = panel?.alcance === 'global' ? panel.indicadores : null;
   return [
-    { label: 'Nuevas por triar hoy', value: i?.nuevasPostulaciones, icon: 'inbox', to: '/postulaciones' },
+    { label: 'Nuevas solicitudes hoy', value: i?.nuevasPostulaciones, icon: 'inbox', to: '/postulaciones' },
     { label: 'Sin responsable', value: i?.sinResponsable, icon: 'assignment_late', to: '/solicitudes?sinResponsable=true' },
     { label: 'Entrevistas hoy', value: i?.entrevistasHoy, icon: 'calendar_today', to: '/solicitudes?entrevista=hoy' },
   ];
@@ -76,31 +76,6 @@ function Cargos({ cargos }: { cargos: { cargo: string; total: number }[] }) {
   );
 }
 
-// Analista y admin: resultados acumulados del proceso y tiempos.
-function Resultados({ i }: { i: Extract<PanelDashboard, { alcance: 'global' }>['indicadores'] }) {
-  const metricas = [
-    { label: 'Contratados', value: i.contratados, icon: 'how_to_reg' },
-    { label: 'Rechazados', value: i.rechazados, icon: 'person_remove' },
-    { label: 'Desistieron', value: i.desistidos, icon: 'undo' },
-    { label: 'Sin resultado', value: i.sinResultado, icon: 'help' },
-    { label: 'Días a contratación', value: i.tiempoPromedioContratacionDias, icon: 'event_available' },
-    { label: 'Días promedio de cierre', value: i.tiempoPromedioCierreDias, icon: 'timer' },
-    { label: 'Días en etapa actual', value: i.tiempoPromedioEtapaDias, icon: 'hourglass_bottom' },
-    { label: 'No cumplen filtro', value: i.postulacionesNoCumplenFiltro, icon: 'filter_alt_off' },
-  ];
-  return (
-    <Card className="overflow-hidden p-0">
-      <div className="border-b border-line px-4 py-3">
-        <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Resultados del proceso</h2>
-        <p className="mt-0.5 text-[12px] text-muted">Cierre, tiempos y filtros de preselección.</p>
-      </div>
-      <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
-        {metricas.map((m) => <Kpi key={m.label} label={m.label} value={m.value} icon={m.icon} />)}
-      </div>
-    </Card>
-  );
-}
-
 // Analista y admin: qué entró hoy y qué está trabado.
 function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'global' }> | null; cargando: boolean }) {
   const { datos, cargando: cargandoPosts, error, recargar } = useCarga(
@@ -112,38 +87,24 @@ function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="p-0">
-          <div className="border-b border-line px-4 py-3">
-            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Requiere tu atención</h2>
-            <p className="mt-0.5 text-[12px] text-muted">Lo que no debería esperar.</p>
-          </div>
-          <ul>
-            <Atencion label="Solicitudes estancadas 7+ días" value={i.estancadas} to="/solicitudes?estancadas=true" />
-            <Atencion label="Confirmaciones pendientes" value={i.confirmacionesPendientes} to="/solicitudes?entrevista=proximos7&confirmacion=pendiente" />
-          </ul>
-        </Card>
-
-        <Card className="p-0">
-          <div className="border-b border-line px-4 py-3">
-            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Cargos con más postulaciones nuevas</h2>
-            <p className="mt-0.5 text-[12px] text-muted">Top 3 de hoy.</p>
-          </div>
-          <Cargos cargos={i.cargosNuevos} />
-        </Card>
-      </div>
-
-      <Resultados i={i} />
+      <Card className="p-0">
+        <div className="border-b border-line px-4 py-3">
+          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Requiere tu atención</h2>
+          <p className="mt-0.5 text-[12px] text-muted">Lo que no debería esperar.</p>
+        </div>
+        <ul>
+          <Atencion label="Solicitudes sin evaluador asignado" value={i.sinResponsable} to="/solicitudes?sinResponsable=true" />
+          <Atencion label="Solicitudes estancadas 7+ días" value={i.estancadas} to="/solicitudes?estancadas=true" />
+        </ul>
+      </Card>
 
       <Card className="p-0 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Postulaciones pendientes por triar</h2>
-            <p className="mt-0.5 text-[12px] text-muted">Las más recientes de la bandeja.</p>
+            <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Postulaciones pendientes</h2>
+            <p className="mt-0.5 text-[12px] text-muted">Las últimas recibidas desde el portal.</p>
           </div>
-          <Link to="/postulaciones" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
-            Ver bandeja
-          </Link>
+          <LinkButton to="/postulaciones">Ver bandeja</LinkButton>
         </div>
 
         {error && (
@@ -212,9 +173,7 @@ function PanelEvaluador({ panel, cargando }: { panel: Extract<PanelDashboard, { 
             <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mi agenda</h2>
             <p className="mt-0.5 text-[12px] text-muted">Próximas entrevistas asignadas a ti.</p>
           </div>
-          <Link to="/planner" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
-            Ver Planner
-          </Link>
+          <LinkButton to="/planner">Ver Planner</LinkButton>
         </div>
 
         {!i.agenda.length ? (
@@ -268,9 +227,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
             <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Mis requisiciones</h2>
             <p className="mt-0.5 text-[12px] text-muted">Tus cargos y las postulaciones nuevas de hoy.</p>
           </div>
-          <Link to="/requisiciones" className="text-[13px] font-medium underline underline-offset-4 hover:text-ink">
-            Ver todas
-          </Link>
+          <LinkButton to="/requisiciones">Ver todas</LinkButton>
         </div>
         {!items.length ? (
           <div className="px-5"><Empty>Aún no tienes requisiciones.</Empty></div>
@@ -297,7 +254,7 @@ function PanelJefatura({ panel, cargando }: { panel: Extract<PanelDashboard, { a
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums text-muted hidden sm:table-cell">{r.postulacionesNuevas ?? 0}</td>
                   <td className="px-4 py-3 text-right">
-                    <Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link>
+                    <LinkButton to={`/requisiciones/${r.id}`}>Ver</LinkButton>
                   </td>
                 </tr>
               ))}
@@ -331,7 +288,7 @@ export function InicioPage() {
       ? 'Tus casos, entrevistas y confirmaciones de hoy.'
       : rol === 'jefatura'
         ? 'Tus requisiciones, aprobaciones y postulaciones nuevas.'
-        : 'Nuevas postulaciones, asignaciones y entrevistas que requieren tu atención.';
+        : 'Postulaciones nuevas, solicitudes por asignar y entrevistas de hoy.';
 
   return (
     <>
