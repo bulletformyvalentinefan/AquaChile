@@ -5,7 +5,7 @@ import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
 import { apiUsuarios } from '../api/usuarios';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Empty, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -336,7 +336,7 @@ function Contenido() {
                       <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
                     </>
                   ) : p.estado === 'Aceptada' && p.solicitudId ? (
-                    <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
+                    <LinkButton to={`/solicitudes/${p.solicitudId}`}>Abrir solicitud</LinkButton>
                   ) : (
                     <span className="text-[11px] text-muted">{p.estado}</span>
                   )}
@@ -450,7 +450,7 @@ function Contenido() {
                         <div className="flex flex-col items-end gap-1">
                           <span className="text-[11px] text-muted">{p.estado}</span>
                           {p.estado === 'Aceptada' && p.solicitudId && (
-                            <Link to={`/solicitudes/${p.solicitudId}`} className="text-[12px] underline">Abrir solicitud</Link>
+                            <LinkButton to={`/solicitudes/${p.solicitudId}`}>Abrir solicitud</LinkButton>
                           )}
                           {p.estado === 'Aceptada' && (
                             <Button

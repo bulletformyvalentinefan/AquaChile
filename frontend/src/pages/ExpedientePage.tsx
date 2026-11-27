@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { apiExpediente } from '../api/expediente';
-import { Alert, Card, CardTitle, Chip, Dato, Empty, PageHeader, toneEstado } from '../components/ui';
+import { Alert, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
 import { useCarga } from '../lib/useCarga';
 
 function fecha(valor: string | null | undefined) {
@@ -20,7 +20,7 @@ export function ExpedientePage() {
       <PageHeader
         title={e.candidato.nombre}
         subtitle={`${e.candidato.cargo} · ${e.candidato.familia}`}
-        actions={<Link className="text-[13px] underline" to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</Link>}
+        actions={<LinkButton to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</LinkButton>}
       />
       <Card className="mb-4">
         <CardTitle title="Próxima acción" description="Resumen del proceso más reciente." />

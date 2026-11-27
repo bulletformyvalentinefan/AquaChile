@@ -1,7 +1,6 @@
 // Planner: tablero único con tres etapas del proceso. Las tarjetas y columnas
 // vienen de Microsoft Planner; el detalle se abre en un panel lateral.
 import { useEffect, useState, type DragEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import { apiM365 } from '../api/m365';
@@ -9,7 +8,7 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Chip, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
@@ -350,7 +349,7 @@ function DetalleDrawer({
           <section className="mt-6 border-t border-line pt-4 text-[13px]">
             <h3 className="font-semibold">Solicitud</h3>
             <p className="mt-2 text-muted">{solicitud.observaciones || 'Sin observaciones.'}</p>
-            <Link className="mt-3 inline-block underline" to={`/solicitudes/${solicitud.id}`}>Ver ficha completa</Link>
+            <LinkButton to={`/solicitudes/${solicitud.id}`} className="mt-3">Ver ficha completa</LinkButton>
           </section>
         )}
       </aside>

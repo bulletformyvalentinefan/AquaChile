@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, PageHeader, toneEstado } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
@@ -45,7 +45,7 @@ export function RequisicionDetallePage() {
       <PageHeader
         title={r.titulo}
         subtitle={`${r.codigo} · ${r.cargo} · ${r.familia}`}
-        actions={<Link className="text-[13px] underline" to="/requisiciones">Volver</Link>}
+        actions={<LinkButton to="/requisiciones">Volver</LinkButton>}
       />
       {accionError && <Alert tone="err">{accionError}</Alert>}
       <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">

@@ -33,23 +33,15 @@ describe('dashboard', () => {
     const r = await request(crearApp(repos)).get('/api/dashboard').set(como(ANALISTA));
 
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({
+    expect(r.body).toEqual({
       alcance: 'global',
       indicadores: {
         nuevasPostulaciones: 3,
         sinResponsable: 1,
         entrevistasHoy: 1,
         estancadas: 1,
-        confirmacionesPendientes: 1,
-        cargosNuevos: [
-          { cargo: 'Operador de planta', total: 2 },
-          { cargo: 'Analista de calidad', total: 1 },
-        ],
       },
     });
-    expect(r.body.indicadores).toMatchObject({ sinResultado: 1, contratados: 0, rechazados: 0 });
-    expect(r.body.indicadores).not.toHaveProperty('totalCandidatos');
-    expect(r.body.indicadores).not.toHaveProperty('finalizadas');
   });
 
   it('cuenta la entrevista de hoy y evita marcar como estancada la que se movió hoy', async () => {

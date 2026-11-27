@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, Chip, Empty, PageHeader, Select, toneEstado } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, LinkButton, PageHeader, Select, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -52,7 +52,7 @@ export function RequisicionesPage() {
                   <Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>
                 </div>
                 <div className="mt-3 border-t border-line pt-3 text-right text-[12px]">
-                  <Link className="underline" to={`/requisiciones/${r.id}`}>Ver detalle</Link>
+                  <LinkButton to={`/requisiciones/${r.id}`}>Ver detalle</LinkButton>
                 </div>
               </Card>
             ))}
@@ -79,7 +79,7 @@ export function RequisicionesPage() {
                   <td className="px-4 py-3">{r.cargo}</td>
                   <td className="px-4 py-3 text-muted">{r.plantaNombre ?? '—'}</td>
                   <td className="px-4 py-3"><Chip tone={toneEstado(r.estado)}>{r.estado}</Chip></td>
-                  <td className="px-4 py-3 text-right"><Link className="underline" to={`/requisiciones/${r.id}`}>Ver</Link></td>
+                  <td className="px-4 py-3 text-right"><LinkButton to={`/requisiciones/${r.id}`}>Ver</LinkButton></td>
                 </tr>
               ))}
             </tbody>
