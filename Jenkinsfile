@@ -30,7 +30,6 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        sh 'corepack enable'
         sh 'pnpm install --frozen-lockfile'
       }
     }

@@ -32,10 +32,6 @@ spec:
               set -eu
               mkdir -p /opt/tools/bin /opt/tools/lib
               cp /usr/local/bin/node /opt/tools/bin/node
-              cp /usr/local/bin/npm /opt/tools/bin/npm
-              cp /usr/local/bin/npx /opt/tools/bin/npx
-              cp /usr/local/bin/corepack /opt/tools/bin/corepack 2>/dev/null || true
-              cp -a /usr/local/lib/node_modules /opt/tools/lib/node_modules
               PATH=/opt/tools/bin:$PATH npm install -g pnpm@10.18.0 --prefix /opt/tools
               chmod -R a+rX /opt/tools
           securityContext:
