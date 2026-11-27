@@ -12,7 +12,7 @@ spec:
   containers:
     - name: node
       image: node:22-alpine
-      command: ['cat']
+      command: ['/bin/sh', '-c', 'while true; do sleep 3600; done']
       tty: true
       workingDir: /home/jenkins/agent/workspace
       resources:
@@ -24,7 +24,7 @@ spec:
           memory: 4Gi
     - name: kaniko
       image: gcr.io/kaniko-project/executor:v1.24.0-debug
-      command: ['cat']
+      command: ['/bin/sh', '-c', 'while true; do sleep 3600; done']
       tty: true
       workingDir: /home/jenkins/agent/workspace
       resources:
