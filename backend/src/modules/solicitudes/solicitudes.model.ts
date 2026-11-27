@@ -71,7 +71,19 @@ export const crearSolicitudSchema = z.object({
 export type NuevaSolicitud = z.infer<typeof crearSolicitudSchema>;
 
 export const actualizarSolicitudSchema = z
-  .object({ cargo, familia, responsableId, observaciones })
+  .object({
+    cargo,
+    familia,
+    responsableId,
+    observaciones,
+    // Evento del organizador en su Google Calendar cuando la entrevista es de Teams.
+    calendarEventUrl: z.string().trim().url({ error: 'Enlace de calendario inválido' }).max(2000)
+      .refine((valor) => /^https:\/\/(calendar\.google\.com|www\.google\.com\/calendar)\//i.test(valor), {
+        error: 'Usa un enlace de Google Calendar',
+      })
+      .optional(),
+    googleEventId: z.string().trim().max(500).optional(),
+  })
   .partial()
   .refine((d) => Object.keys(d).length > 0, { error: 'No hay cambios para guardar' });
 export type CambiosSolicitud = z.infer<typeof actualizarSolicitudSchema>;

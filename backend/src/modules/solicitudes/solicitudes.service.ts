@@ -439,6 +439,19 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
             enlace,
             responsable: responsable.nombre,
           },
+          metadata: {
+            ics: construirICS({
+              solicitudId: actualizada.id,
+              secuencia: actualizada.icsSequence,
+              fecha: datos.fecha,
+              hora: datos.hora,
+              resumen: `Entrevista AquaChile · ${actualizada.cargo}`,
+              descripcion: `Entrevista para el cargo ${actualizada.cargo}.${enlace ? `\nEnlace: ${enlace}` : ''}`,
+              ubicacion: enlace,
+              asistente: responsable.correo,
+              organizador: organizadorCorreo,
+            }),
+          },
         });
         await avisos?.crearParaUsuario(responsable.id, {
           tipo: 'entrevista_agendada',

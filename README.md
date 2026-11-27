@@ -41,9 +41,10 @@ La plataforma representa roles de reclutamiento, evaluación y jefatura con perm
 | Solicitudes | Creación, asignación masiva, estados, filtros, seguimiento y cierre con resultado. |
 | Evaluaciones | Registro de fecha, resultado, observaciones y scorecard por competencias. |
 | Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
+| Agenda | Entrevistas en Teams con invitación .ics al candidato y conexión opcional del organizador a Google Calendar. |
 | Archivos | Navegador único de la biblioteca real de SharePoint: `Evaluador / Año / Mes / Nombre - Cargo`. |
 | Analítica | Dashboard con embudo, resultados, time-to-hire, time-in-stage y SLA. |
-| Comunicaciones | Plantillas editables con variables y overrides en base de datos, mensaje libre al postulante y avisos internos con campanita y correo configurable. |
+| Comunicaciones | Plantillas de correo con variables y overrides en base de datos, mensaje libre al postulante y avisos internos con campanita y correo configurable. |
 | Asistente IA | Salmi para los 4 roles internos, con herramientas y datos filtrados según el rol, guardrails de PII y prompt injection. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
 | Expediente | Vista consolidada con timeline, documentos, comunicaciones y próxima acción. |
@@ -97,7 +98,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP; avisos internos en la campanita y correo alternativo configurable por usuario.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **85 archivos y 543 pruebas**; CI por paquete y `docs:check`.
+- **85 archivos y 549 pruebas**; CI por paquete y `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -175,9 +176,9 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **85 archivos y 543 pruebas en verde** al 2026-11-27.
-- **Frontend:** 40 archivos y 234 pruebas con Vitest y Testing Library.
-- **Backend:** 38 archivos y 252 pruebas con Vitest y Supertest.
+- **85 archivos y 549 pruebas en verde** al 2026-11-27.
+- **Frontend:** 40 archivos y 239 pruebas con Vitest y Testing Library.
+- **Backend:** 38 archivos y 253 pruebas con Vitest y Supertest.
 - **Asistente:** 7 archivos y 57 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** Jenkins ejecuta los tests de frontend, backend y asistente; la publicación de imágenes requiere que todos pasen.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.

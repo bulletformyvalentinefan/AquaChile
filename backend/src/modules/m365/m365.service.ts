@@ -541,6 +541,19 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
               enlace: reunion.joinUrl,
               responsable: responsable.nombre,
             },
+            metadata: {
+              ics: construirICS({
+                solicitudId: id,
+                secuencia: actualizada.icsSequence,
+                fecha,
+                hora,
+                resumen: `Entrevista AquaChile · ${solicitud.cargo}`,
+                descripcion: `Entrevista con ${candidato.nombre} para el cargo ${solicitud.cargo}.${reunion.joinUrl ? `\nEnlace: ${reunion.joinUrl}` : ''}`,
+                ubicacion: reunion.joinUrl,
+                asistente: responsable.correo,
+                organizador: organizadorCorreo,
+              }),
+            },
           });
         }
       }

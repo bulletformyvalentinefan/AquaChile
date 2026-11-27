@@ -27,6 +27,24 @@ describe('transiciones de solicitudes', () => {
     expect(r.status).toBe(409);
     expect(repos.datos[0].estado).toBe('Pendiente');
   });
+
+  it('guarda el evento del organizador en Google Calendar', async () => {
+    const s = solicitud({ responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos))
+      .put(`/api/solicitudes/${s.id}`)
+      .set(como(ANALISTA))
+      .send({
+        calendarEventUrl: 'https://calendar.google.com/event?eid=demo',
+        googleEventId: 'ac00000000000040008000000000000001',
+      });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      calendarEventUrl: 'https://calendar.google.com/event?eid=demo',
+      googleEventId: 'ac00000000000040008000000000000001',
+    });
+  });
 });
 
 describe('historial de la solicitud', () => {
