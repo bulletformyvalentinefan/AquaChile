@@ -52,12 +52,14 @@ spec:
   stages {
     stage('Preparar') {
       steps {
-        script {
-          env.TAG = sh(script: 'date -u +%Y%m%d%H%M%S', returnStdout: true).trim()
-          env.COMMIT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
-          def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
-          env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
-          echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
+        container('node') {
+          script {
+            env.TAG = sh(script: 'date -u +%Y%m%d%H%M%S', returnStdout: true).trim()
+            env.COMMIT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+            def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
+            env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
+            echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
+          }
         }
       }
     }
