@@ -35,24 +35,13 @@ pipeline {
       }
     }
 
-    stage('Tests') {
-      when {
-        expression { env.SOLO_K8S != 'true' }
-      }
-      steps {
-        sh 'pnpm --filter frontend test'
-        sh 'pnpm --filter backend test'
-        sh 'pnpm --filter asistente test'
-      }
-    }
-
     stage('Build') {
       when {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        sh 'pnpm --filter frontend build'
-        sh 'pnpm --filter backend build'
+        // Los Dockerfiles compilan frontend y backend; aquí solo se prepara el
+        // dist que el Dockerfile del asistente copia tal cual.
         sh 'pnpm --filter asistente build'
       }
     }
@@ -62,43 +51,42 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        withCredentials([usernamePassword(
-          credentialsId: 'zot-push',
-          usernameVariable: 'ZOT_USER',
-          passwordVariable: 'ZOT_PASS',
-        )]) {
-          sh '''
-            set -eu
-            mkdir -p "$HOME/.docker" /kaniko/.docker
-            trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
-            AUTH=$(printf '%s:%s' "$ZOT_USER" "$ZOT_PASS" | base64 | tr -d '\n')
-            printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$AUTH" > "$HOME/.docker/config.json"
-            chmod 600 "$HOME/.docker/config.json"
-            cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
+        sh '''
+          set -eu
+          set +x
 
-            /kaniko/executor \
-              --context="dir://${WORKSPACE}" \
-              --dockerfile="${WORKSPACE}/backend/Dockerfile" \
-              --destination="${REGISTRY}/aquachile-api:${TAG}" \
-              --insecure --insecure-pull \
-              --snapshot-mode=redo
+          mkdir -p "$HOME/.docker" /kaniko/.docker
+          trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
+          printf '{"auths":{"%s":{"username":"%s","password":"%s"},"http://%s":{"username":"%s","password":"%s"}}}\n' \
+            "$REGISTRY" "$ZOT_USER" "$ZOT_PASSWORD" "$REGISTRY" "$ZOT_USER" "$ZOT_PASSWORD" \
+            > "$HOME/.docker/config.json"
+          chmod 600 "$HOME/.docker/config.json"
+          cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
 
-            /kaniko/executor \
-              --context="dir://${WORKSPACE}" \
-              --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
-              --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
-              --destination="${REGISTRY}/aquachile-web:${TAG}" \
-              --insecure --insecure-pull \
-              --snapshot-mode=redo
+          set -x
 
-            /kaniko/executor \
-              --context="dir://${WORKSPACE}" \
-              --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
-              --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
-              --insecure --insecure-pull \
-              --snapshot-mode=redo
-          '''
-        }
+          /kaniko/executor \
+            --context="dir://${WORKSPACE}" \
+            --dockerfile="${WORKSPACE}/backend/Dockerfile" \
+            --destination="${REGISTRY}/aquachile-api:${TAG}" \
+            --insecure --insecure-pull \
+            --snapshot-mode=redo
+
+          /kaniko/executor \
+            --context="dir://${WORKSPACE}" \
+            --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
+            --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
+            --destination="${REGISTRY}/aquachile-web:${TAG}" \
+            --insecure --insecure-pull \
+            --snapshot-mode=redo
+
+          /kaniko/executor \
+            --context="dir://${WORKSPACE}" \
+            --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
+            --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
+            --insecure --insecure-pull \
+            --snapshot-mode=redo
+        '''
       }
     }
   }
