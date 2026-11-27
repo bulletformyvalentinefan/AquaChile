@@ -72,6 +72,9 @@ spec:
       containers:
         - name: jenkins
           image: jenkins/jenkins:lts-jdk21
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
           env:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
