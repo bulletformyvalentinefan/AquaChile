@@ -23,23 +23,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
-        - name: git-tools
-          image: jenkins/inbound-agent:3391.va_37fa_a_305d6d-1-jdk25
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-              mkdir -p /opt/tools/bin /opt/tools/lib /opt/tools/share
-              cp /usr/bin/git /opt/tools/bin/git
-              cp -a /usr/lib/git-core /opt/tools/lib/git-core
-              cp -a /usr/share/git-core /opt/tools/share/git-core
-              chmod -R a+rX /opt/tools
-          securityContext:
-            runAsUser: 0
-          volumeMounts:
-            - name: tools
-              mountPath: /opt/tools
         - name: node-tools
           image: node:22-bookworm-slim
           command:
@@ -89,6 +72,10 @@ spec:
       containers:
         - name: jenkins
           image: jenkins/jenkins:lts-jdk21
+          command:
+            - /bin/sh
+            - -c
+            - apk add --no-cache git >/dev/null && exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -97,10 +84,6 @@ spec:
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true -Djdk.lang.Process.launchMechanism=VFORK"
             - name: PATH
               value: "/opt/tools/bin:/opt/tools/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-            - name: GIT_EXEC_PATH
-              value: "/opt/tools/lib/git-core"
-            - name: GIT_TEMPLATE_DIR
-              value: "/opt/tools/share/git-core/templates"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
