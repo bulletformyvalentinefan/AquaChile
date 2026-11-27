@@ -1,5 +1,5 @@
 pipeline {
-  agent any
+  agent { label 'built-in' }
 
   options {
     timestamps()
@@ -21,6 +21,7 @@ pipeline {
           def asunto = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
           env.SOLO_K8S = asunto.startsWith('chore(k8s):') ? 'true' : 'false'
           echo "Commit ${env.COMMIT} · tag ${env.TAG} · solo k8s=${env.SOLO_K8S}"
+          sh 'git clean -fdx'
         }
       }
     }
@@ -30,7 +31,6 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
-        sh 'corepack enable'
         sh 'pnpm install --frozen-lockfile'
       }
     }
@@ -69,33 +69,33 @@ pipeline {
         )]) {
           sh '''
             set -eu
+            mkdir -p "$HOME/.docker" /kaniko/.docker
+            trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
+            AUTH=$(printf '%s:%s' "$ZOT_USER" "$ZOT_PASS" | base64 | tr -d '\n')
+            printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$AUTH" > "$HOME/.docker/config.json"
+            chmod 600 "$HOME/.docker/config.json"
+            cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
               --dockerfile="${WORKSPACE}/backend/Dockerfile" \
               --destination="${REGISTRY}/aquachile-api:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
               --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
               --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
               --destination="${REGISTRY}/aquachile-web:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
-            /opt/tools/kaniko/executor \
+            /kaniko/executor \
               --context="dir://${WORKSPACE}" \
               --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
               --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
           '''
         }
@@ -109,9 +109,6 @@ pipeline {
     }
     failure {
       echo 'Build fallido. Revisa los logs antes de reintentar.'
-    }
-    always {
-      cleanWs()
     }
   }
 }

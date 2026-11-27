@@ -84,7 +84,7 @@ data:
                   }
                 }
                 scriptPath('Jenkinsfile')
-                lightweight(true)
+                lightweight(false)
               }
             }
           }
@@ -103,7 +103,7 @@ data:
                   }
                 }
                 scriptPath('Jenkinsfile')
-                lightweight(true)
+                lightweight(false)
               }
             }
           }

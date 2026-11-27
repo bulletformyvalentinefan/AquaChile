@@ -23,6 +23,23 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
+        - name: git-tools
+          image: jenkins/inbound-agent:3391.va_37fa_a_305d6d-1-jdk25
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /opt/tools/bin /opt/tools/lib /opt/tools/share
+              cp /usr/bin/git /opt/tools/bin/git
+              cp -a /usr/lib/git-core /opt/tools/lib/git-core
+              cp -a /usr/share/git-core /opt/tools/share/git-core
+              chmod -R a+rX /opt/tools
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
         - name: node-tools
           image: node:22-bookworm-slim
           command:
@@ -32,10 +49,6 @@ spec:
               set -eu
               mkdir -p /opt/tools/bin /opt/tools/lib
               cp /usr/local/bin/node /opt/tools/bin/node
-              cp /usr/local/bin/npm /opt/tools/bin/npm
-              cp /usr/local/bin/npx /opt/tools/bin/npx
-              cp /usr/local/bin/corepack /opt/tools/bin/corepack 2>/dev/null || true
-              cp -a /usr/local/lib/node_modules /opt/tools/lib/node_modules
               PATH=/opt/tools/bin:$PATH npm install -g pnpm@10.18.0 --prefix /opt/tools
               chmod -R a+rX /opt/tools
           securityContext:
@@ -48,12 +61,12 @@ spec:
           command:
             - /bin/sh
             - -c
-            - mkdir -p /opt/tools && cp -a /kaniko /opt/tools/kaniko && chmod -R a+rX /opt/tools/kaniko
+            - mkdir -p /opt/kaniko && cp -a /kaniko/. /opt/kaniko/ && chmod -R a+rX /opt/kaniko
           securityContext:
             runAsUser: 0
           volumeMounts:
-            - name: tools
-              mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /opt/kaniko
         - name: instalar-plugins
           image: jenkins/jenkins:lts-jdk21
           command:
@@ -68,17 +81,26 @@ spec:
               mountPath: /var/jenkins_home
             - name: tools
               mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /kaniko
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
       containers:
         - name: jenkins
           image: jenkins/jenkins:lts-jdk21
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
           env:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
             - name: PATH
-              value: "/opt/tools/bin:/opt/tools/kaniko:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/opt/tools/bin:/opt/tools/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            - name: GIT_EXEC_PATH
+              value: "/opt/tools/lib/git-core"
+            - name: GIT_TEMPLATE_DIR
+              value: "/opt/tools/share/git-core/templates"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
@@ -129,6 +151,8 @@ spec:
               mountPath: /var/jenkins_home
             - name: tools
               mountPath: /opt/tools
+            - name: kaniko-tools
+              mountPath: /kaniko
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -139,6 +163,9 @@ spec:
         - name: tools
           emptyDir:
             sizeLimit: 2Gi
+        - name: kaniko-tools
+          emptyDir:
+            sizeLimit: 1Gi
         - name: jenkins-home
           persistentVolumeClaim:
             claimName: jenkins-home
