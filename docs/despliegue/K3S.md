@@ -28,31 +28,27 @@ El pod `aquachile-asistente` no tiene Ingress: solo lo llama `aquachile-api`.
 
 - El frontend usa rutas relativas (`/api/...`), por lo que no hay CORS ni URLs
   de `localhost` en la imagen.
-- Las imágenes se publican en GHCR para `linux/arm64`.
+- Las imágenes se publican en el registry local Zot para `linux/arm64`.
 - La base de datos sigue siendo el proyecto de Supabase; el clúster ejecuta la
   API, el frontend y el pod interno del asistente.
 
 ## 1. Publicar las imágenes
 
-El workflow [`.github/workflows/docker-publish.yml`](../../.github/workflows/docker-publish.yml)
-se ejecuta al hacer push a `main` o `mvp-fullstack`, o manualmente desde
-**Actions → Publicar imágenes → Run workflow**.
+Jenkins corre dentro del clúster y es el único que construye imágenes. El flujo
+completo está en [`infra/README.md`](../../infra/README.md).
 
-Publica:
+- Push a `main` → webhook de GitHub → job `aquachile-main`.
+- Jenkins ejecuta tests y builds con Node 22 arm64 nativo.
+- Kaniko publica las tres imágenes en el registry local Zot
+  (`10.20.0.8:30500`).
+- Flux detecta el tag numérico, actualiza los manifests en GitHub y aplica el
+  rollout.
 
-- `ghcr.io/bulletformyvalentinefan/aquachile-api`
-- `ghcr.io/bulletformyvalentinefan/aquachile-web`
-- `ghcr.io/bulletformyvalentinefan/aquachile-asistente`
+Zot conserva los 2 tags numéricos más recientes por imagen: la versión actual y
+la anterior. No se publica `latest`.
 
-Cada imagen queda con tres tags: el SHA del commit, el número de ejecución y `latest`.
-
-Si el repositorio o los paquetes son privados, necesitarás un secreto de pull en
-el clúster (PAT con permiso `read:packages`). El comando está en el paso 2,
-después de crear el namespace.
-
-Si publicas los paquetes como públicos, puedes eliminar `imagePullSecrets` de
-`k8s/backend/deployment.yaml`, `k8s/frontend/deployment.yaml` y
-`k8s/asistente/deployment.yaml`.
+El registry es privado y usa autenticación htpasswd. Los pods descargan con el
+Secret `zot-auth`; Flux lo usa en `flux-system`.
 
 ## 2. Crear el namespace y los secretos
 
@@ -106,17 +102,9 @@ sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
 El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe las
 API keys de los proveedores.
 
-Si los paquetes de GHCR son privados, crea también el secreto de pull:
-
-```bash
-read -rp "Usuario de GitHub: " GHCR_USER
-read -rsp "PAT con read:packages: " GHCR_PAT; echo
-sudo kubectl -n aquachile create secret docker-registry ghcr-auth \
-  --docker-server=ghcr.io \
-  --docker-username="$GHCR_USER" \
-  --docker-password="$GHCR_PAT"
-unset GHCR_USER GHCR_PAT
-```
+El registry local usa autenticación htpasswd. Crea el Secret `zot-auth` en
+`aquachile` y `flux-system` siguiendo [`infra/README.md`](../../infra/README.md).
+Los deployments lo usan como `imagePullSecrets`.
 
 El `CORS_ORIGIN` y el resto de variables no sensibles están en
 `k8s/backend/configmap.yaml`.
@@ -241,35 +229,30 @@ editar ConfigMaps a mano como cambio permanente. Flux puede revertirlos. Los
 comandos imperativos de esta seccion son para instalaciones sin Flux o una
 intervencion coordinada con la reconciliacion.
 
-El workflow publica la imagen con el SHA del commit. Para fijar una versión:
+Jenkins publica un tag numérico por build. Para fijar una versión manualmente
+(solo sin Flux o con la automatización pausada):
 
 ```bash
 sudo kubectl -n aquachile set image deployment/aquachile-api \
-  api=ghcr.io/bulletformyvalentinefan/aquachile-api:<sha>
+  api=10.20.0.8:30500/aquachile-api:<tag>
 sudo kubectl -n aquachile rollout status deployment/aquachile-api
 ```
 
-Para volver a `latest` (solo sin Flux):
-
-```bash
-sudo kubectl -n aquachile set image deployment/aquachile-api \
-  api=ghcr.io/bulletformyvalentinefan/aquachile-api:latest
-sudo kubectl -n aquachile rollout status deployment/aquachile-api
-```
+Para volver a la versión anterior, usa el tag anterior que conserva Zot.
 
 ## 6.1 Cuándo se despliega el asistente
 
-- Un push a `main` o `mvp-fullstack` dispara GitHub Actions y publica las
-  imágenes `aquachile-api`, `aquachile-web` y `aquachile-asistente` para
-  `linux/arm64`.
-- Con Flux instalado segun `clusters/k3s/`, las politicas detectan tags numericos
+- Un push a `main` dispara el webhook de GitHub y el job `aquachile-main` de
+  Jenkins. Jenkins publica las tres imágenes en el registry local Zot.
+- Con Flux instalado según `clusters/k3s/`, las políticas detectan tags numéricos
   nuevos y el ImageUpdateAutomation actualiza los manifiestos en `main`. La
-  reconciliacion aplica esos cambios al cluster. Una imagen construida desde
-  `mvp-fullstack` tambien puede ser seleccionada; las politicas no filtran por rama.
-- Publicar imagenes no demuestra que Flux este instalado o funcionando. Comprobar
+  reconciliación aplica esos cambios al clúster.
+- Zot conserva los 2 tags numéricos más recientes por imagen: la versión actual
+  y la anterior.
+- Publicar imágenes no demuestra que Flux esté instalado o funcionando. Comprobar
   su estado y los tags efectivos antes de hacer un despliegue manual.
-- `imagePullPolicy: Always` no inicia por si sola un rollout ni cambia un tag
-  numerico fijado. Reiniciar el deployment conserva el tag que ya tenga.
+- `imagePullPolicy: Always` no inicia por sí sola un rollout ni cambia un tag
+  numérico fijado. Reiniciar el deployment conserva el tag que ya tenga.
 
 Comprobar primero en el servidor:
 

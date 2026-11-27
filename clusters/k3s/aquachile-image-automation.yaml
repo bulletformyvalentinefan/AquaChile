@@ -4,10 +4,11 @@ metadata:
   name: aquachile-web-repo
   namespace: flux-system
 spec:
-  image: ghcr.io/bulletformyvalentinefan/aquachile-web
+  image: 10.20.0.8:30500/aquachile-web
   interval: 1m
+  insecure: true
   secretRef:
-    name: ghcr-auth
+    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -15,10 +16,11 @@ metadata:
   name: aquachile-api-repo
   namespace: flux-system
 spec:
-  image: ghcr.io/bulletformyvalentinefan/aquachile-api
+  image: 10.20.0.8:30500/aquachile-api
   interval: 1m
+  insecure: true
   secretRef:
-    name: ghcr-auth
+    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -26,10 +28,11 @@ metadata:
   name: aquachile-asistente-repo
   namespace: flux-system
 spec:
-  image: ghcr.io/bulletformyvalentinefan/aquachile-asistente
+  image: 10.20.0.8:30500/aquachile-asistente
   interval: 1m
+  insecure: true
   secretRef:
-    name: ghcr-auth
+    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
