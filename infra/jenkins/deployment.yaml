@@ -74,7 +74,7 @@ spec:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
             - name: PATH
-              value: "/opt/tools/bin:/opt/tools/kaniko:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/opt/tools/bin:/opt/tools/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
