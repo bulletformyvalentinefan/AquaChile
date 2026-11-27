@@ -81,8 +81,7 @@ pipeline {
             set -eu
             mkdir -p "$HOME/.docker" /kaniko/.docker
             trap 'rm -f "$HOME/.docker/config.json" /kaniko/.docker/config.json' EXIT
-            AUTH=$(printf '%s:%s' "$ZOT_USER" "$ZOT_PASS" | base64 | tr -d '\n')
-            printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$AUTH" > "$HOME/.docker/config.json"
+            printf '{"auths":{"%s":{"username":"%s","password":"%s"}}}\n' "$REGISTRY" "$ZOT_USER" "$ZOT_PASS" > "$HOME/.docker/config.json"
             chmod 600 "$HOME/.docker/config.json"
             cp "$HOME/.docker/config.json" /kaniko/.docker/config.json
 
@@ -91,8 +90,6 @@ pipeline {
               --dockerfile="${WORKSPACE}/backend/Dockerfile" \
               --destination="${REGISTRY}/aquachile-api:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
             /kaniko/executor \
@@ -101,8 +98,6 @@ pipeline {
               --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
               --destination="${REGISTRY}/aquachile-web:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
 
             /kaniko/executor \
@@ -110,8 +105,6 @@ pipeline {
               --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
               --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
               --insecure --insecure-pull \
-              --registry-username="${ZOT_USER}" \
-              --registry-password="${ZOT_PASS}" \
               --snapshot-mode=redo
           '''
         }
