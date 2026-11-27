@@ -10,9 +10,16 @@ export function offsetValido(valor: string | null): number {
 export function Paginacion({ offset, cantidad, cargando, cambiar }: {
   offset: number; cantidad: number; cargando: boolean; cambiar: (offset: number) => void;
 }) {
+  const fin = offset + cantidad;
+  // Si la página no viene llena, ya sabemos el total y no hay más resultados.
+  const rango = !cantidad
+    ? 'Sin resultados en esta página'
+    : cantidad < TAMANO_PAGINA
+      ? `${offset + 1}–${fin} de ${fin}`
+      : `${offset + 1}–${fin}`;
   return <nav aria-label="Paginación" className="flex items-center justify-between gap-3 my-4">
     <Button variant="ghost" disabled={cargando || offset === 0} onClick={() => cambiar(Math.max(0, offset - TAMANO_PAGINA))}>Anterior</Button>
-    <span aria-live="polite">{cargando ? 'Cargando…' : cantidad ? `${offset + 1}–${offset + cantidad}` : 'Sin resultados en esta página'}</span>
+    <span aria-live="polite">{cargando ? 'Cargando…' : rango}</span>
     <Button variant="ghost" disabled={cargando || cantidad < TAMANO_PAGINA} onClick={() => cambiar(offset + TAMANO_PAGINA)}>Siguiente</Button>
   </nav>;
 }

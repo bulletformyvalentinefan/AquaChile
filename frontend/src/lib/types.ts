@@ -133,6 +133,7 @@ export interface Postulacion {
   extracto?: string;
   sinTexto?: boolean;
   responsableNombre?: string | null;
+  candidatoId?: string | null;
   solicitudId?: string | null;
   enlaceCandidato?: string | null;
   posibleDuplicado?: boolean;

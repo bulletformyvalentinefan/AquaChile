@@ -73,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const enCreacion = /(^|\/)(nueva|nuevo)$/.test(pathname);
 
   return (
-    <div className="flex min-h-screen bg-surface text-ink">
+    <div className="flex h-screen overflow-hidden bg-surface text-ink">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-[13px] focus:font-medium focus:text-paper"
@@ -121,7 +121,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="bg-paper/85 backdrop-blur-xl border-b border-line sticky top-0 z-30">
           <div className="flex items-center gap-2 px-4 py-2.5">
             <Link to="/panel" className="md:hidden inline-flex items-center" aria-label="AquaChile, ir al panel">
@@ -177,9 +177,11 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="contenido" className="w-full max-w-[1440px] flex-1 p-4 md:p-8">
-          {children}
-        </main>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <main id="contenido" className="w-full max-w-[1440px] p-4 md:p-8">
+            {children}
+          </main>
+        </div>
       </div>
 
       {puede(usuario.rol, 'verAsistente') && !pathname.startsWith('/asistente') && (
