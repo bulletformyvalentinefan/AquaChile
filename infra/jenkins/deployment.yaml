@@ -23,6 +23,37 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
+        - name: node-tools
+          image: node:22-bookworm-slim
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /opt/tools/bin /opt/tools/lib
+              cp /usr/local/bin/node /opt/tools/bin/node
+              cp /usr/local/bin/npm /opt/tools/bin/npm
+              cp /usr/local/bin/npx /opt/tools/bin/npx
+              cp /usr/local/bin/corepack /opt/tools/bin/corepack 2>/dev/null || true
+              cp -a /usr/local/lib/node_modules /opt/tools/lib/node_modules
+              PATH=/opt/tools/bin:$PATH npm install -g pnpm@10.18.0 --prefix /opt/tools
+              chmod -R a+rX /opt/tools
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
+        - name: kaniko-tools
+          image: gcr.io/kaniko-project/executor:v1.24.0-debug
+          command:
+            - /bin/sh
+            - -c
+            - mkdir -p /opt/tools && cp -a /kaniko /opt/tools/kaniko && chmod -R a+rX /opt/tools/kaniko
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
         - name: instalar-plugins
           image: jenkins/jenkins:lts-jdk21
           command:
@@ -35,6 +66,8 @@ spec:
           volumeMounts:
             - name: jenkins-home
               mountPath: /var/jenkins_home
+            - name: tools
+              mountPath: /opt/tools
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -44,6 +77,8 @@ spec:
           env:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true"
+            - name: PATH
+              value: "/opt/tools/bin:/opt/tools/kaniko:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
@@ -87,11 +122,13 @@ spec:
               cpu: 250m
               memory: 512Mi
             limits:
-              cpu: "1"
-              memory: 2Gi
+              cpu: "4"
+              memory: 6Gi
           volumeMounts:
             - name: jenkins-home
               mountPath: /var/jenkins_home
+            - name: tools
+              mountPath: /opt/tools
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -99,6 +136,9 @@ spec:
               mountPath: /var/jenkins_home/init.groovy.d
               readOnly: true
       volumes:
+        - name: tools
+          emptyDir:
+            sizeLimit: 2Gi
         - name: jenkins-home
           persistentVolumeClaim:
             claimName: jenkins-home
