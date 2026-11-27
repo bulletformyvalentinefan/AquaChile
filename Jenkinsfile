@@ -76,6 +76,7 @@ pipeline {
 
             /opt/tools/kaniko/executor \
               --context="dir://${WORKSPACE}" \
+              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/backend/Dockerfile" \
               --destination="${REGISTRY}/aquachile-api:${TAG}" \
               --insecure --insecure-pull \
@@ -83,6 +84,7 @@ pipeline {
 
             /opt/tools/kaniko/executor \
               --context="dir://${WORKSPACE}" \
+              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
               --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
               --destination="${REGISTRY}/aquachile-web:${TAG}" \
@@ -91,6 +93,7 @@ pipeline {
 
             /opt/tools/kaniko/executor \
               --context="dir://${WORKSPACE}" \
+              --kaniko-dir=/opt/tools/kaniko \
               --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
               --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
               --insecure --insecure-pull \
