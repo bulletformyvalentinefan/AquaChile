@@ -34,14 +34,14 @@ pipeline {
         sh '''
           set -eu
 
-          /kaniko/executor \
+          /opt/kaniko/executor \
             --context="dir://${WORKSPACE}" \
             --dockerfile="${WORKSPACE}/backend/Dockerfile" \
             --destination="${REGISTRY}/aquachile-api:${TAG}" \
             --insecure --insecure-pull \
             --snapshot-mode=redo
 
-          /kaniko/executor \
+          /opt/kaniko/executor \
             --context="dir://${WORKSPACE}" \
             --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
             --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
@@ -49,7 +49,7 @@ pipeline {
             --insecure --insecure-pull \
             --snapshot-mode=redo
 
-          /kaniko/executor \
+          /opt/kaniko/executor \
             --context="dir://${WORKSPACE}" \
             --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
             --destination="${REGISTRY}/aquachile-asistente:${TAG}" \

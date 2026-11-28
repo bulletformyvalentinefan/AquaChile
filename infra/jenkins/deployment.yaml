@@ -49,7 +49,9 @@ spec:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true -Djdk.lang.Process.launchMechanism=VFORK"
             - name: PATH
-              value: "/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/opt/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            - name: KANIKO_DIR
+              value: "/opt/kaniko"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
