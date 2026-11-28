@@ -70,7 +70,7 @@ flowchart LR
 | Datos | PostgreSQL en Supabase, migraciones SQL | Persistencia y evolución del esquema. |
 | Integraciones | Microsoft Graph app-only y Google Calendar API | Planner, SharePoint, Teams, Exchange y calendario del organizador. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, Zot, Flux y Jenkins | Ejecución, enrutamiento, TLS, distribución e integración continua. |
-| Calidad | Vitest, Testing Library, Supertest y Jenkins | Pruebas automatizadas e integración continua. |
+| Calidad | Vitest, Testing Library, Supertest | Pruebas automatizadas locales; Jenkins construye y publica imágenes. |
 
 ## 4. Estructura del repositorio
 

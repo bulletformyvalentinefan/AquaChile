@@ -130,7 +130,7 @@ pnpm --filter frontend build
 
 Al 2026-11-27: **40 archivos y 239 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
-El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
+La suite se ejecuta con `pnpm --filter frontend test`; usa Vitest, Testing Library y `vi.mock` para las llamadas HTTP.
 
 ## API y responsive
 
@@ -143,8 +143,6 @@ El diseño es responsivo con Tailwind: sidebar en escritorio y barra superior en
 - [Arquitectura](../docs/arquitectura/ARQUITECTURA.md)
 - [Estado del producto](../docs/ESTADO.md)
 - [Qué está implementado](../docs/IMPLEMENTADO.md)
-- [Cobertura de pruebas](../docs/frontend/COBERTURA_TESTING.md)
-- [Guía de pruebas](../docs/GUIA_TESTS.md)
 - [README principal](../README.md)
 
 ---

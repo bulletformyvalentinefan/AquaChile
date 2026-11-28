@@ -47,8 +47,8 @@ completo está en [`infra/README.md`](../../infra/README.md).
 Zot conserva los 2 tags numéricos más recientes por imagen: la versión actual y
 la anterior. No se publica `latest`.
 
-El registry es privado y usa autenticación htpasswd. Los pods descargan con el
-Secret `zot-auth`; Flux lo usa en `flux-system`.
+El registry es privado y no usa autenticación: solo escucha en la IP privada del
+nodo. Flux y los pods descargan directamente de `10.20.0.8:30500`.
 
 ## 2. Crear el namespace y los secretos
 
@@ -102,9 +102,8 @@ sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
 El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe las
 API keys de los proveedores.
 
-El registry local usa autenticación htpasswd. Crea el Secret `zot-auth` en
-`aquachile` y `flux-system` siguiendo [`infra/README.md`](../../infra/README.md).
-Los deployments lo usan como `imagePullSecrets`.
+El registry local no usa autenticación. Los deployments descargan directamente
+de `10.20.0.8:30500` y Flux lo usa sin `secretRef`.
 
 El `CORS_ORIGIN` y el resto de variables no sensibles están en
 `k8s/backend/configmap.yaml`.
@@ -321,7 +320,7 @@ No ejecutes `supabase db reset` esperando afectar la base remota.
 | `404 page not found` en `aquachile.plop.blog` | No hay Ingress o el host no coincide. Revisa `kubectl -n aquachile get ingress`. |
 | `502` desde Cloudflare | `cloudflared` no conecta o Traefik no está disponible. Revisa `kubectl -n kube-system logs deploy/cloudflared`. |
 | `Unauthorized: Invalid tunnel secret` | Token del túnel desactualizado. Refresca el token en Cloudflare y actualiza el Secret. |
-| `ImagePullBackOff` | Falta `zot-auth` o el registry local no es accesible desde el nodo. `ghcr-auth` es legado. |
+| `ImagePullBackOff` | El registry local no es accesible desde el nodo. Ya no se usa `zot-auth` ni `ghcr-auth`. |
 | `/api/salud/ready` en `503` | `DATABASE_URL` incorrecta, Supabase caído o certificado TLS. Revisa logs de la API. |
 | Pod `CrashLoopBackOff` | Revisa `kubectl -n aquachile logs deploy/aquachile-api`. |
 

@@ -92,5 +92,4 @@ pnpm docs:check
 - [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura, roles y capacidad.
 - [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) · agente.
 - [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) · Microsoft 365.
-- [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) · pruebas.
 - [archivo/README.md](archivo/README.md) · histórico y retirados.

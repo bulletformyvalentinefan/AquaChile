@@ -273,7 +273,6 @@ Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evalua
 - [Arquitectura vigente](../docs/arquitectura/ARQUITECTURA.md)
 - [Base de datos y migraciones](../supabase/README.md)
 - [Despliegue en k3s](../docs/despliegue/K3S.md)
-- [Guía de pruebas](../docs/GUIA_TESTS.md)
 
 ---
 
