@@ -27,6 +27,7 @@ const SELECT = `
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
          p.cv_texto as "cvTexto",
          resp.responsable_nombre as "responsableNombre",
+         resp.candidato_id as "candidatoId",
          p.solicitud_id as "solicitudId",
          (p.estado = 'Pendiente' and (
            exists (
@@ -48,7 +49,7 @@ const SELECT = `
     from postulaciones p
     left join requisiciones r on r.id = p.requisicion_id
     left join lateral (
-      select u.nombre as responsable_nombre
+      select u.nombre as responsable_nombre, c.id as candidato_id
         from public.solicitudes s
         join public.candidatos c on c.id = s.candidato_id
         left join public.usuarios u on u.id = s.responsable_id
@@ -90,6 +91,7 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       if (filtros.cargo) {
         where.push(`extensions.unaccent(p.cargo) ilike extensions.unaccent(${p(`%${filtros.cargo}%`)})`);
       }
+      if (filtros.familia) where.push(`p.familia = ${p(filtros.familia)}`);
       if (filtros.requisicionId) where.push(`p.requisicion_id = ${p(filtros.requisicionId)}`);
 
       const keywords = filtros.keywords ?? [];

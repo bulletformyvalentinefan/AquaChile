@@ -262,14 +262,20 @@ try {
       await db.query(
         `update public.postulaciones
             set cv_url = (select url from public.documentos where solicitud_id = $1 and tipo = 'cv'),
-                cv_nombre = $2, cv_mime = 'application/pdf', cv_bytes = $3
+                cv_nombre = $2, cv_mime = 'application/pdf', cv_bytes = $3, cv_texto = $5
           where correo = $4`,
-        [fila.id, `CV - ${fila.nombre}.pdf`, pdf.length, fila.correo],
+        [fila.id, `CV - ${fila.nombre}.pdf`, pdf.length, fila.correo, texto],
       );
       await db.query(
         `update public.documentos set texto_extraido = $2
           where solicitud_id = $1 and tipo = 'cv'`,
         [fila.id, texto],
+      );
+      // La postulación aceptada conserva el mismo texto que su documento CV.
+      await db.query(
+        `update public.postulaciones set cv_texto = $2
+          where lower(correo) = lower($1) and (cv_texto is null or btrim(cv_texto) = '')`,
+        [fila.correo, texto],
       );
       cvs += 1;
       console.log(`CV ${cvs}/${procesos.length}: ${fila.nombre} — ${fila.cargo}`);
@@ -298,7 +304,7 @@ try {
     const driveId = workspace[0].drive_id;
     let subidos = 0;
     for (const fila of pendientes) {
-      const { pdf } = curriculo({
+      const { pdf, texto } = curriculo({
         nombre: fila.nombre,
         cargo: fila.cargo,
         familia: fila.familia,
@@ -316,9 +322,10 @@ try {
       });
       await db.query(
         `update public.postulaciones
-            set cv_url = $2, cv_nombre = $3, cv_mime = 'application/pdf', cv_bytes = $4, cv_item_id = $5
+            set cv_url = $2, cv_nombre = $3, cv_mime = 'application/pdf', cv_bytes = $4, cv_item_id = $5,
+                cv_texto = $6
           where id = $1`,
-        [fila.id, item.webUrl, nombre, pdf.length, item.id],
+        [fila.id, item.webUrl, nombre, pdf.length, item.id, texto],
       );
       subidos += 1;
       console.log(`CV pendiente ${subidos}/${pendientes.length}: ${fila.nombre}`);

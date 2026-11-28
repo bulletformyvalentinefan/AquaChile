@@ -13,7 +13,7 @@ import type { NuevoCandidato } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 import { validarCandidato, type Errores } from '../lib/validaciones';
 
-const VACIO: NuevoCandidato = { nombre: '', correo: '', telefono: '', cargo: '', familia: '', tags: [] };
+const VACIO: NuevoCandidato = { nombre: '', correo: '', telefono: '', cargo: '', familia: '' };
 
 // Formulario para registrar o editar un candidato según el id de la ruta.
 export function CandidatoFormPage() {
@@ -50,7 +50,6 @@ export function CandidatoFormPage() {
       telefono: datos.telefono,
       cargo: datos.cargo,
       familia: datos.familia,
-      tags: datos.tags ?? [],
     });
   }, [datos]);
 
@@ -170,16 +169,6 @@ export function CandidatoFormPage() {
                 <option key={f}>{f}</option>
               ))}
             </Select>
-          </Field>
-
-          <Field label="Tags / habilidades" htmlFor="tags" className="md:col-span-2">
-            <Input
-              id="tags"
-              value={form.tags.join(', ')}
-              onChange={(e) => set('tags', e.target.value.split(',').map((t) => t.trim()).filter(Boolean))}
-              placeholder="soldadura, turnos, liderazgo"
-            />
-            <span className="text-[11px] text-muted">Sepáralos con coma. Sirven para el banco de talentos.</span>
           </Field>
 
           {editando && (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiS1 } from '../api/s1';
-import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
+import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, capitalizar, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
@@ -50,7 +50,7 @@ export function RequisicionDetallePage() {
       {accionError && <Alert tone="err">{accionError}</Alert>}
       <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
         <Card>
-          <CardTitle title="Datos de la vacante" actions={<Chip tone={toneEstado(r.estado)}>{r.estado}</Chip>} />
+          <CardTitle title="Datos de la vacante" actions={<Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip>} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Dato label="Planta">{r.plantaNombre ?? '—'}</Dato>
             <Dato label="Cupos">{String(r.headcount)}</Dato>

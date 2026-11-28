@@ -24,7 +24,7 @@ export const apiSolicitudes = {
   obtener: (id: string) => pedir<Solicitud>(`/api/solicitudes/${id}`),
   eventos: (id: string) => pedir<EventoAuditoria[]>(`/api/solicitudes/${id}/eventos`),
   crear: (datos: NuevaSolicitud) => pedir<Solicitud>('/api/solicitudes', { method: 'POST', body: JSON.stringify(aCuerpo(datos)) }),
-  actualizar: (id: string, cambios: Partial<Pick<Solicitud, 'cargo' | 'familia' | 'responsableId' | 'observaciones'>>) =>
+  actualizar: (id: string, cambios: Partial<Pick<Solicitud, 'cargo' | 'familia' | 'responsableId' | 'observaciones' | 'calendarEventUrl' | 'googleEventId'>>) =>
     pedir<Solicitud>(`/api/solicitudes/${id}`, { method: 'PUT', body: JSON.stringify(cambios) }),
   cambiarEstado: (id: string, estado: EstadoSolicitud) =>
     pedir<Solicitud>(`/api/solicitudes/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado }) }),

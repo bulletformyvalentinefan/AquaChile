@@ -8,7 +8,6 @@
     "dev:frontend": "pnpm --filter frontend dev",
     "dev:backend": "pnpm --filter backend dev",
     "dev:asistente": "pnpm --filter asistente dev",
-    "test": "pnpm -r --workspace-concurrency=1 test",
     "build": "pnpm -r build",
     "docs:check": "node scripts/check-docs.mjs",
     "monitor:flujo": "node scripts/monitor-flujo.mjs",

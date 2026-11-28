@@ -3,9 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
+import { apiS1 } from '../api/s1';
 import { apiUsuarios } from '../api/usuarios';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Empty, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Chip, Dato, Empty, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -21,6 +22,12 @@ function enlaceCv(url: string | null): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+// Concordancia del estado con la cantidad mostrada.
+function etiquetaEstado(estado: EstadoPostulacion, cantidad: number): string {
+  if (estado === 'Pendiente') return cantidad === 1 ? 'pendiente' : 'pendientes';
+  return `${estado.toLowerCase()}${cantidad === 1 ? '' : 's'}`;
 }
 
 // Muestra el listado solo si el rol puede revisar postulaciones.
@@ -43,6 +50,7 @@ function Contenido() {
   const estado = (params.get('estado') ?? 'Pendiente') as EstadoPostulacion;
   const estadoPlural = estado === 'Pendiente' ? 'pendientes' : `${estado.toLowerCase()}s`;
   const cargo = params.get('cargo') ?? '';
+  const familia = params.get('familia') ?? '';
   const keywords = (params.get('keywords') ?? '').split(',').map((k) => k.trim()).filter(Boolean);
   const modo = (params.get('modo') ?? 'todas') as ModoAts;
   const soloCoincidencias = params.get('soloCoincidencias') !== 'false';
@@ -53,12 +61,17 @@ function Contenido() {
       limit: TAMANO_PAGINA,
       offset,
       cargo,
+      familia,
       keywords: keywords.join(','),
       modo,
       soloCoincidencias: soloCoincidencias ? 'true' : 'false',
     }),
     [clave],
   );
+  const { datos: catalogos } = useCarga(() => apiS1.catalogos(), []);
+  const cargosDisponibles = [...new Set(catalogos?.cargos.map((c) => c.nombre) ?? [])]
+    .sort((a, b) => a.localeCompare(b, 'es'));
+  const [detalle, setDetalle] = useState<Postulacion | null>(null);
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [solicitudAceptada, setSolicitudAceptada] = useState<{ id: string; nombre: string } | null>(null);
@@ -97,7 +110,7 @@ function Contenido() {
     setFiltro('keywords', keywords.filter((k) => k !== palabra).join(','));
   }
 
-  const hayFiltrosAts = Boolean(cargo || keywords.length || modo !== 'todas' || !soloCoincidencias);
+  const hayFiltrosAts = Boolean(cargo || familia || keywords.length || modo !== 'todas' || !soloCoincidencias);
 
   // Genera un enlace nuevo para que el candidato consulte su postulación.
   async function reenviarAcceso(postulacion: Postulacion) {
@@ -164,7 +177,9 @@ function Contenido() {
     <>
       <PageHeader
         title="Postulaciones"
-        subtitle={!cargando && !error && datos ? `${datos.length} ${estadoPlural} en esta página` : undefined}
+        subtitle={!cargando && !error && datos
+          ? `Mostrando ${datos.length} ${datos.length === 1 ? 'postulación' : 'postulaciones'} ${etiquetaEstado(estado, datos.length)}`
+          : undefined}
       />
       {aviso && (
         <Alert>
@@ -232,6 +247,7 @@ function Contenido() {
             <BusquedaInput
               id="filtro-cargo"
               value={cargo}
+              list="cargos-postulaciones"
               placeholder="Ej: operario"
               onBuscar={(valor) => setFiltro('cargo', valor)}
             />
@@ -266,8 +282,25 @@ function Contenido() {
           )}
         </div>
 
-        {keywords.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Palabras clave activas">
+        <datalist id="cargos-postulaciones">
+          {cargosDisponibles.map((nombre) => <option key={nombre} value={nombre} />)}
+        </datalist>
+
+        {(familia || keywords.length > 0) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtros activos">
+            {familia && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px]">
+                <span className="font-medium text-ink">Familia: {familia}</span>
+                <button
+                  type="button"
+                  aria-label={`Quitar familia ${familia}`}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-danger"
+                  onClick={() => setFiltro('familia', '')}
+                >
+                  ×
+                </button>
+              </span>
+            )}
             {keywords.map((keyword) => (
               <span key={keyword} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px]">
                 <span className="font-medium text-ink">{keyword}</span>
@@ -310,8 +343,24 @@ function Contenido() {
               <Card key={p.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium text-ink">{p.nombre}</p>
-                    <p className="text-[12px] text-muted">{p.cargo} · {p.familia}</p>
+                    <button
+                      type="button"
+                      className="text-left font-medium text-ink hover:underline"
+                      onClick={() => setDetalle(p)}
+                    >
+                      {p.nombre}
+                    </button>
+                    <p className="text-[12px] text-muted">
+                      {p.cargo} ·{' '}
+                      <button
+                        type="button"
+                        className="underline"
+                        title={`Filtrar por familia ${p.familia}`}
+                        onClick={() => setFiltro('familia', p.familia)}
+                      >
+                        {p.familia}
+                      </button>
+                    </p>
                     <p className="break-all text-[12px] text-muted">{p.correo}</p>
                     <p className="text-[12px] text-muted">{p.telefono}</p>
                     <p className="mt-1 text-[11px] text-muted">{p.fuente}{p.campana ? ` · ${p.campana}` : ''}</p>
@@ -328,12 +377,17 @@ function Contenido() {
                   ) : <span className="text-muted">Sin CV</span>}
                   <span className="text-muted">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</span>
                 </div>
+                {p.sinTexto && enlaceCv(p.cvUrl) && (
+                  <div className="mt-1">
+                    <Chip tone="pendiente" className="!h-6 !text-[10px]">CV sin texto: revisar manual</Chip>
+                  </div>
+                )}
                 {p.mensaje && <p className="mt-2 line-clamp-3 text-[12px] text-muted">{p.mensaje}</p>}
                 <div className="mt-3 flex justify-end gap-2 border-t border-line pt-3">
                   {p.estado === 'Pendiente' ? (
                     <>
-                      <Button sm disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
-                      <Button sm variant="ghost" disabled={accion !== null} onClick={() => void ejecutar(p.id, false)}>Rechazar</Button>
+                      <Button sm variant="success" disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
+                      <Button sm variant="ghost" disabled={accion !== null} onClick={() => { setMotivoRechazo(''); setPorRechazar(p); }}>Rechazar</Button>
                     </>
                   ) : p.estado === 'Aceptada' && p.solicitudId ? (
                     <LinkButton to={`/solicitudes/${p.solicitudId}`}>Abrir solicitud</LinkButton>
@@ -372,7 +426,13 @@ function Contenido() {
                 {datos.map((p) => (
                   <tr key={p.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-3">
-                      <div className="font-medium">{p.nombre}</div>
+                      <button
+                        type="button"
+                        className="text-left font-medium hover:underline"
+                        onClick={() => setDetalle(p)}
+                      >
+                        {p.nombre}
+                      </button>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {p.posibleDuplicado && <Chip tone="pendiente">Posible duplicado</Chip>}
                         {p.filtroEstado === 'no_cumple' && <Chip tone="rechazo">No cumple filtro</Chip>}
@@ -387,11 +447,15 @@ function Contenido() {
                     <td className="px-4 py-3">{p.cargo}</td>
                     <td className="px-4 py-3 hidden lg:table-cell">{p.responsableNombre ?? <span className="text-muted">Sin asignar</span>}</td>
                     <td className="px-4 py-3">
-                      {enlaceCv(p.cvUrl) ? (
-                        <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
-                      ) : <span className="text-muted">Sin CV adjunto</span>}
-                      {p.sinTexto && (
-                        <Chip tone="pendiente" className="!h-6 !text-[10px]">CV sin texto: revisar manual</Chip>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {enlaceCv(p.cvUrl) ? (
+                          <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+                        ) : <span className="text-muted">Sin CV adjunto</span>}
+                      </div>
+                      {p.sinTexto && enlaceCv(p.cvUrl) && (
+                        <div className="mt-1">
+                          <Chip tone="pendiente" className="!h-6 !text-[10px]">CV sin texto: revisar manual</Chip>
+                        </div>
                       )}
                       {keywords.length > 0 && (
                         p.coincidencias?.length ? (
@@ -418,7 +482,16 @@ function Contenido() {
                         <p className="mt-1 whitespace-pre-wrap break-words max-w-sm text-[11px]">{p.mensaje || 'Sin mensaje'}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell"><Chip>{p.familia}</Chip></td>
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      <button
+                        type="button"
+                        className="text-left hover:opacity-70"
+                        title={`Filtrar por familia ${p.familia}`}
+                        onClick={() => setFiltro('familia', p.familia)}
+                      >
+                        <Chip>{p.familia}</Chip>
+                      </button>
+                    </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       {new Date(p.creadoEn).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}
                     </td>
@@ -427,6 +500,7 @@ function Contenido() {
                         <div className="flex gap-2 justify-end">
                           <Button
                             sm
+                            variant="success"
                             disabled={accion !== null}
                             title={`Aceptar a ${p.nombre}`}
                             onClick={() => { setResponsableId(''); setPorAceptar(p); }}
@@ -476,6 +550,63 @@ function Contenido() {
       )}
       <Paginacion offset={offset} cantidad={datos?.length ?? 0} cargando={cargando || Boolean(error) || accion !== null} cambiar={cambiarPagina} />
 
+      {detalle && (
+        <Modal titulo={detalle.nombre} cerrar={() => setDetalle(null)}>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Dato label="Correo"><span className="break-all">{detalle.correo}</span></Dato>
+            <Dato label="Teléfono">{detalle.telefono}</Dato>
+            <Dato label="Cargo">{detalle.cargo}</Dato>
+            <Dato label="Familia">{detalle.familia}</Dato>
+            <Dato label="Fuente">{detalle.fuente}{detalle.campana ? ` · ${detalle.campana}` : ''}</Dato>
+            <Dato label="Recibida">
+              {new Date(detalle.creadoEn).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}
+            </Dato>
+            <Dato label="Estado">{detalle.estado}</Dato>
+            <Dato label="Responsable">{detalle.responsableNombre ?? 'Sin asignar'}</Dato>
+            <Dato label="Requisición" className="sm:col-span-2">{detalle.requisicionTitulo ?? '—'}</Dato>
+          </dl>
+
+          {(detalle.posibleDuplicado || detalle.filtroEstado !== 'pendiente') && (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {detalle.posibleDuplicado && <Chip tone="pendiente">Posible duplicado</Chip>}
+              {detalle.filtroEstado === 'no_cumple' && <Chip tone="rechazo">No cumple filtro</Chip>}
+              {detalle.filtroEstado === 'cumple' && <Chip tone="exito">Cumple filtro</Chip>}
+            </div>
+          )}
+
+          {detalle.coincidencias?.length ? (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {detalle.coincidencias.map((keyword) => (
+                <Chip key={keyword} tone="exito" className="!h-6 !text-[10px]">Coincide: {keyword}</Chip>
+              ))}
+            </div>
+          ) : null}
+          {detalle.extracto && (
+            <p className="mt-2 text-[11px] leading-snug text-muted">“{detalle.extracto}”</p>
+          )}
+
+          <div className="mt-4">
+            <p className="text-[11px] font-medium text-muted">Mensaje</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-[13px]">{detalle.mensaje || 'Sin mensaje'}</p>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            {enlaceCv(detalle.cvUrl) ? (
+              <a className="text-[13px] underline" href={enlaceCv(detalle.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+            ) : <span className="text-[13px] text-muted">Sin CV adjunto</span>}
+            {detalle.sinTexto && enlaceCv(detalle.cvUrl) && (
+              <span className="text-[11px] text-muted">CV sin texto: revisar manual</span>
+            )}
+            {detalle.candidatoId && (
+              <LinkButton to={`/candidatos/${detalle.candidatoId}`}>Ver ficha</LinkButton>
+            )}
+            {detalle.estado === 'Aceptada' && detalle.solicitudId && (
+              <LinkButton to={`/solicitudes/${detalle.solicitudId}`}>Abrir solicitud</LinkButton>
+            )}
+          </div>
+        </Modal>
+      )}
+
       {porAceptar && (
         <Modal titulo={`Aceptar a ${porAceptar.nombre}`} cerrar={() => setPorAceptar(null)}>
           <p className="text-[13px] text-muted">
@@ -497,6 +628,7 @@ function Contenido() {
             <Button sm variant="ghost" onClick={() => setPorAceptar(null)}>Cancelar</Button>
             <Button
               sm
+              variant="success"
               disabled={!responsableId || accion !== null}
               onClick={() => void ejecutar(porAceptar.id, true, responsableId)}
             >

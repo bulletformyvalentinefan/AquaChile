@@ -173,7 +173,6 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
           telefono: postulacion.telefono,
           cargo: postulacion.cargo,
           familia: postulacion.familia as FamiliaCargo,
-          tags: [],
         });
       }
 

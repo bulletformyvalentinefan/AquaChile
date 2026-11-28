@@ -1,8 +1,17 @@
 // Planner: tablero único con tres etapas del proceso. Las tarjetas y columnas
 // vienen de Microsoft Planner; el detalle se abre en un panel lateral.
 import { useEffect, useState, type DragEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
+import {
+  cargarGoogleCalendar,
+  crearEventoGoogle,
+  idEventoGoogle,
+  leerConexionGoogle,
+  solicitarTokenGoogle,
+  type ConexionGoogle,
+} from '../api/googleCalendar';
 import { apiM365 } from '../api/m365';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
@@ -11,10 +20,26 @@ import { Modal } from '../components/Modal';
 import { Alert, Button, Chip, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
+import { enlaceHttps } from '../lib/enlaces';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 const COLUMNAS: EtapaPlanner[] = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'];
+
+// El worker crea la reunión de Teams en segundo plano; esperamos el enlace
+// antes de guardar el evento de Google para no dejar datos incompletos.
+async function esperarJoinWebUrl(solicitudId: string): Promise<string | null> {
+  for (let intento = 0; intento < 6; intento += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    try {
+      const solicitud = await apiSolicitudes.obtener(solicitudId);
+      if (solicitud.joinWebUrl) return solicitud.joinWebUrl;
+    } catch {
+      // El worker sigue trabajando; se reintenta en el próximo ciclo.
+    }
+  }
+  return null;
+}
 
 export function PlannerPage() {
   const { usuario } = useSesion();
@@ -34,10 +59,34 @@ export function PlannerPage() {
   const [responsableId, setResponsableId] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorAccion, setErrorAccion] = useState('');
+  const [conexionGoogle, setConexionGoogle] = useState<ConexionGoogle | null>(null);
+  const [agregarGoogle, setAgregarGoogle] = useState(false);
+  const [agregandoGoogle, setAgregandoGoogle] = useState(false);
+  const [avisoGoogle, setAvisoGoogle] = useState<string | null>(null);
+  const [enlaceGoogle, setEnlaceGoogle] = useState<string | null>(null);
   const { datos: evaluadores } = useCarga(
     () => (puedeAsignar ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
     [puedeAsignar],
   );
+
+  useEffect(() => {
+    if (!usuario) return;
+    setConexionGoogle(leerConexionGoogle(usuario.id));
+  }, [usuario?.id]);
+
+  useEffect(() => {
+    if (!entrevista || !usuario) return;
+    const conexion = leerConexionGoogle(usuario.id);
+    setConexionGoogle(conexion);
+    setAgregarGoogle(Boolean(conexion));
+    setAvisoGoogle(null);
+    setEnlaceGoogle(null);
+  }, [entrevista?.tarea.solicitudId, usuario?.id]);
+
+  useEffect(() => {
+    if (!conexionGoogle) return;
+    void cargarGoogleCalendar().catch(() => {});
+  }, [conexionGoogle]);
 
   const tareas = datos?.tareas ?? [];
   const busqueda = normalizarBusqueda(q.trim());
@@ -114,21 +163,59 @@ export function PlannerPage() {
 
   async function agendar() {
     if (!entrevista || !fecha) return;
+    const tarea = entrevista.tarea;
     setGuardando(true);
     setErrorAccion('');
+    setAvisoGoogle(null);
+    setEnlaceGoogle(null);
+    // El token se pide antes del primer await para que el navegador permita el popup.
+    let tokenGoogle: Promise<string> | null = null;
+    if (agregarGoogle && conexionGoogle) {
+      tokenGoogle = solicitarTokenGoogle();
+      tokenGoogle.catch(() => {});
+      setAgregandoGoogle(true);
+    }
     try {
-      const res = await apiM365.agendar(entrevista.tarea.solicitudId, fecha, hora);
+      const res = await apiM365.agendar(tarea.solicitudId, fecha, hora);
       const bucketId = datos?.buckets.find((b) => b.nombre === 'Entrevista Agendada')?.id ?? 'Entrevista Agendada';
       setDatos((d) => d ? {
         ...d,
-        tareas: d.tareas.map((t) => t.solicitudId === entrevista.tarea.solicitudId
+        tareas: d.tareas.map((t) => t.solicitudId === tarea.solicitudId
           ? { ...t, bucketId, bucketNombre: 'Entrevista Agendada', etapaPlanner: 'Entrevista Agendada', fechaEntrevista: fecha, horaEntrevista: hora, joinWebUrl: res.joinWebUrl }
           : t),
       } : d);
       setEntrevista(null);
       setDetalle(null);
+
+      if (tokenGoogle) {
+        try {
+          const token = await tokenGoogle;
+          const joinWebUrl = res.joinWebUrl ?? await esperarJoinWebUrl(tarea.solicitudId);
+          const enlace = await crearEventoGoogle({
+            id: tarea.solicitudId,
+            fecha,
+            hora,
+            resumen: `Entrevista AquaChile · ${tarea.cargo}`,
+            descripcion: `Entrevista con ${tarea.candidatoNombre} para el cargo ${tarea.cargo}.${joinWebUrl ? `\nEnlace de Teams: ${joinWebUrl}` : ''}`,
+            ubicacion: joinWebUrl ?? undefined,
+          }, token);
+          await apiSolicitudes.actualizar(tarea.solicitudId, {
+            calendarEventUrl: enlace,
+            googleEventId: idEventoGoogle(tarea.solicitudId),
+          });
+          setEnlaceGoogle(enlace);
+          setAvisoGoogle(joinWebUrl
+            ? 'La reunión también quedó en tu Google Calendar.'
+            : 'La reunión quedó en tu Google Calendar; el enlace de Teams se está preparando.');
+        } catch (e) {
+          setAvisoGoogle(`La reunión de Teams se creó, pero no se pudo añadir a Google Calendar: ${mensajeError(e)}`);
+        } finally {
+          setAgregandoGoogle(false);
+        }
+      }
     } catch (e) {
       setErrorAccion(mensajeError(e));
+      setAgregandoGoogle(false);
     } finally {
       setGuardando(false);
     }
@@ -138,6 +225,17 @@ export function PlannerPage() {
     <>
       <PageHeader title="Planner" subtitle="Tres etapas del proceso, con las tarjetas reales de Microsoft Planner." />
       {(error || errorAccion) && <Alert tone="err">{error ?? errorAccion}</Alert>}
+      {agregandoGoogle && <Alert>Guardando la reunión en tu Google Calendar…</Alert>}
+      {avisoGoogle && (
+        <Alert tone={enlaceGoogle ? 'info' : 'err'}>
+          <span>{avisoGoogle}</span>
+          {enlaceGoogle && (
+            <a className="ml-2 underline" href={enlaceGoogle} target="_blank" rel="noopener noreferrer">
+              Ver en Google Calendar
+            </a>
+          )}
+        </Alert>
+      )}
       <AgendaTeamsM365 />
 
       <div className="mb-4 flex flex-wrap gap-2">
@@ -243,6 +341,27 @@ export function PlannerPage() {
             <Input aria-label="Fecha de entrevista" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
             <Input aria-label="Hora de entrevista" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
           </div>
+          <div className="mt-3 rounded-lg border border-line bg-surface p-3 text-[12px]">
+            {conexionGoogle ? (
+              <label className="flex items-start gap-2 text-ink">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-ink"
+                  checked={agregarGoogle}
+                  onChange={(e) => setAgregarGoogle(e.target.checked)}
+                />
+                <span>
+                  Añadir también a mi Google Calendar
+                  <span className="block text-[11px] text-muted">{conexionGoogle.email}</span>
+                </span>
+              </label>
+            ) : (
+              <p className="text-muted">
+                ¿Quieres ver la entrevista en tu Google Calendar?{' '}
+                <Link to="/ajustes" className="underline">Conecta tu cuenta en Ajustes</Link>.
+              </p>
+            )}
+          </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button sm variant="ghost" onClick={() => setEntrevista(null)}>Cancelar</Button>
             <Button sm disabled={!fecha || guardando} onClick={() => void agendar()}>Crear reunión de Teams</Button>
@@ -267,6 +386,7 @@ function DetalleDrawer({
   const esAdmin = usuario?.rol === 'admin';
   const { datos: solicitud } = useCarga(() => apiSolicitudes.obtener(tarea.solicitudId), [tarea.solicitudId]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(tarea.solicitudId), [tarea.solicitudId]);
+  const enlaceGoogle = enlaceHttps(solicitud?.calendarEventUrl);
   const indiceActual = COLUMNAS.indexOf(tarea.etapaPlanner);
   const etapasDestino = COLUMNAS.filter((etapa, indice) =>
     indice !== indiceActual &&
@@ -328,6 +448,13 @@ function DetalleDrawer({
           <a className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] font-medium hover:bg-surface" href={tarea.joinWebUrl} target="_blank" rel="noreferrer">
             <span className="material-symbols-rounded text-[18px]" aria-hidden>videocam</span>
             Entrar a Teams
+          </a>
+        )}
+
+        {enlaceGoogle && (
+          <a className="mt-2 inline-flex w-fit items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] font-medium hover:bg-surface" href={enlaceGoogle} target="_blank" rel="noreferrer">
+            <span className="material-symbols-rounded text-[18px]" aria-hidden>calendar_month</span>
+            Ver en Google Calendar
           </a>
         )}
 

@@ -386,16 +386,10 @@ cross join (values (array[
   'Klein','Larraín','Medina','Muñoz','Ojeda','Poblete','Ramos','Ríos','Sáez','Vera'
 ])) as m(maternos);
 
-insert into public.candidatos (id, nombre, correo, telefono, cargo, familia, tags, creado_en, actualizado_en)
+insert into public.candidatos (id, nombre, correo, telefono, cargo, familia, creado_en, actualizado_en)
 select
   ('10000000-0000-4000-8000-' || lpad(pos::text, 12, '0'))::uuid,
   nombre, correo, telefono, cargo, familia,
-  case
-    when pos % 4 = 0 then array['turnos', 'seguridad']
-    when pos % 4 = 1 then array['liderazgo', 'indicadores']
-    when pos % 4 = 2 then array['trabajo en equipo', 'operaciones']
-    else '{}'::text[]
-  end,
   fecha::timestamp with time zone, fecha::timestamp with time zone
 from seed_personas
 where pos <= 60;

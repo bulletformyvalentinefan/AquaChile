@@ -39,6 +39,7 @@ export const apiPostulaciones = {
       limit?: number;
       offset?: number;
       cargo?: string;
+      familia?: string;
       requisicionId?: string;
       keywords?: string;
       modo?: 'todas' | 'alguna' | 'excluir';
