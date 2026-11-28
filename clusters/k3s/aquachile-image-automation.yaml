@@ -7,8 +7,6 @@ spec:
   image: 10.20.0.8:30500/aquachile-web
   interval: 1m
   insecure: true
-  secretRef:
-    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -19,8 +17,6 @@ spec:
   image: 10.20.0.8:30500/aquachile-api
   interval: 1m
   insecure: true
-  secretRef:
-    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -31,8 +27,6 @@ spec:
   image: 10.20.0.8:30500/aquachile-asistente
   interval: 1m
   insecure: true
-  secretRef:
-    name: zot-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy

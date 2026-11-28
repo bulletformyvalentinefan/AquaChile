@@ -5,8 +5,6 @@
 
 **/node_modules
 **/dist
-!asistente/dist
-!asistente/dist/**
 **/coverage
 **/*.tsbuildinfo
 

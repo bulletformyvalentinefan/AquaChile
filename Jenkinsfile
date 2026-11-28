@@ -26,26 +26,6 @@ pipeline {
       }
     }
 
-    stage('Instalar dependencias') {
-      when {
-        expression { env.SOLO_K8S != 'true' }
-      }
-      steps {
-        sh 'pnpm install --frozen-lockfile'
-      }
-    }
-
-    stage('Build') {
-      when {
-        expression { env.SOLO_K8S != 'true' }
-      }
-      steps {
-        // Los Dockerfiles compilan frontend y backend; aquí solo se prepara el
-        // dist que el Dockerfile del asistente copia tal cual.
-        sh 'pnpm --filter asistente build'
-      }
-    }
-
     stage('Publicar imágenes') {
       when {
         expression { env.SOLO_K8S != 'true' }

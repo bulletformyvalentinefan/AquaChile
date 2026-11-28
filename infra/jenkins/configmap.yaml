@@ -49,12 +49,6 @@ data:
                   privateKeySource:
                     directEntry:
                       privateKey: "${GITHUB_DEPLOY_KEY}"
-              - usernamePassword:
-                  scope: GLOBAL
-                  id: "zot-push"
-                  description: "Registry local Zot"
-                  username: "${ZOT_USER}"
-                  password: "${ZOT_PASSWORD}"
               - string:
                   scope: GLOBAL
                   id: "github-webhook-secret"
@@ -87,25 +81,6 @@ data:
                       credentials('github-deploy-key')
                     }
                     branch('*/main')
-                  }
-                }
-                scriptPath('Jenkinsfile')
-                lightweight(false)
-              }
-            }
-          }
-          pipelineJob('aquachile-migracion-jenkins') {
-            description('Job temporal para validar la migración a Jenkins. Se elimina después del corte.')
-            logRotator(-1, 5)
-            definition {
-              cpsScm {
-                scm {
-                  git {
-                    remote {
-                      url('git@github.com:bulletformyvalentinefan/AquaChile.git')
-                      credentials('github-deploy-key')
-                    }
-                    branch('*/feat/jenkins-zot-k3s')
                   }
                 }
                 scriptPath('Jenkinsfile')

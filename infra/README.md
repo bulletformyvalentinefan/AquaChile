@@ -25,27 +25,10 @@ Namespace: `registry`.
 - No se publica el tag `latest`; Flux usa solo tags numéricos.
 - GC diario entre 03:00 y 06:00 UTC.
 
-### Crear el Secret de autenticación
+### Autenticación
 
-Crea el namespace del registry:
-
-```bash
-kubectl create namespace registry --dry-run=client -o yaml | kubectl apply -f -
-```
-
-Genera una contraseña y su hash bcrypt:
-
-```bash
-read -rsp "Password para el usuario jenkins del registry: " ZOT_PASSWORD; echo
-HASH=$(ssh -i /home/bulletformyvalentine/Desktop/keys/ssh-key-2026-10-22.key \
-  liluzivert@155.181.190.11 \
-  "ZOT_PASSWORD='$ZOT_PASSWORD' python3 -c 'import bcrypt, os; print(bcrypt.hashpw(os.environ[\"ZOT_PASSWORD\"].encode(), bcrypt.gensalt()).decode())'")
-printf 'jenkins:%s\n' "$HASH" > /tmp/zot-htpasswd
-kubectl -n registry create secret generic zot-htpasswd \
-  --from-file=htpasswd=/tmp/zot-htpasswd \
-  --dry-run=client -o yaml | kubectl apply -f -
-rm -f /tmp/zot-htpasswd
-```
+Zot queda sin autenticación y solo escucha en la IP privada del nodo
+(`10.20.0.8:30500`). No se crean secretos de registry.
 
 ### Permitir el registry HTTP en k3s
 
@@ -63,18 +46,6 @@ sudo cat /etc/rancher/k3s/registries.yaml
 kubectl get nodes
 ```
 
-### Secretos de pull
-
-```bash
-for ns in flux-system aquachile; do
-  kubectl -n "$ns" create secret docker-registry zot-auth \
-    --docker-server=10.20.0.8:30500 \
-    --docker-username=jenkins \
-    --docker-password="$ZOT_PASSWORD" \
-    --dry-run=client -o yaml | kubectl apply -f -
-done
-```
-
 ## 2. Jenkins
 
 Namespace: `jenkins`.
@@ -83,8 +54,6 @@ Namespace: `jenkins`.
 - PVC de 20 Gi.
 - Agentes efímeros con `node:22-alpine` y Kaniko `v1.24.0-debug`.
 - Job `aquachile-main` con trigger `githubPush()`.
-- El job temporal `aquachile-migracion-jenkins` se usa solo para validar la rama
-  `feat/jenkins-zot-k3s`; se elimina después del corte.
 
 ### Crear el Secret de Jenkins
 
@@ -99,7 +68,6 @@ Luego el Secret:
 
 ```bash
 read -rsp "Password admin de Jenkins: " JENKINS_ADMIN_PASSWORD; echo
-read -rsp "Password del registry para jenkins: " ZOT_PASSWORD; echo
 WEBHOOK_SECRET=$(openssl rand -hex 32)
 GH_KEY=/tmp/jenkins-aquachile
 ssh-keygen -t ed25519 -N '' -C 'jenkins-aquachile' -f "$GH_KEY" >/dev/null
@@ -108,8 +76,6 @@ kubectl -n jenkins create secret generic jenkins-secrets \
   --from-literal=JENKINS_ADMIN_PASSWORD="$JENKINS_ADMIN_PASSWORD" \
   --from-literal=GITHUB_DEPLOY_KEY="$(cat "$GH_KEY")" \
   --from-literal=GITHUB_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
-  --from-literal=ZOT_USER=jenkins \
-  --from-literal=ZOT_PASSWORD="$ZOT_PASSWORD" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 cat "$GH_KEY.pub"
@@ -182,11 +148,9 @@ kubectl -n aquachile rollout status deploy/aquachile-asistente
 
 ## 6. Limpieza
 
-- Eliminar el job temporal `aquachile-migracion-jenkins`.
 - Desactivar GitHub Actions en Settings -> Actions -> General.
 - Eliminar `.github/workflows/ci.yml` y `docker-publish.yml`.
 - Después de validar, borrar los paquetes viejos de GHCR.
-- Quitar `ghcr-auth` de los deployments cuando ya no se use GHCR.
 
 ## Rollback
 
