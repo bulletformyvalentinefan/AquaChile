@@ -14,7 +14,7 @@
 
 El backend es la única capa que habla con PostgreSQL/Supabase. El frontend consume rutas relativas `/api` y no accede a la base de datos ni a servicios externos.
 
-- Autentica la sesión de demostración y resuelve el rol.
+- Resuelve la sesión de validación y el rol.
 - Valida permisos por rol en cada ruta interna.
 - Persiste candidatos, solicitudes, evaluaciones, postulaciones y documentos.
 - Gestiona requisiciones, catálogos, perfiles de cargo y el portal de empleo.
@@ -108,7 +108,7 @@ El backend carga `backend/.env` con `dotenv`. No subir ese archivo al repositori
 | `TRUST_PROXY` | No | IP/CIDR de proxies autorizados. No acepta número de saltos ni `0.0.0.0/0`. |
 | `ASISTENTE_URL` | No | URL interna del pod de Salmi. Si queda vacía, se usa el fallback local. |
 | `ASISTENTE_INTERNAL_TOKEN` | Si hay `ASISTENTE_URL` en producción | Token compartido entre API y asistente. |
-| `ASISTENTE_TIMEOUT_MS` | No | Timeout de la llamada al asistente. Por defecto `30000`. |
+| `ASISTENTE_TIMEOUT_MS` | No | Timeout de la llamada al asistente. Por defecto `60000`. |
 | `AZURE_TENANT_ID` | En producción | Directory (tenant) ID de la app registration de Microsoft Graph. |
 | `AZURE_CLIENT_ID` | En producción | Application (client) ID de la app registration. |
 | `AZURE_CLIENT_SECRET` | En producción | Client secret; no se guarda en la base ni se expone al frontend. |
@@ -140,17 +140,21 @@ Flujos y endpoints nuevos:
 
 La cola deduplica por `clave` (por ejemplo `v3` de una invitación), respeta `MAIL_MAX_DIARIO` y prioriza entrevistas y soporte.
 
+Google Calendar se integra desde el navegador con Google Identity Services y la API REST de Calendar. El backend no guarda tokens: recibe y persiste el enlace y el ID del evento del organizador mediante `PUT /api/solicitudes/:id` (`calendarEventUrl`, `googleEventId`). El build del frontend necesita `VITE_GOOGLE_CALENDAR_CLIENT_ID`; sin esa variable la conexión queda deshabilitada.
+
 El arranque falla con un mensaje explícito si una variable obligatoria falta o tiene formato inválido.
 
 ## Sesión y permisos
 
-La autenticación es de demostración:
+La autenticación es de validación:
 
 1. `POST /api/auth/login` recibe un correo y busca al usuario en `usuarios`.
 2. El frontend guarda el usuario y envía su UUID en la cabecera `x-usuario-id`.
 3. `cargarSesion` valida el UUID y carga el usuario; `exigirRol` restringe la ruta.
 
-No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del MVP y no debe usarse con datos reales.
+No hay contraseña, JWT, expiración ni refresh. Es el bloqueador de producción más importante y no debe usarse con datos reales.
+
+Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente público 10/min y 40/día por IP; asistente interno 20/min y 200/día por usuario. Son contadores en memoria por pod.
 
 | Rol | Alcance |
 |---|---|
@@ -167,17 +171,19 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | GET | `/api/salud/ready` | Público | Readiness de la base de datos. |
 | POST | `/api/auth/login` | Público | Login por correo. |
 | GET | `/api/usuarios?rol=` | Sesión | Lista usuarios, opcionalmente por rol. |
-| GET | `/api/candidatos` | Sesión | Lista y busca candidatos. |
-| GET | `/api/candidatos/:id` | Sesión | Obtiene un candidato. |
+| GET | `/api/candidatos` | Admin, analista | Lista y busca candidatos. |
+| GET | `/api/candidatos/:id` | Admin, analista | Obtiene un candidato. |
 | POST | `/api/candidatos` | Admin, analista | Crea un candidato. |
 | PUT | `/api/candidatos/:id` | Admin, analista | Actualiza un candidato. |
 | GET | `/api/solicitudes` | Sesión | Lista con filtros y paginación. |
 | GET | `/api/solicitudes/:id` | Sesión | Detalle de una solicitud. |
 | POST | `/api/solicitudes` | Admin, analista | Crea una solicitud. |
-| PUT | `/api/solicitudes/:id` | Admin, analista | Actualiza responsable y observaciones. |
+| PUT | `/api/solicitudes/:id` | Admin, analista | Actualiza responsable, observaciones y el evento de Google del organizador (`calendarEventUrl`, `googleEventId`). |
 | PATCH | `/api/solicitudes/:id/estado` | Admin, evaluador | Cambia el estado de la solicitud. |
 | PATCH | `/api/solicitudes/:id/planner` | Admin, analista, evaluador | Mueve la etapa del Planner. |
 | PATCH | `/api/solicitudes/:id/entrevista` | Admin, analista, evaluador | Guarda entrevista de Google Calendar o Planner local y notifica. |
+| DELETE | `/api/solicitudes/:id/entrevista` | Admin, analista | Cancela la entrevista y envía el `.ics` de cancelación. |
+| POST | `/api/solicitudes/:id/contactar` | Admin, analista | Envía un mensaje libre al postulante. |
 | GET | `/api/evaluaciones` | Sesión | Lista evaluaciones. |
 | GET | `/api/evaluaciones/:id` | Sesión | Obtiene una evaluación. |
 | POST | `/api/evaluaciones` | Admin, evaluador | Registra una evaluación. |
@@ -191,10 +197,11 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | PATCH | `/api/postulaciones/:id/rechazar` | Admin, analista | Rechaza una postulación con motivo. |
 | POST | `/api/postulaciones/:id/acceso` | Admin, analista | Genera un token para el portal del candidato. |
 | GET | `/api/candidatos/:id/expediente` | Sesión | Expediente consolidado con timeline y documentos. |
-| GET | `/api/catalogos` | Sesión | Plantas, familias y cargos. |
-| GET | `/api/perfiles` | Admin, analista, evaluador | Perfiles de cargo versionados. |
-| POST | `/api/perfiles` | Admin, analista | Crea una versión borrador. |
-| POST | `/api/perfiles/:id/aprobar` | Admin, analista | Aprueba una versión. |
+| GET | `/api/catalogos` | Público | Plantas, familias y cargos. |
+| GET | `/api/perfiles` | Admin, analista, evaluador, jefatura | Perfiles de cargo versionados; lectura para evaluación. |
+| POST | `/api/perfiles` | Admin, jefatura | Crea una versión borrador. |
+| PUT | `/api/perfiles/:id` | Admin, jefatura | Edita un borrador. |
+| POST | `/api/perfiles/:id/aprobar` | Admin, jefatura | Aprueba una versión. |
 | GET | `/api/requisiciones` | Admin, analista, jefatura | Lista requisiciones. |
 | POST | `/api/requisiciones` | Admin, analista, jefatura | Crea una requisición. |
 | POST | `/api/requisiciones/:id/:accion` | Admin, analista | Envía, aprueba, rechaza, publica, cierra o cancela. |
@@ -206,47 +213,48 @@ No hay contraseña, JWT, expiración ni refresh. Es una limitación conocida del
 | POST | `/api/notificaciones/:id/reenviar` | Admin, analista | Reintenta un correo. |
 | GET | `/api/dashboard` | Sesión | Cuatro indicadores del proceso. |
 | GET | `/api/estadisticas` | Sesión | Agregados para la sección de estadísticas. |
-| GET | `/api/m365/estado` | Admin, analista, evaluador | Modo M365, credenciales y workspace configurado. |
+| GET | `/api/m365/estado` | Admin, analista | Modo M365, credenciales y workspace configurado. |
 | PUT | `/api/m365/workspace` | Admin | Guarda los IDs de SharePoint y Planner. |
 | POST | `/api/m365/probar` | Admin | Prueba token, sitio, biblioteca, Planner y calendario. |
-| GET | `/api/m365/planner/tareas` | Admin, analista, evaluador | Tareas del plan de Planner. |
+| GET | `/api/m365/planner/tareas` | Admin, analista | Tareas del plan de Planner. |
 | GET | `/api/m365/planner/tablero` | Admin, analista, evaluador | Tres etapas del proceso y tareas vinculadas. |
-| GET | `/api/m365/archivos?ruta=` | Admin, analista, evaluador | Biblioteca real de SharePoint enriquecida con la solicitud. |
-| GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista, evaluador | Ítems de la biblioteca de SharePoint. |
-| GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista, evaluador | Reuniones de Teams del organizador. |
-| POST | `/api/m365/solicitudes/:id/sincronizar` | Admin, analista, evaluador | Encola carpeta de SharePoint y tarea de Planner (202). |
-| POST | `/api/m365/solicitudes/:id/enviar-correo` | Admin, analista, evaluador | Encola el envío del informe por Exchange (202). |
-| POST | `/api/m365/solicitudes/:id/agendar` | Admin, analista, evaluador | Crea la reunión de Teams y guarda fecha, hora y enlace. |
-| POST | `/api/m365/solicitudes/:id/generar-informe` | Admin, analista, evaluador | Genera un Excel con la evaluación y las preguntas de la familia. |
-| POST | `/api/m365/solicitudes/:id/transcripcion` | Admin, analista, evaluador | Descarga el VTT de Teams y lo sube a SharePoint. |
-| POST | `/api/m365/solicitudes/:id/generar-informe-ia` | Admin, analista, evaluador | Analiza el VTT con Salmi y genera un Excel con citas. |
+| GET | `/api/m365/archivos?ruta=` | Admin, analista | Biblioteca real de SharePoint enriquecida con la solicitud. |
+| GET | `/api/m365/sharepoint/items?ruta=` | Admin, analista | Ítems de la biblioteca de SharePoint. |
+| GET | `/api/m365/reuniones?desde=&hasta=` | Admin, analista | Reuniones de Teams del organizador. |
+| POST | `/api/m365/solicitudes/:id/sincronizar` | Admin, analista | Encola carpeta de SharePoint y tarea de Planner (202). |
+| POST | `/api/m365/solicitudes/:id/enviar-correo` | Admin, analista | Encola el envío del informe por Exchange (202). |
+| POST | `/api/m365/solicitudes/:id/agendar` | Admin, analista | Crea la reunión de Teams y guarda fecha, hora y enlace. |
+| POST | `/api/m365/solicitudes/:id/generar-informe` | Admin, analista | Genera un Excel con la evaluación y las preguntas de la familia. |
+| POST | `/api/m365/solicitudes/:id/transcripcion` | Admin, analista | Descarga el VTT de Teams y lo sube a SharePoint. |
+| POST | `/api/m365/solicitudes/:id/generar-informe-ia` | Admin, analista | Analiza el VTT con Salmi y genera un Excel con citas. |
 | POST | `/api/asistente/publico/chat` | Público | Chat público de Salmi. |
 | POST | `/api/asistente/chat` | Sesión | Chat interno de Salmi. |
-| GET | `/api/asistente/identidad` | Admin, analista | Identidad, rol, alcance y herramientas del agente. |
-| GET | `/api/asistente/conversaciones` | Sesión | Lista conversaciones internas. |
-| GET | `/api/asistente/contexto` | Sesión | Contexto de una solicitud o candidato sin crear la conversación. |
-| POST | `/api/asistente/conversaciones` | Sesión | Crea una conversación (`general`, `solicitud`, `candidato`, `postulaciones`). |
-| PATCH | `/api/asistente/conversaciones/:id/contexto` | Sesión | Cambia la persona o la bandeja del hilo. |
-| GET | `/api/asistente/conversaciones/:id` | Sesión | Obtiene una conversación y sus propuestas pendientes. |
-| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión | Envía un mensaje y devuelve trazas o una propuesta. |
-| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/confirmar` | Admin, analista | Ejecuta una propuesta con confirmación. |
-| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/cancelar` | Admin, analista | Cancela una propuesta sin ejecutarla. |
+| GET | `/api/asistente/identidad` | Sesión (4 roles) | Identidad, rol, alcance y herramientas del agente. |
+| GET | `/api/asistente/conversaciones` | Sesión (4 roles) | Lista conversaciones internas. |
+| GET | `/api/asistente/contexto` | Sesión (4 roles) | Contexto de una solicitud o candidato sin crear la conversación. |
+| POST | `/api/asistente/conversaciones` | Sesión (4 roles) | Crea una conversación (`general`, `solicitud`, `candidato`, `postulaciones`). |
+| PATCH | `/api/asistente/conversaciones/:id/contexto` | Sesión (4 roles) | Cambia la persona o la bandeja del hilo. |
+| GET | `/api/asistente/conversaciones/:id` | Sesión (4 roles) | Obtiene una conversación y sus propuestas pendientes. |
+| POST | `/api/asistente/conversaciones/:id/mensajes` | Sesión (4 roles) | Envía un mensaje y devuelve trazas o una propuesta. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/confirmar` | Sesión (4 roles) | Ejecuta una propuesta con confirmación; el catálogo limita las acciones por rol. |
+| POST | `/api/asistente/conversaciones/:id/acciones/:accionId/cancelar` | Sesión (4 roles) | Cancela una propuesta sin ejecutarla. |
 | PATCH | `/api/asistente/conversaciones/:id` | Sesión | Renombra una conversación. |
 | DELETE | `/api/asistente/conversaciones/:id` | Sesión | Elimina la conversación y sus mensajes. |
 
 ### Agente del dashboard
 
-El chat interno (`admin` y `analista`) puede consultar personas, fichas, carpetas, Planner, correos y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
+El chat interno está disponible para los cuatro roles, con herramientas filtradas por rol. Puede consultar personas, fichas, carpetas, Planner, correos, postulaciones y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
 
 Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint. **Pendiente:** retención, auditoría de accesos e importación delta.
 
 ### Worker y sincronización M365
 
-- **Outbox:** cada 15 s crea carpetas `Año/Mes/Nombre - Cargo` y tareas de Planner automáticamente.
+- **Outbox:** cada 5 s crea carpetas `Año/Mes/Nombre - Cargo` y tareas de Planner automáticamente.
+- **Correo:** cada 15 s procesa la cola de Brevo con prioridad para entrevistas y soporte.
 - **Sync:** cada 60 s refleja buckets de Planner y avanza el delta de SharePoint.
 - **Entrevistas:** cada 5 min busca transcripciones nuevas, las procesa con Salmi y escribe `Informe - Nombre.xlsx` en la carpeta.
 - **Reconciliación:** cada 5 min crea carpetas/tareas faltantes y mueve carpetas antiguas a la estructura `Año/Mes`.
-- **Límite:** los workers corren dentro del proceso de la API; si el volumen crece, se extraen a un pod separado.
+- **Límite:** los workers corren dentro del proceso de la API. Correo y outbox usan bloqueo; con más de una réplica, las suscripciones Graph, transcripciones, informes IA y reconciliación requieren liderazgo único.
 
 ## Pruebas
 
@@ -254,13 +262,14 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-24: **36 archivos y 234 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-27: **38 archivos y 253 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 
 ## Documentación relacionada
 
 - [Contrato y decisiones del MVP (archivado)](../docs/archivo/REQUERIMIENTOS_MVP.md)
+- [Estado vigente](../docs/ESTADO.md)
 - [Arquitectura vigente](../docs/arquitectura/ARQUITECTURA.md)
 - [Base de datos y migraciones](../supabase/README.md)
 - [Despliegue en k3s](../docs/despliegue/K3S.md)

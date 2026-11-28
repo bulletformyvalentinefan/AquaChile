@@ -1,6 +1,6 @@
 # Asistente Salmi — arquitectura
 
-> Estado: implementación con agente operativo (2026-11-24). Datos sintéticos de alta fidelidad.
+> Estado: producto en operación controlada con agente operativo (2026-11-27). Datos sintéticos de alta fidelidad.
 
 ## Acceso por rol
 
@@ -58,10 +58,9 @@ OpenCode Go / OpenRouter
 - El navegador **nunca** envía el CV ni el contexto crudo: solo ids.
 - El backend resuelve el perfil con la misma autorización que `GET /api/solicitudes/:id`.
 - El pod no ejecuta herramientas: en modo agente devuelve un plan JSON y el backend lo valida, confirma y ejecuta.
-- **Limitación actual:** el CV del asistente es un fixture sintético
-  (`backend/src/modules/asistente/cvDemo.ts`). La subida real de CVs y la
-  integración con SharePoint están documentadas en
-  [`docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](../arquitectura/DOCUMENTOS_Y_SHAREPOINT.md).
+- El CV y los documentos salen de la carpeta autorizada de la solicitud. El backend extrae el texto al subir el archivo y lo recorta antes de enviarlo al pod. El detalle está en [`docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md`](../arquitectura/DOCUMENTOS_Y_SHAREPOINT.md).
+- Límites de uso: público 10/min y 40/día por IP; interno 20/min y 200/día por usuario. Son contadores en memoria de la API, no del pod.
+- La carga del 2026-11-27 soportó 100 mensajes simples y 40 conversaciones de agente concurrentes sin errores; el proveedor LLM es el límite compartido.
 
 ## Agente operativo del dashboard
 
@@ -182,7 +181,7 @@ backend solo recibe el token interno.
 ## Decisiones
 
 - Sin OpenRouteService ni mapas en esta versión.
-- Sin streaming en el MVP; se muestra “Salmi está pensando…”.
+- Sin streaming en esta versión; se muestra “Salmi está pensando…”.
 - Las conversaciones internas se persisten en `conversaciones` y `conversacion_mensajes`; el chat público mantiene el historial en `sessionStorage`.
 - Sin RAG vectorial: FAQ pequeño con búsqueda por palabras clave.
 - Sin decisiones de contratación: solo resumen, brechas y preguntas.

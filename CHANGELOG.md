@@ -1,8 +1,43 @@
 # Changelog — AquaChile
 
-Registro de cambios por sprint. **No es un `git log`**: agrupa funcionalidades, correcciones, seguridad e infraestructura, y enlaza la evidencia. El detalle por persona está en [`docs/entregas/REGISTRO_APORTES.md`](docs/entregas/REGISTRO_APORTES.md) y la definición de cada sprint en [`docs/entregas/SPRINTS.md`](docs/entregas/SPRINTS.md).
+Registro de cambios por sprint. **No es un `git log`**: agrupa funcionalidades, correcciones, seguridad e infraestructura, y enlaza la evidencia. El detalle por persona está en el historial de Git; el estado vigente está en [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/IMPLEMENTADO.md`](docs/IMPLEMENTADO.md).
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Todavía no hay tags de release; los sprints son la unidad de entrega.
+
+---
+
+## [Postulaciones, limpieza de menú y Google Calendar] — 2026-11-27
+
+### Added
+- Google Calendar por usuario en `/ajustes`: conexión, desconexión y correo del calendario recordado en el navegador.
+- Al agendar una entrevista, el organizador puede crear el evento en su Google Calendar; se guardan enlace e ID en la solicitud.
+- Invitación `.ics` también para el responsable de la entrevista.
+- Filtro de postulaciones por cargo del catálogo, familia y palabras clave; detalle de la persona en un modal.
+- Backfill de `cv_texto` para CV antiguos y guardado del texto al sembrar CV.
+- Prueba de carga real: 100 lecturas, 100 mensajes simples y 40 agentes concurrentes sin errores.
+
+### Changed
+- Perfiles de cargo: administración solo para `admin` y `jefatura`; lectura para evaluación en los demás roles.
+- Estados de requisiciones y perfiles con mayúscula inicial.
+- El layout del panel deja el scroll solo en el contenido.
+- Salmi ya no repite tablas ni listas de resultados en el texto; el detalle queda en la tarjeta.
+- La documentación se alinea con Jenkins, Zot, Flux y el estado de producción.
+
+### Removed
+- Tags de candidatos y la página de Banco de talentos.
+- Apartado de Plantillas en Administración; el backend de plantillas se mantiene para los correos.
+- `PanelGoogleCalendar` aislado; el flujo quedó integrado en Planner.
+
+### Fixed
+- La columna `cv_texto` vacía impedía filtrar CVs existentes; se rellenó desde documentos y SharePoint.
+- El aviso “CV sin texto” ya no se muestra cuando el CV sí tiene texto.
+- El rechazo móvil de postulaciones ahora abre el modal de motivo.
+- La paginación muestra “1–19 de 19” cuando no hay más páginas.
+
+### Verification
+- 85 archivos y 549 pruebas (frontend 239, backend 253, asistente 57).
+- `pnpm build` y `pnpm docs:check` en verde.
+- Carga 2026-11-27: lectura p95 3,35 s; Salmi simple p95 5,64 s; agente p95 9,56 s; login 49/70 OK y 21 con 429 por límite de IP.
 
 ---
 

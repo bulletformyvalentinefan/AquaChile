@@ -1,7 +1,7 @@
 # Política de datos y guardrails de Salmi
 
-> Para demostraciones se deben usar datos ficticios. Esta es una política
-> operativa: el servicio no puede certificar que un texto sea sintético.
+> El entorno actual usa datos sintéticos. Esta es una política operativa: el
+> servicio no puede certificar que un texto sea sintético.
 
 ## Qué se envía al LLM
 
@@ -78,6 +78,6 @@ Para producción se requiere:
 - auditoría y logs sin contenido;
 - revisión de seguridad.
 
-Mientras eso no exista, usar únicamente datos sintéticos bajo control del equipo.
+Mientras eso no exista, usar únicamente datos sintéticos bajo control del equipo y no habilitar PII real.
 La sanitización está siempre activa, pero sus filtros heurísticos no garantizan
 la eliminación de toda PII. No hay flags que certifiquen el origen ficticio de un CV.

@@ -8,7 +8,7 @@
   Documentación vigente del producto: estado, arquitectura, asistente, Microsoft 365, pruebas y operación.
 </p>
 
-> **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23).  
+> **Fase actual:** producto en operación controlada · M365 + agente + agenda · validación de carga 2026-11-27.  
 > El código manda. Lo que no esté en este índice está en [archivo/](archivo/README.md) o en el historial de Git.
 
 ---

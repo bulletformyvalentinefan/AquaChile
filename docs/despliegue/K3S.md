@@ -109,6 +109,12 @@ Los deployments lo usan como `imagePullSecrets`.
 El `CORS_ORIGIN` y el resto de variables no sensibles están en
 `k8s/backend/configmap.yaml`.
 
+Para Google Calendar, el frontend necesita `VITE_GOOGLE_CALENDAR_CLIENT_ID` en
+tiempo de build. Jenkins lo pasa a Kaniko desde una variable global del job; si
+no está definida, la imagen se construye sin Google Calendar y la tarjeta de
+Ajustes muestra el aviso de configuración. El origen `https://aquachile.plop.blog`
+debe estar autorizado en el cliente OAuth de Google Cloud.
+
 ## 3. Aplicar los manifiestos
 
 ```bash
@@ -204,10 +210,11 @@ publicas distintas, comprobar cuotas independientes; desde un pod no autorizado,
 comprobar que no se puede conectar al puerto 3000. No ejecutar esta prueba de
 cuota contra usuarios activos.
 
-Los contadores son locales al proceso: reiniciar los borra, y cada réplica tiene
-su propia cuota. Para el despliegue de una réplica se mantiene este comportamiento;
-antes de escalar, o si las cuotas deben sobrevivir reinicios, usar un store
-compartido persistente. No se garantiza una cuota diaria durable con memoria local.
+Los contadores son locales al proceso: reiniciar los borra y cada réplica tiene
+su propia cuota. El despliegue actual usa **2 réplicas de la API**, así que las
+cuotas efectivas no son exactamente las nominales y no sobreviven reinicios.
+Antes de escalar o si las cuotas deben ser durables, usar un store compartido
+(Redis o gateway). No se garantiza una cuota diaria durable con memoria local.
 
 ## 5.2 Índices de búsqueda
 
@@ -253,6 +260,10 @@ Para volver a la versión anterior, usa el tag anterior que conserva Zot.
   su estado y los tags efectivos antes de hacer un despliegue manual.
 - `imagePullPolicy: Always` no inicia por sí sola un rollout ni cambia un tag
   numérico fijado. Reiniciar el deployment conserva el tag que ya tenga.
+- La API corre con **2 réplicas**. Correo y outbox usan bloqueo, pero las
+  suscripciones Graph, transcripciones, informes IA y reconciliación pueden
+  duplicarse; para producción conviene un worker con liderazgo único o una
+  réplica dedicada a workers.
 
 Comprobar primero en el servidor:
 
@@ -287,7 +298,7 @@ sudo kubectl apply -f service.yaml
 
 ## 7. Base de datos y migraciones
 
-El esquema vive en `supabase/migrations/` y los datos demo en
+El esquema vive en `supabase/migrations/` y los datos sintéticos en
 `supabase/seed.sql`. Desde tu equipo, con el CLI de Supabase:
 
 ```bash
@@ -310,15 +321,18 @@ No ejecutes `supabase db reset` esperando afectar la base remota.
 | `404 page not found` en `aquachile.plop.blog` | No hay Ingress o el host no coincide. Revisa `kubectl -n aquachile get ingress`. |
 | `502` desde Cloudflare | `cloudflared` no conecta o Traefik no está disponible. Revisa `kubectl -n kube-system logs deploy/cloudflared`. |
 | `Unauthorized: Invalid tunnel secret` | Token del túnel desactualizado. Refresca el token en Cloudflare y actualiza el Secret. |
-| `ImagePullBackOff` | Falta `ghcr-auth` o el paquete es privado sin permisos. |
+| `ImagePullBackOff` | Falta `zot-auth` o el registry local no es accesible desde el nodo. `ghcr-auth` es legado. |
 | `/api/salud/ready` en `503` | `DATABASE_URL` incorrecta, Supabase caído o certificado TLS. Revisa logs de la API. |
 | Pod `CrashLoopBackOff` | Revisa `kubectl -n aquachile logs deploy/aquachile-api`. |
 
 ## 9. Seguridad
 
-- La autenticación actual es de demostración: correo + header `x-usuario-id`.
+- La autenticación actual es de validación: correo + header `x-usuario-id`.
   La API es accesible públicamente por diseño. Para cerrarla sin tocar código,
   usa **Cloudflare Access (Zero Trust)** delante de `aquachile.plop.blog`.
+- Los límites de login y asistente son locales a cada pod. Con 2 réplicas no
+  son consistentes; para una sesión con muchas personas, ajustar los límites o
+  usar un store compartido.
 - No subas `backend/.env`, `frontend/.env` ni secretos de Kubernetes al repo.
 - Rota la contraseña de Supabase y las claves que se hayan compartido fuera del
   gestor de secretos.

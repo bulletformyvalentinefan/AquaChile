@@ -1,5 +1,9 @@
 # Infraestructura CI/CD en k3s
 
+> **Estado actual:** Jenkins + Zot es el pipeline de despliegue. Los workflows
+> de `.github/workflows/` siguen en el repositorio como legado hasta que se
+> eliminen; no son el mecanismo principal.
+
 Flujo después del corte:
 
 ```

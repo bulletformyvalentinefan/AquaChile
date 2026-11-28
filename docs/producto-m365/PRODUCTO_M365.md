@@ -3,7 +3,7 @@
 > **Estado:** Vigente (diseño) · Fases 1–3 implementadas en Express (2026-11-20).
 > **Fecha:** 2026-10-26 (actualizado 2026-11-20).
 > **Audiencia:** líder técnico, TI/Seguridad, Recursos Humanos y Legal de AquaChile.
-> **Relación con otros documentos:** esta es la arquitectura para la etapa de **producto real**. `docs/arquitectura/ARQUITECTURA.md` conserva el contexto del MVP académico. Las restricciones verificadas de Graph/Supabase están en [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md).
+> **Relación con otros documentos:** esta es la arquitectura de la integración Microsoft 365. La arquitectura general y el estado vigente están en [`docs/arquitectura/ARQUITECTURA.md`](../arquitectura/ARQUITECTURA.md) y [`docs/ESTADO.md`](../ESTADO.md). Las restricciones verificadas de Graph/Supabase están en [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) y el pipeline de IA para el informe en [`MOTOR_INFORME_IA.md`](./MOTOR_INFORME_IA.md).
 > **Implementación:** la API y el worker reales son Node/Express, no Go. Las referencias a Go describen el diseño original; el estado implementado está en §22.
 > **Regla:** este documento no contiene credenciales, IDs de tenant, correos reales ni datos personales.
 
@@ -758,7 +758,7 @@ La integración se implementó en el backend Express y el frontend React. No se 
 ### Fase 2 · Escritura
 
 - Cola `sync_outbox` con reclamo atómico (`FOR UPDATE SKIP LOCKED`), reintentos y backoff.
-- Worker cada 15 s que crea la carpeta de SharePoint, crea la tarea de Planner (y el bucket si falta) y envía correo por Exchange.
+- Worker cada 5 s que crea la carpeta de SharePoint, crea la tarea de Planner (y el bucket si falta) y envía correo por Exchange.
 - Endpoint `POST /api/m365/solicitudes/:id/sincronizar` para encolar carpeta y tarea.
 - Endpoint `POST /api/m365/solicitudes/:id/enviar-correo` para encolar el correo.
 - Los documentos se suben a SharePoint; Postgres guarda metadatos, enlace y texto extraído.
@@ -802,7 +802,7 @@ La integración se implementó en el backend Express y el frontend React. No se 
 
 ### Límites de esta fase
 
-- No hay SSO de Entra ID; se mantiene el login demo.
+- No hay SSO de Entra ID; se mantiene el acceso de validación por `x-usuario-id`.
 - No se usan plantillas ni `cell_mapping`: los informes se generan como un `.xlsx` nuevo con la librería `xlsx`, no con un PATCH de Excel en Graph.
 - Las citas inválidas se descartan y se registran como evidencia insuficiente; no se reescriben los apuntes del evaluador.
 - El delta de SharePoint solo avanza el cursor; los cambios no se importan a Postgres.

@@ -4,7 +4,7 @@
 **Alcance:** frontend React, backend Express y pod del asistente Salmi.
 **Resultado:** 85 archivos y 549 pruebas en verde.
 
-Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de GitHub Actions ni certifica el flujo persistido de extremo a extremo.
+Este documento describe qué se prueba, con qué herramientas y cómo se ejecuta. No reemplaza los resultados de Jenkins ni certifica el flujo persistido de extremo a extremo.
 
 ## Resumen
 
@@ -75,6 +75,7 @@ pnpm --filter frontend test:coverage
 | `src/pages/AsistentePage.test.tsx` | Pantalla del asistente interno. |
 | `src/components/m365/PanelesM365.test.tsx` | Paneles de Planner, SharePoint y Teams. |
 | `src/pages/M365Page.test.tsx` | Configuración del workspace y prueba de conexión. |
+| `src/pages/AjustesPage.test.tsx` | Preferencias de avisos y conexión de Google Calendar. |
 | `src/pages/PerfilesPage.test.tsx` | Perfiles de cargo versionados y aprobación. |
 | `src/pages/RequisicionesPage.test.tsx` | Requisiciones, estados y publicación. |
 
@@ -145,14 +146,14 @@ pnpm --filter asistente test
 
 ## Integración continua
 
-`.github/workflows/ci.yml` ejecuta un job de documentación y tres jobs independientes en pushes a `main` y `mvp-fullstack`, pull requests y ejecuciones manuales:
+El pipeline vigente es **Jenkins** (`Jenkinsfile`), disparado por el webhook de GitHub en `main`:
 
-1. **Docs:** `pnpm docs:check` (enlaces e índice).
-2. **Test Frontend:** pruebas y build.
-3. **Test Backend:** pruebas y build.
-4. **Test Asistente:** pruebas y build.
+1. Instala dependencias con pnpm.
+2. Ejecuta pruebas de frontend, backend y asistente.
+3. Compila los tres paquetes.
+4. Publica las imágenes `linux/arm64` en el registry local Zot; Flux actualiza los tags y aplica el rollout.
 
-`docker-publish.yml` repite los tres jobs y solo publica imágenes en GHCR cuando todos pasan.
+`pnpm docs:check` se ejecuta antes de cerrar un cambio. Los workflows de `.github/workflows/` quedan como respaldo histórico del pipeline anterior; no son el mecanismo de despliegue actual.
 
 ## Límites
 

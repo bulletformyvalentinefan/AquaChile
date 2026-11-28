@@ -1,47 +1,78 @@
 # Estado del producto
 
-> **Fase actual:** implementación avanzada · M365 + agente + datos de alta fidelidad (2026-11-25).
+> **Fase actual:** producto en operación controlada · M365 + agente + agenda · validación de carga 2026-11-27.
 >
-> **Datos:** exclusivamente sintéticos. No es un servicio real de empleo.
+> **Datos:** el entorno actual usa datos sintéticos. No es un servicio oficial de empleo ni está habilitado para PII real.
 
 ## 1. Resumen
 
-El flujo principal está construido y funcionando en la demo: postulación pública con CV, triaje, solicitud, evaluación, Planner, SharePoint, correos, Teams, transcripción, informe Excel y agente del dashboard. Lo que queda es cerrar la brecha de producción: autenticación real, E2E, validación con un tenant definitivo y retención.
+El flujo principal está construido y funcionando: postulación pública con CV, triaje, solicitud, evaluación, Planner, SharePoint, correos, Teams, transcripción, informe Excel, agenda con Google Calendar y agente del dashboard. La brecha pendiente ya no es funcional: es de producción, autenticación, límites compartidos, workers y observabilidad.
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Postulación pública y triaje | Implementado | `PostularPage`, `PostulacionesPage`, módulo `postulaciones` |
+| Postulación pública y triaje | Implementado | `PostularPage`, `PostulacionesPage`, módulo `postulaciones`; filtro por cargo del catálogo, familia y palabras clave del CV |
 | Candidatos y solicitudes | Implementado | `CandidatosPage`, `SolicitudesPage`, `SolicitudDetallePage` |
 | Evaluaciones | Implementado | `EvaluacionSeccion`, scorecard por competencias, módulo `evaluaciones` |
-| ATS básico | Implementado | Cierre con resultado, knockout, origen/campaña, plantillas y métricas |
+| ATS básico | Implementado | Cierre con resultado, knockout, origen/campaña, métricas y triaje con CV |
 | Planner y SharePoint | Implementado | `PlannerPage`, `ArchivosPage`, módulo `m365` |
 | Correos y notificaciones | Implementado | módulo `notificaciones`, `avisos`, Brevo, `.ics`, campanita y preferencias |
+| Google Calendar | Implementado | conexión por usuario en `Ajustes`, evento del organizador al agendar, enlace guardado en la solicitud |
 | Teams, transcripción e informe IA | Implementado | `m365.worker`, `MOTOR_INFORME_IA.md` |
-| Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage` |
-| Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo |
+| Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage`; 4 roles |
+| Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo; perfiles administrados por admin y jefatura |
 | Expediente, auditoría y portal candidato | Implementado (parcial) | módulos `expediente`, `auditoria`, `portal` |
-| Roles y sesión | Demo | `x-usuario-id`, sin contraseña; Salmi para los 4 roles con alcance por rol |
-| Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
+| Roles y sesión | Validación | `x-usuario-id`, sin contraseña; Salmi para los 4 roles con alcance por rol |
+| Despliegue k3s | Implementado | `k8s/`, `clusters/`, Jenkins, Zot y Flux |
 
 ## 2. Agente del dashboard
 
-- Chat interno para `admin` y `analista`.
+- Chat interno para `admin`, `analista`, `evaluador` y `jefatura`, con herramientas filtradas por rol.
 - Herramientas de lectura: personas, fichas, carpetas, postulaciones, Planner, correos, indicadores y evaluadores.
 - Herramientas de escritura con **Permitir/Denegar**: estado, Planner, responsable, aceptar/rechazar postulación, entrevista, correo e informes.
 - Propuestas con expiración de 10 minutos, idempotencia y auditoría.
 - Conversaciones general, por persona y de nuevas postulaciones.
 - El chat público sigue aislado, sin herramientas ni datos internos.
+- El texto de la respuesta no repite tablas ni listas de resultados: el detalle queda en la tarjeta de la herramienta.
 
-## 3. Pendiente para producción
+## 3. Capacidad observada
 
-1. **Autenticación real** (Entra ID/SSO o sesión firmada). Hoy el header `x-usuario-id` es de demo.
-2. **Ownership por evaluador** en evaluaciones, documentos y cola de correos.
-3. **Transacciones e idempotencia** en aceptar postulación y llamadas externas (Graph/Exchange).
-4. **Validación con tenant M365 definitivo**: permisos, plantillas, transcripción y retención.
-5. **E2E** del flujo completo y monitoreo de workers.
-6. **Retención y borrado** de CV, transcripciones e informes.
+Prueba real contra el entorno desplegado el 2026-11-27, con datos sintéticos y desde una sola IP de prueba:
 
-## 4. Pruebas
+| Escenario | Resultado |
+|---|---|
+| 100 lecturas concurrentes | 100/100 OK · p95 3,35 s |
+| 100 mensajes simples a Salmi | 100/100 OK · p95 5,64 s; 52 DeepSeek y 48 GPT-4o-mini de respaldo |
+| 40 conversaciones de agente con herramientas | 40/40 OK · p95 9,56 s |
+| 70 intentos de login desde una IP | 49 OK · 21 con 429 por el límite de login |
+| Ráfaga desde un solo usuario del asistente | El límite por usuario responde 429 al agotarse la cuota |
+
+La carga de lectura y de agente no produjo errores. Las restricciones visibles son los límites por IP/usuario y la cuota del proveedor LLM, no la concurrencia del backend.
+
+## 4. Límites actuales
+
+| Límite | Valor | Observación |
+|---|---|---|
+| Login | 30 intentos / 15 min por IP | Bloquea una sesión con muchas personas detrás del mismo NAT. |
+| Endpoints públicos | 30/min por IP | Aplica a postulaciones, empleos, portal y soporte. |
+| Asistente público | 10/min y 40/día por IP | Un auditorio con una sola IP agota la cuota rápido. |
+| Asistente interno | 20/min y 200/día por usuario | Si varias personas comparten cuenta, comparten el límite. |
+| Base de datos | Pool de 5 conexiones por pod | Dos réplicas del backend: 10 conexiones en total. |
+| Correo | 280 envíos/día | `MAIL_MAX_DIARIO`; la cola se detiene al alcanzarlo. |
+
+Los contadores de rate limit viven en memoria por pod: no se comparten entre réplicas y se reinician al reiniciar el proceso.
+
+## 5. Pendiente para producción
+
+1. **Autenticación real** (Entra ID/SSO o sesión firmada). Hoy el header `x-usuario-id` es de validación y se puede falsificar.
+2. **Rate limiting compartido** (Redis o gateway) y límites de login adecuados para redes corporativas.
+3. **Worker único o liderazgo**: las dos réplicas del backend ejecutan suscripciones Graph, transcripciones, informes IA y reconciliación. Correo y outbox usan bloqueo, pero esos procesos no.
+4. **Persistencia de Google Calendar en servidor**: hoy la conexión queda en el navegador; para varios equipos se necesitan refresh tokens cifrados y OAuth server-side.
+5. **Observabilidad**: latencia, 429, cola de correo, conexiones a Supabase, costo y latencia del LLM, y alertas.
+6. **Datos reales**: retención, borrado, RLS por usuario/asignación, antivirus y dominio de correo verificado.
+7. **E2E** del flujo completo y **prueba de carga automatizada** en CI.
+8. **Pool de base** dimensionado para la concurrencia esperada y revisión del plan de Supabase.
+
+## 6. Pruebas
 
 - **85 archivos y 549 pruebas en verde** (2026-11-27).
 - Backend: 38 archivos, 253 pruebas.
@@ -54,11 +85,11 @@ pnpm build
 pnpm docs:check
 ```
 
-## 5. Documentación vigente
+## 7. Documentación vigente
 
 - [README.md](README.md) · índice.
 - [IMPLEMENTADO.md](IMPLEMENTADO.md) · evidencia.
-- [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura.
+- [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura, roles y capacidad.
 - [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) · agente.
 - [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) · Microsoft 365.
 - [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) · pruebas.

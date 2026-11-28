@@ -20,11 +20,13 @@ La aplicación cubre el flujo completo de reclutamiento y evaluación psicolabor
 - Revisión y triaje de postulaciones.
 - Gestión de candidatos y solicitudes.
 - Evaluaciones psicolaborales.
-- Planner con un tablero único de Microsoft Planner, tres etapas y detalle lateral.
+- Planner con un tablero único de Microsoft Planner, tres etapas visibles y detalle lateral.
 - Archivos con un navegador único sobre SharePoint.
+- Agenda con Teams, invitación `.ics` y conexión opcional a Google Calendar.
+- Ajustes de avisos y calendario personal.
 - Asistente Salmi.
 
-Todos los datos son ficticios. La aplicación no es un portal oficial de AquaChile ni debe usarse con información personal real.
+El entorno actual usa datos sintéticos. La aplicación no es un portal oficial de AquaChile ni debe usarse con información personal real.
 
 ## Stack
 
@@ -73,22 +75,23 @@ Criterio de separación: `pages` compone la pantalla, `components` concentra pie
 | `/requisiciones` | Admin, analista, jefatura | Listado y flujo de requisiciones. |
 | `/requisiciones/nueva` | Admin, analista, jefatura | Nueva requisición. |
 | `/requisiciones/:id` | Admin, analista, jefatura | Detalle, aprobación y publicación. |
-| `/administracion/perfiles` | Admin, analista | Perfiles de cargo versionados. |
+| `/administracion/perfiles` | Admin, jefatura | Perfiles de cargo versionados. |
 | `/solicitudes` | Sesión | Listado, filtros y paginación. |
 | `/solicitudes/nueva` | Admin, analista | Nueva solicitud. |
 | `/solicitudes/:id` | Sesión | Detalle, gestión y evaluación. |
 | `/postulaciones` | Admin, analista | Triaje de postulaciones. |
-| `/planner` | Sesión | Tablero de cuatro etapas. |
+| `/planner` | Sesión | Tablero de tres etapas visibles; el cierre se completa desde la ficha. |
 | `/estadisticas` | Sesión | Indicadores, tendencia, embudo y carga por evaluador. |
 | `/archivos` | Sesión | Carpetas por responsable, mes y postulante. |
 | `/archivos/:solicitudId` | Sesión | Carpeta directa de una solicitud. |
 | `/m365` | Admin | Configuración del workspace Microsoft 365 y prueba de conexión. |
 | `/asistente` | Sesión | Asistente Salmi. |
+| `/ajustes` | Sesión | Preferencias de avisos y conexión de Google Calendar. |
 | `*` | Público | Página 404. |
 
 Las rutas internas están protegidas por `RutaPrivada`; la UI además oculta acciones según `puede()` en `context/SesionContext.tsx`.
 
-La ficha permite mover la tarjeta, crear la reunión de Teams y revisar SharePoint, transcripción e informe IA. La sincronización con Graph y el procesamiento de la entrevista ocurren en segundo plano, sin botones manuales.
+La ficha permite mover la tarjeta, crear la reunión de Teams, añadir el evento a Google Calendar y revisar SharePoint, transcripción e informe IA. La sincronización con Graph y el procesamiento de la entrevista ocurren en segundo plano, sin botones manuales.
 
 El expediente consolida procesos, postulaciones, documentos, comunicaciones y timeline. El portal tokenizado permite al candidato consultar su estado y pedir derechos sin sesión interna.
 
@@ -103,7 +106,7 @@ pnpm --filter frontend dev
 
 Vite sirve la aplicación en `http://localhost:5173` y redirige `/api` al backend en `http://localhost:3000`.
 
-Cuentas de demostración (sin contraseña):
+Acceso de validación (sin contraseña):
 
 | Correo | Rol |
 |---|---|
@@ -125,7 +128,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter frontend build
 ```
 
-Al 2026-11-23: **36 archivos y 180 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
+Al 2026-11-27: **40 archivos y 239 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
 El detalle de la suite está en [`docs/frontend/COBERTURA_TESTING.md`](../docs/frontend/COBERTURA_TESTING.md) y las convenciones en [`docs/GUIA_TESTS.md`](../docs/GUIA_TESTS.md).
 
@@ -138,7 +141,8 @@ El diseño es responsivo con Tailwind: sidebar en escritorio y barra superior en
 ## Documentación relacionada
 
 - [Arquitectura](../docs/arquitectura/ARQUITECTURA.md)
-- [ERS académico](../docs/frontend/ERS.md)
+- [Estado del producto](../docs/ESTADO.md)
+- [Qué está implementado](../docs/IMPLEMENTADO.md)
 - [Cobertura de pruebas](../docs/frontend/COBERTURA_TESTING.md)
 - [Guía de pruebas](../docs/GUIA_TESTS.md)
 - [README principal](../README.md)

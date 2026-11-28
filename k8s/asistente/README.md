@@ -58,10 +58,10 @@ kubectl apply -f networkpolicy.yaml
 
 ## Cuándo se despliega
 
-- Un push a `main` o `mvp-fullstack` publica la imagen en GHCR vía GitHub
-  Actions.
-- Con Flux instalado, `ImagePolicy` detecta el tag numérico nuevo y
-  `ImageUpdateAutomation` actualiza el manifiesto en `main`; Flux reconcilia el
+- Un push a `main` dispara Jenkins; el pipeline publica la imagen en el registry
+  local Zot y Flux actualiza el manifiesto con el tag numérico.
+- Con Flux instalado, `ImagePolicy` detecta el tag nuevo,
+  `ImageUpdateAutomation` actualiza el manifiesto en `main` y Flux reconcilia el
   Deployment. Sin Flux, hay que aplicar los manifiestos y reiniciar.
 - El Deployment fija un tag numérico e `imagePullPolicy: Always`; un
   `rollout restart` descarga la última versión de ese tag, no cambia de versión.
@@ -110,7 +110,7 @@ curl -s http://localhost:8080/chat \
 - No exponer este Service por Ingress.
 - No commitear `secret.yaml`; usar `secret.example.yaml` como plantilla.
 - No inyectar `DATABASE_URL`, `SUPABASE_*` ni tokens de Microsoft Graph.
-- En demo solo datos ficticios (`Lucas Prueba` es sintético).
+- El entorno actual usa datos sintéticos (`Lucas Prueba` es sintético).
 - Para datos reales se requiere proveedor con ZDR/contrato y aprobación de
   AquaChile; los tiers gratuitos no son aptos para PII real.
 - El pod no ejecuta herramientas ni acciones: solo devuelve texto o un plan
@@ -119,8 +119,17 @@ curl -s http://localhost:8080/chat \
   personales y líneas con instrucciones.
 - La sanitización está siempre activa y `/salud` lo informa como
   `sanitizacion: "siempre_activa"`. No existe un detector de datos sintéticos:
-  usar datos ficticios en demo es una responsabilidad operativa.
+  usar datos sintéticos en el entorno actual es una responsabilidad operativa.
 - Se retiraron `ASISTENTE_MODO`, `DEMO_SOLO_SINTETICO`, `PII_MASK` y `LOG_NIVEL`
   porque no modificaban el comportamiento. Eliminarlos también de configuraciones externas.
 - `PERFIL_BLOQUEAR_IDENTIFICADORES` y `PROMPT_INJECTION_GUARD` deben permanecer
-  en `true` en demo y producción.
+  en `true` en todos los entornos.
+
+## Capacidad y límites
+
+La carga del 2026-11-27 probó 100 mensajes simples simultáneos y 40 conversaciones
+de agente con herramientas; el pod respondió sin errores, con fallback a
+OpenRouter cuando el proveedor principal estuvo bajo presión. El límite efectivo
+para una persona lo aplica la API (20/min y 200/día por usuario); el pod no
+gestiona cuotas propias. Si se escala a más réplicas, el proveedor LLM sigue
+siendo el límite compartido.

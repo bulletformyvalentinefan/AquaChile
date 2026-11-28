@@ -10,23 +10,26 @@
 
 ---
 
-El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es la fuente de verdad del esquema y de los datos ficticios.
+El backend usa Supabase como base PostgreSQL remota. La carpeta `supabase/` es la fuente de verdad del esquema y de los datos sintéticos del entorno de validación.
 
 ## Tablas principales
 
 | Tabla | Contenido |
 |---|---|
 | `usuarios` | Cuentas ficticias y rol. |
-| `candidatos` | Personas registradas por el equipo interno. |
-| `solicitudes` | Evaluaciones solicitadas, estado y etapa del Planner. |
+| `candidatos` | Personas registradas por el equipo interno. Los tags se retiraron con `20261127210000_quitar_tags_candidatos.sql`. |
+| `solicitudes` | Evaluaciones solicitadas, estado, etapa, agenda y evento de Google del organizador. |
 | `evaluaciones` | Resultado, observaciones y estado de la evaluación. |
 | `postulaciones` | Envíos del portal público y su triaje. |
 | `documentos` | Metadatos de CV, entrevista e informe; el archivo vive en SharePoint. |
-| `conversaciones` | Historial del asistente interno. |
+| `conversaciones` y `conversacion_mensajes` | Historial del asistente interno. |
+| `asistente_acciones` | Propuestas de escritura del agente con expiración e idempotencia. |
 | `workspace_m365` | IDs de SharePoint, Planner y Teams, remitente y cursor delta. |
 | `sync_outbox` | Cola de sincronización M365 con estado, intentos y backoff. |
 | `familias_cargo_plantillas` | Plantillas y `cell_mapping` por familia; aún no se usa en el flujo actual. |
 | `mensajes` | Cola e historial de correos transaccionales. |
+| `plantillas_mensaje` | Overrides de asunto y cuerpo de los correos. |
+| `correos_bloqueados` | Rebotes duros y quejas que no vuelven a recibir correo. |
 | `plantas`, `familias_cargo`, `cargos` | Catálogos de S1. |
 | `perfiles_cargo` | Perfiles versionados por cargo. |
 | `requisiciones`, `requisicion_aprobaciones` | Vacantes y su flujo de aprobación. |
@@ -41,7 +44,7 @@ Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase
 ```text
 supabase/
   migrations/   Cambios versionados del esquema
-  seed.sql      Datos ficticios para demo
+  seed.sql      Datos sintéticos del entorno de validación
   config.toml   Configuración del CLI
 ```
 
@@ -71,7 +74,7 @@ npx supabase db push --linked
 
 El seed **reinicia la base del entorno desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
 
-Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones con preguntas de filtro, 60 procesos (20 por cada estado) con cierre y resultado en los finalizados, 40 evaluaciones con scorecard de competencias (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) con origen/campaña y filtro, y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después.
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones con preguntas de filtro, 60 procesos (20 por cada estado) con cierre y resultado en los finalizados, 40 evaluaciones con scorecard de competencias (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) con origen/campaña y filtro, y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después. Los candidatos ya no tienen tags.
 
 ```bash
 npx supabase db query --linked --file supabase/seed.sql
@@ -79,7 +82,14 @@ cd backend
 node scripts/cvs-demo.mjs
 ```
 
-`cvs-demo.mjs` genera los CV PDF, los sube a la carpeta de cada proceso y a `Postulaciones pendientes`, y crea los informes Excel de los procesos finalizados. Requiere el backend en `API_URL` y el workspace M365 configurado en `/m365`.
+`cvs-demo.mjs` genera los CV PDF, los sube a la carpeta de cada proceso y a `Postulaciones pendientes`, guarda `cv_texto` y crea los informes Excel de los procesos finalizados. Requiere el backend en `API_URL` y el workspace M365 configurado en `/m365`.
+
+Si hay CV antiguos con enlace pero sin texto extraído, rellénalos sin volver a subir archivos:
+
+```bash
+pnpm --filter backend backfill:texto -- --dry-run
+pnpm --filter backend backfill:texto
+```
 
 Para comprobar el resultado:
 
@@ -99,6 +109,10 @@ node scripts/limpiar-sharepoint.mjs --aplicar  # mueve todo a la papelera
 ```
 
 Conserva la configuración de `workspace_m365`; solo borra el contenido del drive.
+
+## Migración pendiente de tags
+
+`20261127210000_quitar_tags_candidatos.sql` elimina la columna `tags` y su índice. Es destructiva: aplicarla **después** de desplegar el backend que ya no lee `tags`. Si todavía hay una versión anterior de la API en producción, la columna debe seguir existiendo.
 
 ## Crear una migración nueva
 
