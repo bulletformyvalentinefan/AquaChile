@@ -25,7 +25,19 @@ function rel(file) {
 }
 
 const docFiles = walk(docsDir);
-const allFiles = [...docFiles, join(root, 'README.md')];
+// Además de docs/ y README, revisar los README de paquetes y el changelog.
+const allFiles = [
+  ...docFiles,
+  join(root, 'README.md'),
+  join(root, 'CHANGELOG.md'),
+  join(root, 'backend', 'README.md'),
+  join(root, 'backend', 'certs', 'README.md'),
+  join(root, 'frontend', 'README.md'),
+  join(root, 'supabase', 'README.md'),
+  join(root, 'k8s', 'asistente', 'README.md'),
+  join(root, 'clusters', 'k3s', 'README.md'),
+  join(root, 'infra', 'README.md'),
+];
 
 // 1. Enlaces locales y bloques de código.
 for (const file of allFiles) {

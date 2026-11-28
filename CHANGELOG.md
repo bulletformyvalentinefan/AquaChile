@@ -440,7 +440,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 ### Added
 - Panel de documentación [`docs/ESTADO.md`](docs/ESTADO.md) con fase actual, conteos y prioridades.
 - Registro [`docs/IMPLEMENTADO.md`](docs/IMPLEMENTADO.md) con lo ya construido y su evidencia.
-- Guía [`docs/_meta/GUIA_DOCUMENTACION.md`](docs/_meta/GUIA_DOCUMENTACION.md) y plantilla [`docs/_meta/PLANTILLA.md`](docs/_meta/PLANTILLA.md).
+- Guía `docs/_meta/GUIA_DOCUMENTACION.md` y plantilla `docs/_meta/PLANTILLA.md` (archivadas).
 - Archivo histórico [`docs/archivo/`](docs/archivo/README.md).
 - Chequeo `pnpm docs:check` para enlaces e índice.
 
