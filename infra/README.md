@@ -76,6 +76,7 @@ kubectl -n jenkins create secret generic jenkins-secrets \
   --from-literal=JENKINS_ADMIN_PASSWORD="$JENKINS_ADMIN_PASSWORD" \
   --from-literal=GITHUB_DEPLOY_KEY="$(cat "$GH_KEY")" \
   --from-literal=GITHUB_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
+  --from-literal=VITE_GOOGLE_CALENDAR_CLIENT_ID="TU_CLIENT_ID.apps.googleusercontent.com" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 cat "$GH_KEY.pub"
