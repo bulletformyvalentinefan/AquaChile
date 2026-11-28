@@ -177,6 +177,7 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 ## Calidad y entrega
 
 - **Integración continua:** Jenkins construye y publica las imágenes en Zot; no ejecuta tests.
+- **Tests locales:** `pnpm test`.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
 - **Documentación:** `pnpm docs:check`.
 

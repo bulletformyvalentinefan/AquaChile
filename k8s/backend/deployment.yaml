@@ -21,9 +21,6 @@ spec:
       labels:
         app: aquachile-api
     spec:
-      imagePullSecrets:
-        - name: ghcr-auth
-        - name: zot-auth
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

@@ -44,6 +44,7 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 ## 4. Verificación
 
 - Builds de frontend, backend y asistente.
+- Tests locales con `pnpm test`.
 - `pnpm docs:check`.
 - Despliegue validado en k3s con Jenkins, Zot y Flux.
 

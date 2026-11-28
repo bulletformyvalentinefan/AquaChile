@@ -38,9 +38,8 @@ actual y la anterior. No se publica `latest`.
 
    Después: `sudo systemctl restart k3s`.
 
-3. **Credenciales del registry en Flux.** El `ImageRepository` usa el Secret
-   `zot-auth` en `flux-system`. También existe `zot-auth` en `aquachile` para
-   que los pods puedan descargar las imágenes.
+3. **Registry sin auth.** El `ImageRepository` y los deployments usan
+   `10.20.0.8:30500` directamente, sin secretos de pull.
 
 4. **Jenkins.** Namespace `jenkins`, con deploy key de lectura y secreto del
    webhook. Ver [`infra/README.md`](../../infra/README.md).
