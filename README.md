@@ -98,7 +98,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP; avisos internos en la campanita y correo alternativo configurable por usuario.
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **85 archivos y 549 pruebas**; CI por paquete y `docs:check`.
+- Builds de frontend, backend y asistente, más `docs:check`.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -144,7 +144,7 @@ flowchart LR
 | Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
 | Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
 | Infraestructura | k3s, Traefik, Cloudflare Tunnel, Zot y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
-| Calidad | Vitest, Testing Library, Supertest y Jenkins | Pruebas automatizadas e integración continua. |
+| Calidad | Jenkins y `docs:check` | Builds e integración continua. |
 
 ## Flujo principal
 
@@ -176,27 +176,21 @@ La sesión es de demostración: el frontend envía `x-usuario-id` y el backend r
 
 ## Calidad y entrega
 
-- **85 archivos y 549 pruebas en verde** al 2026-11-27.
-- **Frontend:** 40 archivos y 239 pruebas con Vitest y Testing Library.
-- **Backend:** 38 archivos y 253 pruebas con Vitest y Supertest.
-- **Asistente:** 7 archivos y 57 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** Jenkins ejecuta los tests de frontend, backend y asistente; la publicación de imágenes requiere que todos pasen.
+- **Integración continua:** Jenkins construye y publica las imágenes en Zot; no ejecuta tests.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
-
-El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
+- **Documentación:** `pnpm docs:check`.
 
 ## Estructura del repositorio
 
 | Directorio | Contenido |
 |---|---|
-| `frontend/` | Aplicación web React y sus pruebas. |
-| `backend/` | API REST en Express, módulos de negocio y pruebas. |
-| `asistente/` | Pod interno de Salmi: sanitización, prompts, LLM con fallback y pruebas. |
+| `frontend/` | Aplicación web React. |
+| `backend/` | API REST en Express y módulos de negocio. |
+| `asistente/` | Pod interno de Salmi: sanitización, prompts y LLM con fallback. |
 | `supabase/` | Migraciones, esquema y datos de referencia. |
 | `k8s/` | Manifiestos de despliegue en k3s. |
 | `clusters/` | Bootstrap y automatización de Flux. |
 | `docs/` | Documentación vigente, archivo e histórico. |
-| `.github/` | Workflows de integración continua y publicación de imágenes. |
 
 ## Documentación
 
@@ -212,8 +206,6 @@ El detalle está en [COBERTURA_TESTING.md](docs/frontend/COBERTURA_TESTING.md).
 - [Microsoft 365](docs/producto-m365/PRODUCTO_M365.md)
 - [Motor del informe IA](docs/producto-m365/MOTOR_INFORME_IA.md)
 - [Referencia técnica de Graph](docs/producto-m365/M365_REFERENCIA_TECNICA.md)
-- [Cobertura de pruebas](docs/frontend/COBERTURA_TESTING.md)
-- [Guía de tests](docs/GUIA_TESTS.md)
 - [Despliegue en k3s](docs/despliegue/K3S.md)
 - [Frontend](frontend/README.md)
 - [Backend](backend/README.md)

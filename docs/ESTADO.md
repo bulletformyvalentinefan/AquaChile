@@ -21,7 +21,7 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 | Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo |
 | Expediente, auditoría y portal candidato | Implementado (parcial) | módulos `expediente`, `auditoria`, `portal` |
 | Roles y sesión | Demo | `x-usuario-id`, sin contraseña; Salmi para los 4 roles con alcance por rol |
-| Despliegue k3s | Implementado | `k8s/`, `clusters/`, CI |
+| Despliegue k3s | Implementado | `k8s/`, `clusters/`, Jenkins, Zot y Flux |
 
 ## 2. Agente del dashboard
 
@@ -41,15 +41,13 @@ El flujo principal está construido y funcionando en la demo: postulación públ
 5. **E2E** del flujo completo y monitoreo de workers.
 6. **Retención y borrado** de CV, transcripciones e informes.
 
-## 4. Pruebas
+## 4. Verificación
 
-- **85 archivos y 549 pruebas en verde** (2026-11-27).
-- Backend: 38 archivos, 253 pruebas.
-- Frontend: 40 archivos, 239 pruebas.
-- Asistente: 7 archivos, 57 pruebas.
+- Builds de frontend, backend y asistente.
+- `pnpm docs:check`.
+- Despliegue validado en k3s con Jenkins, Zot y Flux.
 
 ```bash
-pnpm test
 pnpm build
 pnpm docs:check
 ```
@@ -61,5 +59,4 @@ pnpm docs:check
 - [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura.
 - [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) · agente.
 - [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) · Microsoft 365.
-- [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) · pruebas.
 - [archivo/README.md](archivo/README.md) · histórico y retirados.

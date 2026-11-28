@@ -5,7 +5,7 @@
 <h1 align="center">Documentación · AquaChile</h1>
 
 <p align="center">
-  Documentación vigente del producto: estado, arquitectura, asistente, Microsoft 365, pruebas y operación.
+  Documentación vigente del producto: estado, arquitectura, asistente, Microsoft 365 y operación.
 </p>
 
 > **Fase actual:** implementación avanzada · demo M365 + agente (2026-11-23).  
@@ -19,8 +19,6 @@
 |---|---|
 | [ESTADO.md](ESTADO.md) | Fase actual, qué está implementado y qué falta |
 | [IMPLEMENTADO.md](IMPLEMENTADO.md) | Evidencia de lo construido y dónde vive |
-| [GUIA_TESTS.md](GUIA_TESTS.md) | Cómo escribir y ejecutar pruebas |
-| [frontend/COBERTURA_TESTING.md](frontend/COBERTURA_TESTING.md) | Alcance, conteos y CI de la suite |
 
 ## Arquitectura y operación
 
@@ -49,7 +47,7 @@
 
 ## Referencias de código
 
-- [backend/README.md](../backend/README.md) · API, módulos, endpoints y pruebas.
+- [backend/README.md](../backend/README.md) · API, módulos y endpoints.
 - [frontend/README.md](../frontend/README.md) · estructura, rutas y componentes.
 - [supabase/README.md](../supabase/README.md) · migraciones, seed y datos.
 - [k8s/asistente/README.md](../k8s/asistente/README.md) · manifiestos y secretos de Salmi.
