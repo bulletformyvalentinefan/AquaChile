@@ -440,7 +440,7 @@ where p.pos between 21 and 60;
 insert into public.postulaciones
   (id, nombre, correo, telefono, cargo, familia, mensaje, estado, consentimiento_en,
    creado_en, actualizado_en, requisicion_id, fuente, campana, respuestas_filtro, filtro_estado,
-   consentimiento_version, motivo_rechazo)
+   consentimiento_version, motivo_rechazo, solicitud_id)
 select
   ('30000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid,
   p.nombre, p.correo, p.telefono, p.cargo, p.familia,
@@ -466,6 +466,9 @@ select
   'v1',
   case when p.estado_postulacion = 'Rechazada'
     then 'El perfil no cumple los requisitos mínimos de experiencia para el cargo.'
+    else null end,
+  case when p.estado_postulacion = 'Aceptada'
+    then ('20000000-0000-4000-8000-' || lpad(p.pos::text, 12, '0'))::uuid
     else null end
 from seed_personas p;
 

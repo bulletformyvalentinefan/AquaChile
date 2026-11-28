@@ -19,6 +19,8 @@ const base: Solicitud = {
   calendarioTipo: null,
   calendarEventUrl: null,
   googleEventId: null,
+  organizadorGoogleEventUrl: null,
+  organizadorGoogleEventId: null,
   transcriptStatus: 'pendiente',
   categoria: null,
   responsableId: null,

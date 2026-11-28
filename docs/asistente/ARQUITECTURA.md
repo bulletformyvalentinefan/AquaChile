@@ -78,7 +78,7 @@ Usuario del dashboard
 
 Herramientas principales:
 
-- Lectura: `buscar_persona`, `ver_ficha`, `listar_solicitudes`,
+- Lectura: `buscar_persona`, `ver_ficha`, `ver_postulacion`, `listar_solicitudes`,
   `listar_postulaciones`, `ver_carpeta`, `ver_correos`, `ver_planner`,
   `ver_estadisticas`, `listar_usuarios`.
 - Escritura (con confirmación): `cambiar_estado`, `mover_planner`,

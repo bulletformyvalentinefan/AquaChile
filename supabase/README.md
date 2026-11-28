@@ -110,9 +110,13 @@ node scripts/limpiar-sharepoint.mjs --aplicar  # mueve todo a la papelera
 
 Conserva la configuración de `workspace_m365`; solo borra el contenido del drive.
 
-## Migración pendiente de tags
+## Migraciones recientes
 
-`20261127210000_quitar_tags_candidatos.sql` elimina la columna `tags` y su índice. Es destructiva: aplicarla **después** de desplegar el backend que ya no lee `tags`. Si todavía hay una versión anterior de la API en producción, la columna debe seguir existiendo.
+- `20261127210000_quitar_tags_candidatos.sql`: eliminó `tags` de candidatos. Ya está aplicada en producción.
+- `20261128120000_postulacion_solicitud_backfill.sql`: completó `solicitud_id` en las postulaciones aceptadas antiguas. Ya está aplicada.
+- `20261128121000_organizador_google_event.sql`: agregó `organizador_google_event_url` y `organizador_google_event_id`, y limpió enlaces de Teams que habían quedado en el campo de calendario. Ya está aplicada.
+
+El seed actual también guarda `solicitud_id` en las postulaciones aceptadas, así que una base nueva queda consistente sin backfill manual.
 
 ## Crear una migración nueva
 

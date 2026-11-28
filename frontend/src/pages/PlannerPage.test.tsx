@@ -178,8 +178,8 @@ describe('PlannerPage', () => {
       'token',
     ));
     await waitFor(() => expect(solicitudes.actualizar).toHaveBeenCalledWith('s1', expect.objectContaining({
-      calendarEventUrl: 'https://calendar.google.com/event?eid=x',
-      googleEventId: 'ac00000000000040008000000000000001',
+      organizadorGoogleEventUrl: 'https://calendar.google.com/event?eid=x',
+      organizadorGoogleEventId: 'ac00000000000040008000000000000001',
     })));
   });
 

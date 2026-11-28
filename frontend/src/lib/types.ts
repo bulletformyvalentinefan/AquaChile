@@ -60,6 +60,8 @@ export interface Solicitud {
   calendarioTipo: 'teams' | 'google' | 'local' | null;
   calendarEventUrl: string | null;
   googleEventId: string | null;
+  organizadorGoogleEventUrl: string | null;
+  organizadorGoogleEventId: string | null;
   transcriptStatus: string;
   categoria: ResultadoEvaluacion | null;
   responsableId: string | null;

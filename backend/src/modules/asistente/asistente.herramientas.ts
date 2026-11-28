@@ -79,6 +79,10 @@ function compact(s: Solicitud, sinEnlaces = false) {
     plannerTaskId: s.plannerTaskId,
     transcriptStatus: s.transcriptStatus,
     informeIaEstado: s.informeIaEstado,
+    resultadoProceso: s.resultadoProceso,
+    motivoCierre: s.motivoCierre,
+    confirmacion: s.confirmacion,
+    tieneEventoGoogle: Boolean(s.organizadorGoogleEventUrl || (s.calendarioTipo === 'google' && s.calendarEventUrl)),
   };
 }
 
@@ -102,16 +106,17 @@ function compactPostulacion(p: {
 // El agente ATS no necesita correo ni teléfono; además el resultado debe caber
 // completo en el contexto del modelo.
 function compactPostulacionAts(p: {
-  id: string; nombre: string; cargo: string; coincidencias?: string[];
-  extracto?: string; sinTexto?: boolean;
+  id: string; nombre: string; cargo: string; cvNombre?: string | null;
+  coincidencias?: string[]; extracto?: string; sinTexto?: boolean;
 }) {
   return {
     postulacionId: p.id,
     nombre: p.nombre,
     cargo: p.cargo,
+    tieneCv: Boolean(p.cvNombre),
+    tieneTexto: !p.sinTexto,
     coincidencias: p.coincidencias ?? [],
     ...(p.extracto ? { extracto: p.extracto.slice(0, 120) } : {}),
-    ...(p.sinTexto ? { sinTexto: true } : {}),
   };
 }
 
@@ -162,6 +167,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
               candidatoId: s.candidatoId, nombre: s.candidatoNombre,
               cargo: s.cargo, familia: s.familia,
               solicitudId: s.id, estado: s.estado, etapaPlanner: s.etapaPlanner,
+            resultadoProceso: s.resultadoProceso, confirmacion: s.confirmacion,
             })),
           };
         }
@@ -175,6 +181,8 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
             cargo: c.cargo, familia: c.familia,
             solicitudId: s?.id ?? null, estado: s?.estado ?? null,
             etapaPlanner: s?.etapaPlanner ?? null,
+            resultadoProceso: s?.resultadoProceso ?? null,
+            confirmacion: s?.confirmacion ?? null,
           };
         }));
         return { total: resultados.length, resultados };
@@ -183,7 +191,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'ver_ficha',
-      descripcion: 'Abre la ficha consolidada de una persona: solicitudes, evaluación, documentos y próxima acción.',
+      descripcion: 'Abre la ficha consolidada de una persona con candidato/solicitud. Para una postulación Pendiente que aún no tiene ficha, usa ver_postulacion.',
       argumentos: '{"solicitudId"?: uuid, "candidatoId"?: uuid}',
       esquema: z.object({
         solicitudId: z.uuid().optional(),
@@ -289,7 +297,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'buscar_postulacion',
-      descripcion: 'Busca postulaciones por nombre o correo, incluidas las Pendientes que todavía no tienen ficha. Devuelve el id de la postulación, el solicitudId si ya existe, estado y fecha de recepción.',
+      descripcion: 'Busca postulaciones por nombre o correo, incluidas las Pendientes que todavía no tienen ficha. Devuelve id, solicitudId, estado, fecha y si tiene CV. Para leer el CV usa ver_postulacion.',
       argumentos: '{"q": string, "estado"?: "Pendiente" | "Aceptada" | "Rechazada", "limite"?: number}',
       esquema: z.object({
         q: z.string().trim().min(2).max(120),
@@ -311,8 +319,26 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
     },
 
     {
+      nombre: 'ver_postulacion',
+      descripcion: 'Abre una postulación por id, incluyendo su CV y texto extraído. Úsala para leer el CV de una postulación Pendiente que todavía no tiene ficha.',
+      argumentos: '{"postulacionId": uuid}',
+      esquema: z.object({ postulacionId: z.uuid() }).strict(),
+      roles: ROLES_GESTION,
+      requiereConfirmacion: false,
+      resumir: (a) => `Abrir la postulación ${String(a.postulacionId)}`,
+      ejecutar: async (_ctx, args) => {
+        const p = await deps.postulaciones.obtenerDetalle(String(args.postulacionId));
+        return {
+          total: 1,
+          postulaciones: [compactPostulacion(p)],
+          cvTexto: p.cvTexto?.slice(0, 8000) ?? null,
+        };
+      },
+    },
+
+    {
       nombre: 'buscar_postulaciones_ats',
-      descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Devuelve coincidencias y un extracto, no el CV completo. No rechaza ni cambia estados.',
+      descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Devuelve coincidencias y un extracto, no el CV completo. Para leer el CV de una persona usa ver_postulacion. No rechaza ni cambia estados.',
       argumentos: '{"cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "limite"?: number}',
       esquema: z.object({
         cargo: z.string().trim().max(120).optional(),

@@ -26,7 +26,7 @@ const SELECT = `
          p.motivo_rechazo as "motivoRechazo", p.mensaje,
          p.cv_url as "cvUrl", p.cv_nombre as "cvNombre",
          p.cv_texto as "cvTexto",
-         resp.responsable_nombre as "responsableNombre",
+         case when p.estado = 'Aceptada' then resp.responsable_nombre else null end as "responsableNombre",
          resp.candidato_id as "candidatoId",
          p.solicitud_id as "solicitudId",
          (p.estado = 'Pendiente' and (

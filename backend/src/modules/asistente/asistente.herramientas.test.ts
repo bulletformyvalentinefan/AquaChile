@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ANALISTA, EVALUADORA, JEFATURA, postulacion, solicitud } from '../../test/fakes.js';
+import { resultadoParaModelo } from './asistente.service.js';
 import {
   buscarHerramienta,
   catalogoParaRol,
@@ -22,7 +23,7 @@ describe('catálogo del agente', () => {
       'ver_estadisticas', 'cambiar_estado', 'mover_planner',
     ]));
     expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).toEqual(expect.arrayContaining([
-      'buscar_postulaciones_ats', 'rechazar_postulaciones_por_filtro',
+      'buscar_postulaciones_ats', 'ver_postulacion', 'rechazar_postulaciones_por_filtro',
     ]));
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('aceptar_postulacion');
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('rechazar_postulaciones_por_filtro');
@@ -159,6 +160,41 @@ describe('catálogo del agente', () => {
       { usuario: EVALUADORA, conversacionId: 'c' },
       { solicitudId: ajena.id },
     )).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('lee el CV de una postulación pendiente sin ficha', async () => {
+    const pendiente = postulacion({
+      nombre: 'Benjamín Bustos Lagos',
+      cvNombre: 'CV - Benjamín Bustos Lagos.pdf',
+      cvUrl: 'https://example.test/cv.pdf',
+      cvTexto: 'Experiencia coordinando equipos de operaciones y turnos.',
+    });
+    const obtenerDetalle = vi.fn(async () => pendiente);
+    const conDatos = crearHerramientas({ postulaciones: { obtenerDetalle } } as unknown as DepsHerramientas);
+
+    const resultado = await buscarHerramienta(conDatos, 'ver_postulacion')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      { postulacionId: pendiente.id },
+    );
+
+    expect(obtenerDetalle).toHaveBeenCalledWith(pendiente.id);
+    expect(resultado).toMatchObject({
+      cvTexto: expect.stringContaining('equipos'),
+      postulaciones: [expect.objectContaining({ cvNombre: 'CV - Benjamín Bustos Lagos.pdf' })],
+    });
+  });
+
+  it('marca al modelo si una postulación tiene CV y texto', () => {
+    const texto = resultadoParaModelo('buscar_postulacion', {
+      total: 1,
+      postulaciones: [{
+        id: 'p1', nombre: 'Ana', cargo: 'Operador', familia: 'Operativo',
+        estado: 'Pendiente', creadoEn: '2026-11-01T00:00:00Z', solicitudId: null,
+        cvNombre: 'cv.pdf',
+      }],
+    });
+    expect(texto).toContain('"tieneCv":true');
+    expect(texto).toContain('"tieneTexto":true');
   });
 
   it('busca CV por ATS y solo rechaza los que no coinciden', async () => {

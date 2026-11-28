@@ -73,6 +73,15 @@ describe('repo de postulaciones', () => {
     expect(params).toContain('Subgerente');
   });
 
+  it('solo muestra responsable en postulaciones aceptadas', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar('Pendiente', { limit: 50, offset: 0 });
+
+    expect(consultar.mock.calls[0][0]).toContain("case when p.estado = 'Aceptada' then resp.responsable_nombre else null end as \"responsableNombre\"");
+  });
+
   it('expone el candidato existente para abrir su ficha', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoPostulaciones(consultar as unknown as Consultar);

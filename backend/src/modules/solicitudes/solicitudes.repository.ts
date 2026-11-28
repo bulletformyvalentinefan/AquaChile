@@ -56,6 +56,8 @@ const SELECT = `
          s.calendario_tipo as "calendarioTipo",
          s.calendar_event_url as "calendarEventUrl",
          s.google_event_id as "googleEventId",
+         s.organizador_google_event_url as "organizadorGoogleEventUrl",
+         s.organizador_google_event_id as "organizadorGoogleEventId",
          s.ics_sequence as "icsSequence",
          s.recordatorio_enviado as "recordatorioEnviado",
          s.confirmacion,
@@ -102,6 +104,8 @@ const COLUMNAS: Record<string, string> = {
   calendarioTipo: 'calendario_tipo',
   calendarEventUrl: 'calendar_event_url',
   googleEventId: 'google_event_id',
+  organizadorGoogleEventUrl: 'organizador_google_event_url',
+  organizadorGoogleEventId: 'organizador_google_event_id',
 };
 
 export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
@@ -236,8 +240,10 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
                 teams_meeting_id = $4,
                 join_web_url = $5,
                 calendario_tipo = 'teams',
-                calendar_event_url = $5,
+                calendar_event_url = null,
                 google_event_id = null,
+                organizador_google_event_url = null,
+                organizador_google_event_id = null,
                 transcript_status = 'pendiente',
                 ics_sequence = ics_sequence + 1,
                 recordatorio_enviado = false,

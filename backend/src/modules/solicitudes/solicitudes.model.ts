@@ -27,6 +27,9 @@ export interface Solicitud {
   calendarioTipo: 'teams' | 'google' | 'local' | null;
   calendarEventUrl: string | null;
   googleEventId: string | null;
+  // Evento del organizador en su Google Calendar cuando la entrevista es de Teams.
+  organizadorGoogleEventUrl: string | null;
+  organizadorGoogleEventId: string | null;
   icsSequence: number;
   recordatorioEnviado: boolean;
   confirmacion: 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
@@ -77,12 +80,12 @@ export const actualizarSolicitudSchema = z
     responsableId,
     observaciones,
     // Evento del organizador en su Google Calendar cuando la entrevista es de Teams.
-    calendarEventUrl: z.string().trim().url({ error: 'Enlace de calendario inválido' }).max(2000)
+    organizadorGoogleEventUrl: z.string().trim().url({ error: 'Enlace de calendario inválido' }).max(2000)
       .refine((valor) => /^https:\/\/(calendar\.google\.com|www\.google\.com\/calendar)\//i.test(valor), {
         error: 'Usa un enlace de Google Calendar',
       })
       .optional(),
-    googleEventId: z.string().trim().max(500).optional(),
+    organizadorGoogleEventId: z.string().trim().max(500).optional(),
   })
   .partial()
   .refine((d) => Object.keys(d).length > 0, { error: 'No hay cambios para guardar' });
@@ -145,6 +148,8 @@ export type CambiosPersistidos = CambiosSolicitud & {
   calendarioTipo?: 'teams' | 'google' | 'local' | null;
   calendarEventUrl?: string | null;
   googleEventId?: string | null;
+  organizadorGoogleEventUrl?: string | null;
+  organizadorGoogleEventId?: string | null;
 };
 
 export const filtrosSchema = z.object({

@@ -6,6 +6,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Datos de postulaciones, CV en Salmi y agenda] — 2026-11-28
+
+### Fixed
+- Las postulaciones aceptadas antiguas ahora tienen `solicitud_id`; la ficha muestra “Abrir solicitud” y Salmi recibe el vínculo.
+- El evento de Google del organizador se separó del enlace de Teams: `organizador_google_event_url/id` y `calendar_event_url` ya no se mezclan.
+- Salmi ve `tieneCv`/`tieneTexto` y puede leer el CV de una postulación pendiente con `ver_postulacion`.
+- Salmi recibe resultado, motivo de cierre y confirmación de las solicitudes.
+- Las postulaciones Pendientes ya no muestran un responsable heredado de otro proceso.
+- Una conversación guardada que ya no existe cae a la más reciente en vez de mostrar “Conversación no encontrado”.
+- El fallback de 503 ofrece Reintentar el último mensaje.
+
+### Added
+- Migraciones `20261128120000_postulacion_solicitud_backfill.sql` y `20261128121000_organizador_google_event.sql`.
+- Herramienta `ver_postulacion` y tarjeta de CV en los resultados del agente.
+
+### Verification
+- 85 archivos y 554 pruebas (frontend 241, backend 256, asistente 57).
+- Migraciones aplicadas con `supabase db push --linked`.
+- `pnpm build` y `pnpm docs:check` en verde.
+
+---
+
 ## [Postulaciones, limpieza de menú y Google Calendar] — 2026-11-27
 
 ### Added

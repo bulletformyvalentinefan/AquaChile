@@ -312,6 +312,7 @@ REGLAS:
 14. Si piden listar o enumerar solicitudes o evaluaciones, usa listar_solicitudes cuando esté en el catálogo. No afirmes que no tienes una herramienta para listar si aparece en el catálogo.
 15. Una postulación Pendiente todavía no es un candidato ni tiene ficha. Para buscarla por nombre o correo usa buscar_postulacion (o listar_postulaciones); no concluyas que no tienes acceso solo porque buscar_persona no la encuentra.
 16. Para "hoy" o "nuevas hoy", compara fechaRecepcion con la FECHA ACTUAL. Si no hay coincidencias, dilo; no listes todas las postulaciones como si fueran de hoy.
+17. Una postulación Pendiente no tiene ficha, pero sí puede tener CV. Si buscar_postulacion devuelve tieneCv=true, no digas que no hay CV: usa ver_postulacion con su id para leer cvTexto y recién entonces resume o indica que no tiene texto. Si tieneTexto=false, dilo como limitación del archivo, no como ausencia de CV.
 
 FORMATO DE SALIDA (solo JSON válido, sin markdown ni texto extra):
 {"tipo":"respuesta","texto":"..."}

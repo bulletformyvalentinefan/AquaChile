@@ -104,6 +104,10 @@ type FiltroHistorial = 'todas' | 'general' | 'contexto' | 'postulaciones';
 // El hilo activo no se escribe en la URL: se restaura en la misma pestaña.
 const CLAVE_ACTIVA = 'aquachile.asistente.activa';
 
+function claveActiva(usuarioId: string): string {
+  return `${CLAVE_ACTIVA}.${usuarioId}`;
+}
+
 // Agrupa el historial sin depender de la zona horaria del servidor.
 function grupoFecha(iso: string): string {
   const d = new Date(iso);
@@ -138,14 +142,15 @@ function nuevoIdLocal(): string {
 export function AsistentePage() {
   const [params, setParams] = useSearchParams();
   const ubicacion = useLocation();
+  const { usuario } = useSesion();
   const [activaId, setActivaId] = useState<string | null>(() => {
+    if (!usuario) return null;
     try {
-      return sessionStorage.getItem(CLAVE_ACTIVA);
+      return sessionStorage.getItem(claveActiva(usuario.id));
     } catch {
       return null;
     }
   });
-  const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const esGestion = puede(rol, 'revisarPostulaciones');
   const esEvaluador = rol === 'evaluador';
@@ -169,6 +174,7 @@ export function AsistentePage() {
   const [personaAbierta, setPersonaAbierta] = useState(false);
   const [resolviendo, setResolviendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reintento, setReintento] = useState<string | null>(null);
   const esMovil = useMediaQuery('(max-width: 1023px)');
   const [enfocado, setEnfocado] = useState(false);
   useEffect(() => {
@@ -184,13 +190,15 @@ export function AsistentePage() {
 
   const fijarActiva = useCallback((id: string | null) => {
     setActivaId(id);
+    if (!usuario) return;
     try {
-      if (id) sessionStorage.setItem(CLAVE_ACTIVA, id);
-      else sessionStorage.removeItem(CLAVE_ACTIVA);
+      const clave = claveActiva(usuario.id);
+      if (id) sessionStorage.setItem(clave, id);
+      else sessionStorage.removeItem(clave);
     } catch {
       // Navegador sin sessionStorage: el hilo sigue solo en memoria.
     }
-  }, []);
+  }, [usuario?.id]);
 
   const limpiarUrl = useCallback(() => {
     setParams({}, { replace: true });
@@ -210,11 +218,19 @@ export function AsistentePage() {
       setDetalle(datos);
     } catch (e) {
       if (actual !== pedido.current) return;
-      falloActiva.current = true;
-      setError(mensajeError(e));
+      const noEncontrada = e instanceof ErrorApi && e.status === 404;
       setDetalle(null);
       fijarActiva(null);
       limpiarUrl();
+      if (noEncontrada) {
+        // El hilo guardado ya no existe o pertenece a otro usuario:
+        // se deja que el efecto abra el más reciente.
+        falloActiva.current = false;
+        setError(null);
+        return;
+      }
+      falloActiva.current = true;
+      setError(mensajeError(e));
     } finally {
       if (actual === pedido.current) setCargandoHilo(false);
     }
@@ -299,6 +315,7 @@ export function AsistentePage() {
   function seleccionar(id: string) {
     if (id === activaId) return;
     falloActiva.current = false;
+    setReintento(null);
     fijarActiva(id);
     limpiarUrl();
     void cargarConversacion(id);
@@ -308,6 +325,7 @@ export function AsistentePage() {
   function nueva() {
     ++pedido.current;
     setError(null);
+    setReintento(null);
     setEntrada('');
     setDetalle(null);
     setCargandoHilo(false);
@@ -377,6 +395,7 @@ export function AsistentePage() {
 
     let conversacionId = detalle?.conversacion.id ?? '';
     setError(null);
+    setReintento(null);
     setEnviando(true);
 
     try {
@@ -443,6 +462,7 @@ export function AsistentePage() {
     } catch (e) {
       if (e instanceof ErrorApi && (e.status === 429 || e.status === 503) && conversacionId) {
         const aviso = e.status === 429 ? 'Límite de uso alcanzado.' : 'Asistente no disponible.';
+        if (e.status === 503) setReintento(limpio);
         setDetalle((d) =>
           d && d.conversacion.id === conversacionId
             ? {
@@ -597,6 +617,21 @@ export function AsistentePage() {
         </Alert>
       )}
       {error && <Alert tone="err">{error}</Alert>}
+      {reintento && (
+        <Alert tone="err">
+          No se pudo enviar el último mensaje.{' '}
+          <button
+            className="underline"
+            onClick={() => {
+              const texto = reintento;
+              setReintento(null);
+              void enviar(texto);
+            }}
+          >
+            Reintentar
+          </button>
+        </Alert>
+      )}
 
       <div className={`${columnas} min-w-0`}>
         {!enfocado && (

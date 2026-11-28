@@ -25,7 +25,7 @@ import {
 } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER, RESULTADOS_PROCESO } from '../lib/catalogos';
-import { enlaceHttps } from '../lib/enlaces';
+import { enlaceGoogleCalendar } from '../lib/enlaces';
 import { fechaCorta } from '../lib/fechas';
 import type { ConfirmacionEntrevista, Documento, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -366,7 +366,9 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
   const puedeConfirmar = puede(rol, 'agendarEntrevista');
   const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
-  const enlaceGoogle = enlaceHttps(s.calendarEventUrl);
+  const enlaceGoogle = enlaceGoogleCalendar(
+    s.organizadorGoogleEventUrl ?? (s.calendarioTipo === 'google' ? s.calendarEventUrl : null),
+  );
 
   async function confirmar(respuesta: ConfirmacionEntrevista) {
     setConfirmando(true);

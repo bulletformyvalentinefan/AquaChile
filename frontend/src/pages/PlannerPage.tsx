@@ -20,7 +20,7 @@ import { Modal } from '../components/Modal';
 import { Alert, Button, Chip, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
-import { enlaceHttps } from '../lib/enlaces';
+import { enlaceGoogleCalendar } from '../lib/enlaces';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
@@ -200,8 +200,8 @@ export function PlannerPage() {
             ubicacion: joinWebUrl ?? undefined,
           }, token);
           await apiSolicitudes.actualizar(tarea.solicitudId, {
-            calendarEventUrl: enlace,
-            googleEventId: idEventoGoogle(tarea.solicitudId),
+            organizadorGoogleEventUrl: enlace,
+            organizadorGoogleEventId: idEventoGoogle(tarea.solicitudId),
           });
           setEnlaceGoogle(enlace);
           setAvisoGoogle(joinWebUrl
@@ -386,7 +386,10 @@ function DetalleDrawer({
   const esAdmin = usuario?.rol === 'admin';
   const { datos: solicitud } = useCarga(() => apiSolicitudes.obtener(tarea.solicitudId), [tarea.solicitudId]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(tarea.solicitudId), [tarea.solicitudId]);
-  const enlaceGoogle = enlaceHttps(solicitud?.calendarEventUrl);
+  const enlaceGoogle = enlaceGoogleCalendar(
+    solicitud?.organizadorGoogleEventUrl
+      ?? (solicitud?.calendarioTipo === 'google' ? solicitud.calendarEventUrl : null),
+  );
   const indiceActual = COLUMNAS.indexOf(tarea.etapaPlanner);
   const etapasDestino = COLUMNAS.filter((etapa, indice) =>
     indice !== indiceActual &&

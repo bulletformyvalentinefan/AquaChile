@@ -74,9 +74,9 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 6. Pruebas
 
-- **85 archivos y 549 pruebas en verde** (2026-11-27).
-- Backend: 38 archivos, 253 pruebas.
-- Frontend: 40 archivos, 239 pruebas.
+- **85 archivos y 554 pruebas en verde** (2026-11-27).
+- Backend: 38 archivos, 256 pruebas.
+- Frontend: 40 archivos, 241 pruebas.
 - Asistente: 7 archivos, 57 pruebas.
 
 ```bash

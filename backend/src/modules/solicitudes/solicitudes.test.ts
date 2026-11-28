@@ -35,14 +35,14 @@ describe('transiciones de solicitudes', () => {
       .put(`/api/solicitudes/${s.id}`)
       .set(como(ANALISTA))
       .send({
-        calendarEventUrl: 'https://calendar.google.com/event?eid=demo',
-        googleEventId: 'ac00000000000040008000000000000001',
+        organizadorGoogleEventUrl: 'https://calendar.google.com/event?eid=demo',
+        organizadorGoogleEventId: 'ac00000000000040008000000000000001',
       });
 
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
-      calendarEventUrl: 'https://calendar.google.com/event?eid=demo',
-      googleEventId: 'ac00000000000040008000000000000001',
+      organizadorGoogleEventUrl: 'https://calendar.google.com/event?eid=demo',
+      organizadorGoogleEventId: 'ac00000000000040008000000000000001',
     });
   });
 });

@@ -231,11 +231,12 @@ function redactarPii(valor: unknown): unknown {
 // El modelo no necesita URLs ni mensajes completos para listar; enviarlos
 // agota el contexto y hace que pierda campos como creadoEn.
 const CAMPOS_LISTADO: Record<string, string[]> = {
-  listar_postulaciones: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'coincidencias', 'extracto'],
-  buscar_postulacion: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'coincidencias', 'extracto'],
+  listar_postulaciones: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'cvNombre', 'coincidencias', 'extracto'],
+  buscar_postulacion: ['id', 'nombre', 'cargo', 'familia', 'estado', 'creadoEn', 'solicitudId', 'sinTexto', 'cvNombre', 'coincidencias', 'extracto'],
   listar_solicitudes: [
     'id', 'candidatoNombre', 'cargo', 'familia', 'estado', 'etapaPlanner', 'responsable',
     'fechaEntrevista', 'horaEntrevista', 'transcriptStatus', 'informeIaEstado',
+    'resultadoProceso', 'motivoCierre', 'confirmacion', 'tieneEventoGoogle',
   ],
 };
 
@@ -266,6 +267,8 @@ function compactarParaModelo(nombre: string, resultado: Record<string, unknown>)
       if (nombre === 'listar_postulaciones' || nombre === 'buscar_postulacion') {
         const fecha = fechaChile(original.creadoEn);
         if (fecha) salida.fechaRecepcion = fecha;
+        salida.tieneCv = Boolean(original.cvNombre || original.cvUrl);
+        salida.tieneTexto = !original.sinTexto;
       }
       return salida;
     }),
@@ -313,6 +316,7 @@ function tituloDesdeMensaje(texto: string): string {
 const TITULOS_HERRAMIENTA: Record<string, string> = {
   ver_estadisticas: 'Indicadores del panel',
   listar_postulaciones: 'Postulaciones',
+  ver_postulacion: 'Postulación',
   buscar_postulaciones_ats: 'Búsqueda ATS',
   rechazar_postulaciones_por_filtro: 'Rechazo por filtro',
   buscar_persona: 'Búsqueda de personas',

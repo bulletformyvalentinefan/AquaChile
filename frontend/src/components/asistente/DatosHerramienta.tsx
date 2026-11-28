@@ -1,6 +1,7 @@
 // Render legible de los resultados de herramientas del agente. Cada nombre
 // tiene su vista; cualquier forma desconocida cae en un <details> con JSON.
 import type { ReactNode } from 'react';
+import { enlaceHttps } from '../../lib/enlaces';
 import { Avatar, Chip, toneEstado } from '../ui';
 import type { ResultadoHerramienta } from '../../lib/tiposAsistente';
 
@@ -11,6 +12,7 @@ const TITULOS: Record<string, string> = {
   listar_solicitudes: 'Solicitudes',
   buscar_postulacion: 'Postulaciones',
   listar_postulaciones: 'Postulaciones',
+  ver_postulacion: 'Postulación',
   buscar_postulaciones_ats: 'Búsqueda ATS',
   ver_carpeta: 'Carpeta de SharePoint',
   buscar_persona: 'Coincidencias',
@@ -24,6 +26,7 @@ const ICONOS: Record<string, string> = {
   listar_solicitudes: 'list_alt',
   buscar_postulacion: 'person_search',
   listar_postulaciones: 'inbox',
+  ver_postulacion: 'description',
   ver_carpeta: 'folder',
   buscar_postulaciones_ats: 'filter_alt',
   buscar_persona: 'person_search',
@@ -347,6 +350,13 @@ function Postulaciones({ datos }: { datos: Dato }) {
               <td className="px-2 py-1.5">
                 <p className="font-medium text-ink">{txt(postulacion.nombre) || '—'}</p>
                 <p className="text-[10px] text-muted2">{txt(postulacion.correo)}</p>
+                {txt(postulacion.cvNombre) && (
+                  <p className="text-[10px] text-muted2">
+                    CV: {enlaceHttps(txt(postulacion.cvUrl))
+                      ? <a className="underline" href={enlaceHttps(txt(postulacion.cvUrl))} target="_blank" rel="noopener noreferrer">{txt(postulacion.cvNombre)}</a>
+                      : txt(postulacion.cvNombre)}
+                  </p>
+                )}
                 {postulacion.sinTexto === true && (
                   <Chip tone="pendiente" className="mt-1 !h-5 !px-2 !text-[9px]">CV sin texto: revisar manual</Chip>
                 )}
@@ -705,6 +715,8 @@ function Contenido({ nombre, datos, original }: { nombre: string; datos: Dato; o
     case 'buscar_postulacion':
       return <Postulaciones datos={datos} />;
     case 'listar_postulaciones':
+      return <Postulaciones datos={datos} />;
+    case 'ver_postulacion':
       return <Postulaciones datos={datos} />;
     case 'buscar_postulaciones_ats':
       return <Ats datos={datos} />;

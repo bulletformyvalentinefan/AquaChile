@@ -178,7 +178,7 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 | GET | `/api/solicitudes` | Sesión | Lista con filtros y paginación. |
 | GET | `/api/solicitudes/:id` | Sesión | Detalle de una solicitud. |
 | POST | `/api/solicitudes` | Admin, analista | Crea una solicitud. |
-| PUT | `/api/solicitudes/:id` | Admin, analista | Actualiza responsable, observaciones y el evento de Google del organizador (`calendarEventUrl`, `googleEventId`). |
+| PUT | `/api/solicitudes/:id` | Admin, analista | Actualiza responsable, observaciones y el evento de Google del organizador (`organizadorGoogleEventUrl`, `organizadorGoogleEventId`). |
 | PATCH | `/api/solicitudes/:id/estado` | Admin, evaluador | Cambia el estado de la solicitud. |
 | PATCH | `/api/solicitudes/:id/planner` | Admin, analista, evaluador | Mueve la etapa del Planner. |
 | PATCH | `/api/solicitudes/:id/entrevista` | Admin, analista, evaluador | Guarda entrevista de Google Calendar o Planner local y notifica. |
@@ -243,7 +243,7 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 
 ### Agente del dashboard
 
-El chat interno está disponible para los cuatro roles, con herramientas filtradas por rol. Puede consultar personas, fichas, carpetas, Planner, correos, postulaciones y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
+El chat interno está disponible para los cuatro roles, con herramientas filtradas por rol. Puede consultar personas, fichas, carpetas, Planner, correos, postulaciones y estadísticas, y **proponer** cambios de estado, movimientos de Planner, asignaciones, aceptación/rechazo de postulaciones, entrevistas, correos e informes. Para una postulación pendiente usa `buscar_postulacion` y `ver_postulacion`: esta última lee el CV y su texto extraído sin crear una ficha. Las escrituras se guardan en `asistente_acciones` y solo se ejecutan cuando el usuario confirma; expiran a los 10 minutos y cada paso queda en auditoría. El pod del asistente no ejecuta nada: devuelve un plan JSON que el backend valida con Zod, el rol de la sesión y la pertenencia del recurso.
 
 Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint. **Pendiente:** retención, auditoría de accesos e importación delta.
 
@@ -262,7 +262,7 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 pnpm --filter backend test
 ```
 
-La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-27: **38 archivos y 253 pruebas en verde**.
+La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-27: **38 archivos y 256 pruebas en verde**.
 
 Cubre salud, configuración, sesión y permisos, candidatos, solicitudes, evaluaciones, postulaciones, documentos, dashboard, paginación, rate limiting, contrato del asistente, cliente Graph, notificaciones, requisiciones, expediente y portal del candidato.
 

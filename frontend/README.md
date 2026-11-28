@@ -128,7 +128,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter frontend build
 ```
 
-Al 2026-11-27: **40 archivos y 239 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
+Al 2026-11-28: **40 archivos y 241 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
 La suite se ejecuta con `pnpm --filter frontend test`; usa Vitest, Testing Library y `vi.mock` para las llamadas HTTP.
 

@@ -94,7 +94,7 @@ El esquema versionado vive en [`supabase/migrations/`](../../supabase/migrations
 |---|---|
 | `usuarios` | Cuentas y rol (`admin`, `analista`, `evaluador`, `jefatura`). |
 | `candidatos` | Personas registradas por el equipo interno. Los tags se retiraron con la migración `20261127210000_quitar_tags_candidatos.sql`. |
-| `solicitudes` | Evaluaciones solicitadas, estado, responsable, etapa, agenda y evento de Google del organizador. |
+| `solicitudes` | Evaluaciones solicitadas, estado, responsable, etapa, agenda y evento de Google del organizador en columnas propias. |
 | `evaluaciones` | Resultado, observaciones, fecha y estado (`Borrador`/`Completada`). |
 | `postulaciones` | Envíos del portal público, CV, texto extraído y triaje. |
 | `documentos` | CV, entrevista e informe; metadatos, enlace a SharePoint y texto extraído. |
@@ -121,7 +121,7 @@ Reglas vigentes:
 - RLS está habilitado en todas las tablas, pero sin políticas: la Data API de Supabase queda denegada y solo el backend (conexión Postgres) accede.
 - Los documentos se limitan a 5 MB y a formatos por tipo: `.pdf`/`.doc`/`.docx` para CV, `.doc`/`.docx` para entrevista y `.xls`/`.xlsx` para informe.
 - Los archivos se suben a SharePoint; Postgres guarda metadatos, enlace y texto extraído. La descarga exige sesión y redirige al enlace de SharePoint.
-- El evento de Google del organizador se guarda en `calendar_event_url` y `google_event_id`; el `.ics` del candidato y del responsable se envía por Brevo.
+- El evento de Google del organizador se guarda en `organizador_google_event_url` y `organizador_google_event_id`; `calendar_event_url` queda para el calendario de la entrevista. El `.ics` del candidato y del responsable se envía por Brevo.
 
 ## 6. Roles y permisos
 

@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLocation } from 'react-router-dom';
+import { ErrorApi } from '../api/cliente';
 import { AsistentePage } from './AsistentePage';
 import { renderEn } from '../test/utils';
 import type { Conversacion, ConversacionDetalle } from '../lib/tiposAsistente';
@@ -381,7 +382,32 @@ describe('AsistentePage', () => {
     expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('/asistente'));
     expect(screen.getByTestId('url').textContent).toBe('/asistente');
-    expect(sessionStorage.getItem('aquachile.asistente.activa')).toBe('c1');
+    expect(sessionStorage.getItem('aquachile.asistente.activa.u-admin')).toBe('c1');
+  });
+
+  it('ignora una conversación guardada que ya no existe', async () => {
+    sessionStorage.setItem('aquachile.asistente.activa.u-admin', 'borrada');
+    api.obtenerConversacion.mockImplementation(async (id: string) => {
+      if (id === 'borrada') throw new ErrorApi(404, 'Conversación no encontrado');
+      return id === 'c2' ? detalleGeneral : detalle;
+    });
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+
+    expect(await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.')).toBeInTheDocument();
+    expect(screen.queryByText('Conversación no encontrado')).not.toBeInTheDocument();
+    expect(api.obtenerConversacion).toHaveBeenCalledWith('c2');
+  });
+
+  it('ofrece reintentar cuando el asistente no está disponible', async () => {
+    api.enviarMensaje.mockRejectedValueOnce(new ErrorApi(503, 'Asistente no disponible'));
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.type(screen.getByLabelText('Mensaje para Salmi'), 'Hola');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+    await waitFor(() => expect(api.enviarMensaje).toHaveBeenCalledTimes(2));
   });
 
   it('cambia de hilo sin escribir el ID en la URL', async () => {
