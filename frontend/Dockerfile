@@ -7,7 +7,8 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
-RUN pnpm install --frozen-lockfile --filter frontend
+# Kaniko no puede guardar los symlinks de .pnpm; hoisted usa un node_modules plano.
+RUN pnpm install --frozen-lockfile --node-linker=hoisted --filter frontend
 COPY frontend ./frontend
 
 ARG VITE_API_URL=""

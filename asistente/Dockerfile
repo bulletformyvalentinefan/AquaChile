@@ -8,7 +8,8 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
-RUN pnpm install --frozen-lockfile --filter asistente
+# Kaniko no puede guardar los symlinks de .pnpm; hoisted usa un node_modules plano.
+RUN pnpm install --frozen-lockfile --node-linker=hoisted --filter asistente
 COPY asistente ./asistente
 RUN pnpm --filter asistente build
 
@@ -19,14 +20,13 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
-RUN pnpm install --frozen-lockfile --prod --filter asistente
+RUN pnpm install --frozen-lockfile --prod --node-linker=hoisted --filter asistente
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
 COPY --from=prod-deps /repo/node_modules ./node_modules
-COPY --from=prod-deps /repo/asistente/node_modules ./asistente/node_modules
 COPY asistente/package.json ./asistente/package.json
 COPY --from=build /repo/asistente/dist ./asistente/dist
 
