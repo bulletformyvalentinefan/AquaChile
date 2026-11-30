@@ -29,7 +29,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Builds aislados de Jenkins] — 2026-11-30
 
+### Fixed
+- Kaniko ya no se ejecuta dentro del pod de Jenkins: cada imagen se construye en un Job aislado con `hostNetwork`. Antes reemplazaba el rootfs de Jenkins y borraba git/kubectl.
+- Las imágenes base se bajan desde `mirror.gcr.io` para evitar el bloqueo y el rate limit de Docker Hub.
+- Jenkins descarga kubectl y su kubeconfig al PVC en el arranque; no dependen de la capa efímera del contenedor.
+
+### Added
+- `scripts/kaniko-job.sh` y permisos de `batch/jobs` para el service account de Jenkins.
+
+---
+
+## [Datos de postulaciones, CV en Salmi y agenda] — 2026-11-28
 
 ### Fixed
 - Las postulaciones aceptadas antiguas ahora tienen `solicitud_id`; la ficha muestra “Abrir solicitud” y Salmi recibe el vínculo.

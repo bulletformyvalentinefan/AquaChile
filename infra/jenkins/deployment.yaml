@@ -23,17 +23,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
-        - name: kaniko-tools
-          image: gcr.io/kaniko-project/executor:v1.23.2-debug
-          command:
-            - /bin/sh
-            - -c
-            - mkdir -p /opt/kaniko && cp -a /kaniko/. /opt/kaniko/ && chmod -R a+rX /opt/kaniko
-          securityContext:
-            runAsUser: 0
-          volumeMounts:
-            - name: kaniko-tools
-              mountPath: /opt/kaniko
         - name: instalar-plugins
           image: jenkins/jenkins:lts-jdk21
           command:
@@ -64,6 +53,46 @@ spec:
               done
               git --version >/dev/null 2>&1 || exit 1
               ssh -V >/dev/null 2>&1 || exit 1
+              TOOLS=/var/jenkins_home/tools
+              mkdir -p "$TOOLS"
+              if ! "$TOOLS/kubectl" version --client >/dev/null 2>&1; then
+                rm -f "$TOOLS/kubectl"
+                ARCH=$(uname -m)
+                case "$ARCH" in
+                  aarch64|arm64) KARCH=arm64 ;;
+                  *) KARCH=amd64 ;;
+                esac
+                if command -v curl >/dev/null 2>&1; then
+                  curl -fsSL -o "$TOOLS/kubectl" "https://dl.k8s.io/release/v1.36.5/bin/linux/${KARCH}/kubectl"
+                else
+                  wget -qO "$TOOLS/kubectl" "https://dl.k8s.io/release/v1.36.5/bin/linux/${KARCH}/kubectl"
+                fi
+                chmod +x "$TOOLS/kubectl"
+              fi
+              if [ ! -f "$TOOLS/kubeconfig" ]; then
+                printf '%s\n' \
+                  'apiVersion: v1' \
+                  'kind: Config' \
+                  'clusters:' \
+                  '- cluster:' \
+                  '    certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt' \
+                  '    server: https://kubernetes.default.svc' \
+                  '  name: in-cluster' \
+                  'contexts:' \
+                  '- context:' \
+                  '    cluster: in-cluster' \
+                  '    namespace: jenkins' \
+                  '    user: jenkins' \
+                  '  name: jenkins' \
+                  'current-context: jenkins' \
+                  'users:' \
+                  '- name: jenkins' \
+                  '  user:' \
+                  '    tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token' \
+                  > "$TOOLS/kubeconfig"
+              fi
+              export KUBECONFIG="$TOOLS/kubeconfig"
+              "$TOOLS/kubectl" version --client >/dev/null 2>&1 || exit 1
               exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
           securityContext:
             runAsUser: 0
@@ -72,7 +101,7 @@ spec:
             - name: JAVA_OPTS
               value: "-Djenkins.install.runSetupWizard=false -Djava.awt.headless=true -Djdk.lang.Process.launchMechanism=VFORK"
             - name: PATH
-              value: "/kaniko:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/var/jenkins_home/tools:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: CASC_JENKINS_CONFIG
               value: /var/jenkins_home/casc/jenkins.yaml
             - name: JENKINS_ADMIN_ID
@@ -116,8 +145,6 @@ spec:
           volumeMounts:
             - name: jenkins-home
               mountPath: /var/jenkins_home
-            - name: kaniko-tools
-              mountPath: /kaniko
             - name: casc
               mountPath: /var/jenkins_home/casc
               readOnly: true
@@ -125,11 +152,6 @@ spec:
               mountPath: /var/jenkins_home/init.groovy.d
               readOnly: true
       volumes:
-        - name: kaniko-tools
-          # Kaniko escribe capas y node_modules en /kaniko; 1Gi provocaba
-          # evicciones y builds a medias. El nodo tiene disco de sobra.
-          emptyDir:
-            sizeLimit: 20Gi
         - name: jenkins-home
           persistentVolumeClaim:
             claimName: jenkins-home

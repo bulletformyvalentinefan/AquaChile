@@ -10,6 +10,7 @@ pipeline {
 
   environment {
     REGISTRY = '10.20.0.8:30500'
+    WORKSPACE_SUBPATH = 'workspace/aquachile-main'
   }
 
   stages {
@@ -31,31 +32,15 @@ pipeline {
         expression { env.SOLO_K8S != 'true' }
       }
       steps {
+        sh './scripts/kaniko-job.sh api backend/Dockerfile'
         sh '''
-          set -eu
-
-          /kaniko/executor \
-            --context="dir://${WORKSPACE}" \
-            --dockerfile="${WORKSPACE}/backend/Dockerfile" \
-            --destination="${REGISTRY}/aquachile-api:${TAG}" \
-            --insecure --insecure-pull \
-            --snapshot-mode=redo
-
-          /kaniko/executor \
-            --context="dir://${WORKSPACE}" \
-            --dockerfile="${WORKSPACE}/frontend/Dockerfile" \
-            --build-arg="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" \
-            --destination="${REGISTRY}/aquachile-web:${TAG}" \
-            --insecure --insecure-pull \
-            --snapshot-mode=redo
-
-          /kaniko/executor \
-            --context="dir://${WORKSPACE}" \
-            --dockerfile="${WORKSPACE}/asistente/Dockerfile" \
-            --destination="${REGISTRY}/aquachile-asistente:${TAG}" \
-            --insecure --insecure-pull \
-            --snapshot-mode=redo
+          BUILD_ARG=""
+          if [ -n "${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" ]; then
+            BUILD_ARG="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID}"
+          fi
+          ./scripts/kaniko-job.sh web frontend/Dockerfile "$BUILD_ARG"
         '''
+        sh './scripts/kaniko-job.sh asistente asistente/Dockerfile'
       }
     }
   }

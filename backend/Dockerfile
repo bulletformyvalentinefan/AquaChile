@@ -1,5 +1,5 @@
 # Imagen del backend para k3s (arm64/amd64).
-FROM node:22-alpine AS base
+FROM mirror.gcr.io/library/node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 WORKDIR /repo
 
@@ -25,7 +25,7 @@ COPY asistente/package.json ./asistente/package.json
 RUN corepack pnpm install --frozen-lockfile --prod --node-linker=hoisted --filter backend \
   && rm -rf node_modules/.bin
 
-FROM node:22-alpine AS runtime
+FROM mirror.gcr.io/library/node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 

@@ -1,7 +1,7 @@
 # Imagen del pod interno del asistente (arm64/amd64).
 # El build de TypeScript se hace dentro de la imagen para no depender de un
 # `dist` previo en el workspace de Jenkins.
-FROM node:22-alpine AS build
+FROM mirror.gcr.io/library/node:22-alpine AS build
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 WORKDIR /repo
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
@@ -15,7 +15,7 @@ RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter asist
   && corepack pnpm --filter asistente build \
   && rm -rf node_modules/.bin
 
-FROM node:22-alpine AS prod-deps
+FROM mirror.gcr.io/library/node:22-alpine AS prod-deps
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 WORKDIR /repo
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
@@ -25,7 +25,7 @@ COPY asistente/package.json ./asistente/package.json
 RUN corepack pnpm install --frozen-lockfile --prod --node-linker=hoisted --filter asistente \
   && rm -rf node_modules/.bin
 
-FROM node:22-alpine AS runtime
+FROM mirror.gcr.io/library/node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 

@@ -1,5 +1,5 @@
 # Imagen del frontend: build de Vite + nginx sin privilegios.
-FROM node:22-alpine AS build
+FROM mirror.gcr.io/library/node:22-alpine AS build
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 WORKDIR /repo
 
@@ -19,7 +19,7 @@ RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter front
   && corepack pnpm --filter frontend build \
   && rm -rf node_modules/.bin
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/frontend/dist /usr/share/nginx/html
 EXPOSE 8080

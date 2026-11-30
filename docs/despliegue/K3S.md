@@ -41,6 +41,11 @@ completo está en [`infra/README.md`](../../infra/README.md).
 - Jenkins ejecuta tests y builds con Node 22 arm64 nativo.
 - Kaniko publica las tres imágenes en el registry local Zot
   (`10.20.0.8:30500`).
+- Kaniko corre en un Job aislado (`scripts/kaniko-job.sh`), no dentro del pod de
+  Jenkins. El Job usa `hostNetwork`, monta el workspace del PVC y no puede
+  reemplazar el rootfs de Jenkins.
+- Las imágenes base se bajan de `mirror.gcr.io`; Docker Hub anónimo bloquea los
+  pulls desde el pod.
 - Flux detecta el tag numérico, actualiza los manifests en GitHub y aplica el
   rollout.
 
