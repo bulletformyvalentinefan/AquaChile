@@ -36,6 +36,7 @@ metadata:
 spec:
   backoffLimit: 0
   activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 600
   template:
     spec:
       # La red del pod no llega a mirror.gcr.io; el nodo sí.
@@ -75,6 +76,7 @@ metadata:
 spec:
   backoffLimit: 0
   activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 600
   template:
     spec:
       # La red del pod no llega a mirror.gcr.io; el nodo sí.
