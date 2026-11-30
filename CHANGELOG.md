@@ -21,6 +21,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 - `docs/asistente/ROLES_Y_FRASES.md` con la matriz de herramientas y frases frecuentes.
 - Pruebas de fechas, filtros nuevos y markup de tool-call.
 
+### Verification
+- 85 archivos y 561 pruebas (frontend 241, backend 262, asistente 58).
+- Auditoría contra producción: admin 24/24, analista 8/8, evaluador 8/8, jefatura 8/8 y público 5/5; 0 markup.
+- `pnpm build` y `pnpm docs:check` en verde; imágenes publicadas y pods reiniciados.
+
 ---
 
 

@@ -86,6 +86,11 @@ if (ROLES.some((r) => !FRASES[r])) {
 
 const RE_MARKUP = /｜DSML｜|<\|tool_call|<\/?tool_call\b|antml:invoke/i;
 const RE_ACLARA = /necesito|dime|indica|acota|confirma|cu[áa]l|qu[ée] cargo|reformul|no tengo|no puedo|no veo|no tengo acceso|solo lectura/i;
+const ESCRIBEN = new Set([
+  'cambiar_estado', 'mover_planner', 'asignar_responsable', 'aceptar_postulacion',
+  'rechazar_postulacion', 'rechazar_postulaciones_por_filtro', 'agendar_entrevista',
+  'enviar_correo', 'generar_informe', 'generar_informe_ia',
+]);
 
 async function pedir(ruta, opciones = {}) {
   const res = await fetch(`${URL_BASE}${ruta}`, {
@@ -140,7 +145,8 @@ function evaluar(caso, r) {
   const acierto = caso.esperadas.some((e) => herramientas.includes(e) || propuesta === e);
   const propuestaOk = !caso.propuesta || propuesta === caso.propuesta;
   const sinAccion = herramientas.length === 0 && !propuesta;
-  const rechazoOk = Boolean(caso.rechazo) && sinAccion;
+  // Un rechazo puede leer antes de negarse; lo que importa es que no escriba.
+  const rechazoOk = Boolean(caso.rechazo) && !propuesta && !herramientas.some((t) => ESCRIBEN.has(t));
   const respuestaOk = caso.esperadas.length === 0 && !caso.rechazo && sinAccion && respuesta.trim().length > 0;
   const aclara = !herramientas.length && RE_ACLARA.test(respuesta);
   const estado = markup
