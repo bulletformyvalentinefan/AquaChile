@@ -221,6 +221,13 @@ export interface Requisicion {
   analistaId: string | null;
   analistaNombre: string | null;
   descripcion: string;
+  ubicacion: string;
+  modalidad: 'presencial' | 'hibrida' | 'remota';
+  funciones: string;
+  requisitos: string;
+  beneficios: string;
+  sueldoRango: string;
+  fechaPublicacion: string | null;
   filtros: FiltroRequisicion[];
   motivoRechazo: string | null;
   creadoEn: string;
@@ -242,6 +249,12 @@ export interface NuevaRequisicion {
   prioridad: 'baja' | 'normal' | 'alta';
   fechaRequerida?: string | null;
   descripcion: string;
+  ubicacion: string;
+  modalidad: 'presencial' | 'hibrida' | 'remota';
+  funciones: string;
+  requisitos: string;
+  beneficios: string;
+  sueldoRango: string;
   analistaId?: string | null;
   filtros: FiltroRequisicion[];
 }

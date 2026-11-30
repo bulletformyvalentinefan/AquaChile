@@ -5,6 +5,9 @@ import { paginacion } from '../../paginacion.js';
 export const ESTADOS_REQUISICION = ['borrador', 'pendiente', 'aprobada', 'publicada', 'cerrada', 'cancelada'] as const;
 export type EstadoRequisicion = (typeof ESTADOS_REQUISICION)[number];
 
+export const MODALIDADES_REQUISICION = ['presencial', 'hibrida', 'remota'] as const;
+export type ModalidadRequisicion = (typeof MODALIDADES_REQUISICION)[number];
+
 export interface Planta {
   id: string;
   nombre: string;
@@ -62,6 +65,13 @@ export interface Requisicion {
   analistaId: string | null;
   analistaNombre: string | null;
   descripcion: string;
+  ubicacion: string;
+  modalidad: ModalidadRequisicion;
+  funciones: string;
+  requisitos: string;
+  beneficios: string;
+  sueldoRango: string;
+  fechaPublicacion: string | null;
   filtros: FiltroRequisicion[];
   motivoRechazo: string | null;
   creadoEn: string;
@@ -88,6 +98,12 @@ export const crearRequisicionSchema = z.object({
   prioridad: z.enum(['baja', 'normal', 'alta']).default('normal'),
   fechaRequerida: z.iso.date().nullable().optional(),
   descripcion: z.string().trim().max(2000).default(''),
+  ubicacion: z.string().trim().max(160).default(''),
+  modalidad: z.enum(MODALIDADES_REQUISICION).default('presencial'),
+  funciones: z.string().trim().max(4000).default(''),
+  requisitos: z.string().trim().max(4000).default(''),
+  beneficios: z.string().trim().max(4000).default(''),
+  sueldoRango: z.string().trim().max(160).default(''),
   analistaId: z.uuid().nullable().optional(),
   filtros: z.array(z.object({
     id: z.string().trim().min(1).max(40),
@@ -102,6 +118,7 @@ export const filtrosRequisicionSchema = z.object({
   ...paginacion,
   q: z.string().trim().max(120).optional(),
   estado: z.enum(ESTADOS_REQUISICION).optional(),
+  familia: z.string().trim().max(120).optional(),
 });
 export type FiltrosRequisicion = z.infer<typeof filtrosRequisicionSchema>;
 

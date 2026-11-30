@@ -67,6 +67,12 @@ function nombreCvSeguro(nombre: string): string {
   return `${base} - ${randomUUID().slice(0, 8)}${ext}`;
 }
 
+// Carpeta por postulante con un identificador único, como pide el flujo público.
+function nombreCarpetaSeguro(nombre: string): string {
+  const limpio = nombre.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return `${limpio || 'Postulante'} - ${randomUUID().slice(0, 8)}`;
+}
+
 export function crearServicioDocumentos({ documentos, solicitudes, cliente, workspace }: Deps) {
   async function exigirSolicitud(id: string) {
     if (!(await solicitudes.obtener(id))) throw noEncontrado('Solicitud');
@@ -137,7 +143,10 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
     },
 
     // CV subido desde el portal público: queda en una bandeja hasta que la postulación se acepte.
-    async subirCvPublico(archivo: { nombre: string; mime: string; contenido: Buffer }): Promise<CvPublico> {
+    async subirCvPublico(
+      archivo: { nombre: string; mime: string; contenido: Buffer },
+      nombrePostulante = 'Postulante',
+    ): Promise<CvPublico> {
       const { nombreOriginal } = validarArchivo('cv', archivo);
       const ext = extensionDe(nombreOriginal);
       const firma = FIRMAS_CV[ext];
@@ -148,7 +157,11 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       if (!ws) throw new HttpError(503, 'No se pueden recibir postulaciones en este momento');
       const ahora = new Date();
       const periodo = `${ahora.getUTCFullYear()}-${String(ahora.getUTCMonth() + 1).padStart(2, '0')}`;
-      const carpeta = await cliente.asegurarRuta(ws, [CARPETA_CV_PUBLICO, periodo]);
+      const carpeta = await cliente.asegurarRuta(ws, [
+        CARPETA_CV_PUBLICO,
+        periodo,
+        nombreCarpetaSeguro(nombrePostulante),
+      ]);
       const nombre = nombreCvSeguro(nombreOriginal);
       const mime = MIMES_CV[ext];
       const item = await cliente.subirArchivo(ws, carpeta.id, nombre, archivo.contenido, mime);
@@ -204,6 +217,19 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       if (!documento) throw noEncontrado('Documento');
       await exigirAcceso(documento.solicitudId, usuario);
       return documento;
+    },
+
+    // Descarga autenticada: el backend sirve el binario de Graph para no
+    // depender de una sesión de SharePoint en el navegador.
+    async descargar(id: string, usuario?: Usuario) {
+      const documento = await documentos.obtener(id);
+      if (!documento) throw noEncontrado('Documento');
+      await exigirAcceso(documento.solicitudId, usuario);
+      if (!documento.itemId) return { documento, archivo: null };
+      const ws = await workspace.obtener();
+      if (!ws) return { documento, archivo: null };
+      const archivo = await cliente.descargarArchivo(ws, documento.itemId);
+      return { documento, archivo };
     },
   };
 }

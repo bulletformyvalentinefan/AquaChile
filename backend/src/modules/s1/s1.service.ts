@@ -44,6 +44,13 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
       prioridad: r.prioridad,
       fechaRequerida: r.fechaRequerida,
       descripcion: r.descripcion,
+      ubicacion: r.ubicacion,
+      modalidad: r.modalidad,
+      funciones: r.funciones,
+      requisitos: r.requisitos,
+      beneficios: r.beneficios,
+      sueldoRango: r.sueldoRango,
+      fechaPublicacion: r.fechaPublicacion,
       estado: r.estado,
     };
   }

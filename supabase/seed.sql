@@ -307,6 +307,43 @@ from (values
 ) as r(n, cargo_n, titulo, planta, estado, prioridad, headcount, fecha_requerida, descripcion)
 join seed_cargos c on c.n = r.cargo_n;
 
+-- Datos de publicación de las ofertas visibles en el portal.
+update public.requisiciones r
+   set ubicacion = coalesce(pl.nombre, '')
+  from public.plantas pl
+ where pl.id = r.planta_id;
+
+update public.requisiciones r
+   set modalidad = o.modalidad,
+       funciones = o.funciones,
+       requisitos = o.requisitos,
+       beneficios = o.beneficios,
+       sueldo_rango = o.sueldo,
+       fecha_publicacion = case when r.estado = 'publicada' then r.creado_en end
+  from (values
+    ('REQ-2026-001', 'presencial',
+     'Operar la línea de proceso, registrar parámetros de turno y reportar desviaciones al supervisor.',
+     'Enseñanza media completa, disponibilidad para turnos rotativos y experiencia previa en planta.',
+     'Seguro complementario, casino en planta, transporte de acercamiento y capacitación continua.',
+     '$850.000 - $1.100.000 líquido'),
+    ('REQ-2026-002', 'presencial',
+     'Ejecutar mantención preventiva y correctiva de equipos industriales de la planta.',
+     'Título técnico en mecánica o electricidad, 2 años de experiencia y licencia de conducir.',
+     'Seguro complementario, bonos de turno, casino y plan de capacitación.',
+     '$1.100.000 - $1.400.000 líquido'),
+    ('REQ-2026-003', 'hibrida',
+     'Asegurar el control de calidad del proceso, auditar registros y liderar acciones correctivas.',
+     'Título profesional en química, bioquímica o afín; experiencia en sistemas de calidad.',
+     'Seguro complementario, trabajo híbrido, bonos por desempeño y desarrollo profesional.',
+     '$1.300.000 - $1.700.000 líquido'),
+    ('REQ-2026-004', 'hibrida',
+     'Coordinar equipos de operación, monitorear indicadores y asegurar la continuidad operativa.',
+     'Título profesional en ingeniería, 5 años de experiencia y manejo de equipos de al menos 10 personas.',
+     'Seguro complementario, trabajo híbrido, bono anual y capacitación en liderazgo.',
+     '$2.200.000 - $2.800.000 líquido')
+  ) as o(codigo, modalidad, funciones, requisitos, beneficios, sueldo)
+ where r.codigo = o.codigo;
+
 insert into public.requisicion_aprobaciones (requisicion_id, actor_id, decision, comentario, creado_en)
 select ('60000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
        '00000000-0000-4000-8000-000000000005'::uuid,

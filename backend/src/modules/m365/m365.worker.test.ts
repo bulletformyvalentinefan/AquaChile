@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { reposEnMemoria } from '../../test/fakes.js';
 import type { ClienteM365, WorkspaceM365 } from './m365.model.js';
-import { procesarLote } from './m365.worker.js';
+import { procesarLote, sincronizarDelta, sincronizarPlanner } from './m365.worker.js';
 
 function clienteFalso(): ClienteM365 {
   return {
@@ -29,6 +29,7 @@ function clienteFalso(): ClienteM365 {
       return { id, expirationDateTime };
     },
     async eliminarSuscripcion() {},
+    async deltaDrive() { return { items: [], deltaLink: null }; },
   };
 }
 
@@ -150,5 +151,77 @@ describe('worker M365', () => {
 
     expect(repos.outboxDatos[0].status).toBe('pendiente');
     expect(repos.outboxDatos[0].lastError).toBe('boom');
+  });
+
+  it('crea el bucket que falta y la tarea de Planner', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'crear_tarea_planner', {
+      titulo: 'Pedro - Operador',
+      etapa: 'Entrevista Agendada',
+    });
+    const cliente = clienteFalso();
+    const crearBucket = vi.fn(async () => ({ id: 'b-nuevo', name: 'Entrevista Agendada' }));
+    const crearTareaPlanner = vi.fn(async () => ({ id: 't-nueva' }));
+    cliente.crearBucket = crearBucket;
+    cliente.crearTareaPlanner = crearTareaPlanner;
+    const guardar = vi.fn(async () => {});
+
+    await procesarLote({ cliente, outbox: repos.outbox, workspace: repos.m365, guardarResultado: guardar });
+
+    expect(crearBucket).toHaveBeenCalledWith(expect.anything(), 'Entrevista Agendada');
+    expect(crearTareaPlanner).toHaveBeenCalledWith(expect.anything(), 'Pedro - Operador', 'b-nuevo');
+    expect(guardar).toHaveBeenCalledWith('20000000-0000-4000-8000-000000000001', expect.objectContaining({ planner_task_id: 't-nueva' }));
+  });
+
+  it('envía el correo pendiente y deja los payloads inválidos en error', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    await repos.outbox.encolar('s1', 'enviar_correo', { para: 'a@demo.cl', asunto: 'Hola', cuerpo: 'Cuerpo' });
+    await repos.outbox.encolar('s2', 'crear_carpeta_sharepoint', {});
+    await repos.outbox.encolar('s3', 'crear_tarea_planner', { etapa: 'x' });
+    await repos.outbox.encolar('s4', 'agendar_entrevista', { fecha: '2026-11-25' });
+    await repos.outbox.encolar('s5', 'procesar_transcripcion', { onlineMeetingId: 'm1' });
+    await repos.outbox.encolar('s6', 'operacion_desconocida', {});
+    const enviarCorreo = vi.fn(async () => {});
+    const cliente = clienteFalso();
+    cliente.enviarCorreo = enviarCorreo;
+
+    await procesarLote({ cliente, outbox: repos.outbox, workspace: repos.m365, guardarResultado: async () => {} });
+
+    expect(enviarCorreo).toHaveBeenCalledWith(expect.anything(), 'a@demo.cl', 'Hola', 'Cuerpo');
+    expect(repos.outboxDatos.filter((o) => o.status === 'error' || o.status === 'pendiente')).toHaveLength(5);
+    expect(repos.outboxDatos.some((o) => o.lastError?.includes('Operación no soportada'))).toBe(true);
+  });
+
+  it('refleja los cambios de bucket de Planner', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd', plannerPlanId: 'plan-1' });
+    const cliente = clienteFalso();
+    cliente.listarTareas = async () => [{ id: 't1', titulo: 'x', bucketId: 'b2', bucketNombre: 'x', porcentaje: 0, inicio: null, vencimiento: null, creado: '2026-11-01T00:00:00Z' }];
+    cliente.listarBuckets = async () => [{ id: 'b2', name: 'Entrevista Agendada' }];
+    const guardarEtapa = vi.fn(async () => {});
+
+    const cambios = await sincronizarPlanner({
+      cliente,
+      workspace: repos.m365,
+      listarSolicitudesPlanner: async () => [{ id: 's1', plannerTaskId: 't1', etapa: 'Evaluación Recibida' }],
+      guardarEtapa,
+    });
+
+    expect(cambios).toBe(1);
+    expect(guardarEtapa).toHaveBeenCalledWith('s1', 'Entrevista Agendada', 'En proceso');
+  });
+
+  it('guarda el deltaLink de SharePoint', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    const cliente = clienteFalso();
+    cliente.deltaDrive = async () => ({ items: [{ id: 'i1', nombre: 'CV', esCarpeta: false, tamano: 1, url: null, modificado: null }], deltaLink: 'delta-2' });
+
+    const cambios = await sincronizarDelta({ cliente, workspace: repos.m365 });
+
+    expect(cambios).toBe(1);
+    expect((await repos.m365.obtener())?.deltaLink).toBe('delta-2');
   });
 });

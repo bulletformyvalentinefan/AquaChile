@@ -525,6 +525,20 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     }
   }
 
+  async function descargarArchivo(
+    workspace: WorkspaceM365,
+    itemId: string,
+  ): Promise<{ contenido: Uint8Array; mime: string }> {
+    const respuesta = await graphFetch(
+      `/drives/${codificar(workspace.driveId)}/items/${codificar(itemId)}/content`,
+      { headers: { Accept: '*/*' } },
+    );
+    return {
+      contenido: new Uint8Array(await respuesta.arrayBuffer()),
+      mime: respuesta.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  }
+
   async function listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string; orderHint?: string }[]> {
     if (!workspace.plannerPlanId) throw new HttpError(409, 'Configura el plan de Planner');
     return graphGetAll<GraphPlannerBucket>(`/planner/plans/${codificar(workspace.plannerPlanId)}/buckets?$select=id,name,orderHint`);
@@ -736,6 +750,7 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
 
   return {
     probar, listarTareas, listarItems, listarReuniones, crearCarpeta, crearCarpetaEn, asegurarRuta, moverCarpeta, eliminarItem, moverArchivo, subirArchivo,
+    descargarArchivo,
     listarBuckets, crearBucket, crearTareaPlanner, moverTareaPlanner, enviarCorreo,
     crearReunion,
     moverReunion,

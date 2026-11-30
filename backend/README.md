@@ -163,10 +163,16 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 | `evaluador` | Evaluaciones y transiciones de estado. |
 | `jefatura` | Consulta y seguimiento. |
 
+## Documentación interactiva
+
+Swagger UI está en `/api/docs` y la especificación en `/api/openapi.json`. No requiere sesión. El esquema `sessionHeader` documenta la cabecera temporal `x-usuario-id`; `bearerAuth` queda reservado para la futura autenticación JWT.
+
 ## Endpoints
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
+| GET | `/api/docs` | Público | Swagger UI con la especificación de la API. |
+| GET | `/api/openapi.json` | Público | Especificación OpenAPI 3.0. |
 | GET | `/api/salud` | Público | Liveness del proceso. |
 | GET | `/api/salud/ready` | Público | Readiness de la base de datos. |
 | POST | `/api/auth/login` | Público | Login por correo. |
@@ -190,7 +196,7 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 | PUT | `/api/evaluaciones/:id` | Admin, evaluador | Actualiza una evaluación. |
 | GET | `/api/solicitudes/:id/documentos` | Sesión | Lista documentos de una solicitud. |
 | PUT | `/api/solicitudes/:id/documentos/:tipo` | Admin, analista, evaluador | Sube CV, entrevista o informe (máx. 5 MB). |
-| GET | `/api/documentos/:id/download` | Sesión | Descarga autenticada de un documento. |
+| GET | `/api/documentos/:id/download` | Sesión | Descarga autenticada: binario desde Graph con `Content-Disposition`; redirige solo si el documento antiguo no tiene `item_id`. |
 | POST | `/api/public/postulaciones` | Público | Formulario público con rate limit y honeypot. |
 | GET | `/api/postulaciones` | Sesión | Lista postulaciones pendientes. |
 | PATCH | `/api/postulaciones/:id/aceptar` | Admin, analista | Acepta y convierte en candidato/solicitud. |
@@ -202,10 +208,10 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 | POST | `/api/perfiles` | Admin, jefatura | Crea una versión borrador. |
 | PUT | `/api/perfiles/:id` | Admin, jefatura | Edita un borrador. |
 | POST | `/api/perfiles/:id/aprobar` | Admin, jefatura | Aprueba una versión. |
-| GET | `/api/requisiciones` | Admin, analista, jefatura | Lista requisiciones. |
+| GET | `/api/requisiciones?familia=&estado=&q=` | Admin, analista, jefatura | Lista requisiciones con filtros. |
 | POST | `/api/requisiciones` | Admin, analista, jefatura | Crea una requisición. |
 | POST | `/api/requisiciones/:id/:accion` | Admin, analista | Envía, aprueba, rechaza, publica, cierra o cancela. |
-| GET | `/api/public/empleos` | Público | Vacantes publicadas. |
+| GET | `/api/public/empleos?q=&familia=` | Público | Vacantes publicadas con búsqueda y filtro por categoría. |
 | GET | `/api/public/empleos/:id` | Público | Detalle de una vacante publicada. |
 | GET | `/api/public/mi-postulacion/:token` | Público | Estado de la postulación y derechos. |
 | POST | `/api/public/mi-postulacion/:token/derechos` | Público | Solicitud de acceso, rectificación o supresión. |

@@ -40,6 +40,7 @@ export const apiS1 = {
 };
 
 export const apiEmpleos = {
-  listar: (filtros: { q?: string } = {}) => pedir<Requisicion[]>(`/api/public/empleos${query(filtros)}`),
+  listar: (filtros: { q?: string; familia?: string } = {}) =>
+    pedir<Requisicion[]>(`/api/public/empleos${query({ ...filtros, familia: filtros.familia || undefined })}`),
   obtener: (id: string) => pedir<Requisicion>(`/api/public/empleos/${id}`),
 };

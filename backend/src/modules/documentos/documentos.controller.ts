@@ -58,7 +58,16 @@ export function crearControladorDocumentos(servicio: ServicioDocumentos) {
   };
 
   const descargar: RequestHandler = async (req, res) => {
-    const documento = await servicio.obtener(leerId(req.params.id, 'Documento'), usuario(res));
+    const { documento, archivo } = await servicio.descargar(leerId(req.params.id, 'Documento'), usuario(res));
+    if (archivo) {
+      const nombre = documento.nombreOriginal.replace(/["\\\r\n]/g, ' ').trim() || 'documento';
+      res.set('Cache-Control', 'no-store');
+      res.set('Content-Type', archivo.mime || documento.mime);
+      res.set('Content-Length', String(archivo.contenido.length));
+      res.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(nombre)}`);
+      res.send(Buffer.from(archivo.contenido));
+      return;
+    }
     if (!documento.url) throw noEncontrado('Documento');
     if (!enlaceConfiable(documento.url)) {
       res.status(400).json({ error: 'Enlace de documento inválido' });

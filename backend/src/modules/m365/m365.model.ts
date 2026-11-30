@@ -164,6 +164,7 @@ export interface ClienteM365 {
   eliminarItem(workspace: WorkspaceM365, itemId: string): Promise<void>;
   moverArchivo(workspace: WorkspaceM365, itemId: string, parentId: string, nombre: string): Promise<ItemDrive>;
   subirArchivo(workspace: WorkspaceM365, folderId: string, nombre: string, contenido: Uint8Array, mime: string): Promise<ItemDrive>;
+  descargarArchivo(workspace: WorkspaceM365, itemId: string): Promise<{ contenido: Uint8Array; mime: string }>;
   listarBuckets(workspace: WorkspaceM365): Promise<{ id: string; name: string; orderHint?: string }[]>;
   crearBucket(workspace: WorkspaceM365, nombre: string): Promise<{ id: string; name: string }>;
   crearTareaPlanner(workspace: WorkspaceM365, titulo: string, bucketId: string): Promise<{ id: string }>;

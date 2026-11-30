@@ -838,6 +838,7 @@ export function reposEnMemoria(
           (!soloPublicadas || r.estado === 'publicada') &&
           (!solicitanteId || r.solicitanteId === solicitanteId) &&
           (!f.estado || r.estado === f.estado) &&
+          (!f.familia || r.familia === f.familia) &&
           (!f.q || `${r.titulo} ${r.cargo}`.toLowerCase().includes(f.q.toLowerCase())),
         );
       },
@@ -865,6 +866,13 @@ export function reposEnMemoria(
           analistaId: datos.analistaId ?? null,
           analistaNombre: usuarios.find((u) => u.id === datos.analistaId)?.nombre ?? null,
           descripcion: datos.descripcion,
+          ubicacion: datos.ubicacion ?? '',
+          modalidad: datos.modalidad ?? 'presencial',
+          funciones: datos.funciones ?? '',
+          requisitos: datos.requisitos ?? '',
+          beneficios: datos.beneficios ?? '',
+          sueldoRango: datos.sueldoRango ?? '',
+          fechaPublicacion: null,
           filtros: datos.filtros ?? [],
           motivoRechazo: null,
           creadoEn: '2026-11-20T00:00:00Z',
@@ -883,7 +891,14 @@ export function reposEnMemoria(
       async cambiarEstado(id: string, estado, motivo = null) {
         const i = requisiciones.findIndex((r) => r.id === id);
         if (i < 0) return null;
-        requisiciones[i] = { ...requisiciones[i], estado, motivoRechazo: motivo ?? requisiciones[i].motivoRechazo };
+        requisiciones[i] = {
+          ...requisiciones[i],
+          estado,
+          motivoRechazo: motivo ?? requisiciones[i].motivoRechazo,
+          fechaPublicacion: estado === 'publicada'
+            ? requisiciones[i].fechaPublicacion ?? '2026-11-30T12:00:00Z'
+            : requisiciones[i].fechaPublicacion,
+        };
         return requisiciones[i];
       },
       async registrarAprobacion() {},
@@ -1164,7 +1179,8 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
       registro.push(`asegurarRuta:${segmentos.join('/')}`);
       return { id: 'f-1', webUrl: `https://demo.sharepoint.com/${segmentos.join('/')}` };
     },
-    async moverCarpeta(_ws: WorkspaceM365, id: string, _parentId: string, nombre: string) {
+    async moverCarpeta(_ws: WorkspaceM365, id: string, parentId: string, nombre: string) {
+      registro.push(`moverCarpeta:${id}`);
       return { id, webUrl: `https://demo.sharepoint.com/${nombre}` };
     },
     async eliminarItem(_ws: WorkspaceM365, id: string) {
@@ -1195,6 +1211,10 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async subirArchivo(_ws: WorkspaceM365, folderId: string, nombre: string) {
       registro.push(`subirArchivo:${folderId}/${nombre}`);
       return { id: 'i-1', nombre, esCarpeta: false, tamano: 4, url: `https://demo.sharepoint.com/${folderId}/${nombre}`, modificado: '2026-11-19T00:00:00Z' };
+    },
+    async descargarArchivo(_ws: WorkspaceM365, itemId: string) {
+      registro.push(`descargarArchivo:${itemId}`);
+      return { contenido: new Uint8Array([37, 80, 68, 70]), mime: 'application/pdf' };
     },
     async listarBuckets() { return []; },
     async crearBucket() { return { id: 'b1', name: 'x' }; },

@@ -110,3 +110,35 @@ describe('Google Calendar', () => {
     expect(fetchGoogle).not.toHaveBeenCalled();
   });
 });
+
+describe('Google Calendar: conexión y utilidades', () => {
+  it('lee, completa y borra la conexión guardada', async () => {
+    const { leerConexionGoogle, borrarConexionGoogle } = await import('./googleCalendar');
+    expect(leerConexionGoogle('u1')).toBeNull();
+
+    window.localStorage.setItem('aquachile.googleCalendar.u1', '{roto');
+    expect(leerConexionGoogle('u1')).toBeNull();
+    window.localStorage.setItem('aquachile.googleCalendar.u1', JSON.stringify({ email: 'ana@demo.cl' }));
+    expect(leerConexionGoogle('u1')).toMatchObject({ email: 'ana@demo.cl', resumen: 'Calendario principal' });
+
+    borrarConexionGoogle('u1');
+    expect(leerConexionGoogle('u1')).toBeNull();
+  });
+
+  it('genera un id estable y rechaza la conexión cuando falla Google', async () => {
+    const { idEventoGoogle, conectarGoogleCalendar } = await import('./googleCalendar');
+    expect(idEventoGoogle('00000000-0000-4000-8000-000000000001')).toBe('ac00000000000040008000000000000001');
+
+    fetchGoogle.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    await expect(conectarGoogleCalendar('u1')).rejects.toThrow('No se pudo leer tu calendario de Google.');
+
+    fetchGoogle.mockResolvedValueOnce(Response.json({ summary: 'Sin id' }));
+    await expect(conectarGoogleCalendar('u1')).rejects.toThrow('Google no devolvió el correo del calendario.');
+  });
+
+  it('rechaza el token si el script de Google no está disponible', async () => {
+    vi.stubGlobal('google', undefined);
+    const { solicitarTokenGoogle } = await import('./googleCalendar');
+    await expect(solicitarTokenGoogle()).rejects.toThrow('Google Calendar aún se está preparando');
+  });
+});

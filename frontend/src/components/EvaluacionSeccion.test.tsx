@@ -65,3 +65,38 @@ describe('EvaluacionSeccion', () => {
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('e1', expect.objectContaining({ estado: 'Completada' })));
   });
 });
+
+describe('EvaluacionSeccion: validaciones de cierre', () => {
+  it('exige la nota de todas las competencias al completar', async () => {
+    const { apiS1 } = await import('../api/s1');
+    vi.spyOn(apiS1.perfiles, 'listar').mockResolvedValue([{
+      id: 'p1', cargoId: 'c1', cargo: 'Operador de planta', familia: 'Operativo', version: 1,
+      estado: 'aprobado', descripcion: '', competencias: ['Liderazgo'], tests: [], preguntas: [],
+      aprobadoPor: null, aprobadoEn: null, creadoEn: '',
+    }]);
+    api.listarPorSolicitud.mockResolvedValue([]);
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
+    await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
+    expect(await screen.findByText('Completa la nota de todas las competencias antes de cerrar la evaluación.')).toBeInTheDocument();
+    expect(api.crear).not.toHaveBeenCalled();
+  });
+});
+
+describe('EvaluacionSeccion: error del servidor', () => {
+  it('muestra el error y los campos que rechaza la API', async () => {
+    const { ErrorApi } = await import('../api/cliente');
+    api.listarPorSolicitud.mockResolvedValue([]);
+    api.crear.mockRejectedValueOnce(new ErrorApi(400, 'Datos inválidos', { resultado: 'Revisa el resultado' }));
+    renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
+    expect(await screen.findByText('Datos inválidos')).toBeInTheDocument();
+    expect(screen.getByText('Revisa el resultado')).toBeInTheDocument();
+  });
+});

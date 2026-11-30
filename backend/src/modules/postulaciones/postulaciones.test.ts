@@ -61,7 +61,8 @@ describe('postulaciones', () => {
     expect(r.body.codigo).toHaveLength(8);
     expect(repos.postulacionesDatos[0]).toMatchObject({ nombre: nueva.nombre, estado: 'Pendiente' });
     expect(repos.postulacionesDatos[0].cvNombre).toMatch(/^cv - [a-z0-9]{8}\.pdf$/);
-    expect(registro.some((l) => l.startsWith('asegurarRuta:Postulaciones pendientes/'))).toBe(true);
+    const carpeta = registro.find((l) => l.startsWith('asegurarRuta:Postulaciones pendientes/'));
+    expect(carpeta).toMatch(new RegExp(`Postulaciones pendientes/\\d{4}-\\d{2}/${nueva.nombre} - [a-z0-9]{8}$`));
     expect(registro.some((l) => l.startsWith('subirArchivo:'))).toBe(true);
     expect(repos.mensajesCola[0]).toMatchObject({ plantilla: 'postulacion_recibida', destinatario: nueva.correo });
   });
