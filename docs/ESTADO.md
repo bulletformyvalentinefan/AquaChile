@@ -74,10 +74,11 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 6. Pruebas
 
-- **85 archivos y 554 pruebas en verde** (2026-11-27).
-- Backend: 38 archivos, 256 pruebas.
-- Frontend: 40 archivos, 241 pruebas.
-- Asistente: 7 archivos, 57 pruebas.
+- **102 archivos y 637 pruebas en verde** (2026-11-30).
+- Backend: 42 archivos, 288 pruebas; **85,9% de líneas**.
+- Frontend: 53 archivos, 291 pruebas; **85,2% de líneas**.
+- Asistente: 7 archivos, 58 pruebas.
+- Cobertura: `pnpm --filter backend test:coverage` y `pnpm --filter frontend test:coverage` generan reporte HTML y validan el umbral de 85% de líneas.
 
 ```bash
 pnpm test

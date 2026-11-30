@@ -24,7 +24,13 @@ describe('EmpleosPage', () => {
     expect(api.listar).toHaveBeenCalledTimes(1);
 
     await act(async () => { vi.advanceTimersByTime(1); });
-    expect(api.listar).toHaveBeenLastCalledWith({ q: 'op' });
+    expect(api.listar).toHaveBeenLastCalledWith({ q: 'op', familia: '' });
+  });
+
+  it('filtra por categoría', async () => {
+    renderEn(<EmpleosPage />, { ruta: '/empleos' });
+    fireEvent.change(screen.getByLabelText('Filtrar por categoría'), { target: { value: 'Operativo' } });
+    expect(api.listar).toHaveBeenLastCalledWith({ q: '', familia: 'Operativo' });
   });
 
   it('no muestra el vacío cuando la carga falla', async () => {
@@ -32,5 +38,21 @@ describe('EmpleosPage', () => {
     renderEn(<EmpleosPage />, { ruta: '/empleos' });
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
     expect(screen.queryByText('No hay vacantes publicadas.')).not.toBeInTheDocument();
+  });
+});
+
+describe('EmpleosPage: modalidad y sueldo', () => {
+  it('muestra remota sin sueldo y el vacío', async () => {
+    api.listar.mockResolvedValue([{
+      id: 'r1', titulo: 'Analista remoto', cargo: 'Analista', familia: 'Profesional B C',
+      headcount: 1, plantaNombre: null, ubicacion: '', modalidad: 'remota', sueldoRango: '', descripcion: '',
+    }]);
+    renderEn(<EmpleosPage />, { ruta: '/empleos' });
+    expect(await screen.findByText('Analista remoto')).toBeInTheDocument();
+    expect(screen.getByText(/AquaChile · Remota/)).toBeInTheDocument();
+
+    api.listar.mockResolvedValue([]);
+    renderEn(<EmpleosPage />, { ruta: '/empleos' });
+    expect(await screen.findByText('No hay vacantes publicadas.')).toBeInTheDocument();
   });
 });

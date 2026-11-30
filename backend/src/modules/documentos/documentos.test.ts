@@ -20,7 +20,7 @@ function subir(app: ReturnType<typeof crearApp>, solicitudId: string, tipo: stri
 }
 
 describe('documentos', () => {
-  it('sube a SharePoint, lista y descarga por enlace', async () => {
+  it('sube a SharePoint, lista y descarga el binario', async () => {
     const repos = reposEnMemoria([solicitud()]);
     const app = await appConM365(repos);
     const id = repos.datos[0].id;
@@ -36,8 +36,11 @@ describe('documentos', () => {
     expect(lista.body).toHaveLength(1);
 
     const descarga = await request(app).get(`/api/documentos/${subida.body.id}/download`).set(como());
-    expect(descarga.status).toBe(302);
-    expect(descarga.headers.location).toContain('sharepoint.com');
+    expect(descarga.status).toBe(200);
+    expect(descarga.headers['content-type']).toContain('application/pdf');
+    expect(descarga.headers['content-disposition']).toContain('attachment');
+    expect(descarga.headers.location).toBeUndefined();
+    expect(descarga.body.toString()).toBe('%PDF');
   });
 
   it('reemplaza el documento del mismo tipo', async () => {

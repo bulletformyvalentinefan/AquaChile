@@ -53,13 +53,35 @@ export function RequisicionDetallePage() {
           <CardTitle title="Datos de la vacante" actions={<Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip>} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Dato label="Planta">{r.plantaNombre ?? '—'}</Dato>
+            <Dato label="Ubicación">{r.ubicacion || r.plantaNombre || '—'}</Dato>
+            <Dato label="Modalidad">{r.modalidad === 'hibrida' ? 'Híbrida' : r.modalidad === 'remota' ? 'Remota' : 'Presencial'}</Dato>
+            <Dato label="Sueldo">{r.sueldoRango || '—'}</Dato>
             <Dato label="Cupos">{String(r.headcount)}</Dato>
             <Dato label="Prioridad">{r.prioridad}</Dato>
             <Dato label="Fecha requerida">{r.fechaRequerida ?? '—'}</Dato>
+            <Dato label="Publicación">{r.fechaPublicacion ? r.fechaPublicacion.slice(0, 10) : '—'}</Dato>
             <Dato label="Solicitante">{r.solicitanteNombre ?? '—'}</Dato>
             <Dato label="Analista">{r.analistaNombre ?? '—'}</Dato>
           </div>
           <p className="mt-5 whitespace-pre-wrap text-[13px] text-muted">{r.descripcion || 'Sin descripción.'}</p>
+          {r.funciones && (
+            <div className="mt-5">
+              <h3 className="text-[13px] font-semibold text-ink">Funciones principales</h3>
+              <p className="mt-1 whitespace-pre-wrap text-[13px] text-muted">{r.funciones}</p>
+            </div>
+          )}
+          {r.requisitos && (
+            <div className="mt-4">
+              <h3 className="text-[13px] font-semibold text-ink">Requisitos</h3>
+              <p className="mt-1 whitespace-pre-wrap text-[13px] text-muted">{r.requisitos}</p>
+            </div>
+          )}
+          {r.beneficios && (
+            <div className="mt-4">
+              <h3 className="text-[13px] font-semibold text-ink">Beneficios</h3>
+              <p className="mt-1 whitespace-pre-wrap text-[13px] text-muted">{r.beneficios}</p>
+            </div>
+          )}
           {(r.filtros ?? []).length > 0 && (
             <div className="mt-5 border-t border-line pt-4">
               <h3 className="text-[13px] font-semibold text-ink">Preguntas de filtro</h3>

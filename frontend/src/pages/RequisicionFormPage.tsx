@@ -15,6 +15,12 @@ const VACIO: NuevaRequisicion = {
   prioridad: 'normal',
   fechaRequerida: '',
   descripcion: '',
+  ubicacion: '',
+  modalidad: 'presencial',
+  funciones: '',
+  requisitos: '',
+  beneficios: '',
+  sueldoRango: '',
   filtros: [],
 };
 
@@ -96,6 +102,28 @@ export function RequisicionFormPage() {
           </Field>
           <Field label="Descripción" htmlFor="descripcion" className="md:col-span-2">
             <Textarea id="descripcion" rows={4} value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
+          </Field>
+          <Field label="Ubicación" htmlFor="ubicacion">
+            <Input id="ubicacion" value={form.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Planta Puerto Montt" />
+          </Field>
+          <Field label="Modalidad" htmlFor="modalidad">
+            <Select id="modalidad" value={form.modalidad} onChange={(e) => set('modalidad', e.target.value as NuevaRequisicion['modalidad'])}>
+              <option value="presencial">Presencial</option>
+              <option value="hibrida">Híbrida</option>
+              <option value="remota">Remota</option>
+            </Select>
+          </Field>
+          <Field label="Sueldo o rango" htmlFor="sueldo">
+            <Input id="sueldo" value={form.sueldoRango} onChange={(e) => set('sueldoRango', e.target.value)} placeholder="$850.000 - $1.100.000 líquido" />
+          </Field>
+          <Field label="Funciones principales" htmlFor="funciones" className="md:col-span-2">
+            <Textarea id="funciones" rows={3} value={form.funciones} onChange={(e) => set('funciones', e.target.value)} />
+          </Field>
+          <Field label="Requisitos" htmlFor="requisitos" className="md:col-span-2">
+            <Textarea id="requisitos" rows={3} value={form.requisitos} onChange={(e) => set('requisitos', e.target.value)} />
+          </Field>
+          <Field label="Beneficios" htmlFor="beneficios" className="md:col-span-2">
+            <Textarea id="beneficios" rows={3} value={form.beneficios} onChange={(e) => set('beneficios', e.target.value)} />
           </Field>
 
           <div className="md:col-span-2 border-t border-line pt-4">

@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { rutasDocs } from './docs.js';
 import { manejarErrores } from './errores.js';
 import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
 import { cargarSesion, exigirRol, exigirSesion } from './middleware/sesion.js';
@@ -163,6 +164,9 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     }
     res.json({ ok: true, base: 'ok' });
   });
+
+  // Documentación interactiva, pública y sin sesión.
+  app.use('/api', rutasDocs());
 
   app.use(cargarSesion(repos.usuarios));
 

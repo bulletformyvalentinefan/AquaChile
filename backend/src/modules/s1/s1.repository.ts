@@ -43,7 +43,9 @@ const REQUISICION_SELECT = `
          to_char(r.fecha_requerida, 'YYYY-MM-DD') as "fechaRequerida",
          r.estado, r.solicitante_id as "solicitanteId", us.nombre as "solicitanteNombre",
          r.analista_id as "analistaId", ua.nombre as "analistaNombre",
-         r.descripcion, r.filtros, r.motivo_rechazo as "motivoRechazo",
+         r.descripcion, r.ubicacion, r.modalidad, r.funciones, r.requisitos, r.beneficios,
+         r.sueldo_rango as "sueldoRango", r.fecha_publicacion as "fechaPublicacion",
+         r.filtros, r.motivo_rechazo as "motivoRechazo",
          r.creado_en as "creadoEn", r.actualizado_en as "actualizadoEn"
     from public.requisiciones r
     left join public.plantas pl on pl.id = r.planta_id
@@ -138,6 +140,7 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
       if (soloPublicadas) where.push(`r.estado = 'publicada'`);
       if (solicitanteId) where.push(`r.solicitante_id = ${p(solicitanteId)}`);
       if (f.estado) where.push(`r.estado = ${p(f.estado)}`);
+      if (f.familia) where.push(`r.familia = ${p(f.familia)}`);
       if (f.q) {
         const q = p(`%${f.q}%`);
         where.push(`(extensions.unaccent(r.titulo) ilike extensions.unaccent(${q}) or extensions.unaccent(r.cargo) ilike extensions.unaccent(${q}))`);
@@ -160,13 +163,17 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
       const codigo = `REQ-${Date.now().toString(36).toUpperCase()}`;
       const [fila] = await consultar<{ id: string }>(
         `insert into public.requisiciones
-           (codigo, titulo, planta_id, cargo_id, cargo, familia, headcount, prioridad, fecha_requerida, solicitante_id, analista_id, descripcion, filtros)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           (codigo, titulo, planta_id, cargo_id, cargo, familia, headcount, prioridad, fecha_requerida,
+            solicitante_id, analista_id, descripcion, ubicacion, modalidad, funciones, requisitos,
+            beneficios, sueldo_rango, filtros)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
          returning id`,
         [
           codigo, datos.titulo, datos.plantaId ?? null, cargoId, datos.cargo, datos.familia,
           datos.headcount, datos.prioridad, datos.fechaRequerida ?? null, solicitanteId,
-          datos.analistaId ?? null, datos.descripcion, JSON.stringify(datos.filtros ?? []),
+          datos.analistaId ?? null, datos.descripcion, datos.ubicacion, datos.modalidad,
+          datos.funciones, datos.requisitos, datos.beneficios, datos.sueldoRango,
+          JSON.stringify(datos.filtros ?? []),
         ],
       );
       return (await repo.obtenerRequisicion(fila.id))!;
@@ -177,12 +184,16 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
         `update public.requisiciones
             set titulo = $2, planta_id = $3, cargo_id = $4, cargo = $5, familia = $6,
                 headcount = $7, prioridad = $8, fecha_requerida = $9,
-                analista_id = $10, descripcion = $11, filtros = $12, actualizado_en = now()
+                analista_id = $10, descripcion = $11, ubicacion = $12, modalidad = $13,
+                funciones = $14, requisitos = $15, beneficios = $16, sueldo_rango = $17,
+                filtros = $18, actualizado_en = now()
           where id = $1 and estado in ('borrador', 'pendiente') returning id`,
         [
           id, datos.titulo, datos.plantaId ?? null, cargoId, datos.cargo, datos.familia,
           datos.headcount, datos.prioridad, datos.fechaRequerida ?? null,
-          datos.analistaId ?? null, datos.descripcion, JSON.stringify(datos.filtros ?? []),
+          datos.analistaId ?? null, datos.descripcion, datos.ubicacion, datos.modalidad,
+          datos.funciones, datos.requisitos, datos.beneficios, datos.sueldoRango,
+          JSON.stringify(datos.filtros ?? []),
         ],
       );
       return filas.length ? repo.obtenerRequisicion(id) : null;
@@ -191,7 +202,9 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
     async cambiarEstado(id, estado, motivo = null) {
       const filas = await consultar<{ id: string }>(
         `update public.requisiciones
-            set estado = $2, motivo_rechazo = $3, actualizado_en = now()
+            set estado = $2, motivo_rechazo = $3,
+                fecha_publicacion = case when $2 = 'publicada' then coalesce(fecha_publicacion, now()) else fecha_publicacion end,
+                actualizado_en = now()
           where id = $1 returning id`,
         [id, estado, motivo],
       );

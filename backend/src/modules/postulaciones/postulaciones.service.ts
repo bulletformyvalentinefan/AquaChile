@@ -100,7 +100,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
           filtroEstado: filtros.length ? (noCumple ? 'no_cumple' : 'cumple') : 'pendiente',
         };
       }
-      const cv = await documentos.subirCvPublico(datos.cv);
+      const cv = await documentos.subirCvPublico(datos.cv, datos.nombre);
       const postulacion = await postulaciones.crear(entrada, cv);
       await auditoria?.registrar({ entidad: 'postulacion', entidadId: postulacion.id, accion: 'postulacion_creada', datos: { cargo: postulacion.cargo } });
       const codigoRef = codigo(postulacion.id);

@@ -94,6 +94,17 @@ function clienteFalso(tareas: TareaPlanner[] = [TAREA]): ClienteM365 {
       return { id, expirationDateTime };
     },
     async eliminarSuscripcion() {},
+    async descargarArchivo() {
+      return { contenido: new Uint8Array([37, 80, 68, 70]), mime: 'application/pdf' };
+    },
+    async listarTranscripciones() {
+      return [{ id: 'tr-1', creadaEn: '2026-11-30T12:00:00Z' }];
+    },
+    async descargarTranscripcion() {
+      return 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHola';
+    },
+    async escribirRangoExcel() {},
+    async deltaDrive() { return { items: [], deltaLink: null }; },
   };
 }
 
@@ -413,5 +424,55 @@ describe('/api/m365', () => {
     const r = await request(servidor).get('/api/m365/archivos').set(como(ANALISTA));
     expect(r.status).toBe(200);
     expect(r.body[0]).toMatchObject({ id: 'i1', solicitud: { id: repos.datos[0].id } });
+  });
+
+  it('lista tareas, items y reuniones con el workspace configurado', async () => {
+    const servidor = app();
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+
+    const tareas = await request(servidor).get('/api/m365/planner/tareas').set(como(ANALISTA));
+    expect(tareas.status).toBe(200);
+    expect(tareas.body[0]).toMatchObject({ id: 't1', url: expect.stringContaining('tasks.office.com') });
+
+    const items = await request(servidor).get('/api/m365/sharepoint/items?ruta=2026').set(como(ANALISTA));
+    expect(items.status).toBe(200);
+    expect(items.body[0]).toMatchObject({ id: 'i1', nombre: 'CV.pdf' });
+  });
+
+  it('genera el informe Excel y lo registra como documento', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/generar-informe`)
+      .set(como(ANALISTA));
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ tipo: 'informe', proveedor: 'sharepoint' });
+    expect(repos.documentosDatos[0].nombreOriginal).toMatch(/^Informe - Pedro Ficticio - [\dT]+\.xlsx$/);
+  });
+
+  it('procesa la transcripción y la deja disponible en la solicitud', async () => {
+    const repos = reposEnMemoria([solicitud({ teamsMeetingId: 'om-1' })]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+    await request(servidor).put('/api/m365/workspace').set(como(ADMIN)).send(WORKSPACE);
+
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/transcripcion`)
+      .set(como(ANALISTA));
+    expect(r.status).toBe(200);
+    expect(r.body.estado).toBe('disponible');
+    expect(repos.datos[0].transcriptStatus).toBe('disponible');
+    expect(repos.datos[0].transcriptText).toContain('WEBVTT');
+  });
+
+  it('encola el envío del informe al candidato', async () => {
+    const repos = reposEnMemoria([solicitud()]);
+    const servidor = crearApp(repos, { clienteM365: clienteFalso() });
+    const r = await request(servidor)
+      .post(`/api/m365/solicitudes/${repos.datos[0].id}/enviar-correo`)
+      .set(como(ANALISTA));
+    expect(r.status).toBe(202);
+    expect(repos.outboxDatos[0]).toMatchObject({ operation: 'enviar_correo', payload: { para: 'pedro@correo.test' } });
   });
 });

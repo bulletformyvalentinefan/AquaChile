@@ -101,3 +101,49 @@ describe('M365Page', () => {
     expect(screen.getByText(/No se pudo cargar el workspace/)).toBeInTheDocument();
   });
 });
+
+describe('M365Page: errores y credenciales', () => {
+  it('avisa cuando faltan credenciales en el servidor', async () => {
+    api.estado.mockResolvedValueOnce({ ...estado, credencialesConfiguradas: false });
+    renderEn(<M365Page />, { ruta: '/m365' });
+    expect(await screen.findByText('Sin credenciales')).toBeInTheDocument();
+    expect(screen.getByText(/Faltan las credenciales de Microsoft Graph/)).toBeInTheDocument();
+  });
+
+  it('muestra el error al guardar y al probar la conexión', async () => {
+    api.guardar.mockRejectedValueOnce(new Error('No se pudo guardar'));
+    api.probar.mockRejectedValueOnce(new Error('Graph no responde'));
+    renderEn(<M365Page />, { ruta: '/m365' });
+
+    await screen.findByDisplayValue('sitio,uno,dos');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar workspace' }));
+    expect(await screen.findByText('No se pudo guardar')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Probar conexión' }));
+    expect(await screen.findByText('Graph no responde')).toBeInTheDocument();
+  });
+});
+
+describe('M365Page: edición de campos', () => {
+  it('permite cambiar todos los ids del workspace', async () => {
+    renderEn(<M365Page />, { ruta: '/m365' });
+    const cambios: [RegExp, string][] = [
+      [/Dominio del tenant/, 'nuevo.onmicrosoft.com'],
+      [/Site ID/, 'sitio-nuevo'],
+      [/Drive ID/, 'drive-nuevo'],
+      [/Group ID de Planner/, 'grupo-nuevo'],
+      [/Plan ID de Planner/, 'plan-nuevo'],
+      [/Organizador de Teams/, 'otro@demo.cl'],
+      [/Correo remitente/, 'remitente@demo.cl'],
+    ];
+    for (const [label, valor] of cambios) {
+      const campo = await screen.findByLabelText(label);
+      await userEvent.clear(campo);
+      await userEvent.type(campo, valor);
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar workspace' }));
+    await waitFor(() => expect(api.guardar).toHaveBeenCalledWith(expect.objectContaining({
+      tenantDominio: 'nuevo.onmicrosoft.com', siteId: 'sitio-nuevo', driveId: 'drive-nuevo',
+    })));
+  });
+});

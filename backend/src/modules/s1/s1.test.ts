@@ -36,6 +36,41 @@ describe('S1 requisiciones', () => {
     expect(publicas.body[0]).not.toHaveProperty('motivoRechazo');
   });
 
+  it('publica la oferta con ubicación, modalidad, funciones y sueldo', async () => {
+    const repos = reposEnMemoria();
+    const app = crearApp(repos);
+    const creada = await request(app).post('/api/requisiciones').set(como(ADMIN)).send({
+      ...cuerpo,
+      ubicacion: 'Calbuco',
+      modalidad: 'hibrida',
+      funciones: 'Operar la línea de proceso.',
+      requisitos: 'Enseñanza media completa.',
+      beneficios: 'Seguro complementario.',
+      sueldoRango: '$850.000 - $1.100.000',
+    });
+    expect(creada.status).toBe(201);
+    const id = creada.body.id;
+    await request(app).post(`/api/requisiciones/${id}/enviar`).set(como(ANALISTA)).send({});
+    await request(app).post(`/api/requisiciones/${id}/aprobar`).set(como(ADMIN)).send({});
+    const publicada = await request(app).post(`/api/requisiciones/${id}/publicar`).set(como(ADMIN)).send({});
+    expect(publicada.body.fechaPublicacion).toBeTruthy();
+
+    const publica = await request(app).get(`/api/public/empleos/${id}`);
+    expect(publica.body).toMatchObject({
+      ubicacion: 'Calbuco',
+      modalidad: 'hibrida',
+      funciones: 'Operar la línea de proceso.',
+      requisitos: 'Enseñanza media completa.',
+      beneficios: 'Seguro complementario.',
+      sueldoRango: '$850.000 - $1.100.000',
+    });
+
+    const filtrada = await request(app).get('/api/public/empleos?familia=Operativo');
+    expect(filtrada.body).toHaveLength(1);
+    const vacia = await request(app).get('/api/public/empleos?familia=Administrativo');
+    expect(vacia.body).toHaveLength(0);
+  });
+
   it('exige motivo al rechazar y no publica sin aprobación', async () => {
     const repos = reposEnMemoria();
     const app = crearApp(repos);

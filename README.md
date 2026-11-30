@@ -101,7 +101,8 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
 - Agenda: evento de Teams con invitación al candidato y al responsable; el organizador puede crear el evento en su Google Calendar desde el modal de agendamiento.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos, postulaciones e indicadores; escrituras con Permitir/Denegar y auditoría.
-- **85 archivos y 554 pruebas** locales; Jenkins construye y publica imágenes; `docs:check` en verde.
+- API documentada con OpenAPI 3.0 y Swagger UI en `/api/docs`.
+- **102 archivos y 637 pruebas** locales; cobertura de líneas **85,9% backend** y **85,2% frontend**; Jenkins construye y publica imágenes; `docs:check` en verde.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -183,10 +184,10 @@ La sesión es de validación: el frontend envía `x-usuario-id` y el backend res
 
 ## Calidad y entrega
 
-- **85 archivos y 554 pruebas en verde** al 2026-11-27.
-- **Frontend:** 40 archivos y 241 pruebas con Vitest y Testing Library.
-- **Backend:** 38 archivos y 256 pruebas con Vitest y Supertest.
-- **Asistente:** 7 archivos y 57 pruebas de sanitización, inyección, fallback y contrato.
+- **102 archivos y 637 pruebas en verde** al 2026-11-30.
+- **Frontend:** 53 archivos y 291 pruebas con Vitest y Testing Library; **85,2% de líneas**.
+- **Backend:** 42 archivos y 288 pruebas con Vitest y Supertest; **85,9% de líneas**.
+- **Asistente:** 7 archivos y 58 pruebas de sanitización, inyección, fallback y contrato.
 - **Integración continua:** Jenkins construye y publica las imágenes en Zot; los tests se ejecutan localmente con `pnpm test`.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
 
