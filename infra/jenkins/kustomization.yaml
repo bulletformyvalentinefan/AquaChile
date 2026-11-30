@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - pvc.yaml
+  - rbac.yaml
   - configmap.yaml
   - init-configmap.yaml
   - deployment.yaml
