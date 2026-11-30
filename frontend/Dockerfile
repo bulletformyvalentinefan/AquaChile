@@ -15,8 +15,8 @@ ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GOOGLE_CALENDAR_CLIENT_ID=$VITE_GOOGLE_CALENDAR_CLIENT_ID
 # Kaniko no puede guardar los symlinks de .pnpm ni de .bin; hoisted deja un
 # node_modules plano y se eliminan los .bin después de compilar.
-RUN pnpm install --frozen-lockfile --node-linker=hoisted --filter frontend \
-  && pnpm --filter frontend build \
+RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter frontend \
+  && corepack pnpm --filter frontend build \
   && rm -rf node_modules/.bin
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
