@@ -9,6 +9,9 @@
 #   ... ./scripts/kaniko-job.sh web frontend/Dockerfile "VITE_X=valor"
 set -eu
 
+KUBECONFIG=${KUBECONFIG:-/var/jenkins_home/tools/kubeconfig}
+export KUBECONFIG
+
 NOMBRE=${1:?Falta el nombre de la imagen}
 DOCKERFILE=${2:?Falta el Dockerfile}
 BUILD_ARG=${3:-}
