@@ -244,12 +244,18 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'listar_solicitudes',
-      descripcion: 'Lista las solicitudes de evaluación, opcionalmente filtradas por estado, etapa o responsable. El evaluador solo ve las suyas.',
-      argumentos: '{"estado"?: "Pendiente" | "En proceso" | "Finalizada", "etapa"?: string, "responsableId"?: uuid, "limite"?: number}',
+      descripcion: 'Lista las solicitudes de evaluación (procesos o fichas), opcionalmente filtradas por estado, etapa, responsable, texto, entrevistas o evaluación pendiente. El evaluador solo ve las suyas.',
+      argumentos: '{"estado"?: "Pendiente" | "En proceso" | "Finalizada", "etapa"?: string, "responsableId"?: uuid, "q"?: string, "sinResponsable"?: boolean, "entrevista"?: "hoy" | "proximos7", "evaluacionPendiente"?: boolean, "desde"?: "YYYY-MM-DD", "hasta"?: "YYYY-MM-DD", "limite"?: number}',
       esquema: z.object({
         estado: z.enum(['Pendiente', 'En proceso', 'Finalizada']).optional(),
         etapa: z.enum(ETAPAS_PLANNER).optional(),
         responsableId: z.uuid().optional(),
+        q: z.string().trim().min(1).max(120).optional(),
+        sinResponsable: z.boolean().optional(),
+        entrevista: z.enum(['hoy', 'proximos7']).optional(),
+        evaluacionPendiente: z.boolean().optional(),
+        desde: z.iso.date().optional(),
+        hasta: z.iso.date().optional(),
         limite: z.coerce.number().int().min(1).max(50).default(20),
       }).strict(),
       roles: ROLES_LECTURA,
@@ -260,6 +266,12 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         const filtros = {
           ...(args.estado ? { estado: args.estado as Solicitud['estado'] } : {}),
           ...(args.etapa ? { etapa: args.etapa as Solicitud['etapaPlanner'] } : {}),
+          ...(typeof args.q === 'string' ? { q: args.q } : {}),
+          ...(args.sinResponsable === true ? { sinResponsable: 'true' as const } : {}),
+          ...(args.entrevista ? { entrevista: args.entrevista as 'hoy' | 'proximos7' } : {}),
+          ...(args.evaluacionPendiente === true ? { evaluacionPendiente: 'true' as const } : {}),
+          ...(typeof args.desde === 'string' ? { desde: args.desde } : {}),
+          ...(typeof args.hasta === 'string' ? { hasta: args.hasta } : {}),
           ...(ctx.usuario.rol === 'evaluador'
             ? { responsableId: ctx.usuario.id }
             : {
@@ -269,16 +281,25 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         };
         const lista = await deps.solicitudes.listar({ limit: limite, ...filtros });
         const jefatura = esJefatura(ctx.usuario);
-        return { total: lista.length, solicitudes: lista.map((s) => compact(s, jefatura)) };
+        return {
+          total: lista.length,
+          posiblementeHayMas: lista.length === limite,
+          solicitudes: lista.map((s) => compact(s, jefatura)),
+        };
       },
     },
 
     {
       nombre: 'listar_postulaciones',
-      descripcion: 'Lista las postulaciones recibidas, opcionalmente filtradas por estado.',
-      argumentos: '{"estado"?: "Pendiente" | "Aceptada" | "Rechazada", "limite"?: number}',
+      descripcion: 'Lista las postulaciones del formulario público (ATS), opcionalmente filtradas por estado, texto, cargo, familia o fecha de recepción. Para "hoy" usa desde y hasta con la fecha de Chile.',
+      argumentos: '{"estado"?: "Pendiente" | "Aceptada" | "Rechazada", "q"?: string, "cargo"?: string, "familia"?: string, "desde"?: "YYYY-MM-DD", "hasta"?: "YYYY-MM-DD", "limite"?: number}',
       esquema: z.object({
         estado: z.enum(['Pendiente', 'Aceptada', 'Rechazada']).optional(),
+        q: z.string().trim().min(1).max(120).optional(),
+        cargo: z.string().trim().min(1).max(120).optional(),
+        familia: z.string().trim().min(1).max(60).optional(),
+        desde: z.iso.date().optional(),
+        hasta: z.iso.date().optional(),
         limite: z.coerce.number().int().min(1).max(50).default(20),
       }).strict(),
       roles: ROLES_GESTION,
@@ -287,11 +308,26 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       ejecutar: async (_ctx, args) => {
         const estado = args.estado as 'Pendiente' | 'Aceptada' | 'Rechazada' | undefined;
         const limite = Number(args.limite ?? 20);
-        const [lista, total] = await Promise.all([
-          deps.postulaciones.listar({ estado, limit: limite }),
+        const [lista, totalEstado] = await Promise.all([
+          deps.postulaciones.listar({
+            estado,
+            limit: limite,
+            ...(typeof args.q === 'string' ? { q: args.q } : {}),
+            ...(typeof args.cargo === 'string' ? { cargo: args.cargo } : {}),
+            ...(typeof args.familia === 'string' ? { familia: args.familia } : {}),
+            ...(typeof args.desde === 'string' ? { desde: args.desde } : {}),
+            ...(typeof args.hasta === 'string' ? { hasta: args.hasta } : {}),
+          }),
           deps.postulaciones.contar(estado),
         ]);
-        return { total, postulaciones: lista.map(compactPostulacion) };
+        const filtroAdicional = Boolean(args.q || args.cargo || args.familia || args.desde || args.hasta);
+        return {
+          // El total global solo sirve cuando el filtro es el estado; con fechas
+          // o cargo, el conteo real es el de la lista acotada por el límite.
+          total: filtroAdicional ? lista.length : totalEstado,
+          posiblementeHayMas: lista.length === limite,
+          postulaciones: lista.map(compactPostulacion),
+        };
       },
     },
 

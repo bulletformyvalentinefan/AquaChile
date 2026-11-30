@@ -12,6 +12,7 @@
     "build": "pnpm -r build",
     "docs:check": "node scripts/check-docs.mjs",
     "monitor:flujo": "node scripts/monitor-flujo.mjs",
+    "auditar:asistente": "node scripts/auditar-asistente-prod.mjs",
     "db:link": "npx supabase@2.122.0 link",
     "db:list": "npx supabase@2.122.0 migration list --linked",
     "db:push": "npx supabase@2.122.0 db push --linked",

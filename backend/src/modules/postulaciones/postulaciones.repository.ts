@@ -93,6 +93,9 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       }
       if (filtros.familia) where.push(`p.familia = ${p(filtros.familia)}`);
       if (filtros.requisicionId) where.push(`p.requisicion_id = ${p(filtros.requisicionId)}`);
+      // "Hoy" y "esta semana" se calculan en horario de Chile, no en UTC.
+      if (filtros.desde) where.push(`(p.creado_en at time zone 'America/Santiago')::date >= ${p(filtros.desde)}`);
+      if (filtros.hasta) where.push(`(p.creado_en at time zone 'America/Santiago')::date <= ${p(filtros.hasta)}`);
 
       const keywords = filtros.keywords ?? [];
       if ((filtros.soloCoincidencias ?? true) && keywords.length > 0) {

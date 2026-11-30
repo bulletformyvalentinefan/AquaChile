@@ -123,6 +123,60 @@ describe('catálogo del agente', () => {
     expect(r.success).toBe(false);
   });
 
+  it('lista postulaciones de hoy con rango de fechas y total acotado', async () => {
+    const pendiente = postulacion({ nombre: 'Andrés Carrasco Sáez', solicitudId: null });
+    const listar = vi.fn(async () => [pendiente]);
+    const contar = vi.fn(async () => 101);
+    const conDatos = crearHerramientas({ postulaciones: { listar, contar } } as unknown as DepsHerramientas);
+
+    const args = def('listar_postulaciones').esquema.parse({
+      desde: '2026-11-30',
+      hasta: '2026-11-30',
+      limite: '5',
+    });
+    const resultado = await buscarHerramienta(conDatos, 'listar_postulaciones')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      args,
+    ) as { total: number; posiblementeHayMas: boolean };
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({
+      desde: '2026-11-30',
+      hasta: '2026-11-30',
+      limit: 5,
+    }));
+    expect(resultado.total).toBe(1);
+    expect(resultado.posiblementeHayMas).toBe(false);
+  });
+
+  it('traduce los filtros nuevos de solicitudes al repositorio', async () => {
+    const listar = vi.fn(async () => []);
+    const conDatos = crearHerramientas({ solicitudes: { listar } } as unknown as DepsHerramientas);
+
+    const args = def('listar_solicitudes').esquema.parse({
+      q: 'operario',
+      sinResponsable: true,
+      entrevista: 'hoy',
+      evaluacionPendiente: true,
+      desde: '2026-11-30',
+      hasta: '2026-11-30',
+      limite: '10',
+    });
+    await buscarHerramienta(conDatos, 'listar_solicitudes')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      args,
+    );
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({
+      q: 'operario',
+      sinResponsable: 'true',
+      entrevista: 'hoy',
+      evaluacionPendiente: 'true',
+      desde: '2026-11-30',
+      hasta: '2026-11-30',
+      limit: 10,
+    }));
+  });
+
   it('no ofrece finalizar una solicitud, que exige evaluación completada', () => {
     const r = def('cambiar_estado').esquema.safeParse({ solicitudId: SOLICITUD, estado: 'Finalizada' });
     expect(r.success).toBe(false);

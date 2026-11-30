@@ -92,9 +92,20 @@ const planSchema = z.union([
     nombre: z.string().trim().min(1),
     argumentos: z.record(z.string(), z.unknown()).default({}),
   }).strict(),
+  // El pod detecta tool-calls nativos y avisa con este plan para que el
+  // backend reintente en vez de mostrar XML al usuario.
+  z.object({ tipo: z.literal('formato_invalido') }).strict(),
 ]);
 
 type Plan = z.infer<typeof planSchema>;
+
+// Algunos modelos devuelven tool-calls nativos (DSML/XML) en vez del JSON
+// acordado. Nunca deben llegar al usuario.
+const RE_TOOL_CALL_CRUDO = /｜DSML｜|<\|tool_call\|?>|<\/?tool_call\b|<\/?function_call\b|antml:invoke/i;
+
+function esToolCallCrudo(texto: string): boolean {
+  return RE_TOOL_CALL_CRUDO.test(texto);
+}
 
 function parsearPlan(texto: string): Plan | null {
   const limpio = texto.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
@@ -798,14 +809,35 @@ export function crearServicioAsistente({
       aviso = respuesta.aviso ?? aviso;
       if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto: mensaje }];
 
-      const plan = parsearPlan(respuesta.respuesta);
+      const crudo = esToolCallCrudo(respuesta.respuesta);
+      const plan = crudo ? null : parsearPlan(respuesta.respuesta);
       if (!plan) {
+        if (crudo) {
+          invalidos += 1;
+          if (invalidos >= INTENTOS_INVALIDOS) return cerrar(FALLBACK_AGENTE, 'error');
+          historial = [
+            ...historial,
+            { rol: 'asistente', texto: 'Formato inválido: devolviste un tool-call nativo.' },
+          ];
+          mensaje = 'Tu respuesta anterior fue un tool-call nativo. Devuelve solo el JSON indicado: {"tipo":"respuesta","texto":"..."} o {"tipo":"herramienta","nombre":"...","argumentos":{...}}. No uses XML, DSML ni etiquetas.';
+          continue;
+        }
         // Un JSON roto no debe mostrarse al usuario tal cual.
         if (/^\s*[{[]/.test(respuesta.respuesta)) return cerrar(FALLBACK_AGENTE, 'error');
         return cerrar(respuesta.respuesta, trazas.length ? 'resultado' : 'texto');
       }
       if (plan.tipo === 'respuesta') {
         return cerrar(plan.texto, trazas.length ? 'resultado' : 'texto');
+      }
+      if (plan.tipo === 'formato_invalido') {
+        invalidos += 1;
+        if (invalidos >= INTENTOS_INVALIDOS) return cerrar(FALLBACK_AGENTE, 'error');
+        historial = [
+          ...historial,
+          { rol: 'asistente', texto: 'Formato inválido: el pod detectó un tool-call nativo.' },
+        ];
+        mensaje = 'Tu respuesta anterior no respetó el formato. Devuelve solo el JSON indicado, sin XML ni etiquetas.';
+        continue;
       }
 
       const def = buscarHerramienta(herramientas, plan.nombre);

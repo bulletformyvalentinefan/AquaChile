@@ -132,4 +132,9 @@ describe('validarSalidaAgente', () => {
     expect(r.texto!.length).toBeLessThanOrEqual(4000);
     expect(r.texto!.endsWith('Palabra')).toBe(true);
   });
+
+  it('marca un tool-call nativo como formato inválido en vez de mostrarlo', () => {
+    const crudo = '<｜DSML｜ calls>\n<｜DSML｜ invoke name="listar_postulaciones">\n</｜DSML｜ calls>';
+    expect(JSON.parse(validarSalidaAgente(crudo))).toEqual({ tipo: 'formato_invalido' });
+  });
 });

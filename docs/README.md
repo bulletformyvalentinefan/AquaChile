@@ -33,6 +33,7 @@
 | Documento | Para qué |
 |---|---|
 | [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) | Pod, endpoints, agente, herramientas y confirmación |
+| [asistente/ROLES_Y_FRASES.md](asistente/ROLES_Y_FRASES.md) | Matriz de roles, frases frecuentes y auditoría |
 | [asistente/UI.md](asistente/UI.md) | Componentes, estados, botones y presentación de datos |
 | [asistente/POLITICA_DATOS.md](asistente/POLITICA_DATOS.md) | PII, prompt injection y límites de la IA |
 | [asistente/MODELOS.md](asistente/MODELOS.md) | OpenCode Go, DeepSeek y fallback |

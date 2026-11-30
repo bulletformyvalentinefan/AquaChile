@@ -79,9 +79,16 @@ export interface ResultadoSalida {
 
 const FALLBACK_AGENTE = 'No pude procesar la solicitud. Intenta reformularla.';
 
+// El modelo puede devolver un tool-call nativo (DSML/XML). El backend lo
+// detecta y reintenta; aquí se marca para que nunca llegue como texto.
+const RE_TOOL_CALL_CRUDO = /｜DSML｜|<\|tool_call\|?>|<\/?tool_call\b|<\/?function_call\b|antml:invoke/i;
+
 // El modo agente devuelve JSON. Se valida solo el texto final: un plan de
 // herramienta debe llegar intacto al backend, que revalida nombre y argumentos.
 export function validarSalidaAgente(texto: string): string {
+  if (RE_TOOL_CALL_CRUDO.test(texto)) {
+    return JSON.stringify({ tipo: 'formato_invalido' });
+  }
   const limpio = texto.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
   const inicio = limpio.indexOf('{');
   const fin = limpio.lastIndexOf('}');

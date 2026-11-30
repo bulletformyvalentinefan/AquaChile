@@ -73,6 +73,19 @@ describe('repo de postulaciones', () => {
     expect(params).toContain('Subgerente');
   });
 
+  it('filtra por fecha de recepción en horario de Chile', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.listar(undefined, { limit: 50, offset: 0, desde: '2026-11-30', hasta: '2026-11-30' });
+
+    const sql = consultar.mock.calls[0][0] as string;
+    const params = consultar.mock.calls[0][1] as unknown[];
+    expect(sql).toContain("(p.creado_en at time zone 'America/Santiago')::date >=");
+    expect(sql).toContain("(p.creado_en at time zone 'America/Santiago')::date <=");
+    expect(params).toEqual(expect.arrayContaining(['2026-11-30']));
+  });
+
   it('solo muestra responsable en postulaciones aceptadas', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoPostulaciones(consultar as unknown as Consultar);

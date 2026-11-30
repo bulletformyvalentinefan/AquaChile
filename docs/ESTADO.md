@@ -91,5 +91,6 @@ pnpm docs:check
 - [IMPLEMENTADO.md](IMPLEMENTADO.md) · evidencia.
 - [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) · arquitectura, roles y capacidad.
 - [asistente/ARQUITECTURA.md](asistente/ARQUITECTURA.md) · agente.
+- [asistente/ROLES_Y_FRASES.md](asistente/ROLES_Y_FRASES.md) · matriz de roles, frases y auditoría.
 - [producto-m365/PRODUCTO_M365.md](producto-m365/PRODUCTO_M365.md) · Microsoft 365.
 - [archivo/README.md](archivo/README.md) · histórico y retirados.

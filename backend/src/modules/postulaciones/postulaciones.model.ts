@@ -104,6 +104,8 @@ export const filtrosPostulacionSchema = z.object({
   cargo: z.string().trim().max(120).optional(),
   familia: z.string().trim().max(60).optional(),
   requisicionId: z.uuid().optional(),
+  desde: z.iso.date().optional(),
+  hasta: z.iso.date().optional(),
   // Se recibe como texto separado por comas para conservar URLs simples.
   keywords: z.string().trim().max(500).optional().transform((valor) => valor
     ? [...new Set(valor.split(',').map((k) => k.trim()).filter(Boolean))].slice(0, 20)

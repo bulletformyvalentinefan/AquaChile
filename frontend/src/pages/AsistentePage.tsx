@@ -74,13 +74,13 @@ const SUGERENCIAS_CONTEXTO_EVALUADOR = [
   'Resume la experiencia',
   'Brechas frente al cargo',
   'Revisa la carpeta',
-  'Registra la evaluación',
+  '¿Qué documentos faltan?',
 ];
 
 const SUGERENCIAS_CONTEXTO_JEFATURA = [
   'Resume la experiencia',
   'Brechas frente al cargo',
-  'Revisa la carpeta',
+  '¿Qué evaluación tiene?',
   '¿Cuál es el siguiente paso?',
 ];
 

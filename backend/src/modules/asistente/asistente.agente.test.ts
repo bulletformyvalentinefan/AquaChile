@@ -226,6 +226,59 @@ describe('agente del asistente', () => {
     expect(r.body.respuesta).not.toContain('{"tipo"');
   });
 
+  it('reintenta un tool-call nativo y nunca lo muestra al usuario', async () => {
+    const crudo = '<｜DSML｜ calls>\n<｜DSML｜ invoke name="listar_postulaciones">\n</｜DSML｜ calls>';
+    const { app, llamadas } = appCon([
+      crudo,
+      JSON.stringify({ tipo: 'respuesta', texto: 'Hay 19 postulaciones pendientes.' }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: '¿Cuántas postulaciones pendientes hay?' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toBe('Hay 19 postulaciones pendientes.');
+    expect(r.body.respuesta).not.toContain('DSML');
+    expect(llamadas).toHaveLength(2);
+    expect(JSON.stringify(llamadas[1].historial)).toContain('tool-call nativo');
+  });
+
+  it('usa el fallback si el modelo insiste con tool-calls nativos', async () => {
+    const crudo = '<｜DSML｜ calls>\n<｜DSML｜ invoke name="listar_postulaciones">\n</｜DSML｜ calls>';
+    const { app, llamadas } = appCon([crudo]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: '¿Cuántas postulaciones pendientes hay?' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toContain('No pude interpretar');
+    expect(JSON.stringify(r.body)).not.toContain('DSML');
+    expect(llamadas).toHaveLength(2);
+  });
+
+  it('reintenta cuando el pod marca formato inválido', async () => {
+    const { app, llamadas } = appCon([
+      JSON.stringify({ tipo: 'formato_invalido' }),
+      JSON.stringify({ tipo: 'respuesta', texto: 'Listo.' }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: 'Hola' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toBe('Listo.');
+    expect(llamadas).toHaveLength(2);
+  });
+
   it('propaga el aviso de contenido descartado del pod', async () => {
     const aviso = 'Se descartó contenido no confiable del perfil antes de responder.';
     const { app } = appCon([JSON.stringify({ tipo: 'respuesta', texto: 'Listo.' })], aviso);

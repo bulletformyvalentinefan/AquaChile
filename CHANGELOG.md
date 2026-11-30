@@ -6,7 +6,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
-## [Datos de postulaciones, CV en Salmi y agenda] — 2026-11-28
+## [Salmi por rol: fechas, filtros y formato] — 2026-11-30
+
+### Fixed
+- `listar_postulaciones` acepta `q`, `cargo`, `familia`, `desde` y `hasta`; “hoy” ya no depende de que el modelo invente argumentos.
+- El filtro de fecha usa horario de Chile y el total se acota a la lista filtrada.
+- `listar_solicitudes` expone búsqueda por texto, sin responsable, entrevistas de hoy/próximos 7 días, evaluación pendiente y rango de fechas.
+- Un tool-call nativo (DSML/XML) se detecta, se reintenta una vez y nunca se muestra al usuario.
+- Las sugerencias de evaluador y jefatura ya no ofrecen herramientas que su rol no tiene.
+- La tabla de roles de la documentación coincide con el catálogo real.
+
+### Added
+- `scripts/auditar-asistente-prod.mjs` para repetir la revisión por rol contra producción.
+- `docs/asistente/ROLES_Y_FRASES.md` con la matriz de herramientas y frases frecuentes.
+- Pruebas de fechas, filtros nuevos y markup de tool-call.
+
+---
+
+
 
 ### Fixed
 - Las postulaciones aceptadas antiguas ahora tienen `solicitud_id`; la ficha muestra “Abrir solicitud” y Salmi recibe el vínculo.
