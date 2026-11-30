@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 - Un tool-call nativo (DSML/XML) se detecta, se reintenta una vez y nunca se muestra al usuario.
 - Las sugerencias de evaluador y jefatura ya no ofrecen herramientas que su rol no tiene.
 - La tabla de roles de la documentación coincide con el catálogo real.
+- El build de Jenkins usa un EmptyDir de 20 Gi para Kaniko; el límite de 1 Gi expulsaba el pod a mitad de build y dejaba imágenes parciales.
 
 ### Added
 - `scripts/auditar-asistente-prod.mjs` para repetir la revisión por rol contra producción.

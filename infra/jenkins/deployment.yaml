@@ -126,8 +126,10 @@ spec:
               readOnly: true
       volumes:
         - name: kaniko-tools
+          # Kaniko escribe capas y node_modules en /kaniko; 1Gi provocaba
+          # evicciones y builds a medias. El nodo tiene disco de sobra.
           emptyDir:
-            sizeLimit: 1Gi
+            sizeLimit: 20Gi
         - name: jenkins-home
           persistentVolumeClaim:
             claimName: jenkins-home
