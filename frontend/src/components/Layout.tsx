@@ -3,6 +3,7 @@ import { type ReactNode, useRef } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
 import { AvisosBell } from './AvisosBell';
+import { SalmiAvatar } from './asistente/SalmiAvatar';
 import { Avatar, Button } from './ui';
 
 interface NavItem {
@@ -96,10 +97,14 @@ export function Layout({ children }: { children: ReactNode }) {
               )}
               {seccion.items.map((item) => (
                 <NavLink key={item.to} to={item.to} end className={linkCls}>
-                  <span className="material-symbols-rounded text-[20px]" aria-hidden>
-                    {item.icon}
-                  </span>
-                  {item.label}
+                  {({ isActive }) => (
+                    <>
+                      {item.to === '/asistente'
+                        ? <SalmiAvatar size={20} className={isActive ? 'invert' : ''} />
+                        : <span className="material-symbols-rounded text-[20px]" aria-hidden>{item.icon}</span>}
+                      {item.label}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -154,8 +159,14 @@ export function Layout({ children }: { children: ReactNode }) {
                     )}
                     {seccion.items.map((item) => (
                       <NavLink key={item.to} to={item.to} end className={linkCls} onClick={cerrarMenu}>
-                        <span className="material-symbols-rounded text-[18px]" aria-hidden>{item.icon}</span>
-                        {item.label}
+                        {({ isActive }) => (
+                          <>
+                            {item.to === '/asistente'
+                              ? <SalmiAvatar size={18} className={isActive ? 'invert' : ''} />
+                              : <span className="material-symbols-rounded text-[18px]" aria-hidden>{item.icon}</span>}
+                            {item.label}
+                          </>
+                        )}
                       </NavLink>
                     ))}
                   </div>
@@ -190,9 +201,7 @@ export function Layout({ children }: { children: ReactNode }) {
           aria-label="Abrir Salmi"
           className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition animate-pop-in hover:bg-[#23211f] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:inline-flex"
         >
-          <span className="material-symbols-rounded text-[20px] animate-pulse-soft" aria-hidden>
-            smart_toy
-          </span>
+          <SalmiAvatar size={20} className="invert" />
           <span className="hidden md:inline">Salmi</span>
         </button>
       )}
