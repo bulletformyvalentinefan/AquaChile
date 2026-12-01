@@ -5,7 +5,7 @@ import type { RepoSuscripcionesGraph } from './suscripciones.repository.js';
 
 const RECURSO = 'communications/onlineMeetings/getAllTranscripts';
 const DURACION_MS = 55 * 60 * 1000;
-const RENOVAR_ANTES_MS = 10 * 60 * 1000;
+const RENOVAR_ANTES_MS = 30 * 60 * 1000;
 
 interface Deps {
   repo: RepoSuscripcionesGraph;

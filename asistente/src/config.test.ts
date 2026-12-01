@@ -19,10 +19,10 @@ describe('config del asistente', () => {
 
   it('arranca en producción con token interno', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('ASISTENTE_INTERNAL_TOKEN', 'secreto');
+    vi.stubEnv('ASISTENTE_INTERNAL_TOKEN', 'secreto-de-prueba-con-32-caracteres');
 
     const { config } = await import('./config.js');
-    expect(config.internalToken).toBe('secreto');
+    expect(config.internalToken).toBe('secreto-de-prueba-con-32-caracteres');
   });
 
   it('reconoce OpenCode cuando hay API key', async () => {

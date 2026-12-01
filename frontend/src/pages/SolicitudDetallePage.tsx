@@ -287,7 +287,10 @@ function ChecklistDocumentos({
                     <button
                       type="button"
                       className="inline-flex h-7 items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface"
-                      onClick={() => void apiDocumentos.descargar(doc)}
+                      onClick={() => {
+                        setErrorSubida(null);
+                        void apiDocumentos.descargar(doc).catch((e) => setErrorSubida(mensajeError(e)));
+                      }}
                     >
                       Ver
                     </button>
@@ -852,12 +855,15 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
     setError(null);
     setGuardado(false);
     try {
-      onCambio(
-        await apiSolicitudes.actualizar(s.id, {
-          responsableId: responsableId || null,
-          observaciones: observaciones.trim(),
-        }),
-      );
+      // Enviar solo lo que cambió evita pisar observaciones actualizadas por otra persona.
+      const cambios: { responsableId?: string | null; observaciones?: string } = {};
+      if (responsableId !== (s.responsableId ?? '')) cambios.responsableId = responsableId || null;
+      if (observaciones.trim() !== s.observaciones) cambios.observaciones = observaciones.trim();
+      if (Object.keys(cambios).length === 0) {
+        setGuardado(true);
+        return;
+      }
+      onCambio(await apiSolicitudes.actualizar(s.id, cambios));
       setGuardado(true);
     } catch (e) {
       setError(mensajeError(e));

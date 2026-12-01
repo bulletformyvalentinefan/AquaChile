@@ -14,7 +14,12 @@ export class HttpError extends Error {
 
 export const noEncontrado = (que: string) => new HttpError(404, `${que} no encontrado`);
 
-export const manejarErrores: ErrorRequestHandler = (err, _req, res, _next) => {
+export const manejarErrores: ErrorRequestHandler = (err, _req, res, next) => {
+  // Si la respuesta ya empezó, Express debe cerrar la conexión, no reescribirla.
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
   if (err instanceof ZodError) {
     const campos: Record<string, string> = {};
     for (const issue of err.issues) campos[issue.path.join('.') || '_'] ??= issue.message;
@@ -29,10 +34,15 @@ export const manejarErrores: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(413).json({ error: 'La petición es demasiado grande' });
     return;
   }
+  // body-parser agrega `err.body` con el cuerpo crudo; nunca se loguea.
+  if (typeof err === 'object' && err !== null && 'type' in err && err.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido' });
+    return;
+  }
   if (err instanceof SyntaxError) {
     res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido' });
     return;
   }
-  console.error(err);
+  console.error(err instanceof Error ? (err.stack ?? err.message) : err);
   res.status(500).json({ error: 'Error interno del servidor' });
 };

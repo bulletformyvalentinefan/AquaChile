@@ -225,8 +225,8 @@ async function alertarErrores() {
 }
 
 async function listarSolicitudesPlanner() {
-  return consultar<{ id: string; plannerTaskId: string; etapa: string }>(
-    `select id, planner_task_id as "plannerTaskId", etapa_planner as "etapa"
+  return consultar<{ id: string; plannerTaskId: string; etapa: string; estado: string }>(
+    `select id, planner_task_id as "plannerTaskId", etapa_planner as "etapa", estado
        from public.solicitudes
       where planner_task_id is not null`,
   );
@@ -234,7 +234,8 @@ async function listarSolicitudesPlanner() {
 
 async function guardarEtapa(id: string, etapa: string, estado: string) {
   await consultar(
-    `update public.solicitudes set etapa_planner = $2, estado = $3, actualizado_en = now() where id = $1`,
+    `update public.solicitudes set etapa_planner = $2, estado = $3, actualizado_en = now()
+      where id = $1 and estado <> 'Finalizada'`,
     [id, etapa, estado],
   );
 }

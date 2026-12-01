@@ -27,12 +27,16 @@ function cabecera(req: Parameters<RequestHandler>[0], nombre: string): string {
 
 // Solo se redirige a destinos HTTPS de confianza (SharePoint/Teams). Evita
 // open redirect y enlaces `http://` guardados en la base.
-const HOSTS_CONFIABLES = [/\.sharepoint\.com$/i, /sharepoint\.com$/i, /teams\.microsoft\.com$/i, /\.google\.com$/i];
+function hostConfiable(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  const esDominio = (base: string) => host === base || host.endsWith(`.${base}`);
+  return esDominio('sharepoint.com') || esDominio('teams.microsoft.com') || esDominio('google.com');
+}
 
-function enlaceConfiable(url: string): boolean {
+export function enlaceConfiable(url: string): boolean {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' && HOSTS_CONFIABLES.some((re) => re.test(u.hostname));
+    return u.protocol === 'https:' && hostConfiable(u.hostname);
   } catch {
     return false;
   }

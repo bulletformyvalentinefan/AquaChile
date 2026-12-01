@@ -18,6 +18,7 @@ import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
 import { Modal } from '../components/Modal';
 import { Alert, Button, Chip, Dato, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
+import { hoyIso } from '../lib/validaciones';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { enlaceGoogleCalendar } from '../lib/enlaces';
@@ -120,7 +121,7 @@ export function PlannerPage() {
         return;
       }
       setEntrevista({ tarea, etapa: destino });
-      setFecha(tarea.fechaEntrevista ?? new Date().toISOString().slice(0, 10));
+      setFecha(tarea.fechaEntrevista ?? hoyIso());
       setHora(tarea.horaEntrevista ?? '10:00');
       return;
     }

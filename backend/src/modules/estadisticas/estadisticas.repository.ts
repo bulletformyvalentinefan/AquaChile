@@ -82,8 +82,8 @@ const RESUMEN = `
 const POR_MES = `
   with meses as (
     select generate_series(
-      date_trunc('month', current_date) - interval '11 months',
-      date_trunc('month', current_date),
+      date_trunc('month', (now() at time zone 'America/Santiago')::date) - interval '11 months',
+      date_trunc('month', (now() at time zone 'America/Santiago')::date),
       interval '1 month'
     )::date as mes
   )

@@ -1,15 +1,20 @@
 import { Link, useParams } from 'react-router-dom';
 import { apiExpediente } from '../api/expediente';
 import { Alert, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
+import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 
 function fecha(valor: string | null | undefined) {
   if (!valor) return '—';
-  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(new Date(valor));
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(d);
 }
 
 export function ExpedientePage() {
   const { id = '' } = useParams();
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
   const { datos: e, cargando, error, recargar } = useCarga(() => apiExpediente.obtener(id), [id]);
 
   if (cargando) return <Empty>Cargando expediente…</Empty>;
@@ -20,7 +25,7 @@ export function ExpedientePage() {
       <PageHeader
         title={e.candidato.nombre}
         subtitle={`${e.candidato.cargo} · ${e.candidato.familia}`}
-        actions={<LinkButton to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</LinkButton>}
+        actions={puede(rol, 'editarCandidato') ? <LinkButton to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</LinkButton> : undefined}
       />
       <Card className="mb-4">
         <CardTitle title="Próxima acción" description="Resumen del proceso más reciente." />

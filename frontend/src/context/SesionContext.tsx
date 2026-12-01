@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiAuth } from '../api/auth';
+import { borrarConexionGoogle } from '../api/googleCalendar';
 import { borrarSesion, guardarSesion, leerSesion } from '../lib/sesion';
 import type { Rol, Usuario } from '../lib/types';
 
@@ -25,6 +26,12 @@ export function SesionProvider({ children, usuario: usuarioInicial }: { children
   }
 
   function cerrarSesion() {
+    if (usuario) borrarConexionGoogle(usuario.id);
+    try {
+      sessionStorage.clear();
+    } catch {
+      // Almacenamiento bloqueado: no hay nada que limpiar.
+    }
     setUsuario(null);
     borrarSesion();
     navigate('/login', { replace: true });

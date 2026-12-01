@@ -146,7 +146,12 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
         if (modelos.length > 1) cuerpoPeticion.models = modelos.slice(1);
         // Salmi es conversacional: no queremos thinking tokens ni latencia extra.
         cuerpoPeticion.reasoning = { enabled: false };
-        cuerpoPeticion.provider = { sort: 'throughput', allow_fallbacks: true };
+        cuerpoPeticion.provider = {
+          sort: 'throughput',
+          allow_fallbacks: true,
+          data_collection: 'deny',
+          zdr: true,
+        };
       } else {
         cuerpoPeticion.model = modelos[0];
       }
@@ -157,7 +162,10 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
           'Content-Type': 'application/json',
           Authorization: `Bearer ${cfg.clave}`,
           ...(proveedor === 'opencode'
-            ? { 'x-opencode-session': opciones.sesion?.trim() || randomUUID() }
+            ? {
+                'x-opencode-session': opciones.sesion?.trim() || randomUUID(),
+                'User-Agent': 'aquachile-salmi/0.1',
+              }
             : {}),
           ...cfg.headers,
         },
@@ -169,7 +177,7 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
         | {
             error?: { message?: string };
             model?: string;
-            choices?: Array<{ message?: { content?: string } }>;
+            choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
           }
         | null;
 
@@ -186,6 +194,11 @@ export async function generar(mensajes: MensajeLlm[], opciones: OpcionesLlm = {}
       const texto = typeof contenido === 'string' ? contenido.trim() : '';
       if (!texto) {
         detalles.push(`${proveedor}/${modelos.join('|')}: respuesta vacía`);
+        continue;
+      }
+      const motivoCorte = cuerpo?.choices?.[0]?.finish_reason;
+      if (motivoCorte === 'length' || motivoCorte === 'content_filter') {
+        detalles.push(`${proveedor}/${modelos.join('|')}: finish_reason ${motivoCorte}`);
         continue;
       }
 

@@ -205,12 +205,31 @@ describe('worker M365', () => {
     const cambios = await sincronizarPlanner({
       cliente,
       workspace: repos.m365,
-      listarSolicitudesPlanner: async () => [{ id: 's1', plannerTaskId: 't1', etapa: 'Evaluación Recibida' }],
+      listarSolicitudesPlanner: async () => [{ id: 's1', plannerTaskId: 't1', etapa: 'Evaluación Recibida', estado: 'En proceso' }],
       guardarEtapa,
     });
 
     expect(cambios).toBe(1);
     expect(guardarEtapa).toHaveBeenCalledWith('s1', 'Entrevista Agendada', 'En proceso');
+  });
+
+  it('no reabre una solicitud finalizada desde Planner', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd', plannerPlanId: 'plan-1' });
+    const cliente = clienteFalso();
+    cliente.listarTareas = async () => [{ id: 't1', titulo: 'x', bucketId: 'b2', bucketNombre: 'x', porcentaje: 0, inicio: null, vencimiento: null, creado: '2026-11-01T00:00:00Z' }];
+    cliente.listarBuckets = async () => [{ id: 'b2', name: 'Entrevista Agendada' }];
+    const guardarEtapa = vi.fn(async () => {});
+
+    const cambios = await sincronizarPlanner({
+      cliente,
+      workspace: repos.m365,
+      listarSolicitudesPlanner: async () => [{ id: 's1', plannerTaskId: 't1', etapa: 'Evaluación Recibida', estado: 'Finalizada' }],
+      guardarEtapa,
+    });
+
+    expect(cambios).toBe(0);
+    expect(guardarEtapa).not.toHaveBeenCalled();
   });
 
   it('guarda el deltaLink de SharePoint', async () => {

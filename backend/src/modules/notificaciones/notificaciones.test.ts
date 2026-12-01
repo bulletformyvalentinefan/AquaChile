@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { crearServicioNotificaciones } from './notificaciones.service.js';
 import { construirMensaje } from './notificaciones.plantillas.js';
 import type { Mensaje } from './notificaciones.model.js';
-import { reposEnMemoria } from '../../test/fakes.js';
+import { JEFATURA, reposEnMemoria } from '../../test/fakes.js';
 
 function repos() {
   return reposEnMemoria();
@@ -93,10 +93,41 @@ describe('notificaciones', () => {
     mensaje.intentos = 5;
     mensaje.ultimoError = 'sin red';
 
-    await servicio.reintentar(mensaje.id);
+    expect(await servicio.reintentar(mensaje.id)).toBe(true);
 
     expect(mensaje.estado).toBe('pendiente');
     expect(mensaje.intentos).toBe(0);
     expect(mensaje.ultimoError).toBeNull();
+  });
+
+  it('no reenvía un mensaje que no está en error', async () => {
+    const r = repos();
+    const servicio = crearServicioNotificaciones({
+      repo: r.mensajes,
+      proveedor: { enviar: vi.fn(async () => {}) },
+    });
+    await servicio.encolar({
+      plantilla: 'postulacion_aceptada',
+      destinatario: 'ana@correo.test',
+      datos: { nombre: 'Ana', cargo: 'Operadora' },
+    });
+    const mensaje = r.mensajesCola[0];
+    expect(await servicio.reintentar(mensaje.id)).toBe(false);
+    expect(mensaje.estado).toBe('pendiente');
+  });
+
+  it('acota los correos de jefatura a sus solicitudes', async () => {
+    const r = repos();
+    const servicio = crearServicioNotificaciones({
+      repo: r.mensajes,
+      proveedor: { enviar: vi.fn(async () => {}) },
+      solicitudes: {
+        obtener: async () => ({ id: 's1', cargo: 'Técnico' }),
+        esDeJefatura: async () => false,
+      } as never,
+    });
+
+    expect(await servicio.listar({}, JEFATURA)).toEqual([]);
+    await expect(servicio.listar({ solicitudId: 's1' }, JEFATURA)).rejects.toThrow('Solicitud');
   });
 });

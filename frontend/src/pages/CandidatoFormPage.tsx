@@ -22,7 +22,7 @@ export function CandidatoFormPage() {
   const navigate = useNavigate();
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
-  const permitido = puede(rol, 'editarCandidato');
+  const permitido = puede(rol, editando ? 'editarCandidato' : 'crearCandidato');
   const { datos, cargando, error } = useCarga(() => (id ? apiCandidatos.obtener(id) : Promise.resolve(null)), [id]);
   const { datos: expediente } = useCarga(
     () => (id && permitido ? apiExpediente.obtener(id) : Promise.resolve(null)),

@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { crearApp } from '../../app.js';
+import { enlaceConfiable } from './documentos.controller.js';
 import { ANALISTA, JEFATURA, clienteM365Falso, como, documento, postulacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 async function appConM365(repos: ReturnType<typeof reposEnMemoria>) {
@@ -18,6 +19,15 @@ function subir(app: ReturnType<typeof crearApp>, solicitudId: string, tipo: stri
     .set('x-mime', 'text/plain')
     .send(contenido);
 }
+
+describe('enlaces de documentos', () => {
+  it('solo acepta hosts HTTPS de confianza', () => {
+    expect(enlaceConfiable('https://aquachile.sharepoint.com/sites/reclutamiento/cv.pdf')).toBe(true);
+    expect(enlaceConfiable('https://teams.microsoft.com/l/meetup-join/x')).toBe(true);
+    expect(enlaceConfiable('https://evilsharepoint.com/cv.pdf')).toBe(false);
+    expect(enlaceConfiable('http://aquachile.sharepoint.com/cv.pdf')).toBe(false);
+  });
+});
 
 describe('documentos', () => {
   it('sube a SharePoint, lista y descarga el binario', async () => {

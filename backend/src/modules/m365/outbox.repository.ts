@@ -35,17 +35,16 @@ export function crearRepoOutbox(consultar: Consultar): RepoOutbox {
       return fila;
     },
 
-    // Reclama filas pendientes de forma atómica. Una fila reclamada queda en
-    // 'procesando' hasta que el worker la termina.
-    // shortcut: si el worker muere a mitad, la fila queda en 'procesando';
-    // agregar heartbeat/requeue cuando el worker sea un proceso separado.
+    // Reclama filas pendientes de forma atómica. También recupera filas que
+    // quedaron en 'procesando' porque el worker murió a mitad.
     async reclamar(limite) {
       return consultar<EntradaOutbox>(
         `update public.sync_outbox
            set status = 'procesando', attempts = attempts + 1, updated_at = now()
          where id in (
            select id from public.sync_outbox
-           where status = 'pendiente' and next_attempt_at <= now()
+           where (status = 'pendiente' and next_attempt_at <= now())
+              or (status = 'procesando' and updated_at < now() - interval '5 minutes')
            order by created_at
            limit $1
            for update skip locked

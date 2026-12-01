@@ -75,7 +75,9 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
         throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
       }
-      let entrada = datos;
+      // El formulario público no decide el resultado del filtro ATS: solo lo
+      // calcula el backend cuando hay una requisición publicada.
+      let entrada: NuevaPostulacion = { ...datos, filtroEstado: 'pendiente' };
       let solicitanteId: string | null = null;
       if (datos.requisicionId && s1) {
         const requisicion = await s1.obtenerRequisicion(datos.requisicionId);

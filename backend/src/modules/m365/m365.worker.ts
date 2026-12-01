@@ -139,7 +139,7 @@ const ETAPAS = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Reali
 export interface DepsSync {
   cliente: ClienteM365;
   workspace: RepoM365;
-  listarSolicitudesPlanner: () => Promise<Array<{ id: string; plannerTaskId: string; etapa: string }>>;
+  listarSolicitudesPlanner: () => Promise<Array<{ id: string; plannerTaskId: string; etapa: string; estado: string }>>;
   guardarEtapa: (id: string, etapa: string, estado: string) => Promise<void>;
 }
 
@@ -157,6 +157,8 @@ export async function sincronizarPlanner(deps: DepsSync): Promise<number> {
   let cambios = 0;
 
   for (const solicitud of solicitudes) {
+    // Planner no puede reabrir un proceso cerrado desde la ficha.
+    if (solicitud.estado === 'Finalizada') continue;
     const tarea = tareas.find((t) => t.id === solicitud.plannerTaskId);
     if (!tarea) continue;
     const etapa = nombres.get(tarea.bucketId);

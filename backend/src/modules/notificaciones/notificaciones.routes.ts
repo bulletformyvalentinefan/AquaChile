@@ -134,7 +134,11 @@ export function rutasNotificaciones(servicio: ServicioNotificaciones): Router {
       res.status(404).json({ error: 'Mensaje no encontrado' });
       return;
     }
-    await servicio.reintentar(id.data);
+    const reintentado = await servicio.reintentar(id.data);
+    if (!reintentado) {
+      res.status(409).json({ error: 'Solo se pueden reintentar mensajes con error' });
+      return;
+    }
     res.status(202).json({ ok: true });
   };
   const resumen: RequestHandler = async (_req, res) => {

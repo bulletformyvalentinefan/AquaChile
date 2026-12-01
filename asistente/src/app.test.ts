@@ -123,6 +123,14 @@ describe('POST /chat', () => {
     expect(r.status).toBe(413);
   });
 
+  it('responde 400 si el JSON está malformado', async () => {
+    const r = await request(appCon('ok'))
+      .post('/chat')
+      .set('Content-Type', 'application/json')
+      .send('{"modo":"publico","mensaje":"');
+    expect(r.status).toBe(400);
+  });
+
   it('exige el token interno configurado', async () => {
     const app = crearApp({ tokenInterno: 'secreto', generarLlm: async () => ({ texto: 'ok', modelo: 'test' }) });
     expect((await request(app).post('/chat').send({ modo: 'publico', mensaje: 'hola' })).status).toBe(401);

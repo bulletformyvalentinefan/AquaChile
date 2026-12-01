@@ -30,7 +30,7 @@
   --color-brand-soft: #fe500047;
   --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --animate-panel-in: panel-in 0.22s ease-out;
   --animate-check: check 0.26s ease-out;
   --animate-shake: shake 0.32s ease-out;

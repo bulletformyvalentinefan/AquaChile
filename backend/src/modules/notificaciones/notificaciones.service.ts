@@ -53,6 +53,9 @@ export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, 
           const solicitud = await solicitudes.obtener(filtros.solicitudId);
           if (!solicitud) throw noEncontrado('Solicitud');
           if (usuario.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
+          if (usuario.rol === 'jefatura' && !(await solicitudes.esDeJefatura(solicitud.id, usuario.id))) {
+            throw noEncontrado('Solicitud');
+          }
         }
       }
       return repo.listar(filtros);

@@ -8,7 +8,7 @@ export interface RepoMensajes {
   reclamar(limite: number): Promise<Mensaje[]>;
   marcarEnviado(id: string, proveedorId: string | null): Promise<void>;
   marcarError(id: string, error: string, reintentable: boolean): Promise<void>;
-  reintentar(id: string): Promise<void>;
+  reintentar(id: string): Promise<boolean>;
   enviadosHoy(): Promise<number>;
   bloqueado(correo: string): Promise<boolean>;
   bloquear(correo: string, motivo: string): Promise<void>;
@@ -188,12 +188,14 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
     },
 
     async reintentar(id) {
-      await consultar(
+      const filas = await consultar<{ id: string }>(
         `update public.mensajes
             set estado = 'pendiente', intentos = 0, proximo_intento = now(), ultimo_error = null
-          where id = $1`,
+          where id = $1 and estado = 'error'
+          returning id`,
         [id],
       );
+      return filas.length > 0;
     },
   };
 }

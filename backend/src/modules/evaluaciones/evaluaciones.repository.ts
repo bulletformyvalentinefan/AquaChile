@@ -5,6 +5,7 @@ import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from './evaluacio
 export interface RepoEvaluaciones {
   listar(solicitudId?: string): Promise<Evaluacion[]>;
   listarPorResponsable(responsableId: string): Promise<Evaluacion[]>;
+  listarPorJefatura(jefaturaId: string): Promise<Evaluacion[]>;
   obtener(id: string): Promise<Evaluacion | null>;
   crear(datos: NuevaEvaluacion): Promise<Evaluacion>;
   actualizar(id: string, cambios: CambiosEvaluacion): Promise<Evaluacion | null>;
@@ -41,6 +42,16 @@ export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
       );
     },
 
+    async listarPorJefatura(jefaturaId) {
+      return consultar<Evaluacion>(
+        `${SELECT} join solicitudes s on s.id = e.solicitud_id
+          join requisiciones r on r.solicitante_id = $1
+            and lower(trim(r.cargo)) = lower(trim(s.cargo))
+          order by e.creado_en desc`,
+        [jefaturaId],
+      );
+    },
+
     async obtener(id) {
       const [fila] = await consultar<Evaluacion>(`${SELECT} where e.id = $1`, [id]);
       return fila ?? null;
@@ -49,7 +60,7 @@ export function crearRepoEvaluaciones(consultar: Consultar): RepoEvaluaciones {
     async crear(d) {
       const [{ id }] = await consultar<{ id: string }>(
         `insert into evaluaciones (solicitud_id, fecha_evaluacion, resultado, observaciones, competencias, estado)
-         values ($1, coalesce($2::date, current_date), $3, $4, $5, $6) returning id`,
+         values ($1, coalesce($2::date, (now() at time zone 'America/Santiago')::date), $3, $4, $5, $6) returning id`,
         [d.solicitudId, d.fechaEvaluacion ?? null, d.resultado, d.observaciones, JSON.stringify(d.competencias ?? []), d.estado],
       );
       return (await repo.obtener(id))!;
