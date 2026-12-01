@@ -108,6 +108,16 @@ const RELLENO = (argb: string) => ({
   fgColor: { argb },
 });
 
+// SharePoint devuelve notAllowed si el archivo está abierto o bloqueado.
+function esConflictoArchivo(error: unknown): boolean {
+  const mensaje = error instanceof Error ? error.message : '';
+  return /notAllowed|conflict|no está disponible/i.test(mensaje);
+}
+
+function sufijoArchivo(): string {
+  return new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+}
+
 // Pauta de una página: metadatos, tabla de preguntas y espacio para notas.
 export async function construirPautaExcel(datos: {
   candidatoNombre: string;
@@ -464,8 +474,15 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           responsable: solicitud.responsableNombre ?? 'Sin asignar',
           preguntas,
         });
-        const nombre = nombrePauta(solicitud.candidatoNombre, solicitud.cargo);
-        const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeXlsx);
+        let nombre = nombrePauta(solicitud.candidatoNombre, solicitud.cargo);
+        let item;
+        try {
+          item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeXlsx);
+        } catch (error) {
+          if (!esConflictoArchivo(error)) throw error;
+          nombre = nombre.replace(/\.xlsx$/, ` - ${sufijoArchivo()}.xlsx`);
+          item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeXlsx);
+        }
         await documentos.guardar({
           solicitudId: id,
           tipo: 'informe',
@@ -501,8 +518,15 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           }],
         });
         const buffer = await Packer.toBuffer(doc);
-        const nombre = nombreEntrevista(solicitud.candidatoNombre, solicitud.cargo);
-        const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeDocx);
+        let nombre = nombreEntrevista(solicitud.candidatoNombre, solicitud.cargo);
+        let item;
+        try {
+          item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeDocx);
+        } catch (error) {
+          if (!esConflictoArchivo(error)) throw error;
+          nombre = nombre.replace(/\.docx$/, ` - ${sufijoArchivo()}.docx`);
+          item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeDocx);
+        }
         await documentos.guardar({
           solicitudId: id,
           tipo: 'entrevista',

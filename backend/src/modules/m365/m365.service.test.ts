@@ -131,6 +131,25 @@ describe('servicio M365: documentos de la familia', () => {
     expect(ws!.getRow(10).height).toBe(54);
   });
 
+  it('usa un nombre alternativo si el archivo de SharePoint está bloqueado', async () => {
+    const { repos, cliente, servicio } = montar([
+      solicitud({
+        sharepointFolderId: 'f1',
+        candidatoNombre: 'Pedro Ficticio',
+        cargo: 'Operador de planta',
+        familia: 'Operativo',
+        responsableNombre: 'Elena Evaluadora',
+      }),
+    ]);
+    await repos.m365.guardar(WORKSPACE);
+    vi.spyOn(cliente, 'subirArchivo').mockRejectedValueOnce(new Error('Microsoft 365 no está disponible. (notAllowed)'));
+
+    await servicio.generarDocumentosFamilia(repos.datos[0].id);
+
+    const pauta = repos.documentosDatos.find((documento) => documento.tipo === 'informe');
+    expect(pauta?.nombreOriginal).toMatch(/^Pauta - Pedro Ficticio - Operador de planta - \d{14}\.xlsx$/);
+  });
+
   it('genera la pauta Excel y la entrevista Word sin pisar documentos existentes', async () => {
     const { repos, servicio } = montar([
       solicitud({
