@@ -1,68 +1,136 @@
 <p align="center">
-  <img src="frontend/public/img/aquachilemarca.png" alt="AquaChile" width="200">
+  <img src="frontend/public/img/aquachilemarca.png" alt="AquaChile" width="160">
 </p>
 
 <h1 align="center">AquaChile · Reclutamiento y Evaluación Psicolaboral</h1>
 
 <p align="center">
-  Plataforma no oficial inspirada en AquaChile para gestionar reclutamiento y evaluación psicolaboral, con datos exclusivamente sintéticos.
+  Plataforma web para gestionar postulaciones, evaluaciones psicolaborales y seguimiento de candidatos.
 </p>
 
-<p align="center">
-  <a href="https://aquachile.plop.blog">Sitio desplegado</a> ·
-  <a href="docs/README.md">Documentación</a> ·
-  <a href="docs/despliegue/K3S.md">Operación</a>
-</p>
-
-> **Fase actual:** producto en operación controlada · M365 + agente + agenda · validación de carga 2026-11-27 · [Estado](docs/ESTADO.md) · [Qué está implementado](docs/IMPLEMENTADO.md)
+> **Aviso:** este proyecto no es un portal oficial de AquaChile ni está habilitado para recibir postulaciones reales. Todo el entorno usa datos sintéticos. No ingreses datos personales, CV reales ni información sensible. Para buscar ofertas vigentes y postular de verdad, usa el [portal oficial de empleos de AquaChile](https://trabajos.aquachile.com/).
 
 ---
 
-## Visión general
+## Índice
 
-Esta plataforma no es un portal oficial de AquaChile ni está habilitada para recibir postulaciones laborales reales. Implementa un flujo digital de reclutamiento y evaluación psicolaboral: formulario público, triaje de antecedentes, gestión de candidatos, solicitudes, evaluaciones, agenda e indicadores. El entorno actual opera con datos sintéticos; el paso a datos reales requiere autenticación, retención y controles de privacidad.
+- [Qué es](#qué-es)
+- [Funcionalidades](#funcionalidades)
+- [Roles](#roles)
+- [Cómo funciona](#cómo-funciona)
+- [Arquitectura](#arquitectura)
+- [Stack](#stack)
+- [Inicio rápido](#inicio-rápido)
+- [Estado actual](#estado-actual)
+- [Calidad](#calidad)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Documentación](#documentación)
+- [Seguridad y datos](#seguridad-y-datos)
 
-**Usar solo datos sintéticos en todos los módulos y en el asistente. No ingresar datos personales ni enlaces a CV reales.** Los datos de prueba enviados por el formulario se guardan en la plataforma; la confirmación y su código no implican revisión por reclutadores, contacto, entrevista ni contratación. El consentimiento del formulario corresponde a esta prueba, no a un proceso de selección real.
+## Qué es
 
-Para buscar ofertas vigentes y postular realmente, utiliza el [portal oficial de empleos de AquaChile](https://trabajos.aquachile.com). Los ejemplos de vacantes del sitio son referencias estáticas y su vigencia debe comprobarse en ese portal externo.
+AquaChile es una aplicación web que digitaliza el flujo de reclutamiento y evaluación psicolaboral de una empresa: recibe postulaciones, las clasifica, permite evaluar candidatos, agenda entrevistas y entrega indicadores al equipo de Reclutamiento y Selección.
 
-La plataforma representa roles de reclutamiento, evaluación y jefatura con permisos diferenciados, sin operar procesos reales de la empresa.
+El sistema tiene dos caras:
 
-## Capacidades principales
+- **Portal público:** landing, vacantes publicadas, formulario de postulación, estado de la postulación y asistente Salmi.
+- **Consola interna:** dashboard, triaje, candidatos, solicitudes, evaluaciones, Planner, documentos, agenda, estadísticas y asistente con herramientas.
 
-| Área | Capacidad |
+La plataforma está desplegada en k3s y disponible en [aquachile.plop.blog](https://aquachile.plop.blog). Es un producto en operación controlada, no un servicio oficial de empleo.
+
+## Funcionalidades
+
+| Área | Qué permite |
 |---|---|
-| Captación | Formulario público de prueba, consentimiento y enlace sintético de CV opcional. |
-| Requisiciones | Flujo borrador → aprobación → publicación, con catálogo de plantas, cargos, familias y preguntas de filtro excluyentes. |
-| Portal de empleo | Listado público de vacantes publicadas, postulación ligada a la vacante y knockout automático. |
-| Perfiles de cargo | Competencias, tests y preguntas versionadas por cargo; administración para admin y jefatura, lectura para evaluación. |
-| Triaje | Bandeja de postulaciones con filtro por cargo del catálogo, familia y palabras clave del CV; aceptación o rechazo, duplicados y origen/campaña. |
-| Candidatos | Registro, edición y búsqueda. |
-| Solicitudes | Creación, asignación masiva, estados, filtros, seguimiento y cierre con resultado. |
-| Evaluaciones | Registro de fecha, resultado, observaciones y scorecard por competencias. |
-| Planner | Tablero único de Microsoft Planner con tres etapas: Evaluación Recibida, Entrevista Agendada y Entrevista Realizada. |
-| Agenda | Entrevistas en Teams con invitación .ics al candidato y al responsable; el organizador puede añadir el evento a su Google Calendar desde Planner. |
-| Archivos | Navegador único de la biblioteca real de SharePoint: `Evaluador / Año / Mes / Nombre - Cargo`. |
-| Analítica | Dashboard con embudo, resultados, time-to-hire, time-in-stage y SLA. |
-| Comunicaciones | Plantillas de correo con variables y overrides en base de datos, mensaje libre al postulante y avisos internos con campanita y correo configurable. |
-| Asistente IA | Salmi para los 4 roles internos, con herramientas y datos filtrados según el rol, guardrails de PII y prompt injection. |
+| Captación | Formulario público con consentimiento y CV opcional; vacantes y postulación por cargo. |
+| Triaje | Revisión de postulaciones por cargo, familia, palabras clave del CV, duplicados y campaña. |
+| Candidatos | Registro, búsqueda, edición y expediente consolidado. |
+| Solicitudes | Creación, asignación, estados, filtros, seguimiento y cierre con resultado. |
+| Evaluaciones | Fecha, resultado, observaciones y scorecard por competencias. |
+| Requisiciones | Flujo borrador → aprobación → publicación, catálogos y perfiles de cargo versionados. |
+| Planner | Tablero de Microsoft Planner con tres etapas visibles y detalle lateral. |
+| SharePoint | Navegador de carpetas, carga y descarga autenticada de CV, entrevistas e informes. |
+| Agenda | Reuniones de Teams, invitación `.ics` y evento opcional en Google Calendar del organizador. |
+| Comunicaciones | Correos transaccionales con plantillas, avisos internos y mensaje libre al postulante. |
+| Analítica | Embudo, resultados, time-to-hire, tiempo por etapa y carga por evaluador. |
+| Asistente IA | Salmi público y agente interno con herramientas filtradas por rol, confirmación de escrituras y guardrails de PII. |
 | Acceso | Sesión interna y permisos por rol: administrador, analista, evaluador y jefatura. |
-| Expediente | Vista consolidada con timeline, documentos, comunicaciones y próxima acción. |
-| Portal del candidato | Acceso tokenizado al estado de la postulación y solicitud de derechos. |
-| Microsoft 365 | Lectura de Planner, SharePoint y Teams; escritura de carpetas, tareas, correo, reuniones y transcripciones cuando el workspace está configurado. |
 
-## Roles y responsabilidades
+## Roles
 
 | Rol | Alcance |
 |---|---|
-| Administrador | Operación completa de la plataforma y Salmi con todas las herramientas. |
-| Analista | Revisión de postulaciones, gestión de candidatos, creación de solicitudes y Salmi con todas las herramientas. |
-| Evaluador | Evaluaciones psicolaborales; Salmi limitado a sus solicitudes asignadas, con lectura y las acciones de su rol. |
-| Jefatura | Consulta y seguimiento; administra perfiles de cargo; Salmi en modo lectura para fichas, carpetas, Planner e indicadores. |
+| Administrador | Operación completa y configuración de la plataforma. |
+| Analista | Postulaciones, candidatos, solicitudes y triaje. |
+| Evaluador | Solo las solicitudes asignadas y sus evaluaciones. |
+| Jefatura | Consulta, seguimiento, sus requisiciones y administración de perfiles de cargo. |
 
-La administración de perfiles queda en `admin` y `jefatura`. `analista` y `evaluador` mantienen la lectura del perfil porque la necesitan en la evaluación. La sección de plantillas de correo ya no tiene UI: los textos se gestionan en el backend y sus overrides viven en Postgres.
+La UI oculta acciones según el rol, pero el backend vuelve a validar permisos y pertenencia en cada ruta.
 
-## Ejecución local
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  A[Postulación pública] --> B[Triaje]
+  B -->|Acepta| C[Candidato + solicitud]
+  B -->|Rechaza| X[Fin]
+  C --> D[Asignación y agenda]
+  D --> E[Entrevista y evaluación]
+  E --> F[Cierre con resultado]
+  F --> G[Indicadores y seguimiento]
+```
+
+1. **Postulación:** la persona completa el formulario público y adjunta un CV opcional.
+2. **Triaje:** un analista revisa antecedentes, filtros y duplicados; acepta o rechaza.
+3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
+4. **Agenda:** se asigna responsable y se agenda la entrevista; se envían invitaciones.
+5. **Evaluación:** el evaluador registra fecha, resultado, observaciones y competencias.
+6. **Cierre:** se registra el resultado final y se envía el informe.
+7. **Seguimiento:** dashboard, estadísticas y expediente consolidan el estado del proceso.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> CF[Cloudflare Tunnel]
+  CF --> T[Traefik Ingress]
+
+  subgraph K3S[k3s]
+    T -->|/| WEB[Frontend React]
+    T -->|/api| API[API Express]
+    API --> DB[(PostgreSQL · Supabase)]
+    API -->|interno| IA[Asistente Salmi]
+    API -->|opcional| M365[Microsoft Graph]
+    IA --> LLM[OpenCode Go / OpenRouter]
+  end
+
+  GH[GitHub] --> J[Jenkins]
+  J --> ZOT[(Zot)]
+  ZOT --> K3S
+```
+
+- El frontend y la API comparten dominio; el Ingress separa `/` de `/api`.
+- La API es la única capa con acceso a PostgreSQL.
+- El asistente es un pod interno `ClusterIP`, sin Ingress y sin acceso a la base.
+- Microsoft Graph y Google Calendar son integraciones externas; Graph requiere credenciales en producción.
+- Jenkins construye imágenes; Zot las almacena y Flux actualiza los manifiestos.
+
+El detalle de la operación está en [docs/OPERACION.md](docs/OPERACION.md).
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router 7 |
+| Backend | Node.js 22, Express 5, Zod, PostgreSQL (`pg`) |
+| Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter |
+| Datos | PostgreSQL en Supabase y migraciones SQL |
+| Integraciones | Microsoft Graph, Google Calendar, Brevo |
+| Infraestructura | k3s, Traefik, Cloudflare Tunnel, Jenkins, Kaniko, Zot y Flux |
+| Calidad | Vitest, Testing Library y Supertest |
+| Build | Bun 1.4 para instalar y compilar; Node 22 en runtime |
+
+## Inicio rápido
 
 Requisitos: Node.js 22 o superior, Bun 1.4 y un archivo `backend/.env` con la conexión a PostgreSQL/Supabase.
 
@@ -73,9 +141,10 @@ bun dev
 
 | Servicio | URL |
 |---|---|
-| Frontend | `http://localhost:5173` |
-| API | `http://localhost:3000` |
-| Salud de la API | `http://localhost:3000/api/salud` |
+| Frontend | http://localhost:5173 |
+| API | http://localhost:3000 |
+| Salud de la API | http://localhost:3000/api/salud |
+| Documentación de la API | http://localhost:3000/api/docs |
 
 Acceso de validación (sin contraseña, solo entorno controlado):
 
@@ -88,155 +157,74 @@ Acceso de validación (sin contraseña, solo entorno controlado):
 
 ## Estado actual
 
-La plataforma está en **operación controlada**: el flujo público, triaje, evaluación, Microsoft 365, notificaciones, agenda y el agente del dashboard funcionan sobre datos sintéticos. La validación de carga del 2026-11-27 soportó 100 lecturas concurrentes, 100 mensajes simples a Salmi y 40 conversaciones de agente con herramientas, sin errores. Los límites de login y de uso del asistente son la principal restricción para una sesión con muchas personas en la misma red.
+La plataforma está en operación controlada sobre datos sintéticos. El flujo público, triaje, evaluación, Microsoft 365, notificaciones, agenda y agente del dashboard funcionan de punta a punta.
 
-### Implementado
+**Implementado**
 
-Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no es un servicio oficial de empleo ni un entorno apto para datos personales reales.
+- Formulario público, triaje, candidatos, solicitudes, evaluaciones, Planner, documentos y estadísticas.
+- Requisiciones, catálogos, perfiles versionados, portal de empleo y postulación por vacante.
+- Expediente, auditoría, comunicaciones y portal tokenizado del candidato.
+- Microsoft 365: carpetas en SharePoint, tareas en Planner, reuniones de Teams, transcripción e informe en Excel.
+- Asistente Salmi para los cuatro roles, con herramientas, confirmaciones y auditoría.
+- API documentada con OpenAPI 3.0 y Swagger UI.
+- Despliegue en k3s con Jenkins, Zot y Flux.
 
-- Formulario público, triaje, candidatos, solicitudes, evaluación manual, Planner, documentos, dashboard, estadísticas y operación en k3s.
-- S1: requisiciones, catálogos, perfiles versionados, portal de empleo y postulación por vacante.
-- S2: auditoría, expediente consolidado, comunicaciones y portal tokenizado del candidato.
-- Notificaciones por correo con cola en Postgres y Brevo como proveedor HTTP; invitaciones `.ics`, avisos internos en la campanita y correo alternativo configurable por usuario.
-- Microsoft 365: carpetas automáticas en SharePoint, tarjetas en Planner, reuniones de Teams, transcripción VTT e informe IA en Excel.
-- Agenda: evento de Teams con invitación al candidato y al responsable; el organizador puede crear el evento en su Google Calendar desde el modal de agendamiento.
-- Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos, postulaciones e indicadores; escrituras con Permitir/Denegar y auditoría.
-- API documentada con OpenAPI 3.0 y Swagger UI en `/api/docs`.
-- **102 archivos y 637 pruebas** locales; cobertura de líneas **85,9% backend** y **85,2% frontend**; Jenkins construye y publica imágenes; `docs:check` en verde.
-- Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
+**Pendiente para producción**
 
-### Pendiente
-
-- Autenticación real/SSO y gestión de usuarios. Hoy el header `x-usuario-id` es de validación.
-- Rate limiting compartido entre réplicas (hoy es memoria por pod) y límites de login adecuados para una red corporativa.
-- Worker único o liderazgo para suscripciones Graph, transcripciones e informes IA; hoy corren en las dos réplicas del backend.
-- Persistencia server-side de la conexión Google Calendar (hoy queda en el navegador).
-- Observabilidad: latencia, 429, cola de correo, conexiones a Supabase y consumo de tokens del LLM.
-- Validación con el tenant M365 definitivo, retención y borrado de CV, transcripciones e informes.
+- Autenticación real o SSO; hoy se usa una sesión de validación por `x-usuario-id`.
+- Rate limiting compartido entre réplicas y límites adecuados para redes corporativas.
+- Liderazgo único para workers de Graph, transcripciones, informes IA y reconciliación.
+- Persistencia server-side de Google Calendar.
+- Observabilidad, retención, borrado y RLS por usuario o asignación.
 - E2E del flujo completo y prueba de carga automatizada en CI.
 
-## Arquitectura
+**Límites operativos**
 
-```mermaid
-flowchart LR
-  U[Usuarios] --> CF[Cloudflare Tunnel]
+- Datos sintéticos únicamente; no apto para PII real.
+- Rate limits en memoria por pod: login 30/15 min por IP; públicos 30/min; asistente público 10/min y 40/día; asistente interno 20/min y 200/día por usuario.
+- Dos réplicas de la API comparten la carga, pero no los contadores de rate limit.
 
-  subgraph K3S[k3s · Oracle Cloud]
-    T[Traefik Ingress]
-    WEB[Frontend React]
-    API[API Express]
-    IA[Asistente Salmi]
-  end
+## Calidad
 
-  CF --> T
-  T -->|/| WEB
-  T -->|/api| API
-  API --> DB[(PostgreSQL · Supabase)]
-  API -->|interno| IA
-  API -->|opcional| M365[Microsoft Graph]
-  IA --> LLM[OpenCode Go / OpenRouter]
-
-  GH[GitHub] -->|webhook| J[Jenkins en k3s]
-  J -->|imágenes arm64| ZOT[(Zot local)]
-  ZOT --> K3S
-```
-
-### Componentes
-
-| Capa | Tecnología | Responsabilidad |
-|---|---|---|
-| Experiencia | React 19, TypeScript, Vite, Tailwind CSS y React Router | Portal público y consola interna. |
-| Servicios | Node.js, Express 5 y Zod | API REST, validación y reglas de negocio. |
-| Asistente | Node.js, Express, Zod, OpenCode Go y OpenRouter | Pod interno que sanitiza el perfil y responde con fallback nativo. |
-| Datos | PostgreSQL en Supabase y migraciones SQL | Persistencia, evolución del esquema y datos de referencia. |
-| Integraciones | Microsoft Graph (app-only) | Planner, SharePoint, Teams y Exchange cuando el workspace está configurado. |
-| Infraestructura | k3s, Traefik, Cloudflare Tunnel, Zot y Flux | Ejecución, enrutamiento, TLS y distribución de imágenes. |
-| Calidad | Vitest, Testing Library, Supertest | Pruebas automatizadas locales; Jenkins construye y publica. |
-
-## Flujo principal
-
-1. **Postulación:** se completa el formulario público solo con datos sintéticos y, opcionalmente, un enlace sintético de CV.
-2. **Triaje:** un analista revisa la postulación y decide si continúa.
-3. **Gestión:** la postulación aceptada se convierte en candidato y solicitud de evaluación.
-4. **Evaluación:** el evaluador registra fecha, resultado, observaciones y estado. Guardar como `Completada` deja la solicitud en `Entrevista Realizada`; el cierre se registra con el resultado desde la ficha. La etapa `Informe enviado` del Planner se muestra dentro de `Entrevista Realizada`.
-5. **Seguimiento:** jefatura y administración consultan el estado y los indicadores.
-
-El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no solicitudes cerradas sin evaluación. El campo JSON `finalizadas` conserva ese nombre en el contrato de la API.
-
-## API
-
-La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard, asistente, requisiciones, empleos, expediente, notificaciones y Microsoft 365. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
-
-La sesión es de validación: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña ni JWT; es el bloqueador de producción más importante.
-
-## Seguridad y operación
-
-- Sesión interna con permisos diferenciados por rol.
-- Validación de esquemas con Zod, CORS restringido, rate limiting, cabeceras de seguridad y límite de tamaño de las solicitudes.
-- Límites actuales: login 30/15 min por IP; endpoints públicos 30/min por IP; asistente público 10/min y 40/día por IP; asistente interno 20/min y 200/día por usuario. Son contadores en memoria y no se comparten entre réplicas.
-- Conexión TLS validada contra PostgreSQL de Supabase.
-- Endpoints de salud y readiness para monitoreo.
-- Documentos en SharePoint, con descarga que exige sesión y límite de 5 MB.
-- Secretos gestionados mediante Kubernetes Secrets, fuera del repositorio.
-- Imágenes `linux/arm64` construidas por Jenkins y publicadas en el registry local Zot.
-- El asistente no recibe el contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e prompt injection antes del LLM.
-- Solo se usan datos sintéticos; los tiers gratuitos no son aptos para PII real.
-
-## Calidad y entrega
-
-- **102 archivos y 637 pruebas en verde** al 2026-11-30.
-- **Frontend:** 53 archivos y 291 pruebas con Vitest y Testing Library; **85,2% de líneas**.
-- **Backend:** 42 archivos y 288 pruebas con Vitest y Supertest; **85,9% de líneas**.
-- **Asistente:** 7 archivos y 58 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** Jenkins construye y publica las imágenes en Zot; los tests se ejecutan localmente con `bun test`.
-- **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
+- **103 archivos y 648 pruebas en verde** al 2026-12-01.
+- Backend: 42 archivos, 296 pruebas, 86,5% de líneas.
+- Frontend: 54 archivos, 293 pruebas, 85,2% de líneas.
+- Asistente: 7 archivos, 59 pruebas de sanitización, inyección, fallback y contrato.
+- `bun test`, `bun build` y `bun docs:check` se ejecutan localmente.
+- Jenkins construye las imágenes y las publica en Zot; Flux reconcilia el despliegue.
 
 ## Estructura del repositorio
 
 | Directorio | Contenido |
 |---|---|
-| `frontend/` | Aplicación web React y sus pruebas. |
-| `backend/` | API REST en Express, módulos de negocio y pruebas. |
-| `asistente/` | Pod interno de Salmi: sanitización, prompts, LLM con fallback y pruebas. |
-| `supabase/` | Migraciones, esquema y datos de referencia. |
-| `k8s/` | Manifiestos de despliegue en k3s. |
+| `frontend/` | Aplicación React, portal público y consola interna. |
+| `backend/` | API REST, módulos de negocio, workers e integraciones. |
+| `asistente/` | Pod interno de Salmi: sanitización, prompts, LLM y fallback. |
+| `supabase/` | Migraciones, esquema y datos sintéticos. |
+| `k8s/` | Manifiestos de la aplicación en k3s. |
 | `clusters/` | Bootstrap y automatización de Flux. |
-| `docs/` | Documentación vigente, archivo e histórico. |
-| `.github/` | Workflows de integración continua y publicación de imágenes. |
+| `infra/` | Jenkins y registry Zot. |
+| `scripts/` | Utilidades de documentación, monitoreo y Kaniko. |
+| `docs/` | Operación y despliegue. |
 
 ## Documentación
 
-- [Índice de documentación](docs/README.md)
-- [Estado del producto](docs/ESTADO.md)
-- [Qué está implementado](docs/IMPLEMENTADO.md)
-- [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
-- [Documentos y SharePoint](docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md)
-- [Asistente Salmi](docs/asistente/ARQUITECTURA.md)
-- [UI del asistente](docs/asistente/UI.md)
-- [Política de datos del asistente](docs/asistente/POLITICA_DATOS.md)
-- [Modelos y fallback](docs/asistente/MODELOS.md)
-- [Microsoft 365](docs/producto-m365/PRODUCTO_M365.md)
-- [Motor del informe IA](docs/producto-m365/MOTOR_INFORME_IA.md)
-- [Referencia técnica de Graph](docs/producto-m365/M365_REFERENCIA_TECNICA.md)
-- [Despliegue en k3s](docs/despliegue/K3S.md)
-- [Frontend](frontend/README.md)
-- [Backend](backend/README.md)
-- [Base de datos y migraciones](supabase/README.md)
-- [Archivo e histórico](docs/archivo/README.md)
+| Documento | Para qué |
+|---|---|
+| [docs/OPERACION.md](docs/OPERACION.md) | Despliegue, secretos, actualización, rollback y diagnóstico. |
+| [backend/README.md](backend/README.md) | API, módulos, variables de entorno, workers y pruebas. |
+| [frontend/README.md](frontend/README.md) | Rutas, componentes, sesión, tema y pruebas. |
+| [asistente/README.md](asistente/README.md) | Salmi: arquitectura, roles, guardrails, modelos y endpoints. |
+| [supabase/README.md](supabase/README.md) | Esquema, migraciones, seed y RLS. |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de cambios del proyecto. |
 
-## Alcance actual
+## Seguridad y datos
 
-**Microsoft 365** es la fuente visible de archivos y Planner. Al aceptar una postulación se crea la carpeta `Año/Mes/Nombre - Cargo` y la tarjeta en Planner. Al mover la tarjeta a entrevista se crea la reunión de Teams; el candidato y el responsable reciben una invitación `.ics` y el organizador puede añadir el evento a su Google Calendar. Al terminar, un worker procesa la transcripción y escribe el informe IA en SharePoint. El detalle está en [PRODUCTO_M365.md](docs/producto-m365/PRODUCTO_M365.md).
+- La sesión actual es de validación: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña, JWT ni SSO; no debe usarse con datos reales.
+- Validación de entrada con Zod, CORS restringido, Helmet, límite de body y rate limiting.
+- Secretos en Kubernetes Secrets, fuera del repositorio.
+- TLS validado contra PostgreSQL de Supabase.
+- Los documentos viven en SharePoint; la descarga exige sesión.
+- El asistente no recibe contexto crudo del navegador: solo identificadores; el backend autoriza y el pod sanitiza PII e inyección de prompts.
 
-**S1 Reclutamiento** (requisiciones, perfiles, portal de empleo y postulación por vacante) y **S2 Expediente** (auditoría, timeline, portal del candidato y comunicaciones) están implementados sobre el acceso de validación. El estado vigente, la capacidad observada y lo pendiente están en [ESTADO.md](docs/ESTADO.md) e [IMPLEMENTADO.md](docs/IMPLEMENTADO.md). Los documentos de la etapa anterior están en [archivo/](docs/archivo/README.md).
-
-## Mantenimiento de la documentación
-
-1. **Si cambias código, actualiza el documento correspondiente en el mismo PR.**
-2. **Si implementas una feature, agrégala a [docs/IMPLEMENTADO.md](docs/IMPLEMENTADO.md).**
-3. **Si un documento queda obsoleto, muévelo a [docs/archivo/](docs/archivo/README.md)** y actualiza el índice.
-4. **Si agregas un documento, agrégalo a [docs/README.md](docs/README.md) y usa las convenciones del índice.**
-5. **Actualiza [docs/ESTADO.md](docs/ESTADO.md) y la fase de este README** cuando cambie el estado.
-6. **Ejecuta `bun docs:check`** antes de cerrar el PR.
-
-Reglas completas: [docs/README.md](docs/README.md).
+Para dudas de despliegue, revisa [docs/OPERACION.md](docs/OPERACION.md). Para cambios de código, actualiza el documento del área correspondiente en el mismo PR.

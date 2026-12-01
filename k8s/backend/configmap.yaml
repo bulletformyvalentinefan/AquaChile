@@ -6,7 +6,7 @@ metadata:
 data:
   NODE_ENV: production
   PORT: "3000"
-  # Completar con IP/CIDR reales de los proxies controlados (ver docs/despliegue/K3S.md).
+  # Completar con IP/CIDR reales de los proxies controlados (ver docs/OPERACION.md).
   # Vacío ignora cabeceras reenviadas y limita por IP de conexión.
   TRUST_PROXY: ""
   # El frontend y la API comparten dominio; se deja explícito por si se

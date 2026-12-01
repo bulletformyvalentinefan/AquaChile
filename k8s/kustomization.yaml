@@ -21,7 +21,7 @@ resources:
   - asistente/networkpolicy.yaml
 
 # Los `secret.example.yaml` no se incluyen: son plantillas.
-# Crea los Secret reales con kubectl. Ver docs/despliegue/K3S.md.
+# Crea los Secret reales con kubectl. Ver docs/OPERACION.md.
 
 # Sin bloque `images:` a propósito: los tags los reescribe
 # clusters/k3s/aquachile-image-automation.yaml y aquí se sobreescribirían.
