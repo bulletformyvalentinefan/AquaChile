@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Landing y login con identidad AquaChile] — 2026-12-01
+
+### Changed
+- La landing y el login usan la paleta de AquaChile: azul `#425563`, naranjo `#FE5000`, gris `#F7F7F7` y blanco.
+- Tipografía pública PT Sans, la misma que carga el sitio corporativo.
+- Header y footer públicos con el logo blanco de AquaChile.
+- Hero de la landing con imagen del sur de Chile y overlay azul.
+- Login con panel de marca, formulario blanco y botón naranjo.
+- Las páginas públicas heredan el tema sin cambiar el dashboard interno.
+
+### Added
+- Assets `aquachile-blanco.png`, `aquachile-hero.jpg` y `aquachile-empresa.jpg`.
+
+---
+
 ## [Dashboard, chat y fechas] — 2026-12-01
 
 ### Fixed

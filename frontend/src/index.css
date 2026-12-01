@@ -21,6 +21,13 @@
   --color-rechazo: #f0ad9d;
   --color-danger: #8a3b2e;
   --color-danger-bg: #f7e8e4;
+  --color-brand: #fe5000;
+  --color-brand-hover: #f44d00;
+  --color-brand-cta: #d94300;
+  --color-brand-blue: #425563;
+  --color-brand-blue2: #425462;
+  --color-brand-light: #f7f7f7;
+  --color-brand-soft: #fe500047;
   --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
@@ -139,6 +146,32 @@ body {
 
 #root {
   min-height: 100vh;
+}
+
+/* El sitio público usa la identidad de AquaChile; el dashboard conserva su tema. */
+.tema-publico {
+  --color-bone: #ffffff;
+  --color-paper: #ffffff;
+  --color-surface: #f7f7f7;
+  --color-linen: #f7f7f7;
+  --color-line: #dde3e8;
+  --color-pebble: #dde3e8;
+  --color-ink: #425563;
+  --color-bark: #425462;
+  --color-muted: #5b6b79;
+  --color-muted2: #6b7a86;
+  --color-mint: #fe500047;
+  --color-blush: #e8eef2;
+  --color-peach: #ffe3d6;
+  --font-sans: "PT Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "PT Sans", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+.tema-publico .titulo {
+  text-wrap: balance;
 }
 
 :focus-visible {
