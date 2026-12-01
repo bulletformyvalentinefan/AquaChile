@@ -1,6 +1,6 @@
 # Imagen del backend para k3s (arm64/amd64).
 # Bun solo instala y compila; el runtime sigue siendo Node.
-FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS base
+FROM docker.io/oven/bun:1.4.5-alpine AS base
 WORKDIR /repo
 
 # Dependencias de build (incluye TypeScript).
@@ -25,7 +25,7 @@ COPY asistente/package.json ./asistente/package.json
 RUN bun install --frozen-lockfile --production --filter backend \
   && rm -rf node_modules/.bin
 
-FROM mirror.gcr.io/library/node:22-alpine AS runtime
+FROM docker.io/library/node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
