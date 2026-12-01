@@ -6,6 +6,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Landing, filtros y conversaciones largas] — 2026-12-01
+
+### Fixed
+- La landing ya no muestra la franja global de “datos ficticios”; los formularios conservan su propio aviso.
+- El avatar de Salmi usa la silueta `pez.svg` en la landing y en el asistente interno.
+- El filtro “Con responsable” de Solicitudes ya no devuelve las que no tienen responsable.
+- “Entrevista hoy” y “Próximos 7 días” usan la fecha de `America/Santiago`, no el `current_date` UTC.
+- La UI limpia “Sin responsable” al elegir un responsable concreto y viceversa.
+- El agente mantiene una ventana de 20 mensajes de historial, recorta cada uno a 4000 caracteres y reintenta con 6 si el pod rechaza el historial.
+- Un turno fallido del asistente borra el mensaje de usuario recién creado para no acumular duplicados.
+
+### Verification
+- Tests de frontend, backend y asistente en verde.
+- Pendiente verificar en producción el filtro “Con responsable” y una conversación de más de 12 mensajes.
+
+---
+
 ## [Salmi por rol: fechas, filtros y formato] — 2026-11-30
 
 ### Fixed

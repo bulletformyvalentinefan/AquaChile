@@ -89,6 +89,8 @@ Herramientas principales:
 Reglas:
 
 - El backend revalida rol, argumentos y pertenencia; no confía en el prompt.
+- El backend manda como máximo 20 mensajes de historial (4000 caracteres por mensaje); el pod recorta al prompt. Si el pod rechaza el historial, reintenta con 6.
+- Si un turno falla antes de guardar la respuesta, el mensaje de usuario se elimina para no dejar duplicados.
 - Las propuestas expiran a los 10 minutos y se ejecutan una sola vez.
 - Cada propuesta, confirmación, cancelación y error queda en `eventos_auditoria`.
 - Cada mensaje guarda `metadata.resultados` con el JSON de las herramientas para que la UI muestre tablas y tarjetas sin parsear el texto.
