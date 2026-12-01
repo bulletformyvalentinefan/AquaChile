@@ -147,8 +147,18 @@ body {
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-bone);
+  background: var(--color-exito);
+  color: var(--color-ink);
+}
+
+::-moz-selection {
+  background: var(--color-exito);
+  color: var(--color-ink);
+}
+
+/* El foco del chat se muestra con el borde del contenedor, no con un cuadrado. */
+.chat-input:focus-visible {
+  outline: none;
 }
 
 /* Títulos largos no deben romper en dos líneas desiguales. */

@@ -218,7 +218,7 @@ export function AsistenteWidget({ modo }: { modo: ModoAsistente }) {
                 }}
                 placeholder={esPublico ? 'Escribe tu pregunta…' : 'Pregunta sobre el perfil o el panel…'}
                 aria-label="Mensaje para Salmi"
-                className="max-h-24 min-h-10 flex-1 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none hover:border-ink focus:border-ink"
+                className="chat-input max-h-24 min-h-10 flex-1 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none hover:border-ink focus:border-ink"
               />
               <button
                 type="submit"

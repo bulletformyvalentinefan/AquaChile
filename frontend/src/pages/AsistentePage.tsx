@@ -936,7 +936,7 @@ export function AsistentePage() {
                           : 'Escribe un mensaje…'
                     }
                     aria-label="Mensaje para Salmi"
-                    className="max-h-32 min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none"
+                    className="chat-input max-h-32 min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none"
                   />
                   <div className="flex items-center justify-between gap-2 px-1">
                     <span className="hidden text-[10px] text-muted2 sm:inline">
