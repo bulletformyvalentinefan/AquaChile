@@ -37,7 +37,7 @@ La validación comprueba que las 7 preguntas del perfil estén en la hoja `Pregu
 
 | Etapa del cliente | Nuestra implementación | Fase |
 |---|---|---|
-| **Etapa 1** — Al recibir Forms: crear carpeta, guardar CV, copiar plantillas por familia | API Express recibe solicitud → `sync_outbox` → worker Graph: carpeta + CV (plantillas pendientes) | Implementado (sin plantillas) |
+| **Etapa 1** — Al recibir Forms: crear carpeta, guardar CV, copiar plantillas por familia | API Express recibe solicitud → `sync_outbox` → worker Graph: carpeta + CV + pauta Excel/entrevista Word generadas (plantillas externas opcionales) | Implementado |
 | **Etapa 2** — Copilot analiza y rellena el Excel del informe por celda | VTT de Teams → contexto → LLM (JSON) → validación → Excel nuevo (cell mapping pendiente) | Implementado (parcial) |
 | **Etapa 3** — Asistente en vivo que sugiere preguntas | Asistente **pre-entrevista** en la app: CV + descriptor + pauta → 5 brechas + 5 preguntas sugeridas. No analiza audio en vivo. | Fase 4 |
 | (implicito) Estado en Planner + correo al analista | Worker Graph: bucket Planner + `sendMail` | Fase 2 |

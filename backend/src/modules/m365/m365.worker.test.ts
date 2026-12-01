@@ -225,3 +225,24 @@ describe('worker M365', () => {
     expect((await repos.m365.obtener())?.deltaLink).toBe('delta-2');
   });
 });
+
+describe('worker M365: documentos de la familia', () => {
+  it('procesa la generación de la pauta y la entrevista', async () => {
+    const repos = reposEnMemoria();
+    await repos.m365.guardar({ nombre: 'Demo', tenantDominio: 'demo.onmicrosoft.com', siteId: 's', driveId: 'd' });
+    await repos.outbox.encolar('20000000-0000-4000-8000-000000000001', 'generar_informe', {});
+    const generarDocumentosFamilia = vi.fn(async () => {});
+
+    const procesadas = await procesarLote({
+      cliente: clienteFalso(),
+      outbox: repos.outbox,
+      workspace: repos.m365,
+      guardarResultado: async () => {},
+      generarDocumentosFamilia,
+    });
+
+    expect(procesadas).toBe(1);
+    expect(generarDocumentosFamilia).toHaveBeenCalledWith('20000000-0000-4000-8000-000000000001');
+    expect(repos.outboxDatos[0].status).toBe('ok');
+  });
+});

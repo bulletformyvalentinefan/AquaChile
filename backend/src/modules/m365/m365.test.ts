@@ -364,7 +364,7 @@ describe('/api/m365', () => {
       .set(como(ANALISTA));
 
     expect(r.status).toBe(202);
-    expect(repos.outboxDatos).toHaveLength(2);
+    expect(repos.outboxDatos).toHaveLength(3);
     expect(repos.outboxDatos[0]).toMatchObject({
       operation: 'crear_carpeta_sharepoint',
       aggregateId: repos.datos[0].id,
@@ -373,6 +373,10 @@ describe('/api/m365', () => {
     expect(repos.outboxDatos[1]).toMatchObject({
       operation: 'crear_tarea_planner',
       payload: { titulo: 'Pedro Ficticio - Operador de planta', etapa: 'Evaluación Recibida' },
+    });
+    expect(repos.outboxDatos[2]).toMatchObject({
+      operation: 'generar_informe',
+      payload: {},
     });
   });
 

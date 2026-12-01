@@ -13,6 +13,7 @@ export interface DepsWorker {
   moverCv?: (solicitudId: string, cv: CvPublico) => Promise<void>;
   agendarEntrevista?: (solicitudId: string, fecha: string, hora: string, organizador?: string) => Promise<void>;
   procesarTranscripcion?: (onlineMeetingId: string, transcriptId: string) => Promise<void>;
+  generarDocumentosFamilia?: (solicitudId: string) => Promise<unknown>;
   limite?: number;
 }
 
@@ -30,6 +31,7 @@ export async function procesarLote(deps: DepsWorker): Promise<number> {
         deps.moverCv,
         deps.agendarEntrevista,
         deps.procesarTranscripcion,
+        deps.generarDocumentosFamilia,
         entrada,
       );
       await deps.outbox.marcarOk(entrada.id);
@@ -47,6 +49,7 @@ async function procesarEntrada(
   moverCv: DepsWorker['moverCv'],
   agendarEntrevista: DepsWorker['agendarEntrevista'],
   procesarTranscripcion: DepsWorker['procesarTranscripcion'],
+  generarDocumentosFamilia: DepsWorker['generarDocumentosFamilia'],
   entrada: EntradaOutbox,
 ): Promise<void> {
   if (entrada.operation === 'crear_carpeta_sharepoint') {
@@ -110,6 +113,12 @@ async function procesarEntrada(
     if (!onlineMeetingId || !transcriptId) throw new Error('Falta la reunión o la transcripción');
     if (!procesarTranscripcion) throw new Error('Falta el manejador de transcripciones');
     await procesarTranscripcion(onlineMeetingId, transcriptId);
+    return;
+  }
+
+  if (entrada.operation === 'generar_informe') {
+    if (!generarDocumentosFamilia) throw new Error('Falta el manejador para generar los documentos de la familia');
+    await generarDocumentosFamilia(entrada.aggregateId);
     return;
   }
 

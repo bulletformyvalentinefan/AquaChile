@@ -6,6 +6,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Paquete de reunión en SharePoint] — 2026-12-01
+
+### Added
+- Al aceptar una postulación o crear una solicitud se genera en la carpeta:
+  - `Pauta - <candidato> - <cargo>.xlsx` con las preguntas de la familia.
+  - `Entrevista - <candidato> - <cargo>.docx` vacío para las notas del evaluador.
+- Los documentos se registran como `informe` y `entrevista`; si ya existen, no se pisan.
+- La generación corre en el outbox con la operación `generar_informe`.
+
+### Fixed
+- La aceptación de Benjamín Bustos Lagos creó carpeta y movió el CV, pero no generó la pauta ni la entrevista.
+
+### Verification
+- Tests del servicio y del worker M365.
+- Pendiente backfill de solicitudes existentes.
+
+---
+
 ## [Landing, filtros y conversaciones largas] — 2026-12-01
 
 ### Fixed

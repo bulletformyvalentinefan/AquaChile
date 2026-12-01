@@ -1,6 +1,7 @@
 // Reglas de la integración M365: configuración, lecturas y sincronización.
 import { HttpError, noEncontrado } from '../../errores.js';
 import * as XLSX from 'xlsx';
+import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import {
   normalizarRuta,
   rangoReuniones,
@@ -74,6 +75,23 @@ function nombreArchivoSeguro(valor: string): string {
 function nombreInforme(candidato: string): string {
   const fecha = new Date().toISOString().replace(/[-:]/g, '').slice(0, 14);
   return `Informe - ${nombreArchivoSeguro(candidato)} - ${fecha}.xlsx`;
+}
+
+function fechaHoyChile(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function nombrePauta(candidato: string, cargo: string): string {
+  return `Pauta - ${nombreArchivoSeguro(candidato)} - ${nombreArchivoSeguro(cargo)}.xlsx`;
+}
+
+function nombreEntrevista(candidato: string, cargo: string): string {
+  return `Entrevista - ${nombreArchivoSeguro(candidato)} - ${nombreArchivoSeguro(cargo)}.docx`;
 }
 
 interface Evidencia {
@@ -254,7 +272,13 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const tarea = solicitud.plannerTaskId
         ? null
         : await outbox.encolar(id, 'crear_tarea_planner', { titulo, etapa: solicitud.etapaPlanner });
-      return { carpeta, tarea };
+      const actuales = await documentos.listar(id);
+      const faltanDocumentos = ['entrevista', 'informe']
+        .some((tipo) => !actuales.some((documento) => documento.tipo === tipo));
+      const documentosPendientes = faltanDocumentos
+        ? await outbox.encolar(id, 'generar_informe', {})
+        : null;
+      return { carpeta, tarea, documentos: documentosPendientes };
     },
 
     // Encola el movimiento del CV para que la aceptación no espere a SharePoint.
@@ -282,6 +306,94 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         textoExtraido: cv.textoExtraido,
         creadoPor: null,
       });
+    },
+
+    // Genera el paquete de la reunión: pauta Excel de la familia y Word vacío
+    // para las notas del evaluador. Si ya existe un documento, no lo pisa.
+    async generarDocumentosFamilia(id: string) {
+      const solicitud = await solicitudes.obtener(id);
+      if (!solicitud) throw noEncontrado('Solicitud');
+      const existentes = await documentos.listar(id);
+      const yaExiste = (tipo: 'entrevista' | 'informe') =>
+        existentes.some((documento) => documento.tipo === tipo);
+      if (yaExiste('entrevista') && yaExiste('informe')) return { creados: [] as string[] };
+
+      const { workspace, folderId } = await carpetaDe(id);
+      const creados: string[] = [];
+      const mimeXlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const mimeDocx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      if (!yaExiste('informe')) {
+        const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
+        const filas: (string | number)[][] = [
+          ['Pauta de entrevista psicolaboral'],
+          ['Candidato', solicitud.candidatoNombre],
+          ['Cargo', solicitud.cargo],
+          ['Familia', solicitud.familia],
+          ['Fecha', fechaHoyChile()],
+          ['Evaluador', solicitud.responsableNombre ?? 'Sin asignar'],
+          [],
+          ['Preguntas de entrevista', 'Notas'],
+          ...preguntas.map((pregunta) => [pregunta, '']),
+        ];
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), 'Pauta');
+        const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+        const nombre = nombrePauta(solicitud.candidatoNombre, solicitud.cargo);
+        const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeXlsx);
+        await documentos.guardar({
+          solicitudId: id,
+          tipo: 'informe',
+          nombreOriginal: nombre,
+          mime: mimeXlsx,
+          bytes: buffer.length,
+          url: item.url,
+          proveedor: 'sharepoint',
+          itemId: item.id,
+          textoExtraido: null,
+          creadoPor: null,
+        });
+        creados.push('informe');
+      }
+
+      if (!yaExiste('entrevista')) {
+        const doc = new Document({
+          sections: [{
+            properties: {},
+            children: [
+              new Paragraph({ text: 'Entrevista psicolaboral', heading: HeadingLevel.HEADING_1 }),
+              new Paragraph({
+                children: [new TextRun({ text: `Candidato: ${solicitud.candidatoNombre}`, bold: true })],
+              }),
+              new Paragraph({ text: `Cargo: ${solicitud.cargo}` }),
+              new Paragraph({ text: `Familia: ${solicitud.familia}` }),
+              new Paragraph({ text: `Fecha: ${fechaHoyChile()}` }),
+              new Paragraph({ text: `Evaluador: ${solicitud.responsableNombre ?? 'Sin asignar'}` }),
+              new Paragraph({ text: '' }),
+              new Paragraph({ text: 'Notas de entrevista', heading: HeadingLevel.HEADING_2 }),
+              ...Array.from({ length: 18 }, () => new Paragraph({ text: '' })),
+            ],
+          }],
+        });
+        const buffer = await Packer.toBuffer(doc);
+        const nombre = nombreEntrevista(solicitud.candidatoNombre, solicitud.cargo);
+        const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeDocx);
+        await documentos.guardar({
+          solicitudId: id,
+          tipo: 'entrevista',
+          nombreOriginal: nombre,
+          mime: mimeDocx,
+          bytes: buffer.length,
+          url: item.url,
+          proveedor: 'sharepoint',
+          itemId: item.id,
+          textoExtraido: null,
+          creadoPor: null,
+        });
+        creados.push('entrevista');
+      }
+
+      return { creados };
     },
 
     async reconciliar() {

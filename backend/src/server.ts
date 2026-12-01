@@ -160,6 +160,7 @@ const intervaloWorker = setInterval(() => {
     },
     procesarTranscripcion: (meetingId, transcriptId) =>
       servicioM365.procesarTranscripcionNotificada(meetingId, transcriptId),
+    generarDocumentosFamilia: (id) => servicioM365.generarDocumentosFamilia(id),
   }).catch((error) => console.error('Worker M365:', error instanceof Error ? error.message : error));
 }, 5_000);
 intervaloWorker.unref();

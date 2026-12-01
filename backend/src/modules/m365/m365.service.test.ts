@@ -108,3 +108,31 @@ describe('servicio M365: operaciones del worker', () => {
     expect(repos.datos[0].transcriptText).toContain('WEBVTT');
   });
 });
+
+describe('servicio M365: documentos de la familia', () => {
+  it('genera la pauta Excel y la entrevista Word sin pisar documentos existentes', async () => {
+    const { repos, servicio } = montar([
+      solicitud({
+        sharepointFolderId: 'f1',
+        candidatoNombre: 'Pedro Ficticio',
+        cargo: 'Operador de planta',
+        familia: 'Operativo',
+        responsableNombre: 'Elena Evaluadora',
+      }),
+    ]);
+    await repos.m365.guardar(WORKSPACE);
+    const id = repos.datos[0].id;
+
+    const primera = await servicio.generarDocumentosFamilia(id);
+    expect(primera.creados).toEqual(['informe', 'entrevista']);
+
+    const docs = repos.documentosDatos.filter((documento) => documento.solicitudId === id);
+    expect(docs.map((documento) => documento.tipo).sort()).toEqual(['entrevista', 'informe']);
+    expect(docs.find((documento) => documento.tipo === 'informe')?.nombreOriginal)
+      .toMatch(/^Pauta - Pedro Ficticio - Operador de planta\.xlsx$/);
+    expect(docs.find((documento) => documento.tipo === 'entrevista')?.nombreOriginal)
+      .toMatch(/^Entrevista - Pedro Ficticio - Operador de planta\.docx$/);
+
+    expect((await servicio.generarDocumentosFamilia(id)).creados).toEqual([]);
+  });
+});
