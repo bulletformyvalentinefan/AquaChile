@@ -15,9 +15,7 @@ const esquema = z.object({
   LLM_CADENA: z
     .string()
     .trim()
-    .default(
-      'openrouter:google/gemma-4-26b-a4b-it:free,openrouter:dots-studio/dots-3-note-preview:free,openrouter:xingchen-agi/xing4.0-29b-a4b:free',
-    ),
+    .default('opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini'),
   GROQ_BASE_URL: z.string().trim().url().default('https://api.groq.com/openai/v1'),
   OPENROUTER_BASE_URL: z.string().trim().url().default('https://openrouter.ai/api/v1'),
   OPENROUTER_SITE_URL: z.string().trim().default('https://aquachile.plop.blog'),
@@ -60,6 +58,10 @@ const entorno = resultado.data;
 
 if (entorno.NODE_ENV === 'production' && !entorno.ASISTENTE_INTERNAL_TOKEN) {
   throw new Error('Falta ASISTENTE_INTERNAL_TOKEN: es obligatorio en producción.');
+}
+
+if (entorno.NODE_ENV === 'production' && entorno.ASISTENTE_INTERNAL_TOKEN.length < 32) {
+  throw new Error('ASISTENTE_INTERNAL_TOKEN debe tener al menos 32 caracteres en producción.');
 }
 
 export const config = {

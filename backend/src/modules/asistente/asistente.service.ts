@@ -428,9 +428,11 @@ export function crearServicioAsistente({
   auditoria,
   avisos,
 }: Deps) {
-  function puedeVerSolicitud(usuario: Usuario | undefined, solicitud: Solicitud): boolean {
+  async function puedeVerSolicitud(usuario: Usuario | undefined, solicitud: Solicitud): Promise<boolean> {
     if (!usuario) return true;
-    return usuario.rol !== 'evaluador' || solicitud.responsableId === usuario.id;
+    if (usuario.rol === 'evaluador') return solicitud.responsableId === usuario.id;
+    if (usuario.rol === 'jefatura') return solicitudes.esDeJefatura(solicitud.id, usuario.id);
+    return true;
   }
 
   async function resolverContexto(datos: {
@@ -447,7 +449,7 @@ export function crearServicioAsistente({
 
     if (datos.solicitudId) {
       const solicitud = await solicitudes.obtener(datos.solicitudId);
-      if (!solicitud || !puedeVerSolicitud(usuario, solicitud)) throw noEncontrado('Solicitud');
+      if (!solicitud || !(await puedeVerSolicitud(usuario, solicitud))) throw noEncontrado('Solicitud');
       const { perfil, archivos } = await perfilDeSolicitud(solicitud, documentos);
       return {
         tipo: 'solicitud',
@@ -472,8 +474,10 @@ export function crearServicioAsistente({
 
     if (datos.candidatoId) {
       let solicitud = await solicitudes.obtenerUltimaPorCandidato(datos.candidatoId);
-      if (usuario?.rol === 'evaluador') {
-        const propias = await solicitudes.listar({ responsableId: usuario.id, limit: 500 });
+      if (usuario?.rol === 'evaluador' || usuario?.rol === 'jefatura') {
+        const propias = usuario.rol === 'evaluador'
+          ? await solicitudes.listar({ responsableId: usuario.id, limit: 500 })
+          : await solicitudes.listar({ jefaturaId: usuario.id, limit: 500 });
         solicitud = propias.find((s) => s.candidatoId === datos.candidatoId) ?? null;
         if (!solicitud) throw noEncontrado('Candidato');
       }

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, CANDIDATO, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, CANDIDATO, JEFATURA, como, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 
 const SOLICITUD = '20000000-0000-4000-8000-000000000003';
@@ -71,6 +71,24 @@ describe('asistente interno', () => {
 
     expect(r.status).toBe(200);
     expect(llamadas[0].perfil?.cvTexto).toHaveLength(30000);
+  });
+
+  it('no expone a jefatura una solicitud de otra área', async () => {
+    const { cliente } = crearCliente();
+    const repos = reposEnMemoria([solicitud({ id: SOLICITUD, cargo: 'Técnico de mantención', estado: 'En proceso' })]);
+    const r = await request(crearApp(repos, { asistente: cliente }))
+      .post('/api/asistente/chat').set(como(JEFATURA)).send({ mensaje: 'Resume', solicitudId: SOLICITUD });
+    expect(r.status).toBe(404);
+  });
+
+  it('permite a jefatura ver una solicitud de su cargo', async () => {
+    const { cliente, llamadas } = crearCliente();
+    const repos = reposEnMemoria([solicitud({ id: SOLICITUD, cargo: 'Operador de planta', estado: 'En proceso' })]);
+    repos.requisiciones.push({ solicitanteId: JEFATURA.id, cargo: 'Operador de planta' } as never);
+    const r = await request(crearApp(repos, { asistente: cliente }))
+      .post('/api/asistente/chat').set(como(JEFATURA)).send({ mensaje: 'Resume', solicitudId: SOLICITUD });
+    expect(r.status).toBe(200);
+    expect(llamadas).toHaveLength(1);
   });
 
   it('responde en modo general sin enviar perfil', async () => {

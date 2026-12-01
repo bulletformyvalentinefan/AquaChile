@@ -195,7 +195,7 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
     async crear(d) {
       const [{ id }] = await consultar<{ id: string }>(
         `insert into solicitudes (candidato_id, cargo, familia, fecha_solicitud, responsable_id, observaciones)
-         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6) returning id`,
+         values ($1, $2, $3, coalesce($4::date, (now() at time zone 'America/Santiago')::date), $5, $6) returning id`,
         [d.candidatoId, d.cargo, d.familia, d.fechaSolicitud ?? null, d.responsableId ?? null, d.observaciones],
       );
       return (await repo.obtener(id))!;

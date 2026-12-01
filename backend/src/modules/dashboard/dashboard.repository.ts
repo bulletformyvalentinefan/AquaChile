@@ -17,11 +17,11 @@ export interface RepoDashboard {
 const OPERACION = `
   select
     (select count(*) from postulaciones
-      where estado = 'Pendiente' and creado_en >= current_date)::int as "nuevasPostulaciones",
+      where estado = 'Pendiente' and creado_en >= (now() at time zone 'America/Santiago')::date)::int as "nuevasPostulaciones",
     (select count(*) from solicitudes
       where estado <> 'Finalizada' and responsable_id is null)::int as "sinResponsable",
     (select count(*) from solicitudes
-      where estado <> 'Finalizada' and fecha_entrevista = current_date)::int as "entrevistasHoy",
+      where estado <> 'Finalizada' and fecha_entrevista = (now() at time zone 'America/Santiago')::date)::int as "entrevistasHoy",
     (select count(*) from solicitudes
       where estado <> 'Finalizada' and actualizado_en < now() - interval '7 days')::int as "estancadas"`;
 
@@ -35,10 +35,10 @@ const ASIGNADO = `
         ))::int as "evaluacionesPendientes",
     (select count(*) from solicitudes s
       where s.responsable_id = $1 and s.estado <> 'Finalizada'
-        and s.fecha_entrevista = current_date)::int as "entrevistasHoy",
+        and s.fecha_entrevista = (now() at time zone 'America/Santiago')::date)::int as "entrevistasHoy",
     (select count(*) from solicitudes s
       where s.responsable_id = $1 and s.estado <> 'Finalizada'
-        and s.fecha_entrevista between current_date and current_date + 7
+        and s.fecha_entrevista between (now() at time zone 'America/Santiago')::date and (now() at time zone 'America/Santiago')::date + 7
         and s.confirmacion = 'pendiente')::int as "confirmacionesPendientes",
     (select count(*) from solicitudes s
       where s.responsable_id = $1 and s.estado <> 'Finalizada'
@@ -53,7 +53,7 @@ const AGENDA = `
     join candidatos c on c.id = s.candidato_id
    where s.responsable_id = $1
      and s.estado <> 'Finalizada'
-     and s.fecha_entrevista >= current_date
+     and s.fecha_entrevista >= (now() at time zone 'America/Santiago')::date
    order by s.fecha_entrevista, s.hora_entrevista nulls last, s.id
    limit 5`;
 
@@ -70,7 +70,7 @@ const MIS_REQUISICIONES = `
          (select count(*) from postulaciones p
            where p.requisicion_id = r.id
              and p.estado = 'Pendiente'
-             and p.creado_en >= current_date)::int as "postulacionesNuevas"
+             and p.creado_en >= (now() at time zone 'America/Santiago')::date)::int as "postulacionesNuevas"
     from requisiciones r
    where r.solicitante_id = $1
    order by r.creado_en desc, r.id desc
@@ -82,7 +82,7 @@ const POSTULACIONES_JEFATURA = `
     join requisiciones r on r.id = p.requisicion_id
    where r.solicitante_id = $1
      and p.estado = 'Pendiente'
-     and p.creado_en >= current_date`;
+     and p.creado_en >= (now() at time zone 'America/Santiago')::date`;
 
 const CARGOS_JEFATURA = `
   select p.cargo, count(*)::int as total
@@ -90,7 +90,7 @@ const CARGOS_JEFATURA = `
     join requisiciones r on r.id = p.requisicion_id
    where r.solicitante_id = $1
      and p.estado = 'Pendiente'
-     and p.creado_en >= current_date
+     and p.creado_en >= (now() at time zone 'America/Santiago')::date
    group by p.cargo
    order by total desc, p.cargo
    limit 3`;

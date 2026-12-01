@@ -29,6 +29,20 @@ describe('generar', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('pasa al siguiente proveedor si la respuesta se corta por longitud', async () => {
+    const cortada = new Response(JSON.stringify({
+      choices: [{ message: { content: 'parcial' }, finish_reason: 'length' }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const fetchImpl = vi.fn().mockResolvedValueOnce(cortada).mockResolvedValueOnce(respuesta('completa'));
+    const r = await generar(mensajes, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      cadena: 'groq:a,openrouter:b',
+      claves: { groq: 'g', openrouter: 'o' },
+    });
+    expect(r).toEqual({ texto: 'completa', modelo: 'openrouter:b' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('usa el segundo proveedor cuando el primero devuelve 429', async () => {
     const fetchImpl = vi.fn().mockResolvedValueOnce(new Response('', { status: 429 })).mockResolvedValueOnce(respuesta('respaldo'));
     const r = await generar(mensajes, { fetchImpl: fetchImpl as unknown as typeof fetch, cadena: 'groq:a,openrouter:b', claves: { groq: 'g', openrouter: 'o' } });

@@ -13,4 +13,5 @@ globalThis.ResizeObserver ??= ResizeObserverFalso as unknown as typeof ResizeObs
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });

@@ -708,50 +708,56 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     async crearReunionEntrevista(id: string, fecha: string, hora: string, organizador?: string) {
       const solicitud = await solicitudes.obtener(id);
       if (!solicitud) throw noEncontrado('Solicitud');
-      if (solicitud.joinWebUrl) return;
       const candidato = await candidatos.obtener(solicitud.candidatoId);
       if (!candidato) throw noEncontrado('Candidato');
 
-      const workspace = await exigirWorkspace();
-      const fin = finEntrevista(fecha, hora);
-      const datosReunion = {
-        asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
-        inicio: `${fecha}T${hora}:00`,
-        fin: `${fin.fecha}T${fin.hora}:00`,
-        // Brevo manda la invitación .ics al candidato; Graph solo crea la
-        // reunión para no duplicar la invitación en su calendario.
-        invitados: [] as string[],
-      };
-      let reunion;
-      try {
-        reunion = await cliente.crearReunion(workspace, { ...datosReunion, organizador });
-      } catch (error) {
-        // Si el buzón del usuario que movió la tarjeta no está habilitado en Graph,
-        // se usa el organizador configurado para no bloquear la entrevista.
-        if (!organizador) throw error;
-        reunion = await cliente.crearReunion(workspace, datosReunion);
-      }
-
-      let onlineMeetingId = reunion.id;
-      if (reunion.joinUrl) {
+      // Si la reunión ya existe, se reintentan solo los pasos posteriores
+      // (Planner, sincronización y correos) sin crear otra reunión.
+      let joinWebUrl = solicitud.joinWebUrl;
+      if (!joinWebUrl) {
+        const workspace = await exigirWorkspace();
+        const fin = finEntrevista(fecha, hora);
+        const datosReunion = {
+          asunto: `Entrevista - ${solicitud.candidatoNombre} - ${solicitud.cargo}`,
+          inicio: `${fecha}T${hora}:00`,
+          fin: `${fin.fecha}T${fin.hora}:00`,
+          // Brevo manda la invitación .ics al candidato; Graph solo crea la
+          // reunión para no duplicar la invitación en su calendario.
+          invitados: [] as string[],
+        };
+        let reunion;
         try {
-          onlineMeetingId = await cliente.obtenerOnlineMeetingId(workspace, reunion.joinUrl);
-          await cliente.actualizarReunionOnline(workspace, onlineMeetingId, {
-            allowRecording: true,
-            allowTranscription: true,
-            recordAutomatically: true,
-          }, reunion.joinUrl);
+          reunion = await cliente.crearReunion(workspace, { ...datosReunion, organizador });
         } catch (error) {
-          console.warn('No se pudo configurar grabación/transcripción automática:', error instanceof Error ? error.message : error);
+          // Si el buzón del usuario que movió la tarjeta no está habilitado en Graph,
+          // se usa el organizador configurado para no bloquear la entrevista.
+          if (!organizador) throw error;
+          reunion = await cliente.crearReunion(workspace, datosReunion);
         }
+
+        let onlineMeetingId = reunion.id;
+        if (reunion.joinUrl) {
+          try {
+            onlineMeetingId = await cliente.obtenerOnlineMeetingId(workspace, reunion.joinUrl);
+            await cliente.actualizarReunionOnline(workspace, onlineMeetingId, {
+              allowRecording: true,
+              allowTranscription: true,
+              recordAutomatically: true,
+            }, reunion.joinUrl);
+          } catch (error) {
+            console.warn('No se pudo configurar grabación/transcripción automática:', error instanceof Error ? error.message : error);
+          }
+        }
+
+        await solicitudes.marcarReunion(id, {
+          fechaEntrevista: fecha,
+          horaEntrevista: hora,
+          teamsMeetingId: onlineMeetingId,
+          joinWebUrl: reunion.joinUrl,
+        });
+        joinWebUrl = reunion.joinUrl;
       }
 
-      await solicitudes.marcarReunion(id, {
-        fechaEntrevista: fecha,
-        horaEntrevista: hora,
-        teamsMeetingId: onlineMeetingId,
-        joinWebUrl: reunion.joinUrl,
-      });
       await this.moverTareaPlanner(id, 'Entrevista Agendada');
       await this.sincronizarSolicitud(id);
 
@@ -770,7 +776,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
             cargo: solicitud.cargo,
             fecha,
             hora,
-            enlace: reunion.joinUrl,
+            enlace: joinWebUrl,
             responsable: responsable?.nombre,
           },
           metadata: {
@@ -781,8 +787,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
               fecha,
               hora,
               resumen: `Entrevista AquaChile · ${solicitud.cargo}`,
-              descripcion: `Entrevista para el cargo ${solicitud.cargo}.${reunion.joinUrl ? `\nEnlace: ${reunion.joinUrl}` : ''}`,
-              ubicacion: reunion.joinUrl,
+              descripcion: `Entrevista para el cargo ${solicitud.cargo}.${joinWebUrl ? `\nEnlace: ${joinWebUrl}` : ''}`,
+              ubicacion: joinWebUrl,
               asistente: candidato.correo,
               organizador: organizadorCorreo,
             }),
@@ -799,7 +805,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
               cargo: solicitud.cargo,
               fecha,
               hora,
-              enlace: reunion.joinUrl,
+              enlace: joinWebUrl,
               responsable: responsable.nombre,
             },
             metadata: {
@@ -809,8 +815,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
                 fecha,
                 hora,
                 resumen: `Entrevista AquaChile · ${solicitud.cargo}`,
-                descripcion: `Entrevista con ${candidato.nombre} para el cargo ${solicitud.cargo}.${reunion.joinUrl ? `\nEnlace: ${reunion.joinUrl}` : ''}`,
-                ubicacion: reunion.joinUrl,
+                descripcion: `Entrevista con ${candidato.nombre} para el cargo ${solicitud.cargo}.${joinWebUrl ? `\nEnlace: ${joinWebUrl}` : ''}`,
+                ubicacion: joinWebUrl,
                 asistente: responsable.correo,
                 organizador: organizadorCorreo,
               }),
@@ -819,7 +825,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         }
       }
 
-      return { solicitud: await solicitudes.obtener(id), joinWebUrl: reunion.joinUrl };
+      return { solicitud: await solicitudes.obtener(id), joinWebUrl: joinWebUrl };
     },
 
     // Mueve el evento de Teams cuando el analista cambia la fecha en Planner.

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Button, capitalizar, toneEstado } from './ui';
+import { Button, CardTitle, capitalizar, toneEstado } from './ui';
 
 describe('capitalizar', () => {
   it('deja el estado visible con mayúscula inicial', () => {
@@ -16,6 +16,13 @@ describe('toneEstado', () => {
     expect(toneEstado('Finalizada')).toBe('exito');
     expect(toneEstado('rechazada')).toBe('rechazo');
     expect(toneEstado('borrador')).toBe('neutral');
+  });
+});
+
+describe('CardTitle', () => {
+  it('muestra la descripción de la tarjeta', () => {
+    render(<CardTitle title="Documentos" description="Lo que debe estar cargado antes de cerrar." />);
+    expect(screen.getByText('Lo que debe estar cargado antes de cerrar.')).toBeInTheDocument();
   });
 });
 

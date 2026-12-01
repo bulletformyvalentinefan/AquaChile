@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, EVALUADORA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
 const cuerpo = (solicitudId: string, extra: object = {}) => ({ solicitudId, resultado: 'Recomendado', estado: 'Borrador', ...extra });
 
@@ -27,6 +27,25 @@ describe('evaluaciones', () => {
     expect(r.status).toBe(200);
     expect(r.body).toHaveLength(1);
     expect(r.body[0].solicitudId).toBe(repos.datos[0].id);
+  });
+
+  it('acota las evaluaciones de jefatura a sus cargos', async () => {
+    const propia = solicitud({ id: '20000000-0000-4000-8000-000000000101', cargo: 'Operador de planta', estado: 'En proceso', responsableId: EVALUADORA.id });
+    const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000102', cargo: 'Analista de datos', estado: 'En proceso', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([propia, ajena]);
+    repos.requisiciones.push({ solicitanteId: JEFATURA.id, cargo: 'Operador de planta' } as never);
+    repos.evaluacionesDatos.push(
+      evaluacion({ solicitudId: propia.id }),
+      evaluacion({ id: '30000000-0000-4000-8000-000000000102', solicitudId: ajena.id }),
+    );
+
+    const r = await request(crearApp(repos)).get('/api/evaluaciones').set(como(JEFATURA));
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveLength(1);
+    expect(r.body[0].solicitudId).toBe(propia.id);
+
+    const otra = await request(crearApp(repos)).get(`/api/evaluaciones?solicitudId=${ajena.id}`).set(como(JEFATURA));
+    expect(otra.status).toBe(404);
   });
 
   it('solo permite evaluar una solicitud En proceso', async () => {

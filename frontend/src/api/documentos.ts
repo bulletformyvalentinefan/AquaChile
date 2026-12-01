@@ -35,7 +35,10 @@ export const apiDocumentos = {
     const a = document.createElement('a');
     a.href = url;
     a.download = documento.nombreOriginal;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Algunos navegadores cancelan la descarga si el blob se revoca de inmediato.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 };

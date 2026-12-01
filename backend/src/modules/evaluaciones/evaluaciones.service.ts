@@ -50,6 +50,9 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
   async function exigirAcceso(usuario: Usuario | undefined, solicitud: Solicitud | null): Promise<void> {
     if (!solicitud) throw noEncontrado('Solicitud');
     if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Evaluación');
+    if (usuario?.rol === 'jefatura' && !(await solicitudes.esDeJefatura(solicitud.id, usuario.id))) {
+      throw noEncontrado('Evaluación');
+    }
   }
 
   function sinObservaciones(evaluacion: Evaluacion, usuario?: Usuario): Evaluacion {
@@ -89,6 +92,9 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
       }
       if (usuario?.rol === 'evaluador') {
         return (await evaluaciones.listarPorResponsable(usuario.id)).map((e) => sinObservaciones(e, usuario));
+      }
+      if (usuario?.rol === 'jefatura') {
+        return (await evaluaciones.listarPorJefatura(usuario.id)).map((e) => sinObservaciones(e, usuario));
       }
       return (await evaluaciones.listar()).map((e) => sinObservaciones(e, usuario));
     },

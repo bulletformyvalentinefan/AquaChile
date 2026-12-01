@@ -38,5 +38,5 @@ process.on('unhandledRejection', (motivo) => {
 
 process.on('uncaughtException', (error) => {
   console.error('Excepción no controlada:', error);
-  cerrar('uncaughtException');
+  process.exit(1);
 });

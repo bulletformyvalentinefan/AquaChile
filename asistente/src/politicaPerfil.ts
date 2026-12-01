@@ -12,7 +12,7 @@ const RE_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
 
 // Líneas que empiezan con un identificador numérico (RUT, fono, ID).
 // No confundir con "3 años de experiencia", que sí se conserva.
-const RE_LINEA_IDENTIFICADOR = /^\s*\d{5,}[\d.\-kK]*\s*[:.-]\s*/;
+const RE_LINEA_IDENTIFICADOR = /^\s*\d{5,}[\d.\-kK]*\s*[:.-]\s*/m;
 
 // Campos que no deben llegar al modelo.
 const RE_CAMPO_SENSIBLE =

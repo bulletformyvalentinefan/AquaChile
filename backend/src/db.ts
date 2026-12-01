@@ -50,7 +50,13 @@ function obtenerPool(): pg.Pool {
   if (!config.databaseUrl) {
     throw new HttpError(503, 'La base de datos no está configurada (falta DATABASE_URL)');
   }
-  pool ??= new pg.Pool(opcionesConexion(config.databaseUrl));
+  if (!pool) {
+    pool = new pg.Pool(opcionesConexion(config.databaseUrl));
+    // Sin este listener, un error de un cliente idle puede terminar el proceso.
+    pool.on('error', (error) => {
+      console.error('Error inesperado del pool PostgreSQL:', error.message);
+    });
+  }
   return pool;
 }
 

@@ -10,7 +10,7 @@ data:
   # Cadena de modelos: proveedor:modelo, en orden de intento.
   # OpenCode Go es el principal (DeepSeek V4.1 Flash 1017). OpenRouter queda como
   # respaldo; sus modelos consecutivos se envían como model + models.
-  LLM_CADENA: "opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini,openrouter:google/gemma-4-26b-a4b-it:free"
+  LLM_CADENA: "opencode:deepseek-v4.1-flash,openrouter:openai/gpt-4o-mini"
   OPENCODE_BASE_URL: "https://opencode.ai/inference/go/openai/v1"
   OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
   OPENROUTER_SITE_URL: "https://aquachile.plop.blog"

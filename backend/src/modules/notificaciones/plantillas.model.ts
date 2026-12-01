@@ -44,7 +44,7 @@ export const PLANTILLAS_EDITABLES = [
     ejemplo: 'Hola {{nombre}},\n\nEl informe del proceso para {{cargo}} fue enviado a la jefatura.',
   },
   {
-    clave: 'solicitud_datos',
+    clave: 'informacion_adicional',
     nombre: 'Solicitud de antecedentes',
     variables: ['nombre', 'cargo', 'detalle', 'documentos'],
     ejemplo: 'Hola {{nombre}},\n\nNecesitamos más antecedentes para {{cargo}}.\n{{detalle}}',

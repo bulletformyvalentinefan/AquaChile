@@ -212,4 +212,13 @@ describe('filtros de preselección', () => {
       .send({ ...nueva, requisicionId: requisicion.id, respuestasFiltro: {} });
     expect(r.status).toBe(400);
   });
+
+  it('ignora el filtro ATS que intente imponer el formulario público', async () => {
+    const repos = reposEnMemoria();
+    const r = await request(await appConM365(repos))
+      .post('/api/public/postulaciones')
+      .send({ ...nueva, filtroEstado: 'cumple' });
+    expect(r.status).toBe(201);
+    expect(repos.postulacionesDatos[0]).toMatchObject({ filtroEstado: 'pendiente' });
+  });
 });

@@ -361,6 +361,13 @@ export function reposEnMemoria(
       listar: async (solicitudId) => evaluacionesDatos.filter((e) => !solicitudId || e.solicitudId === solicitudId),
       listarPorResponsable: async (responsableId) =>
         evaluacionesDatos.filter((e) => datos.find((s) => s.id === e.solicitudId)?.responsableId === responsableId),
+      listarPorJefatura: async (jefaturaId) =>
+        evaluacionesDatos.filter((e) => {
+          const s = datos.find((x) => x.id === e.solicitudId);
+          return Boolean(s && requisiciones.some((r) =>
+            r.solicitanteId === jefaturaId && r.cargo.trim().toLowerCase() === s.cargo.trim().toLowerCase(),
+          ));
+        }),
       obtener: async (id) => evaluacionesDatos.find((e) => e.id === id) ?? null,
       async crear(d: NuevaEvaluacion) {
         nEvaluacion += 1;
@@ -727,11 +734,11 @@ export function reposEnMemoria(
       },
       async reintentar(id: string) {
         const mensaje = mensajesCola.find((m) => m.id === id);
-        if (mensaje) {
-          mensaje.estado = 'pendiente';
-          mensaje.intentos = 0;
-          mensaje.ultimoError = null;
-        }
+        if (!mensaje || mensaje.estado !== 'error') return false;
+        mensaje.estado = 'pendiente';
+        mensaje.intentos = 0;
+        mensaje.ultimoError = null;
+        return true;
       },
       async enviadosHoy() {
         return mensajesCola.filter((m) => m.estado === 'enviado').length;

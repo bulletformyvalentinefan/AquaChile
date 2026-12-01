@@ -71,7 +71,7 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByText(/Para finalizar la solicitud/)).not.toBeInTheDocument();
   });
 
-  it('guarda responsable y observaciones', async () => {
+  it('guarda solo el responsable cuando no cambian las observaciones', async () => {
     api.obtener.mockResolvedValue(solicitud());
     api.actualizar.mockResolvedValue(solicitud({ responsableNombre: EVALUADORA.nombre }));
     renderEn(<SolicitudDetallePage />, ruta);
@@ -79,7 +79,7 @@ describe('SolicitudDetallePage', () => {
     await screen.findByRole('option', { name: 'Elena Evaluadora' });
     await u.selectOptions(screen.getByLabelText('Responsable'), EVALUADORA.id);
     await u.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-    await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('s1', { responsableId: EVALUADORA.id, observaciones: '' }));
+    await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('s1', { responsableId: EVALUADORA.id }));
   });
 
   it('marca la etapa actual y el avance del proceso', async () => {

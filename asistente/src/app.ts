@@ -1,4 +1,5 @@
 // Aplicación Express del pod interno. El único consumidor es aquachile-api.
+import { timingSafeEqual } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config, llmConfigurado } from './config.js';
@@ -120,8 +121,9 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
 
   app.post('/chat', async (req, res) => {
     if (tokenInterno) {
-      const autorizacion = req.get('authorization') ?? '';
-      if (autorizacion !== `Bearer ${tokenInterno}`) {
+      const esperado = Buffer.from(`Bearer ${tokenInterno}`);
+      const recibido = Buffer.from(req.get('authorization') ?? '');
+      if (recibido.length !== esperado.length || !timingSafeEqual(recibido, esperado)) {
         res.status(401).json({ error: 'Token interno inválido' });
         return;
       }
@@ -157,7 +159,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
           identidad: datos.identidad,
           contexto: datos.contexto,
           recordatorios: datos.recordatorios,
-          maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 20),
+          maxHistorialTurnos: config.maxHistorialTurnos,
           maxContextChars: config.maxContextChars,
         })
       : construirMensajes({
@@ -221,7 +223,11 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
     res.status(404).json({ error: 'Ruta no encontrada' });
   });
 
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: 'Datos inválidos', campos: error.issues });
       return;
@@ -230,7 +236,12 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
       res.status(413).json({ error: 'La petición es demasiado grande' });
       return;
     }
-    console.error(error);
+    // body-parser adjunta el cuerpo crudo en `error.body`; nunca se loguea.
+    if (typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido' });
+      return;
+    }
+    console.error(error instanceof Error ? (error.stack ?? error.message) : error);
     res.status(500).json({ error: 'Error interno del asistente' });
   });
 
