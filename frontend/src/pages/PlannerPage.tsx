@@ -17,7 +17,7 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Chip, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Chip, Dato, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { enlaceGoogleCalendar } from '../lib/enlaces';
@@ -421,17 +421,25 @@ function DetalleDrawer({
           <Button sm variant="ghost" onClick={cerrar}>Cerrar</Button>
         </div>
 
-        <div className="mt-5 grid gap-3 text-[13px] sm:grid-cols-2">
-          <p><span className="text-muted">Etapa:</span> {tarea.etapaPlanner}</p>
-          <p><span className="text-muted">Responsable:</span> {tarea.responsableNombre ?? 'Sin asignar'}</p>
-          <p><span className="text-muted">Entrevista:</span> {tarea.fechaEntrevista ? `${tarea.fechaEntrevista} ${tarea.horaEntrevista ?? ''}` : 'Por agendar'}</p>
-          <p><span className="text-muted">Transcripción:</span> {tarea.transcriptStatus}</p>
-          <p><span className="text-muted">Informe IA:</span> {tarea.informeIaEstado}</p>
-          <p>
-            <span className="text-muted">SharePoint:</span>{' '}
-            {tarea.sharepointFolderUrl ? <a className="underline" href={tarea.sharepointFolderUrl} target="_blank" rel="noreferrer">Abrir carpeta</a> : 'Pendiente'}
-          </p>
-        </div>
+        <dl className="mt-5 grid gap-3 text-[13px] sm:grid-cols-2">
+          <Dato label="Etapa">{tarea.etapaPlanner}</Dato>
+          <Dato label="Responsable">{tarea.responsableNombre ?? 'Sin asignar'}</Dato>
+          <Dato label="Entrevista">
+            {tarea.fechaEntrevista ? `${tarea.fechaEntrevista} ${tarea.horaEntrevista ?? ''}` : 'Por agendar'}
+          </Dato>
+          <Dato label="Carpeta">
+            {tarea.sharepointFolderUrl ? (
+              <a
+                className="inline-flex h-8 items-center rounded-lg border border-line px-2.5 text-[12px] font-medium transition hover:bg-surface"
+                href={tarea.sharepointFolderUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Abrir carpeta
+              </a>
+            ) : 'Pendiente'}
+          </Dato>
+        </dl>
 
         <div className="mt-4 border-t border-line pt-4">
           <p className="text-[12px] font-medium text-ink">Mover etapa</p>
@@ -468,7 +476,16 @@ function DetalleDrawer({
               {documentos.map((d: Documento) => (
                 <li key={d.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0">
                   <span>{d.nombreOriginal}</span>
-                  {d.url ? <a className="underline" href={d.url} target="_blank" rel="noreferrer">Abrir</a> : null}
+                  {d.url ? (
+                    <a
+                      className="inline-flex h-7 items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface"
+                      href={d.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Abrir
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>

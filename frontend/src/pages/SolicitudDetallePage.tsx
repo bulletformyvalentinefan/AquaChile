@@ -155,30 +155,18 @@ export function SolicitudDetallePage() {
             <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} onCambio={recargarDocumentos} />
             <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
               <Card>
-                <CardTitle title="Evaluación" description="Resultado profesional y cierre del proceso." />
+                <CardTitle title="Evaluación" />
                 {s.estado === 'Finalizada' ? (
-                  <>
-                    <p className="text-[13px] leading-relaxed text-muted">
-                      El proceso está cerrado y el informe fue enviado. La evaluación queda disponible para consulta.
-                    </p>
-                    <Button sm variant="ghost" className="mt-4" onClick={() => setPestana('evaluacion')}>
-                      Ver evaluación
-                    </Button>
-                  </>
+                  <Button sm variant="ghost" onClick={() => setPestana('evaluacion')}>
+                    Ver evaluación
+                  </Button>
                 ) : s.estado === 'Pendiente' ? (
-                  <p className="text-[13px] leading-relaxed text-muted">
-                    La evaluación se habilita cuando la solicitud pasa a <b className="font-medium text-ink">En proceso</b>. El cambio está disponible en el bloque Proceso.
-                  </p>
+                  <Chip tone="neutral">Se habilita al iniciar</Chip>
                 ) : (
-                  <>
-                    <p className="text-[13px] leading-relaxed text-muted">
-                      Registra el resultado y guarda la evaluación como <b className="font-medium text-ink">Completada</b>; el proceso cierra al marcar el informe como enviado.
-                    </p>
-                    <Button sm className="mt-4" onClick={() => setPestana('evaluacion')}>
-                      <span className="material-symbols-rounded text-[16px]" aria-hidden>assignment</span>
-                      Abrir evaluación
-                    </Button>
-                  </>
+                  <Button sm onClick={() => setPestana('evaluacion')}>
+                    <span className="material-symbols-rounded text-[16px]" aria-hidden>assignment</span>
+                    Abrir evaluación
+                  </Button>
                 )}
               </Card>
               <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
@@ -296,11 +284,15 @@ function ChecklistDocumentos({
               {puedeGestionar ? (
                 <span className="ml-auto flex items-center gap-2">
                   {doc && (
-                    <button type="button" className="text-[12px] underline" onClick={() => void apiDocumentos.descargar(doc)}>
+                    <button
+                      type="button"
+                      className="inline-flex h-7 items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface"
+                      onClick={() => void apiDocumentos.descargar(doc)}
+                    >
                       Ver
                     </button>
                   )}
-                  <label className="cursor-pointer rounded-sm text-[12px] text-ink underline underline-offset-2 hover:text-muted focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
+                  <label className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
                     {subiendo === tipo ? 'Subiendo…' : 'Subir'}
                     <input
                       type="file"
@@ -398,18 +390,6 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
     }
   }
 
-  // Texto secundario de cada etapa: solo datos que no repiten el encabezado.
-  function detalle(i: number): string {
-    if (i === 0) return 'Solicitud registrada';
-    if (i === 1) {
-      return s.fechaEntrevista
-        ? `${fechaCorta(s.fechaEntrevista)}${s.horaEntrevista ? ` · ${s.horaEntrevista}` : ''}`
-        : 'Por agendar';
-    }
-    if (i === 2) return `Transcripción: ${s.transcriptStatus}`;
-    return s.estado === 'Finalizada' ? 'Proceso cerrado' : 'Al completar la evaluación';
-  }
-
   return (
     <Card className="mb-4">
       <CardTitle
@@ -456,7 +436,7 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
           return (
             <li key={etapa} aria-current={i === paso ? 'step' : undefined} className="flex items-start gap-2.5 sm:block">
               <span
-                className={`relative grid h-6 w-6 flex-shrink-0 place-items-center rounded-full border text-[11px] tabular-nums transition-colors duration-300 ${
+                className={`relative inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border text-[11px] leading-none tabular-nums transition-colors duration-300 ${
                   hecho
                     ? 'border-ink bg-ink text-paper'
                     : actual
@@ -470,7 +450,6 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
               </span>
               <div className="min-w-0 sm:mt-2">
                 <p className={`text-[12px] font-medium leading-snug ${i <= paso ? 'text-ink' : 'text-muted2'}`}>{etapa}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted">{detalle(i)}</p>
               </div>
             </li>
           );
@@ -501,12 +480,6 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
         <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-muted">
           <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
           Confirmación registrada.
-        </p>
-      )}
-
-      {s.estado === 'En proceso' && (
-        <p className="mt-4 text-[12px] leading-relaxed text-muted">
-          Para finalizar la solicitud, completa la evaluación y envía el informe.
         </p>
       )}
 

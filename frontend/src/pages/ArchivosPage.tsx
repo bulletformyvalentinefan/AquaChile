@@ -41,11 +41,8 @@ export function ArchivosPage() {
     <>
       <PageHeader
         title="Archivos"
-        subtitle="Biblioteca de Reclutamiento en SharePoint. Las carpetas y archivos son los reales de Microsoft 365."
+        subtitle="Biblioteca de Reclutamiento en SharePoint."
       />
-      <p className="mb-4 text-[12px] text-muted">
-        Para subir un CV, entrevista o informe, abre la ficha de la solicitud y usa “Subir”.
-      </p>
       <nav aria-label="Ruta de carpetas" className="mb-4 flex flex-wrap items-center gap-1 text-[13px]">
         {migas(ruta).map((m, i, todas) => (
           <span key={`${i}-${m.label}`} className="flex items-center gap-1">
@@ -88,9 +85,11 @@ export function ArchivosPage() {
                   ) : (
                     <span className="block truncate text-[13px] font-medium">{item.nombre}</span>
                   )}
-                  <p className="mt-0.5 truncate text-[12px] text-muted">
-                    {item.esCarpeta ? 'Carpeta de SharePoint' : (item.modificado ? new Date(item.modificado).toLocaleDateString('es-CL') : 'Archivo')}
-                  </p>
+                  {!item.esCarpeta && item.modificado && (
+                    <p className="mt-0.5 truncate text-[12px] text-muted">
+                      {new Date(item.modificado).toLocaleDateString('es-CL')}
+                    </p>
+                  )}
                 </div>
                 {item.solicitud && (
                   <div className="hidden items-center gap-2 sm:flex">

@@ -101,7 +101,7 @@ describe('PlannerPage', () => {
   it('abre el detalle de la tarjeta con SharePoint y sin botones de sincronización', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner' });
     await userEvent.click(await screen.findByText('Pedro Ficticio · Operador'));
-    expect(screen.getByText(/SharePoint:/)).toBeInTheDocument();
+    expect(screen.getByText('Carpeta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir carpeta' })).toHaveAttribute('href', 'https://sharepoint/pedro');
     expect(screen.queryByRole('button', { name: 'Sincronizar SharePoint' })).not.toBeInTheDocument();
   });
@@ -138,7 +138,7 @@ describe('PlannerPage', () => {
     const tarjeta = await screen.findByRole('button', { name: 'Abrir detalle de Pedro Ficticio' });
     tarjeta.focus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.getByText(/SharePoint:/)).toBeInTheDocument();
+    expect(screen.getByText('Carpeta')).toBeInTheDocument();
   });
 
   it('pide fecha y hora al mover a Entrevista Agendada y crea la reunión de Teams', async () => {

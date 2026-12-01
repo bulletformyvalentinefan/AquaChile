@@ -106,12 +106,11 @@ export function Card({ look = 'panel', className = '', children }: { look?: Look
 }
 
 // Encabezado de sección dentro de una tarjeta.
-export function CardTitle({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function CardTitle({ title, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">{title}</h2>
-        {description && <p className="mt-1 text-[12px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

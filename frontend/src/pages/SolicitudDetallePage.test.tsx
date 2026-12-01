@@ -68,7 +68,7 @@ describe('SolicitudDetallePage', () => {
     renderEn(<SolicitudDetallePage />, ruta);
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar en proceso' }));
     expect(api.cambiarEstado).toHaveBeenCalledWith('s1', 'En proceso');
-    expect(await screen.findByText(/Para finalizar la solicitud/)).toBeInTheDocument();
+    expect(screen.queryByText(/Para finalizar la solicitud/)).not.toBeInTheDocument();
   });
 
   it('guarda responsable y observaciones', async () => {
@@ -94,7 +94,8 @@ describe('SolicitudDetallePage', () => {
     const etapas = await screen.findByRole('list', { name: 'Etapas del proceso' });
     expect(within(etapas).getByText('Entrevista Agendada').closest('li')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByRole('progressbar', { name: 'Avance del proceso' })).toHaveAttribute('aria-valuenow', '2');
-    expect(within(etapas).getByText(/nov 2026/)).toBeInTheDocument();
+    expect(within(etapas).queryByText(/nov 2026/)).not.toBeInTheDocument();
+    expect(within(etapas).queryByText(/Transcripción/)).not.toBeInTheDocument();
   });
 
   it('registra la confirmación del candidato', async () => {
