@@ -1,8 +1,28 @@
 # Changelog — AquaChile
 
-Registro de cambios por sprint. **No es un `git log`**: agrupa funcionalidades, correcciones, seguridad e infraestructura, y enlaza la evidencia. El detalle por persona está en el historial de Git; el estado vigente está en [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/IMPLEMENTADO.md`](docs/IMPLEMENTADO.md).
+Registro de cambios por sprint. **No es un `git log`**: agrupa funcionalidades, correcciones, seguridad e infraestructura, y enlaza la evidencia. El detalle por persona está en el historial de Git; el estado vigente está en el [README](README.md#estado-actual).
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Todavía no hay tags de release; los sprints son la unidad de entrega.
+
+---
+
+## [Documentación profesional] — 2026-12-01
+
+### Changed
+- La documentación activa queda en seis documentos: README de producto, operación, backend, frontend, asistente y base de datos.
+- El README raíz explica qué es la plataforma, funcionalidades, roles, flujo, arquitectura, inicio rápido y estado actual.
+- `docs/OPERACION.md` reemplaza la guía K3S y consolida Jenkins, Kaniko, Zot, Flux, secretos, despliegue, rollback y diagnóstico.
+- `asistente/README.md` consolida arquitectura, roles, herramientas, guardrails, modelos, endpoints y configuración.
+- Se actualizan las cifras reales: 103 archivos y 648 pruebas (backend 296, frontend 293, asistente 59).
+
+### Removed
+- `docs/ESTADO.md`, `docs/IMPLEMENTADO.md`, `docs/README.md` y los documentos de arquitectura, M365, asistente, entregas y archivo.
+- READMEs sueltos de `infra`, `clusters`, `k8s/asistente` y `backend/certs`, integrados en la documentación de operación y de cada servicio.
+- Enlaces y referencias a documentos retirados.
+
+### Added
+- `docs/OPERACION.md` y `asistente/README.md`.
+- `scripts/check-docs.mjs` valida enlaces y bloques de código de la nueva estructura.
 
 ---
 
@@ -584,14 +604,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 ## [Documentación] — 2026-11-10
 
 ### Added
-- Panel de documentación [`docs/ESTADO.md`](docs/ESTADO.md) con fase actual, conteos y prioridades.
-- Registro [`docs/IMPLEMENTADO.md`](docs/IMPLEMENTADO.md) con lo ya construido y su evidencia.
+- Panel de documentación `docs/ESTADO.md` con fase actual, conteos y prioridades (retirado; hoy en el README).
+- Registro `docs/IMPLEMENTADO.md` con lo ya construido y su evidencia (retirado; hoy en el README).
 - Guía `docs/_meta/GUIA_DOCUMENTACION.md` y plantilla `docs/_meta/PLANTILLA.md` (archivadas).
-- Archivo histórico [`docs/archivo/`](docs/archivo/README.md).
+- Archivo histórico `docs/archivo/` (retirado; queda en el historial de Git).
 - Chequeo `pnpm docs:check` para enlaces e índice.
 
 ### Changed
-- [`docs/README.md`](docs/README.md) reescrito como índice con tipo, estado, dueño y fecha de revisión.
+- `docs/README.md` reescrito como índice con tipo, estado, dueño y fecha de revisión (retirado).
 - README principal con fase de documentación y estado del producto.
 - Enlaces actualizados a los documentos archivados.
 
