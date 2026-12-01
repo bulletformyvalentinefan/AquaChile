@@ -13,7 +13,7 @@ import type { RepoSolicitudes } from '../solicitudes/solicitudes.repository.js';
 import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { RepoAcciones } from './asistente.acciones.repository.js';
 import type { RepoAvisos } from '../avisos/avisos.repository.js';
-import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
+import type { ChatAsistenteRequest, ChatAsistenteResponse, ClienteAsistente } from './asistente.cliente.js';
 import { buscarHerramienta, catalogoParaRol, type DefinicionHerramienta } from './asistente.herramientas.js';
 import type { ChatInterno, ChatPublico } from './asistente.model.js';
 import type {
@@ -203,6 +203,16 @@ function nombresDeSolicitud(solicitud: Solicitud): NombreExcluido[] {
 const TITULO_GENERAL = 'Conversación general';
 const PASOS_MAXIMOS = 6;
 const INTENTOS_INVALIDOS = 2;
+// El pod recorta a 20 para el prompt. El backend nunca le manda más.
+const MAX_HISTORIAL_POD = 20;
+const MAX_HISTORIAL_CHARS = 4000;
+const HISTORIAL_FALLBACK = 6;
+
+function esErrorHistorial(error: unknown): boolean {
+  return error instanceof HttpError
+    && error.status === 503
+    && /historial|too big|datos inválidos/i.test(error.message);
+}
 const FALLBACK_AGENTE =
   'No pude interpretar la respuesta del asistente. Intenta reformular la solicitud.';
 const FALLBACK_HERRAMIENTA =
@@ -637,9 +647,9 @@ export function crearServicioAsistente({
     texto: string,
   ) {
     const previos = await conversaciones.mensajes(conversacion.id);
-    const historial = previos.slice(-12).map((m) => ({
+    const historial = previos.slice(-MAX_HISTORIAL_POD).map((m) => ({
       rol: m.rol,
-      texto: enmascararNombres(m.texto, contexto.nombres),
+      texto: enmascararNombres(m.texto, contexto.nombres).slice(0, MAX_HISTORIAL_CHARS),
     }));
 
     const mensajeUsuario = await conversaciones.agregarMensaje({
@@ -715,6 +725,7 @@ export function crearServicioAsistente({
     if (!acciones || !herramientas) {
       return responderLegacy(usuario, conversacion, contexto, texto) as Promise<RespuestaAgente>;
     }
+    const herramientasDisponibles = herramientas;
 
     const catalogo = catalogoParaRol(herramientas, usuario.rol);
     // Solo el título, sin nombres ni cuerpos: el recordatorio viaja al LLM.
@@ -726,7 +737,12 @@ export function crearServicioAsistente({
     // El historial y el contexto del agente se enmascaran antes del LLM: los
     // nombres del candidato y del responsable nunca viajan al proveedor.
     const nombres = contexto.nombres;
-    const historialBase = previos.slice(-12).map((m) => ({ rol: m.rol, texto: enmascararNombres(m.texto, nombres) }));
+    const historialBase = previos
+      .slice(-MAX_HISTORIAL_POD)
+      .map((m) => ({
+        rol: m.rol,
+        texto: enmascararNombres(m.texto, nombres).slice(0, MAX_HISTORIAL_CHARS),
+      }));
     const contextoPublico = {
       ...contexto.publico,
       etiqueta: enmascararNombres(contexto.publico.etiqueta, nombres),
@@ -793,18 +809,32 @@ export function crearServicioAsistente({
       };
     }
 
+    async function ejecutarTurno(): Promise<RespuestaAgente> {
     for (let paso = 0; paso < PASOS_MAXIMOS; paso += 1) {
-      const respuesta = await cliente.chat({
-        modo: 'agente',
+      const payload = {
+        modo: 'agente' as const,
         mensaje,
-        historial,
         sesion: conversacion.id,
         identidad: { nombre: usuario.nombre, rol: usuario.rol },
         contexto: contextoPublico,
         herramientas: catalogo,
         recordatorios,
         ...(contexto.perfil ? { perfil: contexto.perfil } : {}),
-      });
+      };
+      let respuesta: ChatAsistenteResponse;
+      try {
+        respuesta = await cliente.chat({
+          ...payload,
+          historial: historial.slice(-MAX_HISTORIAL_POD),
+        });
+      } catch (error) {
+        // Tolerancia a un pod antiguo con un tope menor: reintenta con lo mínimo.
+        if (!esErrorHistorial(error)) throw error;
+        respuesta = await cliente.chat({
+          ...payload,
+          historial: historial.slice(-HISTORIAL_FALLBACK),
+        });
+      }
       modelo = respuesta.modelo;
       aviso = respuesta.aviso ?? aviso;
       if (paso === 0) historial = [...historialBase, { rol: 'usuario', texto: mensaje }];
@@ -840,7 +870,7 @@ export function crearServicioAsistente({
         continue;
       }
 
-      const def = buscarHerramienta(herramientas, plan.nombre);
+      const def = buscarHerramienta(herramientasDisponibles, plan.nombre);
       if (!def || !def.roles.includes(usuario.rol)) {
         invalidos += 1;
         if (invalidos >= INTENTOS_INVALIDOS) return cerrar(FALLBACK_HERRAMIENTA, 'error');
@@ -900,7 +930,7 @@ export function crearServicioAsistente({
         resultados.push({ nombre: def.nombre, resultado });
         historial = [
           ...historial,
-          { rol: 'asistente', texto: resultadoParaModelo(def.nombre, resultado) },
+          { rol: 'asistente', texto: resultadoParaModelo(def.nombre, resultado).slice(0, MAX_HISTORIAL_CHARS) },
         ];
         mensaje = 'Usa los resultados anteriores y responde al usuario. Si ya tienes lo necesario, no vuelvas a llamar herramientas.';
       } catch (error) {
@@ -918,6 +948,15 @@ export function crearServicioAsistente({
       'No pude completar la solicitud con las herramientas disponibles. Intenta con una instrucción más específica.',
       'error',
     );
+    }
+
+    try {
+      return await ejecutarTurno();
+    } catch (error) {
+      // Un turno fallido no debe dejar mensajes de usuario duplicados.
+      await conversaciones.eliminarMensaje(mensajeUsuario.id).catch(() => {});
+      throw error;
+    }
   }
 
   async function enviarEnConversacion(usuario: Usuario, id: string, texto: string) {

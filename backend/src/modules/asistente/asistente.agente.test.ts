@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
+import { HttpError } from '../../errores.js';
 import { ADMIN, EVALUADORA, como, crearRepoAccionesFake, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { ChatAsistenteRequest, ClienteAsistente } from './asistente.cliente.js';
 
@@ -338,5 +339,83 @@ describe('agente del asistente', () => {
       .get(`/api/asistente/conversaciones/${id}`)
       .set(como(ADMIN));
     expect(inexistente.status).toBe(404);
+  });
+});
+
+describe('historial largo del agente', () => {
+  it('manda como máximo 20 mensajes aunque la conversación tenga 25', async () => {
+    const { app, llamadas, repos } = appCon([
+      JSON.stringify({ tipo: 'herramienta', nombre: 'listar_postulaciones', argumentos: { estado: 'Pendiente' } }),
+      JSON.stringify({ tipo: 'respuesta', texto: 'Listo.' }),
+    ]);
+    const id = await crearConversacion(app);
+    for (let i = 0; i < 25; i += 1) {
+      await repos.conversaciones.agregarMensaje({
+        conversacionId: id,
+        rol: i % 2 ? 'asistente' : 'usuario',
+        texto: `mensaje ${i}`,
+      });
+    }
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: '¿Cuántas pendientes hay?' });
+
+    expect(r.status).toBe(200);
+    expect(llamadas).toHaveLength(2);
+    expect(llamadas.every((llamada) => llamada.historial.length <= 20)).toBe(true);
+    expect(llamadas[0].historial).toHaveLength(20);
+    expect(llamadas[1].historial).toHaveLength(20);
+  });
+
+  it('reintenta con 6 mensajes si el pod rechaza el historial', async () => {
+    const repos = reposEnMemoria([solicitud({ id: SOLICITUD })]);
+    repos.acciones = crearRepoAccionesFake();
+    const llamadas: ChatAsistenteRequest[] = [];
+    const chat = vi.fn(async (payload: ChatAsistenteRequest) => {
+      llamadas.push(payload);
+      if (llamadas.length === 1) throw new HttpError(503, 'Datos inválidos');
+      return {
+        respuesta: JSON.stringify({ tipo: 'respuesta', texto: 'Ok.' }),
+        modelo: 'test:agente',
+      };
+    });
+    const app = crearApp(repos, { asistente: { chat } });
+    const id = await crearConversacion(app);
+    for (let i = 0; i < 20; i += 1) {
+      await repos.conversaciones.agregarMensaje({
+        conversacionId: id,
+        rol: i % 2 ? 'asistente' : 'usuario',
+        texto: `mensaje ${i}`,
+      });
+    }
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: 'Hola' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toBe('Ok.');
+    expect(llamadas.map((llamada) => llamada.historial.length)).toEqual([20, 6]);
+  });
+
+  it('borra el mensaje del usuario si el turno falla', async () => {
+    const repos = reposEnMemoria([solicitud({ id: SOLICITUD })]);
+    repos.acciones = crearRepoAccionesFake();
+    const chat = vi.fn(async () => {
+      throw new HttpError(503, 'Asistente no disponible');
+    });
+    const app = crearApp(repos, { asistente: { chat } });
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: 'Hola' });
+
+    expect(r.status).toBe(503);
+    expect(await repos.conversaciones.mensajes(id)).toHaveLength(0);
   });
 });

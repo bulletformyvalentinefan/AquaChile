@@ -100,6 +100,20 @@ describe('POST /chat', () => {
     expect(r.status).toBe(200);
   }, 15_000);
 
+  it('acepta 20 mensajes de historial en modo agente y rechaza 21', async () => {
+    const historial = Array.from({ length: 20 }, (_, i) => ({
+      rol: i % 2 ? 'asistente' : 'usuario',
+      texto: `mensaje ${i}`,
+    }));
+    const plan = JSON.stringify({ tipo: 'respuesta', texto: 'ok' });
+    expect((await request(appCon(plan)).post('/chat').send({
+      modo: 'agente', mensaje: 'hola', historial, herramientas: [],
+    })).status).toBe(200);
+    expect((await request(appCon(plan)).post('/chat').send({
+      modo: 'agente', mensaje: 'hola', historial: [...historial, { rol: 'usuario', texto: 'extra' }], herramientas: [],
+    })).status).toBe(400);
+  });
+
   it('responde 413 cuando el cuerpo excede el límite', async () => {
     const r = await request(appCon('ok')).post('/chat').send({
       modo: 'publico',

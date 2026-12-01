@@ -64,7 +64,7 @@ const chatSchema = z
           })
           .strict(),
       )
-      .max(12)
+      .max(20)
       .default([]),
     perfil: perfilSchema.optional(),
     // Identificador estable de la conversación para el enrutamiento de OpenCode.
@@ -157,7 +157,7 @@ export function crearApp(opciones: OpcionesAppAsistente = {}) {
           identidad: datos.identidad,
           contexto: datos.contexto,
           recordatorios: datos.recordatorios,
-          maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 12),
+          maxHistorialTurnos: Math.max(config.maxHistorialTurnos, 20),
           maxContextChars: config.maxContextChars,
         })
       : construirMensajes({

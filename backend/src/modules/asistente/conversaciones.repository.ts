@@ -32,6 +32,7 @@ export interface RepoConversaciones {
     contextoId: string | null,
   ): Promise<boolean>;
   mensajes(conversacionId: string): Promise<MensajeConversacion[]>;
+  eliminarMensaje(id: string): Promise<void>;
   agregarMensaje(datos: {
     conversacionId: string;
     rol: 'usuario' | 'asistente';
@@ -158,6 +159,10 @@ export function crearRepoConversaciones(consultar: Consultar): RepoConversacione
           order by creado_en, id`,
         [conversacionId],
       ),
+
+    async eliminarMensaje(id) {
+      await consultar('delete from conversacion_mensajes where id = $1', [id]);
+    },
 
     async agregarMensaje(datos) {
       const [fila] = await consultar<MensajeConversacion>(

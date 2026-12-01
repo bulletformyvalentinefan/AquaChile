@@ -526,6 +526,10 @@ export function reposEnMemoria(
         return true;
       },
       mensajes: async (conversacionId) => mensajesDatos.filter((m) => m.conversacionId === conversacionId),
+      async eliminarMensaje(id) {
+        const i = mensajesDatos.findIndex((m) => m.id === id);
+        if (i >= 0) mensajesDatos.splice(i, 1);
+      },
       async agregarMensaje(d) {
         nMensaje += 1;
         const m: MensajeConversacion = {
