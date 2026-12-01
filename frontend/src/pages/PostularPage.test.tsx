@@ -69,7 +69,7 @@ describe('PostularPage', () => {
 
   it('muestra la advertencia de demostración', () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
-    expect(screen.getByRole('note')).toHaveTextContent('No envíes datos personales reales');
+    expect(screen.getByText(/no envíes información personal real/i)).toBeInTheDocument();
   });
 
   it('muestra el error del backend', async () => {

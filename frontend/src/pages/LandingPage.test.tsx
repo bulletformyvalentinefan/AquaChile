@@ -24,9 +24,9 @@ describe('LandingPage', () => {
     expect(screen.getAllByRole('link', { name: 'Ver oferta ↗' })).toHaveLength(VACANTES.length);
   });
 
-  it('advierte que es una demostración con datos ficticios', () => {
+  it('no muestra el aviso global de demostración', () => {
     renderEn(<LandingPage />, { ruta: '/' });
-    expect(screen.getByRole('note')).toHaveTextContent('No envíes datos personales reales');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('mantiene el acceso interno', () => {
