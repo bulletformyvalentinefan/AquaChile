@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { clienteM365Falso, documento, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import { crearServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
-import { crearServicioM365 } from './m365.service.js';
+import ExcelJS from 'exceljs';
+import { construirPautaExcel, crearServicioM365 } from './m365.service.js';
 
 const WORKSPACE = {
   nombre: 'Demo',
@@ -110,6 +111,26 @@ describe('servicio M365: operaciones del worker', () => {
 });
 
 describe('servicio M365: documentos de la familia', () => {
+  it('arma la pauta con columnas, texto envuelto y espacio para notas', async () => {
+    const buffer = await construirPautaExcel({
+      candidatoNombre: 'Pedro Ficticio',
+      cargo: 'Operador de planta',
+      familia: 'Operativo',
+      responsable: 'Elena Evaluadora',
+      preguntas: ['¿Qué tareas realizabas?', 'Cuéntame un riesgo que hayas visto.'],
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer);
+    const ws = wb.getWorksheet('Pauta');
+    expect(ws).toBeTruthy();
+    expect(ws!.getCell('A1').value).toBe('Pauta de entrevista psicolaboral');
+    expect(ws!.getColumn(2).width).toBe(78);
+    expect(ws!.getCell('B10').value).toBe('¿Qué tareas realizabas?');
+    expect(ws!.getCell('B10').alignment.wrapText).toBe(true);
+    expect(ws!.getCell('C10').alignment.wrapText).toBe(true);
+    expect(ws!.getRow(10).height).toBe(54);
+  });
+
   it('genera la pauta Excel y la entrevista Word sin pisar documentos existentes', async () => {
     const { repos, servicio } = montar([
       solicitud({

@@ -1,6 +1,7 @@
 // Reglas de la integración M365: configuración, lecturas y sincronización.
 import { HttpError, noEncontrado } from '../../errores.js';
 import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import {
   normalizarRuta,
@@ -92,6 +93,137 @@ function nombrePauta(candidato: string, cargo: string): string {
 
 function nombreEntrevista(candidato: string, cargo: string): string {
   return `Entrevista - ${nombreArchivoSeguro(candidato)} - ${nombreArchivoSeguro(cargo)}.docx`;
+}
+
+const BORDE_PAUTA = {
+  top: { style: 'thin' as const, color: { argb: 'FFD5DDD7' } },
+  left: { style: 'thin' as const, color: { argb: 'FFD5DDD7' } },
+  bottom: { style: 'thin' as const, color: { argb: 'FFD5DDD7' } },
+  right: { style: 'thin' as const, color: { argb: 'FFD5DDD7' } },
+};
+
+const RELLENO = (argb: string) => ({
+  type: 'pattern' as const,
+  pattern: 'solid' as const,
+  fgColor: { argb },
+});
+
+// Pauta de una página: metadatos, tabla de preguntas y espacio para notas.
+export async function construirPautaExcel(datos: {
+  candidatoNombre: string;
+  cargo: string;
+  familia: string;
+  responsable: string;
+  preguntas: string[];
+}): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'AquaChile';
+  wb.created = new Date();
+  const ws = wb.addWorksheet('Pauta', {
+    views: [{ state: 'frozen', ySplit: 9 }],
+    pageSetup: {
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      printTitlesRow: '9:9',
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+    },
+  });
+  ws.columns = [{ width: 6 }, { width: 78 }, { width: 50 }];
+  ws.properties.defaultRowHeight = 20;
+
+  ws.mergeCells('A1:C1');
+  const titulo = ws.getCell('A1');
+  titulo.value = 'Pauta de entrevista psicolaboral';
+  titulo.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+  titulo.fill = RELLENO('FF173B2B');
+  titulo.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(1).height = 32;
+
+  ws.mergeCells('A2:C2');
+  const subtitulo = ws.getCell('A2');
+  subtitulo.value = 'Registra aquí la evidencia y las notas de la entrevista.';
+  subtitulo.font = { size: 10, italic: true, color: { argb: 'FF5B6B60' } };
+  subtitulo.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(2).height = 20;
+
+  const metadatos: [string, string][] = [
+    ['Candidato', datos.candidatoNombre],
+    ['Cargo', datos.cargo],
+    ['Familia', datos.familia],
+    ['Fecha', fechaHoyChile()],
+    ['Evaluador', datos.responsable],
+  ];
+  metadatos.forEach(([etiqueta, valor], indice) => {
+    const fila = 3 + indice;
+    const celdaEtiqueta = ws.getCell(`A${fila}`);
+    celdaEtiqueta.value = etiqueta;
+    celdaEtiqueta.font = { bold: true, size: 10, color: { argb: 'FF173B2B' } };
+    celdaEtiqueta.fill = RELLENO('FFF1F5F2');
+    celdaEtiqueta.alignment = { vertical: 'middle' };
+    ws.mergeCells(`B${fila}:C${fila}`);
+    const celdaValor = ws.getCell(`B${fila}`);
+    celdaValor.value = valor;
+    celdaValor.font = { size: 11 };
+    celdaValor.alignment = { vertical: 'middle', wrapText: true };
+    for (const columna of ['A', 'B', 'C']) {
+      ws.getCell(`${columna}${fila}`).border = BORDE_PAUTA;
+    }
+    ws.getRow(fila).height = 20;
+  });
+
+  const encabezados = ['N°', 'Pregunta de entrevista', 'Notas / evidencia'];
+  encabezados.forEach((texto, indice) => {
+    const celda = ws.getCell(9, indice + 1);
+    celda.value = texto;
+    celda.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+    celda.fill = RELLENO('FF2E5D45');
+    celda.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    celda.border = BORDE_PAUTA;
+  });
+  ws.getRow(9).height = 24;
+
+  datos.preguntas.forEach((pregunta, indice) => {
+    const fila = 10 + indice;
+    const numero = ws.getCell(`A${fila}`);
+    numero.value = indice + 1;
+    numero.font = { size: 11, bold: true };
+    numero.alignment = { horizontal: 'center', vertical: 'top' };
+    const celdaPregunta = ws.getCell(`B${fila}`);
+    celdaPregunta.value = pregunta;
+    celdaPregunta.font = { size: 11 };
+    celdaPregunta.alignment = { wrapText: true, vertical: 'top' };
+    const celdaNotas = ws.getCell(`C${fila}`);
+    celdaNotas.value = '';
+    celdaNotas.font = { size: 11 };
+    celdaNotas.alignment = { wrapText: true, vertical: 'top' };
+    for (const columna of ['A', 'B', 'C']) {
+      const celda = ws.getCell(`${columna}${fila}`);
+      celda.border = BORDE_PAUTA;
+      if (indice % 2 === 1) celda.fill = RELLENO('FFF9FBF9');
+    }
+    ws.getRow(fila).height = 54;
+  });
+
+  const filaObservaciones = 10 + datos.preguntas.length + 1;
+  ws.mergeCells(`A${filaObservaciones}:C${filaObservaciones}`);
+  const tituloObservaciones = ws.getCell(`A${filaObservaciones}`);
+  tituloObservaciones.value = 'Observaciones generales';
+  tituloObservaciones.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+  tituloObservaciones.fill = RELLENO('FF2E5D45');
+  tituloObservaciones.alignment = { vertical: 'middle' };
+  ws.getRow(filaObservaciones).height = 24;
+
+  ws.mergeCells(`A${filaObservaciones + 1}:C${filaObservaciones + 1}`);
+  const observaciones = ws.getCell(`A${filaObservaciones + 1}`);
+  observaciones.value = '';
+  observaciones.alignment = { wrapText: true, vertical: 'top' };
+  observaciones.border = BORDE_PAUTA;
+  ws.getRow(filaObservaciones + 1).height = 100;
+
+  const buffer = await wb.xlsx.writeBuffer();
+  return Buffer.from(buffer);
 }
 
 interface Evidencia {
@@ -325,20 +457,13 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
       if (!yaExiste('informe')) {
         const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
-        const filas: (string | number)[][] = [
-          ['Pauta de entrevista psicolaboral'],
-          ['Candidato', solicitud.candidatoNombre],
-          ['Cargo', solicitud.cargo],
-          ['Familia', solicitud.familia],
-          ['Fecha', fechaHoyChile()],
-          ['Evaluador', solicitud.responsableNombre ?? 'Sin asignar'],
-          [],
-          ['Preguntas de entrevista', 'Notas'],
-          ...preguntas.map((pregunta) => [pregunta, '']),
-        ];
-        const libro = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), 'Pauta');
-        const buffer = XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+        const buffer = await construirPautaExcel({
+          candidatoNombre: solicitud.candidatoNombre,
+          cargo: solicitud.cargo,
+          familia: solicitud.familia,
+          responsable: solicitud.responsableNombre ?? 'Sin asignar',
+          preguntas,
+        });
         const nombre = nombrePauta(solicitud.candidatoNombre, solicitud.cargo);
         const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mimeXlsx);
         await documentos.guardar({

@@ -14,6 +14,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
   - `Entrevista - <candidato> - <cargo>.docx` vacío para las notas del evaluador.
 - Los documentos se registran como `informe` y `entrevista`; si ya existen, no se pisan.
 - La generación corre en el outbox con la operación `generar_informe`.
+- La pauta Excel usa columnas separadas, texto envuelto, encabezados y espacio de notas; ya no vuelca todo en una sola columna.
 
 ### Fixed
 - La aceptación de Benjamín Bustos Lagos creó carpeta y movió el CV, pero no generó la pauta ni la entrevista.
