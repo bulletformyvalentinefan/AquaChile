@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: 10.20.0.8:30500/aquachile-web:20261201004056 # {"$imagepolicy": "flux-system:aquachile-web-policy"}
+          image: 10.20.0.8:30500/aquachile-web:20261201010826 # {"$imagepolicy": "flux-system:aquachile-web-policy"}
           imagePullPolicy: Always
           ports:
             - name: http
