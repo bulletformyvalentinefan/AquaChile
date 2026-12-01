@@ -58,6 +58,18 @@ describe('SolicitudesPage', () => {
       expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeInTheDocument();
     });
 
+    it('no mezcla sin responsable con un responsable concreto', async () => {
+      renderEn(<SolicitudesPage />, { ruta: `/solicitudes?responsableId=${EVALUADORA.id}` });
+      await screen.findByText('2 solicitudes en esta página');
+
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por asignación'), 'true');
+
+      await waitFor(() =>
+        expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ sinResponsable: 'true' })),
+      );
+      expect(api.listar.mock.lastCall?.[0]).toMatchObject({ sinResponsable: 'true', responsableId: '' });
+    });
+
   it('muestra el estado vacío', async () => {
     api.listar.mockResolvedValue([]);
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });

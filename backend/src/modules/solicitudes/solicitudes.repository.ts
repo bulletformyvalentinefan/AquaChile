@@ -125,12 +125,15 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       if (f.familia) condiciones.push(`s.familia = ${p(f.familia)}`);
       if (f.responsableId) condiciones.push(`s.responsable_id = ${p(f.responsableId)}`);
       if (f.sinResponsable === 'true') condiciones.push('s.responsable_id is null');
+      if (f.sinResponsable === 'false') condiciones.push('s.responsable_id is not null');
       if (f.estancadas === 'true') {
         condiciones.push(`s.estado <> 'Finalizada' and s.actualizado_en < now() - interval '7 days'`);
       }
-      if (f.entrevista === 'hoy') condiciones.push('s.fecha_entrevista = current_date');
+      // La entrevista se agenda en fecha chilena; current_date de Postgres está en UTC.
+      const hoyChile = `(now() at time zone 'America/Santiago')::date`;
+      if (f.entrevista === 'hoy') condiciones.push(`s.fecha_entrevista = ${hoyChile}`);
       if (f.entrevista === 'proximos7') {
-        condiciones.push('s.fecha_entrevista between current_date and current_date + 7');
+        condiciones.push(`s.fecha_entrevista between ${hoyChile} and ${hoyChile} + 7`);
       }
       if (f.confirmacion) condiciones.push(`s.confirmacion = ${p(f.confirmacion)}`);
       if (f.evaluacionPendiente === 'true') {

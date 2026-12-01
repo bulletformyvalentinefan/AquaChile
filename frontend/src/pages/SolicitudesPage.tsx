@@ -72,6 +72,9 @@ export function SolicitudesPage() {
   const setFiltro = (k: string, v: string) => {
     const p = new URLSearchParams(params);
     p.delete('offset');
+    // "Sin responsable" y un responsable concreto son excluyentes.
+    if (k === 'sinResponsable' && v === 'true') p.delete('responsableId');
+    if (k === 'responsableId' && v) p.delete('sinResponsable');
     if (v) p.set(k, v);
     else p.delete(k);
     setSeleccion([]);

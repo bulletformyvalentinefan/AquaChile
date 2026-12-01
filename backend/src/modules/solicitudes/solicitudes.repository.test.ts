@@ -40,14 +40,20 @@ describe('repo de solicitudes', () => {
     const [sql, params] = consultar.mock.calls[0];
     expect(sql).toContain('extensions.unaccent');
     expect(sql).toContain("s.estado <> 'Finalizada'");
-    expect(sql).toContain('current_date + 7');
+    expect(sql).toContain("(now() at time zone 'America/Santiago')::date");
+    expect(sql).toContain('+ 7');
+    expect(sql).not.toContain('current_date');
     expect(sql).toContain('requisiciones r');
     expect(sql).toContain('limit $');
     expect(params).toContain('%pedro%');
     expect(params).toEqual(expect.arrayContaining(['En proceso', 'Operativo', 'e1', 'confirmada', 'j1', '2026-11-01', '2026-11-30', 10, 5]));
 
     await repo.listar({ entrevista: 'hoy' });
-    expect(consultar.mock.calls[1][0]).toContain('current_date');
+    expect(consultar.mock.calls[1][0]).toContain("(now() at time zone 'America/Santiago')::date");
+    expect(consultar.mock.calls[1][0]).not.toContain('current_date');
+
+    await repo.listar({ sinResponsable: 'false' });
+    expect(consultar.mock.calls[2][0]).toContain('s.responsable_id is not null');
   });
 
   it('lee y crea solicitudes', async () => {
