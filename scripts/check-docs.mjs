@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Chequeo liviano de documentación: enlaces, bloques de código e índice.
-// Sin dependencias externas. Uso: pnpm docs:check
+// Sin dependencias externas. Uso: bun docs:check
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 

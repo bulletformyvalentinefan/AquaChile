@@ -6,6 +6,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Migración de pnpm a Bun] — 2026-12-01
+
+### Changed
+- La instalación y el build usan Bun 1.4.5; el runtime de backend y asistente sigue en Node 22.
+- `package.json` declara los workspaces y los scripts usan `bun --filter`; se elimina `packageManager`.
+- Se reemplazan `pnpm-lock.yaml` y `pnpm-workspace.yaml` por `bun.lock`.
+- Los tres Dockerfiles instalan y compilan con `oven/bun:1.4.5-alpine` y `--linker hoisted`.
+- Los scripts de Supabase usan `bunx`.
+- README, docs y comentarios de scripts actualizados a comandos de Bun.
+
+### Verified
+- `bun install`, `bun run build`, `bun run test` y `bun run docs:check` en verde.
+- 648 pruebas: backend 296, frontend 293, asistente 59.
+- Las tres imágenes construyen con Kaniko sin los symlinks de pnpm.
+
+---
+
 ## [Landing y login con identidad AquaChile] — 2026-12-01
 
 ### Changed

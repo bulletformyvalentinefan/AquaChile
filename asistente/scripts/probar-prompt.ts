@@ -1,5 +1,5 @@
 // Prueba local del flujo de prompt contra el LLM configurado.
-// Uso: pnpm --filter asistente probar:prompt
+// Uso: bun --filter asistente probar:prompt
 // Lee asistente/.env; no imprime claves.
 import 'dotenv/config';
 import { config, llmConfigurado } from '../src/config.js';

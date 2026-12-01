@@ -1,9 +1,8 @@
-# Imagen del frontend: build de Vite + nginx sin privilegios.
-FROM mirror.gcr.io/library/node:22-alpine AS build
-RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+# Imagen del frontend: build de Vite con Bun + nginx sin privilegios.
+FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS build
 WORKDIR /repo
 
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
@@ -13,10 +12,10 @@ ARG VITE_API_URL=""
 ARG VITE_GOOGLE_CALENDAR_CLIENT_ID=""
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GOOGLE_CALENDAR_CLIENT_ID=$VITE_GOOGLE_CALENDAR_CLIENT_ID
-# Kaniko no puede guardar los symlinks de .pnpm ni de .bin; hoisted deja un
-# node_modules plano y se eliminan los .bin después de compilar.
-RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter frontend \
-  && corepack pnpm --filter frontend build \
+# Hoisted deja un node_modules plano, sin el store de pnpm; se eliminan los
+# .bin después de compilar para reducir la imagen.
+RUN bun install --frozen-lockfile --filter frontend \
+  && bun --filter frontend build \
   && rm -rf node_modules/.bin
 
 FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine

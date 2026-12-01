@@ -1,5 +1,5 @@
 // Verifica que el entorno tenga datos completos y archivos reales en SharePoint.
-// Uso: pnpm --filter backend verificar:demo
+// Uso: bun --filter backend verificar:demo
 import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';
 import pg from 'pg';

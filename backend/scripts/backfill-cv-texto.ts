@@ -1,5 +1,5 @@
 // Rellena postulaciones.cv_texto para CV cargados antes de que el portal
-// guardara el texto extraído. Uso: pnpm --filter backend backfill:texto [-- --dry-run]
+// guardara el texto extraído. Uso: bun --filter backend backfill:texto [-- --dry-run]
 import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';
 import pg from 'pg';

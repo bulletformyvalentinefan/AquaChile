@@ -87,8 +87,8 @@ node scripts/cvs-demo.mjs
 Si hay CV antiguos con enlace pero sin texto extraído, rellénalos sin volver a subir archivos:
 
 ```bash
-pnpm --filter backend backfill:texto -- --dry-run
-pnpm --filter backend backfill:texto
+bun --filter backend backfill:texto -- --dry-run
+bun --filter backend backfill:texto
 ```
 
 Para comprobar el resultado:

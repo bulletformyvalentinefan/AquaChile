@@ -78,8 +78,8 @@ Cada módulo separa `routes`, `controller`, `service`, `repository` y `model`. L
 Desde la raíz del repositorio:
 
 ```bash
-pnpm install
-pnpm --filter backend dev
+bun install
+bun --filter backend dev
 ```
 
 La API queda en `http://localhost:3000`. El frontend de Vite redirige `/api` a ese puerto.
@@ -87,8 +87,8 @@ La API queda en `http://localhost:3000`. El frontend de Vite redirige `/api` a e
 Comandos útiles:
 
 ```bash
-pnpm --filter backend test
-pnpm --filter backend build
+bun --filter backend test
+bun --filter backend build
 node scripts/limpiar-sharepoint.mjs          # dry-run + manifiesto
 node scripts/cvs-demo.mjs                    # CV e informes reales en SharePoint
 node scripts/verificar-demo.mjs              # conteos y archivos
@@ -265,7 +265,7 @@ Los documentos se suben a SharePoint; PostgreSQL guarda metadatos, enlace y text
 ## Pruebas
 
 ```bash
-pnpm --filter backend test
+bun --filter backend test
 ```
 
 La suite usa repositorios en memoria y Supertest; no necesita base de datos ni servicios externos. Al 2026-11-27: **38 archivos y 256 pruebas en verde**.

@@ -97,11 +97,11 @@ El expediente consolida procesos, postulaciones, documentos, comunicaciones y ti
 
 ## Desarrollo
 
-Requisitos: Node.js 22 o superior y pnpm 10.
+Requisitos: Node.js 22 o superior y Bun 1.4.
 
 ```bash
-pnpm install
-pnpm --filter frontend dev
+bun install
+bun --filter frontend dev
 ```
 
 Vite sirve la aplicación en `http://localhost:5173` y redirige `/api` al backend en `http://localhost:3000`.
@@ -122,15 +122,15 @@ Acceso de validación (sin contraseña):
 ## Pruebas y build
 
 ```bash
-pnpm --filter frontend test
-pnpm --filter frontend test:watch
-pnpm --filter frontend test:coverage
-pnpm --filter frontend build
+bun --filter frontend test
+bun --filter frontend test:watch
+bun --filter frontend test:coverage
+bun --filter frontend build
 ```
 
 Al 2026-11-28: **40 archivos y 241 pruebas en verde**. No necesitan base de datos ni backend: las llamadas HTTP se reemplazan con `vi.mock`.
 
-La suite se ejecuta con `pnpm --filter frontend test`; usa Vitest, Testing Library y `vi.mock` para las llamadas HTTP.
+La suite se ejecuta con `bun --filter frontend test`; usa Vitest, Testing Library y `vi.mock` para las llamadas HTTP.
 
 ## API y responsive
 

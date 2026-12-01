@@ -1,6 +1,6 @@
 // Limpia el contenido del drive de SharePoint usado por la demo.
 // Por defecto solo lista y guarda un manifiesto. Para borrar:
-//   pnpm --filter backend limpiar:sharepoint -- --aplicar
+//   bun --filter backend limpiar:sharepoint -- --aplicar
 // Los elementos se mueven a la papelera de SharePoint (recuperables).
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';

@@ -67,4 +67,4 @@
 3. Si una feature cambia, se actualiza [IMPLEMENTADO.md](IMPLEMENTADO.md) y el documento de su área.
 4. Si un documento deja de servir, se mueve a `docs/archivo/` o se elimina; el historial de Git conserva la versión anterior.
 5. No se incluyen credenciales, tokens, correos reales ni datos personales.
-6. Antes de cerrar un cambio: `pnpm docs:check`.
+6. Antes de cerrar un cambio: `bun docs:check`.

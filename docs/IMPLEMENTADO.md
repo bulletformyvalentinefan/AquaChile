@@ -97,6 +97,6 @@ Ver [`docs/ESTADO.md`](ESTADO.md) para el estado actual y los pendientes.
 3. Incluye evidencia: ruta de código, migración, test o PR.
 4. Actualiza el estado del documento de feature.
 5. Si la feature estaba en el roadmap, muévela a “Implementado”.
-6. Ejecuta `pnpm docs:check`.
+6. Ejecuta `bun docs:check`.
 
 **No marques como implementado algo que solo está en una rama o en un mock.**
