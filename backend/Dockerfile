@@ -1,28 +1,28 @@
 # Imagen del backend para k3s (arm64/amd64).
-FROM mirror.gcr.io/library/node:22-alpine AS base
-RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+# Bun solo instala y compila; el runtime sigue siendo Node.
+FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS base
 WORKDIR /repo
 
 # Dependencias de build (incluye TypeScript).
 FROM base AS build
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
 COPY backend ./backend
-# Kaniko no puede guardar los symlinks de .pnpm ni de .bin; hoisted deja un
-# node_modules plano y se eliminan los .bin después de compilar.
-RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter backend \
-  && corepack pnpm --filter backend build \
+# Hoisted deja un node_modules plano, sin el store de pnpm; se eliminan los
+# .bin después de compilar para reducir la imagen.
+RUN bun install --frozen-lockfile --filter backend \
+  && bun --filter backend build \
   && rm -rf node_modules/.bin
 
 # Dependencias de producción, sin TypeScript ni herramientas de test.
 FROM base AS prod-deps
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
-RUN corepack pnpm install --frozen-lockfile --prod --node-linker=hoisted --filter backend \
+RUN bun install --frozen-lockfile --production --filter backend \
   && rm -rf node_modules/.bin
 
 FROM mirror.gcr.io/library/node:22-alpine AS runtime

@@ -1,5 +1,5 @@
 // Genera los CV e informes del entorno y los sube a SharePoint.
-// Uso: pnpm --filter backend seed:cvs
+// Uso: bun --filter backend seed:cvs
 // Requiere el backend escuchando en API_URL y el workspace M365 configurado.
 import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';

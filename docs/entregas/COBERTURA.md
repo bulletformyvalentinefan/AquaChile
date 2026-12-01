@@ -2,7 +2,7 @@
 
 > **Estado:** Vigente
 > **Fecha:** 2026-11-30
-> **Comandos:** `pnpm --filter backend test:coverage` · `pnpm --filter frontend test:coverage`
+> **Comandos:** `bun --filter backend test:coverage` · `bun --filter frontend test:coverage`
 
 ## Resultado
 
@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---|
 | Backend | 42 | 288 | **85,92%** | 85% | `backend/coverage/index.html` |
 | Frontend | 53 | 291 | **85,15%** | 85% | `frontend/coverage/index.html` |
-| Asistente | 7 | 58 | — | — | `pnpm --filter asistente test` |
+| Asistente | 7 | 58 | — | — | `bun --filter asistente test` |
 
 Ambos proyectos fallan el comando si la cobertura de líneas baja de 85%.
 
@@ -23,9 +23,9 @@ Ambos proyectos fallan el comando si la cobertura de líneas baja de 85%.
 ## Evidencia reproducible
 
 ```bash
-pnpm install
-pnpm --filter backend test:coverage
-pnpm --filter frontend test:coverage
+bun install
+bun --filter backend test:coverage
+bun --filter frontend test:coverage
 ```
 
 Los reportes HTML se abren desde `backend/coverage/index.html` y `frontend/coverage/index.html`. El resumen JSON queda en `coverage/coverage-summary.json` de cada proyecto.

@@ -1,6 +1,6 @@
 // Simula una entrevista de Coordinador de Operaciones, ejecuta el informe IA
 // real contra el asistente configurado y muestra cómo quedó ordenado el Excel.
-// Uso: pnpm --filter backend simular:informe
+// Uso: bun --filter backend simular:informe
 import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';

@@ -64,11 +64,11 @@ La administración de perfiles queda en `admin` y `jefatura`. `analista` y `eval
 
 ## Ejecución local
 
-Requisitos: Node.js 22 o superior, pnpm 10 y un archivo `backend/.env` con la conexión a PostgreSQL/Supabase.
+Requisitos: Node.js 22 o superior, Bun 1.4 y un archivo `backend/.env` con la conexión a PostgreSQL/Supabase.
 
 ```bash
-pnpm install
-pnpm dev
+bun install
+bun dev
 ```
 
 | Servicio | URL |
@@ -188,7 +188,7 @@ La sesión es de validación: el frontend envía `x-usuario-id` y el backend res
 - **Frontend:** 53 archivos y 291 pruebas con Vitest y Testing Library; **85,2% de líneas**.
 - **Backend:** 42 archivos y 288 pruebas con Vitest y Supertest; **85,9% de líneas**.
 - **Asistente:** 7 archivos y 58 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** Jenkins construye y publica las imágenes en Zot; los tests se ejecutan localmente con `pnpm test`.
+- **Integración continua:** Jenkins construye y publica las imágenes en Zot; los tests se ejecutan localmente con `bun test`.
 - **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
 
 ## Estructura del repositorio
@@ -237,6 +237,6 @@ La sesión es de validación: el frontend envía `x-usuario-id` y el backend res
 3. **Si un documento queda obsoleto, muévelo a [docs/archivo/](docs/archivo/README.md)** y actualiza el índice.
 4. **Si agregas un documento, agrégalo a [docs/README.md](docs/README.md) y usa las convenciones del índice.**
 5. **Actualiza [docs/ESTADO.md](docs/ESTADO.md) y la fase de este README** cuando cambie el estado.
-6. **Ejecuta `pnpm docs:check`** antes de cerrar el PR.
+6. **Ejecuta `bun docs:check`** antes de cerrar el PR.
 
 Reglas completas: [docs/README.md](docs/README.md).

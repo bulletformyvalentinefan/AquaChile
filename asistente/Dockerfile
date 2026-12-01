@@ -1,28 +1,27 @@
 # Imagen del pod interno del asistente (arm64/amd64).
 # El build de TypeScript se hace dentro de la imagen para no depender de un
 # `dist` previo en el workspace de Jenkins.
-FROM mirror.gcr.io/library/node:22-alpine AS build
-RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+# Bun solo instala y compila; el runtime sigue siendo Node.
+FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS build
 WORKDIR /repo
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
 COPY asistente ./asistente
-# Kaniko no puede guardar los symlinks de .pnpm ni de .bin; hoisted deja un
-# node_modules plano y se eliminan los .bin después de compilar.
-RUN corepack pnpm install --frozen-lockfile --node-linker=hoisted --filter asistente \
-  && corepack pnpm --filter asistente build \
+# Hoisted deja un node_modules plano, sin el store de pnpm; se eliminan los
+# .bin después de compilar para reducir la imagen.
+RUN bun install --frozen-lockfile --filter asistente \
+  && bun --filter asistente build \
   && rm -rf node_modules/.bin
 
-FROM mirror.gcr.io/library/node:22-alpine AS prod-deps
-RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS prod-deps
 WORKDIR /repo
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 COPY asistente/package.json ./asistente/package.json
-RUN corepack pnpm install --frozen-lockfile --prod --node-linker=hoisted --filter asistente \
+RUN bun install --frozen-lockfile --production --filter asistente \
   && rm -rf node_modules/.bin
 
 FROM mirror.gcr.io/library/node:22-alpine AS runtime

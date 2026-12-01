@@ -2,22 +2,26 @@
   "name": "aquachile-evaluaciones",
   "private": true,
   "version": "0.1.0",
-  "packageManager": "pnpm@10.18.0",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "asistente"
+  ],
   "scripts": {
-    "dev": "pnpm --parallel -r dev",
-    "dev:frontend": "pnpm --filter frontend dev",
-    "dev:backend": "pnpm --filter backend dev",
-    "dev:asistente": "pnpm --filter asistente dev",
-    "test": "pnpm -r --workspace-concurrency=1 test",
-    "build": "pnpm -r build",
+    "dev": "bun --filter '*' dev",
+    "dev:frontend": "bun --filter frontend dev",
+    "dev:backend": "bun --filter backend dev",
+    "dev:asistente": "bun --filter asistente dev",
+    "test": "bun --filter backend test && bun --filter frontend test && bun --filter asistente test",
+    "build": "bun --filter '*' build",
     "docs:check": "node scripts/check-docs.mjs",
     "monitor:flujo": "node scripts/monitor-flujo.mjs",
     "auditar:asistente": "node scripts/auditar-asistente-prod.mjs",
-    "db:link": "npx supabase@2.122.0 link",
-    "db:list": "npx supabase@2.122.0 migration list --linked",
-    "db:push": "npx supabase@2.122.0 db push --linked",
-    "db:push:dry": "npx supabase@2.122.0 db push --linked --dry-run",
-    "db:seed": "npx supabase@2.122.0 db query --linked --file supabase/seed.sql",
-    "db:advisors": "npx supabase@2.122.0 db advisors --linked"
+    "db:link": "bunx supabase@2.122.0 link",
+    "db:list": "bunx supabase@2.122.0 migration list --linked",
+    "db:push": "bunx supabase@2.122.0 db push --linked",
+    "db:push:dry": "bunx supabase@2.122.0 db push --linked --dry-run",
+    "db:seed": "bunx supabase@2.122.0 db query --linked --file supabase/seed.sql",
+    "db:advisors": "bunx supabase@2.122.0 db advisors --linked"
   }
 }
