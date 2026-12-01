@@ -227,6 +227,23 @@ describe('agente del asistente', () => {
     expect(r.body.respuesta).not.toContain('{"tipo"');
   });
 
+  it('reintenta un JSON inválido y luego responde', async () => {
+    const { app, llamadas } = appCon([
+      '{"tipo":"herramienta",',
+      JSON.stringify({ tipo: 'respuesta', texto: 'Listo.' }),
+    ]);
+    const id = await crearConversacion(app);
+
+    const r = await request(app)
+      .post(`/api/asistente/conversaciones/${id}/mensajes`)
+      .set(como(ADMIN))
+      .send({ mensaje: 'Hola' });
+
+    expect(r.status).toBe(200);
+    expect(r.body.respuesta).toBe('Listo.');
+    expect(llamadas).toHaveLength(2);
+  });
+
   it('reintenta un tool-call nativo y nunca lo muestra al usuario', async () => {
     const crudo = '<｜DSML｜ calls>\n<｜DSML｜ invoke name="listar_postulaciones">\n</｜DSML｜ calls>';
     const { app, llamadas } = appCon([

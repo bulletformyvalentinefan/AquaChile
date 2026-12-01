@@ -77,8 +77,6 @@ export interface ResultadoSalida {
   motivo?: 'fuga' | 'recomendacion' | 'vacio';
 }
 
-const FALLBACK_AGENTE = 'No pude procesar la solicitud. Intenta reformularla.';
-
 // El modelo puede devolver un tool-call nativo (DSML/XML). El backend lo
 // detecta y reintenta; aquí se marca para que nunca llegue como texto.
 const RE_TOOL_CALL_CRUDO = /｜DSML｜|<\|tool_call\|?>|<\/?tool_call\b|<\/?function_call\b|antml:invoke/i;
@@ -94,7 +92,7 @@ export function validarSalidaAgente(texto: string): string {
   const fin = limpio.lastIndexOf('}');
   if (inicio < 0 || fin < inicio) {
     if (/^\s*[{[]/.test(limpio)) {
-      return JSON.stringify({ tipo: 'respuesta', texto: FALLBACK_AGENTE });
+      return JSON.stringify({ tipo: 'formato_invalido' });
     }
     return JSON.stringify({ tipo: 'respuesta', texto: validarSalida(texto, LIMITE_AGENTE).texto });
   }
@@ -103,7 +101,7 @@ export function validarSalidaAgente(texto: string): string {
   try {
     plan = JSON.parse(limpio.slice(inicio, fin + 1));
   } catch {
-    return JSON.stringify({ tipo: 'respuesta', texto: FALLBACK_AGENTE });
+    return JSON.stringify({ tipo: 'formato_invalido' });
   }
 
   if (

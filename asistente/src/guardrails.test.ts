@@ -106,10 +106,9 @@ describe('validarSalidaAgente', () => {
     expect(r.texto).toContain('[DATO_PROTEGIDO]');
   });
 
-  it('reemplaza un JSON roto en vez de mostrarlo', () => {
+  it('marca un JSON roto como formato inválido', () => {
     const r = plan('{"tipo":"herramienta", "nombre":');
-    expect(r.tipo).toBe('respuesta');
-    expect(r.texto).toContain('No pude procesar');
+    expect(r).toEqual({ tipo: 'formato_invalido' });
   });
 
   it('tolera cercas de markdown', () => {

@@ -558,7 +558,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'listar_usuarios',
-      descripcion: 'Lista los evaluadores disponibles para asignar una solicitud.',
+      descripcion: 'Lista los evaluadores disponibles para asignar una solicitud. Un analista no puede ser responsable; solo un evaluador o admin.',
       argumentos: '{}',
       esquema: vacio,
       roles: ROLES_GESTION,

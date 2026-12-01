@@ -853,7 +853,16 @@ export function crearServicioAsistente({
           continue;
         }
         // Un JSON roto no debe mostrarse al usuario tal cual.
-        if (/^\s*[{[]/.test(respuesta.respuesta)) return cerrar(FALLBACK_AGENTE, 'error');
+        if (/^\s*[{[]/.test(respuesta.respuesta)) {
+          invalidos += 1;
+          if (invalidos >= INTENTOS_INVALIDOS) return cerrar(FALLBACK_AGENTE, 'error');
+          historial = [
+            ...historial,
+            { rol: 'asistente', texto: 'Formato inválido: JSON incompleto.' },
+          ];
+          mensaje = 'Tu respuesta anterior no fue JSON válido. Devuelve solo el JSON indicado, sin texto extra: {"tipo":"respuesta","texto":"..."} o {"tipo":"herramienta","nombre":"...","argumentos":{...}}.';
+          continue;
+        }
         return cerrar(respuesta.respuesta, trazas.length ? 'resultado' : 'texto');
       }
       if (plan.tipo === 'respuesta') {
