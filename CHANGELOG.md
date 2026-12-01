@@ -6,6 +6,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Dashboard, chat y fechas] — 2026-12-01
+
+### Fixed
+- Las tarjetas del dashboard ya no muestran descripciones bajo el título.
+- Archivos quita la instrucción de subida y el texto repetido “Carpeta de SharePoint”.
+- Planner compacta el detalle y convierte “Abrir”/“Abrir carpeta” en botones.
+- Solicitud quita los textos bajo la línea de tiempo y centra los números de las etapas.
+- La selección de texto usa mint con texto oscuro para ser visible sobre fondos claros y botones negros.
+- El textarea del chat ya no muestra el cuadrado de foco global; conserva el borde redondeado del contenedor.
+- Salmi usa el pez en el botón flotante y en el menú lateral.
+- El asistente reintenta JSON inválido antes de mostrar “No pude procesar”.
+- El prompt aclara que un analista no puede ser responsable de una solicitud y no debe pedir su UUID.
+- `fecha_solicitud` usa la fecha de Chile; las solicitudes creadas cerca de medianoche ya no quedan en el mes siguiente.
+- La carpeta de Benjamín se mueve de `2026/12` a `2026/11` por reconciliación.
+
+### Verification
+- Backend, frontend y asistente en verde.
+- Migración `20261201020000_fecha_solicitud_chile.sql`.
+
+---
+
 ## [Paquete de reunión en SharePoint] — 2026-12-01
 
 ### Added
