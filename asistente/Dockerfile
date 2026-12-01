@@ -2,7 +2,7 @@
 # El build de TypeScript se hace dentro de la imagen para no depender de un
 # `dist` previo en el workspace de Jenkins.
 # Bun solo instala y compila; el runtime sigue siendo Node.
-FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS build
+FROM docker.io/oven/bun:1.4.5-alpine AS build
 WORKDIR /repo
 COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
@@ -15,7 +15,7 @@ RUN bun install --frozen-lockfile --filter asistente \
   && bun --filter asistente build \
   && rm -rf node_modules/.bin
 
-FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS prod-deps
+FROM docker.io/oven/bun:1.4.5-alpine AS prod-deps
 WORKDIR /repo
 COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json ./backend/package.json
@@ -24,7 +24,7 @@ COPY asistente/package.json ./asistente/package.json
 RUN bun install --frozen-lockfile --production --filter asistente \
   && rm -rf node_modules/.bin
 
-FROM mirror.gcr.io/library/node:22-alpine AS runtime
+FROM docker.io/library/node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 

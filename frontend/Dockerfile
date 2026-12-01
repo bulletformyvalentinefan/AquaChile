@@ -1,5 +1,5 @@
 # Imagen del frontend: build de Vite con Bun + nginx sin privilegios.
-FROM mirror.gcr.io/oven/bun:1.4.5-alpine AS build
+FROM docker.io/oven/bun:1.4.5-alpine AS build
 WORKDIR /repo
 
 COPY package.json bun.lock bunfig.toml ./
@@ -18,7 +18,7 @@ RUN bun install --frozen-lockfile --filter frontend \
   && bun --filter frontend build \
   && rm -rf node_modules/.bin
 
-FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine
+FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
