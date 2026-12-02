@@ -19,6 +19,17 @@ describe('repo de mensajes', () => {
     expect(JSON.parse(String(params[2]))[0].reason).toContain('disabled');
   });
 
+  it('no reserva cupo si no hay mensajes pendientes', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoMensajes(consultar as unknown as Consultar);
+
+    await repo.reservarCupo(20, 280);
+
+    const [sql] = consultar.mock.calls[0] as unknown as [string];
+    expect(sql).toContain("exists (");
+    expect(sql).toContain("estado = 'pendiente'");
+  });
+
   it('no degrada una entrega confirmada si después llega un evento anterior', async () => {
     const consultar = vi.fn(async () => []);
     const repo = crearRepoMensajes(consultar as unknown as Consultar);

@@ -95,6 +95,10 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
               dia <> ((now() at time zone 'America/Santiago')::date)
               or enviados + $1 <= $2
             )
+            and exists (
+              select 1 from public.mensajes
+               where estado = 'pendiente' and proximo_intento <= now()
+            )
           returning $1::int as cupo`,
         [limite, maximo],
       );
