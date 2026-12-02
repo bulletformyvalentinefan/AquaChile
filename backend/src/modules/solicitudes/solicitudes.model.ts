@@ -22,6 +22,8 @@ export interface Solicitud {
   etapaPlanner: EtapaPlanner;
   fechaEntrevista: string | null; // YYYY-MM-DD
   horaEntrevista: string | null; // HH:mm
+  reunionInicioEn: string | null; // Inicio real según asistencia de Teams
+  reunionFinEn: string | null; // Fin real según asistencia de Teams
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
   calendarioTipo: 'teams' | 'google' | 'local' | null;
@@ -35,6 +37,7 @@ export interface Solicitud {
   confirmacion: 'pendiente' | 'confirmada' | 'rechazada' | 'reagendar';
   transcriptStatus: string;
   transcriptText: string | null;
+  transcriptUrl: string | null;
   categoria: string | null; // resultado de la evaluación completada
   responsableId: string | null;
   responsableNombre: string | null;

@@ -178,6 +178,9 @@ export function M365Page() {
   const [probando, setProbando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoConexionM365 | null>(null);
   const [errorPrueba, setErrorPrueba] = useState('');
+  const [sincronizandoEquipo, setSincronizandoEquipo] = useState(false);
+  const [equipo, setEquipo] = useState<{ total: number; agregados: string[]; errores: { correo: string; error: string }[] } | null>(null);
+  const [errorEquipo, setErrorEquipo] = useState('');
 
   if (!esAdmin) {
     return <Alert tone="err">No tienes permisos para configurar Microsoft 365.</Alert>;
@@ -192,6 +195,19 @@ export function M365Page() {
       setErrorPrueba(mensajeError(e));
     } finally {
       setProbando(false);
+    }
+  }
+
+  async function sincronizarEquipo() {
+    setSincronizandoEquipo(true);
+    setErrorEquipo('');
+    setEquipo(null);
+    try {
+      setEquipo(await apiM365.sincronizarEquipo());
+    } catch (e) {
+      setErrorEquipo(mensajeError(e));
+    } finally {
+      setSincronizandoEquipo(false);
     }
   }
 
@@ -252,6 +268,37 @@ export function M365Page() {
           </div>
         </Card>
       )}
+
+      <Card className="mt-4">
+        <CardTitle
+          title="Acceso del equipo"
+          description="Agrega los usuarios internos al grupo de Microsoft 365 que da acceso al sitio de SharePoint."
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={() => void sincronizarEquipo()} disabled={sincronizandoEquipo || !workspace} variant="ghost">
+            {sincronizandoEquipo ? 'Sincronizando…' : 'Sincronizar acceso del equipo'}
+          </Button>
+          <span className="text-[12px] text-muted">
+            Usa el Group ID del workspace. Requiere permiso de administración sobre el grupo.
+          </span>
+        </div>
+        {errorEquipo && <Alert tone="err">{errorEquipo}</Alert>}
+        {equipo && (
+          <div className="mt-3 space-y-2 text-[12px]">
+            <p className="text-muted">
+              Usuarios revisados: {equipo.total} · agregados: {equipo.agregados.length} · errores: {equipo.errores.length}
+            </p>
+            {equipo.agregados.length > 0 && (
+              <p><b>Agregados:</b> {equipo.agregados.join(', ')}</p>
+            )}
+            {equipo.errores.length > 0 && (
+              <ul className="list-disc pl-5 text-danger">
+                {equipo.errores.map((e) => <li key={e.correo}>{e.correo}: {e.error}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

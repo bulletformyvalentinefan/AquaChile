@@ -54,6 +54,8 @@ export interface Solicitud {
   etapaPlanner: EtapaPlanner;
   fechaEntrevista: string | null; // YYYY-MM-DD
   horaEntrevista: string | null; // HH:mm
+  reunionInicioEn: string | null;
+  reunionFinEn: string | null;
   confirmacion: ConfirmacionEntrevista;
   teamsMeetingId: string | null;
   joinWebUrl: string | null;
@@ -63,6 +65,7 @@ export interface Solicitud {
   organizadorGoogleEventUrl: string | null;
   organizadorGoogleEventId: string | null;
   transcriptStatus: string;
+  transcriptUrl: string | null;
   categoria: ResultadoEvaluacion | null;
   responsableId: string | null;
   responsableNombre: string | null;

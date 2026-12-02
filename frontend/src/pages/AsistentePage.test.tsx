@@ -168,6 +168,30 @@ describe('AsistentePage', () => {
     expect(screen.queryByRole('button', { name: '¿Cuántas postulaciones hay?' })).not.toBeInTheDocument();
   });
 
+  it('conserva el borrador al salir y volver al asistente', async () => {
+    const { unmount } = renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+    await userEvent.type(screen.getByLabelText('Mensaje para Salmi'), 'borrador sin enviar');
+    unmount();
+
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    const entrada = await screen.findByLabelText('Mensaje para Salmi');
+    await waitFor(() => expect(entrada).toHaveValue('borrador sin enviar'));
+  });
+
+  it('retoma un chat nuevo con su borrador y contexto', async () => {
+    const { unmount } = renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Chat general' }));
+    await userEvent.type(screen.getByLabelText('Mensaje para Salmi'), 'borrador de chat nuevo');
+    unmount();
+
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    expect(await screen.findByLabelText('Mensaje para Salmi')).toHaveValue('borrador de chat nuevo');
+    expect(screen.getByRole('button', { name: 'Cambiar contexto' })).toHaveTextContent('General');
+  });
+
   it('filtra el historial y abre una conversación con contexto', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');

@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { noEncontrado } from '../../errores.js';
+import { HttpError, noEncontrado } from '../../errores.js';
 import type { Usuario } from '../usuarios/usuarios.repository.js';
 import { TIPOS_DOCUMENTO } from './documentos.model.js';
 import type { ServicioDocumentos } from './documentos.service.js';
@@ -46,13 +46,18 @@ export function crearControladorDocumentos(servicio: ServicioDocumentos) {
   };
 
   const subir: RequestHandler = async (req, res) => {
+    const tipo = tipoSchema.parse(req.params.tipo);
+    const actual = usuario(res);
+    if (actual?.rol === 'evaluador' && tipo !== 'entrevista') {
+      throw new HttpError(403, 'El evaluador solo puede subir la entrevista');
+    }
     const contenido = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     const documento = await servicio.subir(
       leerId(req.params.id, 'Solicitud'),
-      tipoSchema.parse(req.params.tipo),
+      tipo,
       { nombre: cabecera(req, 'x-nombre-archivo'), mime: cabecera(req, 'x-mime'), contenido },
       (res.locals.usuario as Usuario).id,
-      usuario(res),
+      actual,
     );
     res.status(201).json(documento);
   };

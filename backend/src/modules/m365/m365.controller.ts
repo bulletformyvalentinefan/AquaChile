@@ -35,6 +35,10 @@ export function crearControladorM365(servicio: ServicioM365) {
     res.json(await servicio.probar());
   };
 
+  const sincronizarEquipo: RequestHandler = async (_req, res) => {
+    res.json(await servicio.sincronizarEquipo());
+  };
+
   const tareas: RequestHandler = async (_req, res) => {
     res.json(await servicio.tareas());
   };
@@ -97,7 +101,7 @@ export function crearControladorM365(servicio: ServicioM365) {
   };
 
   return {
-    estado, guardar, probar, tareas, tablero, archivos, items, reuniones, sincronizar,
+    estado, guardar, probar, sincronizarEquipo, tareas, tablero, archivos, items, reuniones, sincronizar,
     enviarCorreo, agendar, generarInforme, procesarTranscripcion, generarInformeIA,
   };
 }

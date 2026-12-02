@@ -71,6 +71,35 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByText(/Para finalizar la solicitud/)).not.toBeInTheDocument();
   });
 
+  it('oculta Teams al terminar y muestra la transcripción disponible', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Realizada',
+      fechaEntrevista: '2026-12-01',
+      horaEntrevista: '10:00',
+      reunionInicioEn: '2026-12-01T13:00:00Z',
+      reunionFinEn: '2026-12-01T14:00:00Z',
+      joinWebUrl: 'https://teams.test/reunion',
+      transcriptStatus: 'disponible',
+      transcriptUrl: 'https://sharepoint.test/transcripcion.vtt',
+      responsableId: EVALUADORA.id,
+      responsableNombre: EVALUADORA.nombre,
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+
+    expect(await screen.findByText('Finalizada')).toBeInTheDocument();
+    expect(screen.getByText('Ver transcripción')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Entrar a Teams/ })).not.toBeInTheDocument();
+  });
+
+  it('el evaluador solo ve Resumen y Evaluación', async () => {
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
+    expect(await screen.findByRole('tab', { name: 'Resumen' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Evaluación' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Historial' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Comunicaciones' })).not.toBeInTheDocument();
+  });
+
   it('no ofrece volver a Pendiente cuando la etapa ya avanzó', async () => {
     api.obtener.mockResolvedValue(solicitud({
       estado: 'En proceso',
@@ -219,10 +248,10 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).not.toBeInTheDocument();
   });
 
-  it('permite al evaluador gestionar documentos de su caso', async () => {
+  it('permite al evaluador ver documentos y subir su entrevista', async () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
-    expect(await screen.findByText('Documentos del proceso')).toBeInTheDocument();
-    expect(screen.getAllByText('Subir')).toHaveLength(3);
+    expect(await screen.findByText('Documentos')).toBeInTheDocument();
+    expect(screen.getAllByText('Subir')).toHaveLength(1);
   });
 
   it('muestra el checklist de documentos del proceso', async () => {
@@ -241,9 +270,9 @@ describe('SolicitudDetallePage', () => {
       },
     ]);
     renderEn(<SolicitudDetallePage />, ruta);
-    expect(await screen.findByText('Documentos del proceso')).toBeInTheDocument();
+    expect(await screen.findByText('Documentos')).toBeInTheDocument();
     expect(screen.getByTitle('cv-pedro.pdf')).toBeInTheDocument();
     expect(screen.getByText('Ver')).toBeInTheDocument();
-    expect(screen.getAllByText('Subir')).toHaveLength(3);
+    expect(screen.getAllByText('Subir')).toHaveLength(2);
   });
 });

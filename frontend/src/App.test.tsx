@@ -58,7 +58,7 @@ describe('App', () => {
     expect(await screen.findByText('No tienes permisos para ver esta sección.')).toBeInTheDocument();
     expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
     expect(screen.queryAllByRole('link', { name: 'Planner' })).toHaveLength(0);
-    expect(screen.getAllByRole('link', { name: 'Requisiciones' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Vacantes' }).length).toBeGreaterThan(0);
   });
 
   it('el evaluador ve Planner y Solicitudes, pero no Candidatos', () => {

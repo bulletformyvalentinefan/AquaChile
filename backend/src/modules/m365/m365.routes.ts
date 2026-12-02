@@ -22,6 +22,7 @@ export function rutasM365(servicio: ServicioM365): Router {
   r.post('/solicitudes/:id/generar-informe-ia', exigirRol('admin', 'analista'), c.generarInformeIA);
   r.put('/workspace', exigirRol('admin'), c.guardar);
   r.post('/probar', exigirRol('admin'), c.probar);
+  r.post('/equipo/sincronizar', exigirRol('admin'), c.sincronizarEquipo);
 
   return r;
 }

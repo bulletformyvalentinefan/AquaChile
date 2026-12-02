@@ -27,21 +27,21 @@ export function RequisicionesPage() {
   return (
     <>
       <PageHeader
-        title="Requisiciones"
-        subtitle="Vacantes que nacen, se aprueban y se publican antes de recibir postulaciones."
-        actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva requisición</Button> : undefined}
+        title="Vacantes"
+        subtitle="Búsquedas para un cargo. La ficha del cargo define competencias y preguntas; la vacante se publica."
+        actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva vacante</Button> : undefined}
       />
       {error && <Alert tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>}
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <FiltroEstadoRequisicion valor={estado} cambiar={filtrar} />
-          <span className="text-[12px] text-muted">{datos ? `${datos.length} requisición${datos.length === 1 ? '' : 'es'}` : 'Cargando…'}</span>
+          <span className="text-[12px] text-muted">{datos ? `${datos.length} vacante${datos.length === 1 ? '' : 's'}` : 'Cargando…'}</span>
         </div>
       </Card>
       {!error && (
         esMovil ? (
           <div className="space-y-3">
-            {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay requisiciones.</Empty> : datos.map((r) => (
+            {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay vacantes.</Empty> : datos.map((r) => (
               <Card key={r.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -59,12 +59,12 @@ export function RequisicionesPage() {
           </div>
         ) : (
           <Card className="p-0 overflow-x-auto">
-        {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay requisiciones.</Empty> : (
+        {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>Aún no hay vacantes.</Empty> : (
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11px] font-medium text-muted">
               <tr className="border-b border-line">
                 <th className="px-4 py-3">Código</th>
-                <th className="px-4 py-3">Título</th>
+                <th className="px-4 py-3">Vacante</th>
                 <th className="px-4 py-3">Cargo</th>
                 <th className="px-4 py-3">Planta</th>
                 <th className="px-4 py-3">Estado</th>
@@ -94,7 +94,7 @@ export function RequisicionesPage() {
 
 export function FiltroEstadoRequisicion({ valor, cambiar }: { valor: EstadoRequisicion | ''; cambiar: (v: EstadoRequisicion | '') => void }) {
   return (
-    <Select aria-label="Filtrar requisiciones" value={valor} onChange={(e) => cambiar(e.target.value as EstadoRequisicion | '')} className="!h-9 !w-auto">
+    <Select aria-label="Filtrar vacantes" value={valor} onChange={(e) => cambiar(e.target.value as EstadoRequisicion | '')} className="!h-9 !w-auto">
       <option value="">Todos los estados</option>
       {ESTADOS.map((e) => <option key={e} value={e}>{capitalizar(e)}</option>)}
     </Select>

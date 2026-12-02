@@ -124,6 +124,22 @@ export interface TranscripcionTeams {
   creadaEn: string | null;
 }
 
+export interface ReporteAsistencia {
+  id: string;
+  inicio: string | null;
+  fin: string | null;
+}
+
+export interface UsuarioGraph {
+  id: string;
+  correo: string | null;
+  nombre: string | null;
+}
+
+export interface MiembroGrupo {
+  id: string;
+}
+
 export interface SuscripcionGraph {
   id: string;
   expirationDateTime: string;
@@ -178,6 +194,10 @@ export interface ClienteM365 {
   eliminarReunion(workspace: WorkspaceM365, eventoId: string): Promise<void>;
   listarTranscripciones(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<TranscripcionTeams[]>;
   descargarTranscripcion(workspace: WorkspaceM365, meetingId: string, transcriptId: string, joinWebUrl?: string | null): Promise<string>;
+  listarReportesAsistencia(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<ReporteAsistencia[]>;
+  obtenerUsuarioPorCorreo(workspace: WorkspaceM365, correo: string): Promise<UsuarioGraph | null>;
+  listarMiembrosGrupo(workspace: WorkspaceM365, groupId: string): Promise<MiembroGrupo[]>;
+  agregarMiembroGrupo(workspace: WorkspaceM365, groupId: string, usuarioId: string): Promise<void>;
   obtenerOnlineMeetingId(workspace: WorkspaceM365, joinWebUrl: string): Promise<string>;
   actualizarReunionOnline(
     workspace: WorkspaceM365,

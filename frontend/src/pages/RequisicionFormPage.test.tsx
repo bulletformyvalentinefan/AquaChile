@@ -35,7 +35,7 @@ describe('RequisicionFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Agregar pregunta' }));
     fireEvent.change(screen.getByPlaceholderText('¿Tienes licencia de conducir vigente?'), { target: { value: '¿Tienes licencia?' } });
     fireEvent.change(screen.getByLabelText('Respuesta esperada'), { target: { value: 'no' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear requisición' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear vacante' }));
 
     await waitFor(() => expect(api.crear).toHaveBeenCalledTimes(1));
     expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({
@@ -58,7 +58,7 @@ describe('RequisicionFormPage', () => {
     renderEn(<RequisicionFormPage />, { ruta: '/requisiciones/nueva', patron: '/requisiciones/nueva' });
 
     fireEvent.change(screen.getByLabelText(/Título/), { target: { value: 'X' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear requisición' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear vacante' }));
     expect(await screen.findByText('Falta el título')).toBeInTheDocument();
   });
 });

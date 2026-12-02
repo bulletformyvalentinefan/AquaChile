@@ -108,6 +108,51 @@ describe('servicio M365: operaciones del worker', () => {
     expect(repos.datos[0].transcriptStatus).toBe('disponible');
     expect(repos.datos[0].transcriptText).toContain('WEBVTT');
   });
+
+  it('cierra la etapa con el fin real del reporte de asistencia', async () => {
+    const { repos, cliente, servicio } = montar([
+      solicitud({
+        etapaPlanner: 'Entrevista Agendada',
+        fechaEntrevista: '2026-01-10',
+        horaEntrevista: '10:00',
+        teamsMeetingId: 'om-1',
+        joinWebUrl: 'https://teams.demo/join',
+      }),
+    ]);
+    await repos.m365.guardar(WORKSPACE);
+    cliente.listarReportesAsistencia = async () => [{
+      id: 'rep-1',
+      inicio: '2026-01-10T13:00:00Z',
+      fin: '2026-01-10T14:05:00Z',
+    }];
+
+    await servicio.procesarPendientes();
+
+    expect(repos.datos[0]).toMatchObject({
+      etapaPlanner: 'Entrevista Realizada',
+      reunionInicioEn: '2026-01-10T13:00:00Z',
+      reunionFinEn: '2026-01-10T14:05:00Z',
+    });
+  });
+
+  it('sincroniza los usuarios internos al grupo de Microsoft 365', async () => {
+    const { repos, cliente, servicio } = montar();
+    await repos.m365.guardar({ ...WORKSPACE, plannerGroupId: 'grupo-1' });
+    cliente.listarMiembrosGrupo = async () => [{ id: 'u-2' }];
+    cliente.obtenerUsuarioPorCorreo = async (_workspace, correo) => ({
+      id: correo === 'admin@demo.cl' ? 'u-1' : 'u-2',
+      correo,
+      nombre: correo,
+    });
+    const agregar = vi.fn(async () => {});
+    cliente.agregarMiembroGrupo = agregar;
+
+    const resultado = await servicio.sincronizarEquipo();
+
+    expect(resultado.total).toBeGreaterThan(0);
+    expect(agregar).toHaveBeenCalledWith(expect.objectContaining({ plannerGroupId: 'grupo-1' }), 'grupo-1', 'u-1');
+    expect(resultado.agregados).toContain('admin@demo.cl');
+  });
 });
 
 describe('servicio M365: documentos de la familia', () => {

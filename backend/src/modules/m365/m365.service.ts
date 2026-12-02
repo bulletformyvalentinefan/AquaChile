@@ -22,6 +22,7 @@ import type { RepoDocumentos } from '../documentos/documentos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
 import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
+import type { ServicioAvisos } from '../avisos/avisos.service.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import { construirICS } from '../notificaciones/notificaciones.ics.js';
 
@@ -35,6 +36,7 @@ interface Deps {
   cliente: ClienteM365;
   asistente: ClienteAsistente;
   notificaciones?: ServicioNotificaciones;
+  avisos?: ServicioAvisos;
   usuarios?: RepoUsuarios;
   preguntasCargo?: (cargo: string, familia: string) => Promise<string[]>;
   credencialesConfiguradas: boolean;
@@ -293,7 +295,7 @@ function esEtapaTablero(valor: string): valor is EtapaTablero {
   return (ETAPAS_TABLERO as readonly string[]).includes(valor);
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, usuarios, preguntasCargo, credencialesConfiguradas, organizadorCorreo }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, avisos, usuarios, preguntasCargo, credencialesConfiguradas, organizadorCorreo }: Deps) {
   // Preguntas del perfil aprobado del cargo; si no hay, usa la pauta de la familia.
   async function preguntasEfectivas(cargo: string, familia: string): Promise<string[]> {
     const delPerfil = preguntasCargo ? await preguntasCargo(cargo, familia) : [];
@@ -339,6 +341,78 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       sharepointFolderPath: rutaCarpeta(solicitud).join('/'),
     });
     return { workspace, folderId: carpeta.id };
+  }
+
+  function horaChile(): string {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Santiago',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+  }
+
+  async function avisarSolicitud(
+    solicitud: { id: string; candidatoNombre: string; cargo: string; responsableId: string | null },
+    tipo: string,
+    titulo: string,
+    cuerpo: string,
+    clave: string,
+  ): Promise<void> {
+    const enlace = `/solicitudes/${solicitud.id}`;
+    if (solicitud.responsableId) {
+      await avisos?.crearParaUsuario(solicitud.responsableId, { tipo, titulo, cuerpo, enlace, clave });
+    } else {
+      await avisos?.crearParaRol('analista', { tipo, titulo, cuerpo, enlace, clave });
+    }
+  }
+
+  // Cierra la etapa con el fin real de la reunión. El reporte de asistencia es
+  // la señal confiable: un horario vencido sin reporte no prueba que ocurrió.
+  async function reconciliarReuniones(): Promise<number> {
+    const workspace = await repo.obtener();
+    if (!workspace) return 0;
+    const lista = await solicitudes.listar({ limit: 500 });
+    const hoy = fechaHoyChile();
+    const ahora = horaChile();
+    let cambios = 0;
+
+    for (const solicitud of lista) {
+      if (!['Entrevista Agendada', 'Entrevista Realizada'].includes(solicitud.etapaPlanner)) continue;
+      if (solicitud.reunionFinEn) continue;
+      if (!solicitud.teamsMeetingId || !solicitud.fechaEntrevista || !solicitud.horaEntrevista) continue;
+      const fin = finEntrevista(solicitud.fechaEntrevista, solicitud.horaEntrevista);
+      const vencida = fin.fecha < hoy || (fin.fecha === hoy && fin.hora <= ahora);
+      if (!vencida) continue;
+
+      try {
+        const reportes = await cliente.listarReportesAsistencia(
+          workspace,
+          solicitud.teamsMeetingId,
+          solicitud.joinWebUrl,
+        );
+        if (!reportes.length) continue;
+        const ultimo = reportes[0];
+        const actualizada = await solicitudes.marcarReunionRealizada(solicitud.id, {
+          inicio: ultimo.inicio,
+          fin: ultimo.fin,
+        });
+        if (!actualizada) continue;
+        cambios += 1;
+        if (solicitud.etapaPlanner === 'Entrevista Agendada') {
+          await avisarSolicitud(
+            actualizada,
+            'entrevista_finalizada',
+            'Entrevista finalizada',
+            `${actualizada.candidatoNombre} · ${actualizada.cargo}. La transcripción está pendiente; suele tardar entre 5 y 15 minutos.`,
+            `entrevista:${solicitud.id}:fin`,
+          );
+        }
+      } catch (error) {
+        console.error('Reconciliación de asistencia:', error instanceof Error ? error.message : error);
+      }
+    }
+    return cambios;
   }
 
   return {
@@ -842,8 +916,42 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       await cliente.eliminarReunion(workspace, solicitud.teamsMeetingId);
     },
 
+    // Agrega los usuarios internos al grupo M365 que da acceso al sitio.
+    async sincronizarEquipo() {
+      const workspace = await exigirWorkspace();
+      if (!workspace.plannerGroupId) throw new HttpError(409, 'Configura el Group ID del equipo en Microsoft 365');
+      if (!usuarios) throw new HttpError(503, 'No está disponible el repositorio de usuarios');
+      const internos = await usuarios.listar();
+      const miembros = await cliente.listarMiembrosGrupo(workspace, workspace.plannerGroupId);
+      const ids = new Set(miembros.map((m) => m.id));
+      const agregados: string[] = [];
+      const errores: { correo: string; error: string }[] = [];
+
+      for (const usuario of internos) {
+        try {
+          const graphUser = await cliente.obtenerUsuarioPorCorreo(workspace, usuario.correo);
+          if (!graphUser) {
+            errores.push({ correo: usuario.correo, error: 'No existe en Microsoft 365' });
+            continue;
+          }
+          if (ids.has(graphUser.id)) continue;
+          await cliente.agregarMiembroGrupo(workspace, workspace.plannerGroupId, graphUser.id);
+          ids.add(graphUser.id);
+          agregados.push(usuario.correo);
+        } catch (error) {
+          errores.push({
+            correo: usuario.correo,
+            error: error instanceof Error ? error.message : 'Error desconocido',
+          });
+        }
+      }
+
+      return { grupo: workspace.plannerGroupId, total: internos.length, agregados, errores };
+    },
+
     // Worker automático: busca transcripciones nuevas y genera el informe IA.
     async procesarPendientes() {
+      await reconciliarReuniones();
       const lista = await solicitudes.listar({ limit: 500 });
       const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
       let procesadas = 0;
@@ -857,6 +965,13 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
               // se asume que no se transcribió; no reintentar para siempre.
               if (solicitud.fechaEntrevista && solicitud.fechaEntrevista < hoy) {
                 await solicitudes.marcarTranscripcion(solicitud.id, { status: 'sin_transcripcion', url: null });
+                await avisarSolicitud(
+                  solicitud,
+                  'transcripcion_sin_generar',
+                  'Transcripción no disponible',
+                  `${solicitud.candidatoNombre} · ${solicitud.cargo}. No se generó una transcripción para la entrevista; revisa la grabación en Teams.`,
+                  `transcripcion:${solicitud.id}:sin`,
+                );
               }
               continue;
             }
@@ -939,6 +1054,16 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const { folderId } = await carpetaDe(id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });
+      const actualizada = solicitud.etapaPlanner === 'Entrevista Agendada'
+        ? await solicitudes.marcarReunionRealizada(id, { inicio: null, fin: null })
+        : null;
+      await avisarSolicitud(
+        actualizada ?? solicitud,
+        'transcripcion_disponible',
+        'Transcripción disponible',
+        `${solicitud.candidatoNombre} · ${solicitud.cargo}. La transcripción de la entrevista ya está disponible.`,
+        `transcripcion:${id}`,
+      );
       return { estado: 'disponible' as const, url: item.url };
     },
 
@@ -956,6 +1081,16 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const { folderId } = await carpetaDe(solicitud.id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(solicitud.id, { status: 'disponible', url: item.url, texto: vtt });
+      const actualizada = solicitud.etapaPlanner === 'Entrevista Agendada'
+        ? await solicitudes.marcarReunionRealizada(solicitud.id, { inicio: null, fin: null })
+        : null;
+      await avisarSolicitud(
+        actualizada ?? solicitud,
+        'transcripcion_disponible',
+        'Transcripción disponible',
+        `${solicitud.candidatoNombre} · ${solicitud.cargo}. La transcripción de la entrevista ya está disponible.`,
+        `transcripcion:${solicitud.id}`,
+      );
     },
 
     // Analiza el VTT con Salmi y genera un Excel con síntesis, fortalezas,
@@ -1066,6 +1201,13 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
         await solicitudes.marcarInformeIa(id, 'listo');
+        await avisarSolicitud(
+          solicitud,
+          'informe_ia_listo',
+          'Informe IA listo',
+          `${solicitud.candidatoNombre} · ${solicitud.cargo}. El informe con la transcripción está listo para revisar.`,
+          `informe_ia:${id}`,
+        );
 
         return await documentos.guardar({
           solicitudId: id,

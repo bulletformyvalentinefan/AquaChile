@@ -65,7 +65,7 @@ export function RequisicionFormPage() {
 
   return (
     <>
-      <PageHeader title="Nueva requisición" subtitle="Define la vacante y envíala a aprobación." />
+      <PageHeader title="Nueva vacante" subtitle="Define la búsqueda para un cargo y envíala a aprobación." />
       {error && <Alert tone="err">{error}</Alert>}
       <Card>
         <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
@@ -180,7 +180,7 @@ export function RequisicionFormPage() {
           </div>
           <div className="md:col-span-2 flex justify-end gap-2">
             <Button variant="ghost" type="button" onClick={() => navigate('/requisiciones')}>Cancelar</Button>
-            <Button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Crear requisición'}</Button>
+            <Button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Crear vacante'}</Button>
           </div>
         </form>
       </Card>
