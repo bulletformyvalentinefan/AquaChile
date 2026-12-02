@@ -21,13 +21,22 @@ const mensaje = (extra: Partial<Mensaje> = {}): Mensaje => ({
   ...extra,
 });
 
-const config = { apiKey: 'k-test', dominio: 'aquachile.plop.blog', replyTo: 'rrhh@correo.test', timeoutMs: 1000 };
+const config = { apiKey: 'k-test', dominio: 'aquachile.plop.blog', replyTo: 'rrhh@correo.test', timeoutMs: 1000, enviarReal: true };
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('proveedor Brevo', () => {
+  it('no llama a Brevo si el envío real está desactivado', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetchFalso);
+
+    await crearProveedorCorreo({ ...config, enviarReal: false }).enviar(mensaje());
+
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
   it('envía con el alias del remitente y el .ics adjunto', async () => {
     const fetchFalso = vi.fn(async () => new Response('{"messageId":"x"}', { status: 201 }));
     vi.stubGlobal('fetch', fetchFalso);
