@@ -38,6 +38,7 @@ export interface RepoSolicitudes {
   }): Promise<void>;
   cancelarEntrevista(id: string): Promise<void>;
   reagendar(id: string, fecha: string, hora: string): Promise<void>;
+  marcarReunionRealizada(id: string, datos: { inicio: string | null; fin: string | null }): Promise<Solicitud | null>;
   marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']): Promise<void>;
   marcarRecordatorioEnviado(id: string): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
@@ -51,6 +52,8 @@ const SELECT = `
          s.estado, s.etapa_planner as "etapaPlanner",
          to_char(s.fecha_entrevista, 'YYYY-MM-DD') as "fechaEntrevista",
          to_char(s.hora_entrevista, 'HH24:MI') as "horaEntrevista",
+         s.reunion_inicio_en as "reunionInicioEn",
+         s.reunion_fin_en as "reunionFinEn",
          s.teams_meeting_id as "teamsMeetingId",
          s.join_web_url as "joinWebUrl",
          s.calendario_tipo as "calendarioTipo",
@@ -63,6 +66,7 @@ const SELECT = `
          s.confirmacion,
          s.transcript_status as "transcriptStatus",
          s.transcript_text as "transcriptText",
+         s.transcript_url as "transcriptUrl",
          s.responsable_id as "responsableId", u.nombre as "responsableNombre",
          s.observaciones, s.creado_en as "creadoEn", s.actualizado_en as "actualizadoEn",
          s.sharepoint_folder_id as "sharepointFolderId",
@@ -302,6 +306,22 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
           where id = $1`,
         [id, fecha, hora],
       );
+    },
+
+    async marcarReunionRealizada(id, datos) {
+      const filas = await consultar<{ id: string }>(
+        `update public.solicitudes
+            set etapa_planner = 'Entrevista Realizada',
+                estado = case when estado = 'Finalizada' then estado else 'En proceso' end,
+                reunion_inicio_en = coalesce($2, reunion_inicio_en),
+                reunion_fin_en = coalesce($3, reunion_fin_en),
+                actualizado_en = now()
+          where id = $1
+            and etapa_planner in ('Entrevista Agendada', 'Entrevista Realizada')
+          returning id`,
+        [id, datos.inicio, datos.fin],
+      );
+      return filas.length ? repo.obtener(id) : null;
     },
 
     async marcarConfirmacion(id, confirmacion) {

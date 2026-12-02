@@ -191,8 +191,11 @@ Validar los nombres exactos en la referencia de permisos de Microsoft Graph al m
 | Correo | `Mail.Send` | Aplicación | Restringir con *application access policy* al buzón |
 | Teams | `OnlineMeetings.Read.All` | Aplicación | Leer reuniones |
 | Teams | `OnlineMeetingTranscript.Read.All` | Aplicación | Leer transcripciones; requiere application access policy |
+| Teams | `OnlineMeetingArtifact.Read.All` | Aplicación | Leer reportes de asistencia; requiere application access policy |
+| Teams | `CallRecords.Read.All` | Aplicación | Opcional para auditoría global de llamadas |
 | Teams | `Calendars.ReadWrite` | Aplicación | Crear el evento de calendario con reunión online |
-| Usuarios | `User.Read.All` | Aplicación | Solo si se necesita resolver personas |
+| Usuarios | `User.Read.All` | Aplicación | Resolver personas por correo |
+| Grupo M365 | `GroupMember.ReadWrite.All` | Aplicación | Sincronizar el equipo con el grupo que da acceso al sitio |
 
 > **Restricción crítica — Excel:** `PATCH /drives/{drive-id}/items/{item-id}/workbook/worksheets/{sheet}/range(...)` **no soporta permisos de aplicación**. Solo acepta `Files.ReadWrite` delegado. Por lo tanto, el worker app-only no puede escribir Excel directamente. Opciones: OBO delegado, edición server-side del `.xlsx`, o Power Automate/Office Scripts. Ver [`M365_REFERENCIA_TECNICA.md`](./M365_REFERENCIA_TECNICA.md) §4.5.
 

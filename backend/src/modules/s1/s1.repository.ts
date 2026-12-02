@@ -78,7 +78,7 @@ export function crearRepoS1(consultar: Consultar): RepoS1 {
 
     listarPerfiles: (cargoId) =>
       consultar<PerfilCargo>(
-        `${PERFIL_SELECT}${cargoId ? ' where p.cargo_id = $1' : ''} order by c.nombre, p.version desc`,
+        `${PERFIL_SELECT}${cargoId ? ' where p.cargo_id = $1' : ''} order by p.creado_en desc, p.id desc`,
         cargoId ? [cargoId] : [],
       ),
 

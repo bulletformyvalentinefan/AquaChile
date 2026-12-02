@@ -7,12 +7,15 @@ import type {
   Comprobacion,
   DatosSuscripcionGraph,
   ItemDrive,
+  MiembroGrupo,
+  ReporteAsistencia,
   ResultadoConexion,
   ReunionCreada,
   ReunionTeams,
   SuscripcionGraph,
   TareaPlanner,
   TranscripcionTeams,
+  UsuarioGraph,
   WorkspaceM365,
 } from './m365.model.js';
 
@@ -719,6 +722,42 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     return respuesta.text();
   }
 
+  async function listarReportesAsistencia(workspace: WorkspaceM365, meetingId: string, joinWebUrl?: string | null): Promise<ReporteAsistencia[]> {
+    const userId = idDesdeJoinUrl(joinWebUrl) ?? await idOrganizador(workspace);
+    const onlineId = await idReunionOnline(workspace, meetingId, joinWebUrl);
+    const datos = await graphJson<{ value?: Array<{ id: string; meetingStartDateTime?: string; meetingEndDateTime?: string }> }>(
+      `/users/${codificar(userId)}/onlineMeetings/${codificar(onlineId)}/attendanceReports?$top=10`,
+    );
+    return (datos.value ?? [])
+      .map((r) => ({ id: r.id, inicio: r.meetingStartDateTime ?? null, fin: r.meetingEndDateTime ?? null }))
+      .sort((a, b) => (b.fin ?? '').localeCompare(a.fin ?? ''));
+  }
+
+  async function obtenerUsuarioPorCorreo(_workspace: WorkspaceM365, correo: string): Promise<UsuarioGraph | null> {
+    try {
+      const datos = await graphJson<{ id: string; mail?: string; userPrincipalName?: string; displayName?: string }>(
+        `/users/${codificar(correo)}?$select=id,mail,userPrincipalName,displayName`,
+      );
+      return { id: datos.id, correo: datos.mail ?? datos.userPrincipalName ?? null, nombre: datos.displayName ?? null };
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  async function listarMiembrosGrupo(_workspace: WorkspaceM365, groupId: string): Promise<MiembroGrupo[]> {
+    const miembros = await graphGetAll<{ id: string }>(`/groups/${codificar(groupId)}/members?$select=id&$top=999`);
+    return miembros.map((m) => ({ id: m.id }));
+  }
+
+  async function agregarMiembroGrupo(_workspace: WorkspaceM365, groupId: string, usuarioId: string): Promise<void> {
+    await graphFetch(`/groups/${codificar(groupId)}/members/$ref`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ '@odata.id': `${GRAPH_URL}/directoryObjects/${usuarioId}` }),
+    });
+  }
+
   async function escribirRangoExcel(
     workspace: WorkspaceM365,
     itemId: string,
@@ -757,6 +796,10 @@ export function crearClienteGraph(opciones: OpcionesClienteGraph): ClienteM365 {
     eliminarReunion,
     listarTranscripciones,
     descargarTranscripcion,
+    listarReportesAsistencia,
+    obtenerUsuarioPorCorreo,
+    listarMiembrosGrupo,
+    agregarMiembroGrupo,
     obtenerOnlineMeetingId,
     actualizarReunionOnline,
     crearSuscripcion,

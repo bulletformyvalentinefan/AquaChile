@@ -38,6 +38,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Chat persistente, reuniones y cargos] — 2026-12-02
+
+### Added
+- El chat de Salmi conserva el borrador por usuario y por hilo al navegar por el dashboard.
+- El worker de M365 lee el reporte de asistencia de Teams y cierra la etapa como Entrevista Realizada con inicio/fin reales.
+- Avisos internos de reunión finalizada, transcripción disponible e informe IA listo.
+- Acción admin para sincronizar los usuarios internos con el grupo M365 que da acceso a SharePoint.
+- Migración `20261202130000_reunion_asistencia.sql` con `reunion_inicio_en` y `reunion_fin_en`.
+
+### Changed
+- “Perfiles” pasa a “Cargos” y “Requisiciones” a “Vacantes”; los cargos se ordenan por creación, no por nombre.
+- El evaluador ve Resumen y Evaluación; los documentos quedan en lectura y solo puede subir la entrevista.
+- La tarjeta de entrevista muestra el estado real y el estado/tiempo estimado de la transcripción.
+- Se eliminaron los enlaces duplicados de carpeta/Teams y la UI repetitiva de documentos.
+
+### Verification
+- Tests de backend, frontend y asistente.
+- `pnpm build` y `pnpm docs:check`.
+
+---
+
 ## [Salmi, evaluación y permisos de IA] — 2026-12-01
 
 ### Fixed

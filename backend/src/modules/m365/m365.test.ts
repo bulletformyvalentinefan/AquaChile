@@ -103,6 +103,10 @@ function clienteFalso(tareas: TareaPlanner[] = [TAREA]): ClienteM365 {
     async descargarTranscripcion() {
       return 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHola';
     },
+    async listarReportesAsistencia() { return []; },
+    async obtenerUsuarioPorCorreo() { return { id: 'u-1', correo: 'demo@test', nombre: 'Demo' }; },
+    async listarMiembrosGrupo() { return []; },
+    async agregarMiembroGrupo() {},
     async escribirRangoExcel() {},
     async deltaDrive() { return { items: [], deltaLink: null }; },
   };

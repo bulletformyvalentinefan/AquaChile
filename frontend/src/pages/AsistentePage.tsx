@@ -16,6 +16,14 @@ import { PropuestaCard } from '../components/asistente/PropuestaCard';
 import { SalmiAvatar } from '../components/asistente/SalmiAvatar';
 import { SugerenciasChat } from '../components/asistente/SugerenciasChat';
 import { TrazaHerramientas } from '../components/asistente/TrazaHerramientas';
+import {
+  borrarBorrador,
+  borrarContextoBorrador,
+  guardarContextoBorrador,
+  leerBorrador,
+  leerContextoBorrador,
+  useBorrador,
+} from '../components/asistente/useBorrador';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { horaCorta } from '../lib/fechas';
@@ -92,6 +100,10 @@ const CONTEXTO_GENERAL: ContextoConversacion = {
   archivos: [],
 };
 
+function claveContexto(contexto: ContextoConversacion): string {
+  return `n:${contexto.tipo}:${contexto.id ?? ''}`;
+}
+
 type FiltroHistorial = 'todas' | 'general' | 'contexto';
 
 // El hilo activo no se escribe en la URL: se restaura en la misma pestaña.
@@ -159,7 +171,12 @@ export function AsistentePage() {
   const [borrador, setBorrador] = useState<ContextoConversacion | null>(null);
   // "Nueva conversación" sobre un candidato debe abrir un hilo nuevo, no reusar el último.
   const [forzarNueva, setForzarNueva] = useState(false);
-  const [entrada, setEntrada] = useState('');
+  const claveBorrador = detalle?.conversacion.id
+    ? `c:${detalle.conversacion.id}`
+    : borrador
+      ? `n:${borrador.tipo}:${borrador.id ?? ''}`
+      : 'n:general';
+  const { texto: entrada, setTexto: setEntrada, limpiar: limpiarBorrador } = useBorrador(usuario?.id, claveBorrador);
   const [enviando, setEnviando] = useState(false);
   const [eliminando, setEliminando] = useState<Conversacion | null>(null);
   const [renombrando, setRenombrando] = useState<Conversacion | null>(null);
@@ -177,6 +194,7 @@ export function AsistentePage() {
   const [busqueda, setBusqueda] = useState('');
   const pedido = useRef(0);
   const falloActiva = useRef(false);
+  const restaurarBorrador = useRef(false);
   const finRef = useRef<HTMLDivElement>(null);
 
   const consulta = params.toString();
@@ -271,13 +289,23 @@ export function AsistentePage() {
       void cargarConversacion(activaId);
       return;
     }
+    // Si había un chat nuevo sin enviar, se retoma ese borrador en vez de
+    // abrir automáticamente la conversación más reciente.
+    const contextoGuardado = leerContextoBorrador(usuario?.id);
+    if (contextoGuardado && leerBorrador(usuario?.id, claveContexto(contextoGuardado)).trim()) {
+      restaurarBorrador.current = true;
+      setBorrador(contextoGuardado);
+      setForzarNueva(true);
+      return;
+    }
+    if (contextoGuardado) borrarContextoBorrador(usuario?.id);
     if (solicitudId || candidatoId) void previsualizar(solicitudId, candidatoId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Sin selección explícita, retoma el hilo más reciente. Si falla, no reintenta.
   useEffect(() => {
-    if (falloActiva.current || activaId || detalle || borrador || !lista?.length) return;
+    if (restaurarBorrador.current || falloActiva.current || activaId || detalle || borrador || !lista?.length) return;
     const primera = lista[0].id;
     fijarActiva(primera);
     void cargarConversacion(primera);
@@ -307,6 +335,7 @@ export function AsistentePage() {
     if (id === activaId) return;
     falloActiva.current = false;
     setReintento(null);
+    borrarContextoBorrador(usuario?.id);
     fijarActiva(id);
     limpiarUrl();
     void cargarConversacion(id);
@@ -317,16 +346,26 @@ export function AsistentePage() {
     ++pedido.current;
     setError(null);
     setReintento(null);
-    setEntrada('');
     setDetalle(null);
     setCargandoHilo(false);
     const mantenerContexto = esContexto;
+    const siguiente = mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL;
+    limpiarBorrador();
+    borrarBorrador(usuario?.id, claveContexto(siguiente));
+    borrarContextoBorrador(usuario?.id);
     setForzarNueva(mantenerContexto);
-    setBorrador(mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL);
+    setBorrador(siguiente);
     falloActiva.current = false;
     fijarActiva(null);
     limpiarUrl();
   }
+
+  // Si el usuario empieza a escribir en un chat que todavía no existe, se
+  // recuerda el contexto para poder retomarlo al volver a /asistente.
+  useEffect(() => {
+    if (!usuario?.id || !borrador || !entrada.trim()) return;
+    guardarContextoBorrador(usuario.id, borrador);
+  }, [usuario?.id, borrador, entrada]);
 
   async function resolverPropuesta(mensajeId: string, accionId: string, permitir: boolean) {
     if (!detalle) return;
@@ -385,7 +424,8 @@ export function AsistentePage() {
         void recargar();
       }
 
-      setEntrada('');
+      limpiarBorrador();
+      borrarContextoBorrador(usuario?.id);
       const temporal: MensajeConversacion = {
         id: `local-${nuevoIdLocal()}`,
         conversacionId,

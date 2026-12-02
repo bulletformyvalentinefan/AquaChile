@@ -16,7 +16,7 @@ describe('RequisicionesPage', () => {
     api.requisiciones.listar.mockRejectedValueOnce(new Error('No se pudo conectar'));
     renderEn(<RequisicionesPage />, { ruta: '/requisiciones' });
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
-    expect(screen.queryByText('Aún no hay requisiciones.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no hay vacantes.')).not.toBeInTheDocument();
   });
 
   it('muestra los estados con mayúscula inicial', async () => {
@@ -43,7 +43,7 @@ describe('RequisicionesPage: vista móvil', () => {
     renderEn(<RequisicionesPage />, { ruta: '/requisiciones' });
     expect(await screen.findByText('REQ-1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver detalle' })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Filtrar requisiciones'), { target: { value: 'publicada' } });
+    fireEvent.change(screen.getByLabelText('Filtrar vacantes'), { target: { value: 'publicada' } });
     expect(api.requisiciones.listar).toHaveBeenLastCalledWith({ estado: 'publicada' });
     vi.unstubAllGlobals();
   });

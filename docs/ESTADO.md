@@ -33,6 +33,8 @@ El flujo principal está construido y funcionando: postulación pública con CV,
 - Conversaciones generales y por persona; la bandeja de postulaciones se consulta desde el chat general.
 - El chat público sigue aislado, sin herramientas ni datos internos.
 - El texto de la respuesta no repite tablas ni listas de resultados: el detalle queda en la tarjeta de la herramienta.
+- El borrador del chat se conserva por usuario e hilo al navegar por el dashboard.
+- El worker de reuniones usa el reporte de asistencia de Teams para cerrar la etapa con inicio/fin reales y avisar cuando la transcripción está disponible.
 
 ## 3. Capacidad observada
 

@@ -24,6 +24,12 @@ export const apiM365 = {
 
   probar: () => pedir<ResultadoConexionM365>('/api/m365/probar', { method: 'POST' }),
 
+  sincronizarEquipo: () =>
+    pedir<{ grupo: string; total: number; agregados: string[]; errores: { correo: string; error: string }[] }>(
+      '/api/m365/equipo/sincronizar',
+      { method: 'POST' },
+    ),
+
   tareas: () => pedir<TareaM365[]>('/api/m365/planner/tareas'),
 
   tablero: () => pedir<TableroM365>('/api/m365/planner/tablero'),

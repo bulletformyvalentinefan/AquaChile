@@ -49,6 +49,8 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     etapaPlanner: 'Evaluación Recibida',
     fechaEntrevista: null,
     horaEntrevista: null,
+    reunionInicioEn: null,
+    reunionFinEn: null,
     teamsMeetingId: null,
     joinWebUrl: null,
     calendarioTipo: null,
@@ -61,6 +63,7 @@ export function solicitud(extra: Partial<Solicitud> = {}): Solicitud {
     confirmacion: 'pendiente',
     transcriptStatus: 'pendiente',
     transcriptText: null,
+    transcriptUrl: null,
     categoria: null,
     responsableId: null,
     responsableNombre: null,
@@ -1123,6 +1126,19 @@ export function reposEnMemoria(
           recordatorioEnviado: false,
         };
       },
+      async marcarReunionRealizada(id, { inicio, fin }) {
+        const i = datos.findIndex((s) => s.id === id);
+        if (i < 0 || !['Entrevista Agendada', 'Entrevista Realizada'].includes(datos[i].etapaPlanner)) return null;
+        datos[i] = {
+          ...datos[i],
+          etapaPlanner: 'Entrevista Realizada',
+          estado: datos[i].estado === 'Finalizada' ? 'Finalizada' : 'En proceso',
+          reunionInicioEn: inicio ?? datos[i].reunionInicioEn,
+          reunionFinEn: fin ?? datos[i].reunionFinEn,
+          actualizadoEn: '2026-11-19T00:00:00Z',
+        };
+        return datos[i];
+      },
       async listarRecordatorios() {
         return datos
           .filter((s) => s.fechaEntrevista && s.horaEntrevista && !s.recordatorioEnviado)
@@ -1143,6 +1159,7 @@ export function reposEnMemoria(
         datos[i] = {
           ...datos[i],
           transcriptStatus: transcripcion.status,
+          transcriptUrl: transcripcion.url,
           ...(transcripcion.texto !== undefined ? { transcriptText: transcripcion.texto } : {}),
         };
       },
@@ -1237,6 +1254,10 @@ export function clienteM365Falso(registro: string[] = []): ClienteM365 {
     async eliminarReunion() {},
     async listarTranscripciones() { return []; },
     async descargarTranscripcion() { return ''; },
+    async listarReportesAsistencia() { return []; },
+    async obtenerUsuarioPorCorreo() { return { id: 'u-1', correo: 'demo@test', nombre: 'Demo' }; },
+    async listarMiembrosGrupo() { return []; },
+    async agregarMiembroGrupo() {},
     async escribirRangoExcel() {},
     async deltaDrive() { return { items: [], deltaLink: null }; },
   };

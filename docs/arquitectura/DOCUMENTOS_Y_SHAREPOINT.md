@@ -64,7 +64,7 @@ documentos(
 | Auditoría | Registrar quién sube, descarga o genera cada documento. |
 | Antivirus | Validar archivos antes de subirlos a SharePoint. |
 | Delta | Importar los cambios de SharePoint a Postgres; hoy solo se avanza el cursor. |
-| Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. |
+| Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. Los usuarios internos deben pertenecer al grupo M365 del sitio; la acción “Sincronizar acceso del equipo” los agrega con `GroupMember.ReadWrite.All`. |
 
 ### Datos de prueba local
 

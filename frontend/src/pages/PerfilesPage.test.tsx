@@ -31,12 +31,12 @@ describe('PerfilesPage', () => {
     expect(await screen.findByText('Operador · v1')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Familia/), { target: { value: 'Operativo' } });
-    fireEvent.change(screen.getByLabelText(/^Cargo/), { target: { value: 'Operador' } });
+    fireEvent.change(screen.getByLabelText(/^Nombre del cargo/), { target: { value: 'Operador' } });
     fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: 'Perfil base' } });
     fireEvent.change(screen.getByLabelText(/Competencias/), { target: { value: 'Trabajo en equipo\nComunicación' } });
     fireEvent.change(screen.getByLabelText(/Tests/), { target: { value: 'Psicolaboral' } });
     fireEvent.change(screen.getByLabelText(/Preguntas/), { target: { value: '¿Disponibilidad?' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear perfil' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cargo' }));
 
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith({
       cargo: 'Operador',
@@ -59,7 +59,7 @@ describe('PerfilesPage', () => {
   it('deja el formulario en solo lectura para evaluador', async () => {
     renderEn(<PerfilesPage />, { rol: 'evaluador' });
     expect(await screen.findByText('Operador · v1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Crear perfil' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Crear cargo' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
   });
 });

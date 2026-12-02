@@ -319,6 +319,12 @@ npx supabase db push --linked
 
 No ejecutes `supabase db reset` esperando afectar la base remota.
 
+La versión actual incluye `20261202130000_reunion_asistencia.sql`. Para que el
+worker cierre reuniones con el reporte de asistencia y para sincronizar al equipo
+con SharePoint, la app registration necesita `OnlineMeetingArtifact.Read.All` y
+`GroupMember.ReadWrite.All` como permisos de aplicación, con consentimiento de
+administrador y la política de acceso de aplicaciones sobre el organizador.
+
 ## 8. Diagnóstico rápido
 
 | Síntoma | Causa probable |

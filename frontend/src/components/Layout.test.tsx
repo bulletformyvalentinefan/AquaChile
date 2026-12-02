@@ -62,16 +62,16 @@ describe('Layout', () => {
     expect(screen.queryByText('Plantillas')).not.toBeInTheDocument();
   });
 
-  it('muestra perfiles solo a admin y jefatura', () => {
+  it('muestra cargos solo a admin y jefatura', () => {
     const { unmount } = renderLayout('/solicitudes', 'admin');
-    expect(screen.getAllByText('Perfiles').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cargos').length).toBeGreaterThan(0);
     unmount();
 
     const { unmount: unmountJefatura } = renderLayout('/solicitudes', 'jefatura');
-    expect(screen.getAllByText('Perfiles').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cargos').length).toBeGreaterThan(0);
     unmountJefatura();
 
     renderLayout('/solicitudes', 'analista');
-    expect(screen.queryAllByText('Perfiles')).toHaveLength(0);
+    expect(screen.queryAllByText('Cargos')).toHaveLength(0);
   });
 });

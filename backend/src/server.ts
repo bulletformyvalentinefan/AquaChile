@@ -28,6 +28,7 @@ import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.re
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
 import { crearRepoAvisos } from './modules/avisos/avisos.repository.js';
+import { crearServicioAvisos } from './modules/avisos/avisos.service.js';
 
 const repoM365 = crearRepoM365(consultar);
 const outbox = crearRepoOutbox(consultar);
@@ -60,6 +61,12 @@ const clienteM365 = crearClienteGraph({
 });
 const candidatos = crearRepoCandidatos(consultar);
 const usuarios = crearRepoUsuarios(consultar);
+const servicioAvisos = crearServicioAvisos({
+  repo: avisos,
+  usuarios,
+  notificaciones,
+  appUrl: config.appUrl,
+});
 const evaluaciones = crearRepoEvaluaciones(consultar);
 const documentos = crearRepoDocumentos(consultar);
 const clienteAsistente = crearClienteAsistente({
@@ -78,6 +85,7 @@ const servicioM365 = crearServicioM365({
   cliente: clienteM365,
   asistente: clienteAsistente,
   notificaciones,
+  avisos: servicioAvisos,
   usuarios,
   preguntasCargo: (cargo, familia) => s1.preguntasAprobadas(cargo, familia),
   credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),

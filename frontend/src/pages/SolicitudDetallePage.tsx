@@ -61,6 +61,53 @@ function siguientes(estado: EstadoSolicitud, etapaPlanner: Solicitud['etapaPlann
   return [];
 }
 
+type EstadoReunion = 'sin' | 'programada' | 'en_curso' | 'finalizada' | 'vencida';
+
+function ahoraChile(): { fecha: string; hora: string } {
+  const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+  const hora = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Santiago',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+  return { fecha, hora };
+}
+
+function sumarHora(fecha: string, hora: string, minutos: number): { fecha: string; hora: string } {
+  const [h, m] = hora.split(':').map(Number);
+  const total = h * 60 + m + minutos;
+  const dia = Math.floor(total / 1440);
+  const resto = ((total % 1440) + 1440) % 1440;
+  const base = new Date(`${fecha}T00:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + dia);
+  return {
+    fecha: base.toISOString().slice(0, 10),
+    hora: `${String(Math.floor(resto / 60)).padStart(2, '0')}:${String(resto % 60).padStart(2, '0')}`,
+  };
+}
+
+function estadoReunion(s: Solicitud): EstadoReunion {
+  if (!s.fechaEntrevista || !s.horaEntrevista) return 'sin';
+  if (s.reunionFinEn || s.etapaPlanner === 'Entrevista Realizada' || s.etapaPlanner === 'Informe enviado' || s.estado === 'Finalizada') {
+    return 'finalizada';
+  }
+  const ahora = ahoraChile();
+  const fin = sumarHora(s.fechaEntrevista, s.horaEntrevista, 60);
+  if (ahora.fecha < s.fechaEntrevista) return 'programada';
+  if (ahora.fecha === s.fechaEntrevista && ahora.hora < s.horaEntrevista) return 'programada';
+  if (ahora.fecha === s.fechaEntrevista && ahora.hora < fin.hora) return 'en_curso';
+  return 'vencida';
+}
+
+function etiquetaTranscripcion(s: Solicitud, estado: EstadoReunion): string {
+  if (s.transcriptStatus === 'disponible') return 'Disponible';
+  if (s.transcriptStatus === 'sin_transcripcion') return 'No se generó';
+  if (s.transcriptStatus === 'error') return 'Error; revisa la reunión';
+  if (estado === 'programada' || estado === 'en_curso') return 'Se procesará al terminar la reunión';
+  return 'Pendiente; suele tardar entre 5 y 15 minutos';
+}
+
 // Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
 export function SolicitudDetallePage() {
   const { id = '' } = useParams();
@@ -72,11 +119,16 @@ export function SolicitudDetallePage() {
   const { datos: eventos, error: errorEventos, recargar: recargarEventos } = useCarga(() => apiSolicitudes.eventos(id), [id]);
   const [pestana, setPestana] = useState<Pestana>('resumen');
   const erroresCorreo = (mensajes ?? []).filter((m) => m.estado === 'error').length;
+  // El evaluador trabaja con la persona y su evaluación; gestión, cierre y
+  // comunicaciones internas quedan para analista/admin.
+  const pestanasVisibles = rol === 'evaluador'
+    ? PESTANAS.filter((p) => p.id === 'resumen' || p.id === 'evaluacion')
+    : PESTANAS;
 
   // Navegación con flechas entre pestañas, además del clic.
   function moverPestana(dir: 1 | -1) {
-    const i = PESTANAS.findIndex((p) => p.id === pestana);
-    const destino = PESTANAS[(i + dir + PESTANAS.length) % PESTANAS.length];
+    const i = pestanasVisibles.findIndex((p) => p.id === pestana);
+    const destino = pestanasVisibles[(i + dir + pestanasVisibles.length) % pestanasVisibles.length];
     setPestana(destino.id);
     document.getElementById(`tab-${destino.id}`)?.focus();
   }
@@ -122,7 +174,7 @@ export function SolicitudDetallePage() {
       <Proceso solicitud={s} onCambio={setDatos} />
 
       <div role="tablist" aria-label="Secciones de la solicitud" className="flex flex-wrap gap-1 border-b border-line" onKeyDown={alTeclear}>
-        {PESTANAS.map((p) => (
+        {pestanasVisibles.map((p) => (
           <button
             key={p.id}
             type="button"
@@ -152,7 +204,7 @@ export function SolicitudDetallePage() {
       <div key={pestana} className="mt-4 animate-panel-in" role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`}>
         {pestana === 'resumen' && (
           <>
-            <Accesos solicitud={s} />
+            <EstadoEntrevista solicitud={s} />
             <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} onCambio={recargarDocumentos} />
             <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
               <Card>
@@ -188,39 +240,68 @@ export function SolicitudDetallePage() {
   );
 }
 
-function Accesos({ solicitud: s }: { solicitud: Solicitud }) {
-  if (!s.sharepointFolderUrl && !s.joinWebUrl) return null;
+function fechaHoraLegible(iso: string | null): string {
+  if (!iso) return '—';
+  const fecha = new Date(iso);
+  return Number.isNaN(fecha.getTime())
+    ? iso
+    : fecha.toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function EstadoEntrevista({ solicitud: s }: { solicitud: Solicitud }) {
+  const estado = estadoReunion(s);
+  if (estado === 'sin') {
+    return (
+      <Card className="mb-4">
+        <CardTitle title="Entrevista" description="Estado de la reunión y su transcripción." />
+        <Empty>Sin entrevista agendada.</Empty>
+      </Card>
+    );
+  }
+
+  const etiqueta = {
+    programada: 'Programada',
+    en_curso: 'En curso',
+    finalizada: 'Finalizada',
+    vencida: 'Sin reporte',
+    sin: 'Sin entrevista',
+  }[estado];
+  const tone = estado === 'en_curso' ? 'proceso' : estado === 'finalizada' ? 'exito' : estado === 'vencida' ? 'rechazo' : 'pendiente';
+  const transcripcion = etiquetaTranscripcion(s, estado);
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
-      {s.sharepointFolderUrl && (
-        <a
-          href={s.sharepointFolderUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={s.sharepointFolderPath ?? undefined}
-          className="inline-flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 font-medium text-ink transition hover:bg-surface"
-        >
-          <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>folder</span>
-          Abrir carpeta
-        </a>
-      )}
-      {s.joinWebUrl && (
-        <>
+    <Card className="mb-4">
+      <CardTitle title="Entrevista" description="Reunión de Teams, asistencia y transcripción." />
+      <dl className="grid gap-3 text-[13px] sm:grid-cols-2">
+        <Dato label="Fecha programada">
+          {s.fechaEntrevista ? `${fechaCorta(s.fechaEntrevista)} ${s.horaEntrevista ?? ''}` : '—'}
+        </Dato>
+        <Dato label="Estado">
+          <Chip tone={tone}>{etiqueta}</Chip>
+        </Dato>
+        {s.reunionInicioEn && <Dato label="Inicio real">{fechaHoraLegible(s.reunionInicioEn)}</Dato>}
+        {s.reunionFinEn && <Dato label="Fin real">{fechaHoraLegible(s.reunionFinEn)}</Dato>}
+      </dl>
+      <div className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12px]">
+        <p className="font-medium text-ink">Transcripción: {transcripcion}</p>
+        {estado === 'vencida' && s.transcriptStatus === 'pendiente' && (
+          <p className="mt-1 text-muted">
+            La reunión ya pasó, pero todavía no hay reporte de asistencia. Revisa el estado en Teams.
+          </p>
+        )}
+        {s.transcriptStatus === 'disponible' && s.transcriptUrl && (
           <a
-            href={s.joinWebUrl}
+            href={s.transcriptUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 font-medium text-ink transition hover:bg-surface"
+            className="mt-1 inline-flex items-center gap-1 underline"
           >
-            <span className="material-symbols-rounded text-[18px] text-muted" aria-hidden>videocam</span>
-            Entrar a Teams
+            <span className="material-symbols-rounded text-[15px]" aria-hidden>description</span>
+            Ver transcripción
           </a>
-          <span className="text-[12px] text-muted">
-            {s.fechaEntrevista} {s.horaEntrevista ?? ''} · Transcripción: {s.transcriptStatus}
-          </span>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -247,10 +328,16 @@ function ChecklistDocumentos({
   onCambio: () => Promise<void>;
 }) {
   const { usuario } = useSesion();
-  // El evaluador puede ver y subir documentos de sus casos aunque no entre a /archivos.
-  const puedeGestionar = usuario ? ['admin', 'analista', 'evaluador'].includes(usuario.rol) : false;
   const [subiendo, setSubiendo] = useState<TipoDocumento | null>(null);
   const [errorSubida, setErrorSubida] = useState<string | null>(null);
+
+  // El evaluador trabaja con la entrevista; CV e informe los administra el
+  // equipo de reclutamiento. La API repite esta regla.
+  const puedeSubir = (tipo: TipoDocumento): boolean => {
+    if (!usuario) return false;
+    if (usuario.rol === 'admin' || usuario.rol === 'analista') return true;
+    return usuario.rol === 'evaluador' && tipo === 'entrevista';
+  };
 
   async function subir(tipo: TipoDocumento, archivo: File | undefined) {
     if (!archivo) return;
@@ -268,33 +355,36 @@ function ChecklistDocumentos({
 
   return (
     <Card className="mb-4">
-      <CardTitle title="Documentos del proceso" description="Lo que debe estar cargado antes de cerrar." />
+      <CardTitle title="Documentos" description="CV, entrevista e informe del proceso." />
       {errorSubida && <Alert tone="err">{errorSubida}</Alert>}
-      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+      <ul className="mt-3 divide-y divide-line">
         {DOCS.map(({ tipo, label }) => {
           const doc = documentos.find((d) => d.tipo === tipo);
+          const editable = puedeSubir(tipo);
           return (
-            <li key={tipo} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px]">
-              <span className={`material-symbols-rounded text-[18px] ${doc ? 'text-ink' : 'text-muted'}`} aria-hidden>
+            <li key={tipo} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-[13px] first:pt-0 last:pb-0">
+              <span className={`material-symbols-rounded text-[19px] ${doc ? 'text-ink' : 'text-muted2'}`} aria-hidden>
                 {doc ? 'check_circle' : 'radio_button_unchecked'}
               </span>
-              <span className="font-medium" title={doc?.nombreOriginal}>
-                {label}
-              </span>
-              <span className="sr-only">{doc ? 'cargado' : 'pendiente'}</span>
-              {puedeGestionar ? (
-                <span className="ml-auto flex items-center gap-2">
-                  {doc && (
-                    <button
-                      type="button"
-                      className="inline-flex h-7 items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface"
-                      onClick={() => void apiDocumentos.descargar(doc)}
-                    >
-                      Ver
-                    </button>
-                  )}
-                  <label className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-line px-2 text-[11px] font-medium transition hover:bg-surface focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
-                    {subiendo === tipo ? 'Subiendo…' : 'Subir'}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-ink">{label}</p>
+                <p className="truncate text-[12px] text-muted" title={doc?.nombreOriginal}>
+                  {doc ? doc.nombreOriginal : 'Pendiente de cargar'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {doc && (
+                  <button
+                    type="button"
+                    className="text-[12px] font-medium underline underline-offset-2"
+                    onClick={() => void apiDocumentos.descargar(doc)}
+                  >
+                    Ver
+                  </button>
+                )}
+                {editable && (
+                  <label className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line px-3 text-[12px] font-medium transition hover:bg-surface focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
+                    {subiendo === tipo ? 'Subiendo…' : doc ? 'Reemplazar' : 'Subir'}
                     <input
                       type="file"
                       className="sr-only"
@@ -306,10 +396,8 @@ function ChecklistDocumentos({
                       }}
                     />
                   </label>
-                </span>
-              ) : (
-                <span className="ml-auto text-[12px] text-muted">{doc ? 'Cargado' : 'Pendiente'}</span>
-              )}
+                )}
+              </div>
             </li>
           );
         })}
@@ -319,6 +407,8 @@ function ChecklistDocumentos({
 }
 
 function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; volverAlPlanner: boolean }) {
+  const reunion = estadoReunion(s);
+  const puedeEntrar = Boolean(s.joinWebUrl) && (reunion === 'programada' || reunion === 'en_curso');
   return (
     <>
       <Link
@@ -334,8 +424,8 @@ function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; vol
           Abrir carpeta
         </a>
       )}
-      {s.joinWebUrl && (
-        <a href={s.joinWebUrl} target="_blank" rel="noreferrer" className={ACCION_PRIMARIA}>
+      {puedeEntrar && (
+        <a href={s.joinWebUrl!} target="_blank" rel="noreferrer" className={ACCION_PRIMARIA}>
           <span className="material-symbols-rounded text-[17px]" aria-hidden>videocam</span>
           Entrar a Teams
         </a>

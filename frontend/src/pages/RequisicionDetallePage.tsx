@@ -37,7 +37,7 @@ export function RequisicionDetallePage() {
   }
 
   if (cargando) return <Empty>Cargando…</Empty>;
-  if (error || !r) return <Alert tone="err">{error ?? 'Requisición no encontrada'}</Alert>;
+  if (error || !r) return <Alert tone="err">{error ?? 'Vacante no encontrada'}</Alert>;
   const puedeEnviar = usuario?.rol === 'jefatura' && r.estado === 'borrador';
 
   return (
@@ -103,7 +103,7 @@ export function RequisicionDetallePage() {
             {!puedeAccionar && !puedeEnviar ? (
               <p className="text-[13px] text-muted">
                 {usuario?.rol === 'jefatura'
-                  ? 'Tu requisición está en revisión o ya fue procesada por Reclutamiento.'
+                  ? 'Tu vacante está en revisión o ya fue procesada por Reclutamiento.'
                   : 'Solo lectura: tu rol no puede cambiar el estado.'}
               </p>
             ) : (
