@@ -51,7 +51,7 @@ export function construirMensaje(
           `Recibimos tu postulación para ${cargo}.`,
           datos.codigo ? `Código de referencia: ${datos.codigo}` : '',
           '',
-          'Este es un entorno de demostración con datos ficticios. No se trata de un proceso de selección real.',
+          'Te contactaremos si tu perfil avanza en el proceso.',
         ].filter(Boolean).join('\n'),
       };
     case 'postulacion_aceptada':
@@ -60,10 +60,10 @@ export function construirMensaje(
         cuerpo: [
           `Hola ${nombre},`,
           '',
-          `Tu postulación para ${cargo} pasó a revisión en este entorno de demostración.`,
+          `Tu postulación para ${cargo} avanzó a la etapa de evaluación.`,
           enlace,
           '',
-          'No se trata de un proceso de selección real.',
+          'El equipo de reclutamiento se pondrá en contacto contigo para continuar.',
         ].filter(Boolean).join('\n'),
       };
     case 'postulacion_rechazada':
@@ -72,10 +72,10 @@ export function construirMensaje(
         cuerpo: [
           `Hola ${nombre},`,
           '',
-          `Gracias por probar la postulación a ${cargo}. En esta ocasión no continuaremos con la demostración.`,
+          `Gracias por postular a ${cargo}. En esta ocasión no continuaremos con tu proceso.`,
           datos.motivo ? `Motivo: ${datos.motivo}` : '',
           '',
-          'Este es un entorno de demostración con datos ficticios.',
+          'Te deseamos éxito en tu búsqueda.',
         ].filter(Boolean).join('\n'),
       };
     case 'solicitud_creada':

@@ -17,7 +17,7 @@ export function EmpleosPage() {
       <section className="mx-auto max-w-[1080px] px-5 py-16 lg:py-24">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bark">Oportunidades</p>
         <h1 className="mt-4 font-display text-[clamp(2.8rem,6vw,4.6rem)] leading-[0.96] tracking-[-0.045em]">Trabaja donde nace el sur.</h1>
-        <p className="mt-5 max-w-[42rem] text-[17px] leading-relaxed text-bark">Estas vacantes son ficticias y forman parte de una demostración. No envíes datos personales reales.</p>
+        <p className="mt-5 max-w-[42rem] text-[17px] leading-relaxed text-bark">Revisa las oportunidades publicadas y postula a la que se ajuste a tu experiencia.</p>
         <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row">
           <div className="flex-1">
             <BusquedaInput aria-label="Buscar vacante" placeholder="Buscar por cargo o título" value={q} onBuscar={setQ} look="public" />

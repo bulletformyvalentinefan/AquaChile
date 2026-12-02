@@ -52,7 +52,7 @@ export function EmpleoDetallePage() {
         <Link to={`/postular/${r.id}`} className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium transition hover:bg-ink hover:text-bone">
           Postular a esta vacante
         </Link>
-        <p className="mt-6 text-[12px] text-bark">Vacante ficticia de demostración. No envíes datos personales reales.</p>
+        <p className="mt-6 text-[12px] text-bark">Tus datos se usan solo para evaluar esta postulación.</p>
       </section>
     </PublicLayout>
   );
