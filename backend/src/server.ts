@@ -22,6 +22,7 @@ import { crearRepoPlantillas } from './modules/notificaciones/plantillas.reposit
 import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.js';
 import { crearRepoS1 } from './modules/s1/s1.repository.js';
 import { crearRepoAuditoria } from './modules/auditoria/auditoria.repository.js';
+import { crearServicioAuditoria } from './modules/auditoria/auditoria.service.js';
 import { crearRepoExpediente } from './modules/expediente/expediente.repository.js';
 import { crearRepoPortal } from './modules/portal/portal.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
@@ -36,6 +37,7 @@ const mensajes = crearRepoMensajes(consultar);
 const plantillas = crearRepoPlantillas(consultar);
 const s1 = crearRepoS1(consultar);
 const auditoria = crearRepoAuditoria(consultar);
+const servicioAuditoria = crearServicioAuditoria(auditoria);
 const expediente = crearRepoExpediente(consultar);
 const portal = crearRepoPortal(consultar);
 const solicitudes = crearRepoSolicitudes(consultar);
@@ -86,6 +88,7 @@ const servicioM365 = crearServicioM365({
   asistente: clienteAsistente,
   notificaciones,
   avisos: servicioAvisos,
+  auditoria: servicioAuditoria,
   usuarios,
   preguntasCargo: (cargo, familia) => s1.preguntasAprobadas(cargo, familia),
   credencialesConfiguradas: Boolean(config.azureTenantId && config.azureClientId && config.azureClientSecret),

@@ -1057,7 +1057,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const item = await cliente.subirArchivo(workspace, folderId, nombre, buffer, mime);
 
-      return documentos.guardar({
+      const documento = await documentos.guardar({
         solicitudId: id,
         tipo: 'informe',
         nombreOriginal: nombre,
@@ -1069,6 +1069,15 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         textoExtraido: null,
         creadoPor: null,
       });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'informe_generado',
+        datos: { documento: documento.nombreOriginal },
+      });
+      return documento;
     },
 
     // Descarga la transcripción VTT de la reunión de Teams y la guarda en la
@@ -1086,6 +1095,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       const { folderId } = await carpetaDe(id);
       const item = await cliente.subirArchivo(workspace, folderId, 'transcripcion.vtt', Buffer.from(vtt), 'text/vtt');
       await solicitudes.marcarTranscripcion(id, { status: 'disponible', url: item.url, texto: vtt });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'transcripcion_procesada',
+        datos: { url: item.url },
+      });
       const actualizada = solicitud.etapaPlanner === 'Entrevista Agendada'
         ? await solicitudes.marcarReunionRealizada(id, { inicio: null, fin: null })
         : null;
@@ -1240,7 +1257,7 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           `informe_ia:${id}`,
         );
 
-        return await documentos.guardar({
+        const documento = await documentos.guardar({
           solicitudId: id,
           tipo: 'informe',
           nombreOriginal: nombre,
@@ -1252,6 +1269,15 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
           textoExtraido: null,
           creadoPor: null,
         });
+        await auditoria?.registrar({
+          actorId: usuario?.id ?? null,
+          actorRol: usuario?.rol ?? null,
+          entidad: 'solicitud',
+          entidadId: id,
+          accion: 'informe_ia_generado',
+          datos: { documento: documento.nombreOriginal },
+        });
+        return documento;
       } catch (error) {
         await solicitudes.marcarInformeIa(id, 'error');
         throw error;
