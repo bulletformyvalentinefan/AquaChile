@@ -21,7 +21,7 @@ export function SesionProvider({ children, usuario: usuarioInicial }: { children
     const { usuario: autenticado, token } = await apiAuth.login(correo, password);
     setUsuario(autenticado);
     guardarSesion(autenticado, token);
-    navigate(destino, { replace: true });
+    navigate(destinoSeguro(autenticado, destino), { replace: true });
   }
 
   function cerrarSesion() {
@@ -61,6 +61,33 @@ export type Accion =
   | 'gestionarRequisiciones'
   | 'accionRequisicion'
   | 'editarPerfiles';
+
+// Un enlace guardado antes del login puede apuntar a una solicitud de otro rol
+// o a una ruta que ese rol no puede abrir. En ese caso se vuelve al panel.
+export function destinoSeguro(usuario: Usuario, destino?: string): string {
+  if (!destino || !destino.startsWith('/')) return '/panel';
+  // El evaluador puede abrir una solicitud asignada desde la lista, pero un
+  // deep link viejo no se valida en el cliente: se evita el 404 de entrada.
+  if (usuario.rol === 'evaluador' && /^\/solicitudes\/[^/]+/.test(destino)) return '/solicitudes';
+  const rutas: [RegExp, Accion][] = [
+    [/^\/solicitudes\/nueva/, 'crearSolicitud'],
+    [/^\/solicitudes/, 'verSolicitudes'],
+    [/^\/candidatos\/nuevo/, 'crearCandidato'],
+    [/^\/candidatos/, 'verCandidatos'],
+    [/^\/requisiciones/, 'gestionarRequisiciones'],
+    [/^\/administracion\/perfiles/, 'editarPerfiles'],
+    [/^\/postulaciones/, 'revisarPostulaciones'],
+    [/^\/planner/, 'verPlanner'],
+    [/^\/estadisticas/, 'verEstadisticas'],
+    [/^\/archivos/, 'verArchivos'],
+    [/^\/asistente/, 'verAsistente'],
+    [/^\/ajustes/, 'verAjustes'],
+    [/^\/m365/, 'configurarM365'],
+    [/^\/panel/, 'verPanel'],
+  ];
+  const regla = rutas.find(([patron]) => patron.test(destino));
+  return regla && puede(usuario.rol, regla[1]) ? destino : '/panel';
+}
 
 // Permisos por rol según el caso (sección 4.3). La UI oculta lo que el rol no puede hacer;
 // el backend también lo valida.

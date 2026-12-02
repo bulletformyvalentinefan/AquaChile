@@ -148,7 +148,7 @@ export function SolicitudDetallePage() {
   if (error || !s)
     return (
       <Alert tone="err">
-        {error ?? 'No existe la solicitud'}.{' '}
+        No se pudo abrir la solicitud. Puede que ya no exista o no tengas acceso.{' '}
         <Link to="/solicitudes" className="underline">
           Volver a solicitudes
         </Link>

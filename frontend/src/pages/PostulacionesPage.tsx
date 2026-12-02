@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiPortal } from '../api/portal';
@@ -74,7 +74,7 @@ function Contenido() {
   const [detalle, setDetalle] = useState<Postulacion | null>(null);
   const [accion, setAccion] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [solicitudAceptada, setSolicitudAceptada] = useState<{ id: string; nombre: string } | null>(null);
+  const [solicitudAceptada, setSolicitudAceptada] = useState<{ id: string | null; nombre: string } | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [porAceptar, setPorAceptar] = useState<Postulacion | null>(null);
   const [porRechazar, setPorRechazar] = useState<Postulacion | null>(null);
@@ -145,15 +145,16 @@ function Contenido() {
     setEnlaceCandidato(null);
     setErrorAccion(null);
     let cambioOk = false;
+    let irAAceptadas = false;
     try {
       if (aceptar) {
         if (!evaluadorId) return;
         const aceptada = await apiPostulaciones.aceptar(id, evaluadorId);
         cambioOk = true;
+        irAAceptadas = true;
         setPorAceptar(null);
-        if (aceptada.solicitudId) setSolicitudAceptada({ id: aceptada.solicitudId, nombre: aceptada.nombre });
+        setSolicitudAceptada({ id: aceptada.solicitudId ?? null, nombre: aceptada.nombre });
         setEnlaceCandidato(aceptada.enlaceCandidato ?? null);
-        setAviso('Postulación aceptada. La carpeta y el CV se están preparando en SharePoint.');
       } else {
         if (!motivo?.trim()) return;
         await apiPostulaciones.rechazar(id, motivo);
@@ -166,8 +167,18 @@ function Contenido() {
       setErrorAccion(mensajeError(err));
     } finally {
       if (cambioOk) {
-        if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
-        else await recargar();
+        if (irAAceptadas) {
+          // La postulación salió de Pendiente: se muestra la lista de aceptadas
+          // en vez de dejar una pantalla vacía con el filtro en 0.
+          const p = new URLSearchParams(params);
+          p.set('estado', 'Aceptada');
+          p.delete('offset');
+          setParams(p, { replace: true });
+        } else if (datos?.length === 1 && offset > 0) {
+          cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
+        } else {
+          await recargar();
+        }
       }
       setAccion(null);
     }
@@ -181,29 +192,39 @@ function Contenido() {
           ? `Mostrando ${datos.length} ${datos.length === 1 ? 'postulación' : 'postulaciones'} ${etiquetaEstado(estado, datos.length)}`
           : undefined}
       />
-      {aviso && (
-        <Alert>
-          <span>{aviso}</span>
-          {solicitudAceptada && (
-            <Link to={`/solicitudes/${solicitudAceptada.id}`} className="ml-1 font-medium underline">
-              Abrir solicitud de {solicitudAceptada.nombre}
-            </Link>
-          )}
-        </Alert>
-      )}
-      {enlaceCandidato && (
-        <Alert>
-          <div className="flex flex-wrap items-center gap-2">
-            <span>Link del candidato:</span>
-            <a className="break-all underline" href={enlaceCandidato} target="_blank" rel="noreferrer">
-              {enlaceCandidato}
-            </a>
-            <Button sm variant="ghost" onClick={() => void copiarEnlace()}>
-              Copiar enlace
-            </Button>
+      {solicitudAceptada && (
+        <Card className="mb-4 border-exito">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold text-ink">Postulación aceptada</p>
+              <p className="mt-0.5 text-[12px] text-muted">
+                {solicitudAceptada.nombre} · La carpeta y el CV se están preparando en SharePoint.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {solicitudAceptada.id && (
+                <LinkButton to={`/solicitudes/${solicitudAceptada.id}`}>
+                  Abrir solicitud de {solicitudAceptada.nombre}
+                </LinkButton>
+              )}
+              {enlaceCandidato && (
+                <Button sm variant="ghost" onClick={() => void copiarEnlace()}>
+                  Copiar enlace del candidato
+                </Button>
+              )}
+            </div>
           </div>
-        </Alert>
+          {enlaceCandidato && (
+            <details className="mt-2 text-[11px] text-muted">
+              <summary className="cursor-pointer underline">Ver enlace del candidato</summary>
+              <a className="mt-1 block break-all underline" href={enlaceCandidato} target="_blank" rel="noreferrer">
+                {enlaceCandidato}
+              </a>
+            </details>
+          )}
+        </Card>
       )}
+      {aviso && !solicitudAceptada && <Alert>{aviso}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
       {error && (
         <Alert tone="err">

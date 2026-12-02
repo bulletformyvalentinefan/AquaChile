@@ -139,7 +139,7 @@ describe('PostulacionesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar y asignar' }));
 
     expect(await screen.findByRole('link', { name: /mi-postulacion\/token/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copiar enlace del candidato' })).toBeInTheDocument();
   });
 
   it('pagina de 50 en 50 y vuelve al revisar la última fila', async () => {
@@ -153,7 +153,8 @@ describe('PostulacionesPage', () => {
     await userEvent.selectOptions(screen.getByLabelText(/Evaluador/), 'e1');
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar y asignar' }));
     expect(api.aceptar).toHaveBeenCalledWith('p1', 'e1');
-    expect(await screen.findByText(/Postulación aceptada.*preparando en SharePoint/)).toBeInTheDocument();
+    expect(await screen.findByText('Postulación aceptada')).toBeInTheDocument();
+    expect(screen.getByText(/preparando en SharePoint/)).toBeInTheDocument();
     expect(await screen.findByText('Persona 0')).toBeInTheDocument();
   });
 
