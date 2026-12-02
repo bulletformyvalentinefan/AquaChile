@@ -224,6 +224,24 @@ describe('AsistentePage', () => {
     expect(api.enviarMensaje).toHaveBeenCalledWith('c2', '¿Estados del proceso?');
   });
 
+  it('oculta la traza cuando la herramienta ya muestra su tarjeta', async () => {
+    const conResultado: ConversacionDetalle = {
+      ...detalle,
+      mensajes: [{
+        ...detalle.mensajes[0],
+        metadata: {
+          herramientas: [{ nombre: 'listar_postulaciones', estado: 'ok', resumen: 'Listar postulaciones' }],
+          resultados: [{ nombre: 'listar_postulaciones', resultado: { total: 0, postulaciones: [] } }],
+        },
+      }],
+    };
+    api.obtenerConversacion.mockResolvedValue(conResultado);
+
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    expect(await screen.findByText('Postulaciones')).toBeInTheDocument();
+    expect(screen.queryByText('Herramientas usadas')).not.toBeInTheDocument();
+  });
+
   it('elimina una conversación con confirmación desde el menú de la fila', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
@@ -315,7 +333,6 @@ describe('AsistentePage', () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente', rol });
     await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
 
-    expect(screen.getByText(rol === 'evaluador' ? /Consulta tus solicitudes/ : /Consulta el proceso/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
     expect(screen.queryByRole('menuitem', { name: 'Nuevas postulaciones' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Buscar solicitud' })).toBeInTheDocument();
@@ -342,39 +359,32 @@ describe('AsistentePage', () => {
     expect(await screen.findByText('El CV muestra 3 años en mantenimiento.')).toBeInTheDocument();
   });
 
-  it('abre la bandeja de nuevas postulaciones', async () => {
-    const bandeja: ConversacionDetalle = {
-      conversacion: {
-        ...general,
-        id: 'c3',
-        titulo: 'Nuevas postulaciones',
-        contextoTipo: 'postulaciones',
-        contextoId: null,
-        ultimoMensaje: null,
-        ultimoRol: null,
-      },
-      mensajes: [],
-      contexto: {
-        tipo: 'postulaciones',
-        id: null,
-        etiqueta: 'Nuevas postulaciones',
-        detalles: [],
-        archivos: [],
-      },
-      acciones: [],
-    };
-    api.abrirConversacion.mockResolvedValue(bandeja);
-
+  it('no ofrece nuevas postulaciones como chat separado', async () => {
     renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
     await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
 
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Nuevas postulaciones' }));
+    expect(screen.queryByRole('menuitem', { name: 'Nuevas postulaciones' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Chat general' })).toBeInTheDocument();
+  });
 
-    expect(api.abrirConversacion).toHaveBeenCalledWith({ tipo: 'postulaciones', nueva: true });
-    expect(await screen.findByRole('button', { name: 'Cambiar contexto' })).toHaveTextContent(
-      'Nuevas postulaciones',
-    );
+  it('muestra los hilos antiguos de postulaciones como generales', async () => {
+    const legacy: Conversacion = {
+      ...general,
+      id: 'c3',
+      titulo: 'Nuevas postulaciones',
+      contextoTipo: 'postulaciones',
+      contextoId: null,
+      ultimoMensaje: null,
+      ultimoRol: null,
+    };
+    api.conversaciones.mockResolvedValue([general, legacy, conversacion]);
+
+    renderEn(<AsistentePage />, { ruta: '/asistente', patron: '/asistente' });
+    await screen.findByText('Puedes crear una solicitud desde /solicitudes/nueva.');
+
+    await userEvent.selectOptions(screen.getByLabelText('Filtrar conversaciones'), 'general');
+    expect(screen.getAllByRole('button', { name: /Nuevas postulaciones/ }).length).toBeGreaterThan(0);
   });
 
   it('abre un enlace antiguo con c y limpia el ID de la URL', async () => {

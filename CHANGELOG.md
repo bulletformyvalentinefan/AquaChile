@@ -38,6 +38,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Salmi, evaluación y permisos de IA] — 2026-12-01
+
+### Fixed
+- El filtro ATS usa el cargo de la última postulación revisada (o su `postulacionId`) y no el de la ficha activa; la tarjeta muestra el cargo y las palabras aplicadas.
+- “Nuevas postulaciones” deja de ser un chat separado: la bandeja se consulta desde el chat general y los hilos antiguos se muestran como generales.
+- La traza “Herramientas usadas” se oculta cuando la herramienta ya muestra su tarjeta de resultados; se conserva en propuestas y errores.
+- El chat ocupa el alto disponible de la pantalla y la consola interna se ve al 90% en escritorio.
+- Evaluación: “Volver a Pendiente” solo aparece antes de avanzar de etapa. El backend tolera reintentos al mismo estado, rechaza retrocesos ya avanzados y no reenvía un estado de evaluación sin cambios.
+- El guardado de evaluación avisa “Evaluación guardada.” y no duplica peticiones por doble clic.
+- El evaluador puede mover etapas y agendar entrevistas desde Salmi, siempre sobre sus solicitudes asignadas.
+
+### Verification
+- Tests de backend, frontend y asistente.
+- `pnpm build` y `pnpm docs:check`.
+
+---
+
 ## [Dashboard, chat y fechas] — 2026-12-01
 
 ### Fixed

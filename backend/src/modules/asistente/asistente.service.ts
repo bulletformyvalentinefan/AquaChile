@@ -376,9 +376,6 @@ const SUGERENCIAS_HERRAMIENTA: Record<string, string[]> = {
 function sugerenciasDe(trazas: TrazaHerramienta[], contexto: ContextoResuelto): string[] {
   const ultima = trazas.at(-1)?.nombre;
   if (ultima && SUGERENCIAS_HERRAMIENTA[ultima]) return SUGERENCIAS_HERRAMIENTA[ultima];
-  if (contexto.tipo === 'postulaciones') {
-    return ['¿Cuántas pendientes hay?', 'Muéstrame las 5 más recientes', 'Busca a una persona'];
-  }
   if (contexto.tipo === 'solicitud' || contexto.tipo === 'candidato') {
     return ['Resume la experiencia', 'Brechas frente al cargo', 'Revisa la carpeta'];
   }

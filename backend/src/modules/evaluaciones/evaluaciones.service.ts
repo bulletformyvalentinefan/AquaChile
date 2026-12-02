@@ -29,7 +29,7 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
   async function finalizarSolicitud(solicitudId: string) {
     const solicitud = await solicitudes.obtener(solicitudId);
     if (!solicitud || solicitud.estado === 'Finalizada') return;
-    if (solicitud.etapaPlanner !== 'Entrevista Realizada') {
+    if (solicitud.estado !== 'En proceso' || solicitud.etapaPlanner !== 'Entrevista Realizada') {
       const actualizada = await solicitudes.actualizar(
         solicitudId,
         { estado: 'En proceso', etapaPlanner: 'Entrevista Realizada' },
@@ -127,7 +127,15 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
       if (actual.estado === 'Completada' && cambios.estado === 'Borrador') {
         throw new HttpError(409, 'Una evaluación completada no puede volver a Borrador');
       }
-      const evaluacion = await evaluaciones.actualizar(id, cambios);
+      // No reenviar un estado idéntico: el trigger de la base reaplica el estado
+      // de la solicitud cuando la columna aparece en el UPDATE.
+      const cambiosFinales = { ...cambios };
+      if (cambiosFinales.estado !== undefined && cambiosFinales.estado === actual.estado) {
+        delete cambiosFinales.estado;
+      }
+      const evaluacion = Object.keys(cambiosFinales).length
+        ? await evaluaciones.actualizar(id, cambiosFinales)
+        : actual;
       if (!evaluacion) throw noEncontrado('Evaluación');
       await auditoria?.registrar({ entidad: 'evaluacion', entidadId: id, accion: 'evaluacion_actualizada', datos: { estado: evaluacion.estado } });
       if (evaluacion.estado === 'Completada') {

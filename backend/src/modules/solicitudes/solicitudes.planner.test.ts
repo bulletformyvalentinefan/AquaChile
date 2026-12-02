@@ -58,15 +58,15 @@ describe('Planner', () => {
     expect(r.body).toMatchObject({ etapaPlanner: 'Evaluación Recibida', estado: 'Pendiente' });
   });
 
-  it('el evaluador no puede agendar la entrevista', async () => {
+  it('el evaluador puede mover su solicitud a Entrevista Agendada', async () => {
     const repos = reposEnMemoria([solicitud({ responsableId: EVALUADORA.id })]);
     const r = await mover(crearApp(repos), repos.datos[0].id, {
       etapa: 'Entrevista Agendada',
       fechaEntrevista: '2026-10-10',
     }, EVALUADORA);
-    expect(r.status).toBe(409);
-    expect(r.body.error).toContain('Solo un analista');
-    expect(repos.datos[0].etapaPlanner).toBe('Evaluación Recibida');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ etapaPlanner: 'Entrevista Agendada', estado: 'En proceso' });
+    expect(repos.datos[0].etapaPlanner).toBe('Entrevista Agendada');
   });
 
   it('el evaluador mueve su entrevista agendada a realizada', async () => {

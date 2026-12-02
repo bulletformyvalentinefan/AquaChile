@@ -403,11 +403,16 @@ function Ats({ datos }: { datos: Dato }) {
     { titulo: 'CV sin texto', grupo: obj(datos.sinTexto) },
   ];
   const total = num(datos.totalAnalizados) ?? 0;
+  const filtro = obj(datos.filtro);
+  const cargo = txt(filtro.cargo);
+  const keywords = arr(filtro.keywords).map(txt).filter(Boolean);
 
   return (
     <div className="space-y-3">
       <p className="text-[11px] text-muted">
         {total} postulaciones analizadas
+        {cargo ? ` · Cargo: ${cargo}` : ''}
+        {keywords.length ? ` · Palabras: ${keywords.join(', ')}` : ''}
         {datos.posiblementeHayMas === true ? ' · hay más resultados' : ''}
       </p>
       {grupos.map(({ titulo, grupo }) => {

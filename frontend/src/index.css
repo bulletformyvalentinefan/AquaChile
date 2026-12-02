@@ -199,6 +199,18 @@ body {
   text-wrap: balance;
 }
 
+/* La consola interna se ve al 90% en escritorio; el contenedor exterior evita
+   que la compensación de alto/ancho genere scroll. */
+@media (min-width: 768px) {
+  @supports (zoom: 0.9) {
+    .dashboard-zoom {
+      zoom: 0.9;
+      height: 111.111dvh;
+      width: 111.111%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

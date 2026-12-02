@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { evaluacion, renderEn, solicitud } from '../test/utils';
@@ -57,12 +57,28 @@ describe('EvaluacionSeccion', () => {
     expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
   });
 
-  it('actualiza una evaluación existente', async () => {
+  it('actualiza una evaluación existente y avisa que quedó guardada', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
     await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar Evaluación' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('e1', expect.objectContaining({ estado: 'Completada' })));
+    expect(await screen.findByText('Evaluación guardada.')).toBeInTheDocument();
+  });
+
+  it('no envía dos veces el mismo guardado', async () => {
+    api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
+    let resolver!: (valor: ReturnType<typeof evaluacion>) => void;
+    api.actualizar.mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve; }));
+    const { container } = renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
+    await screen.findByRole('button', { name: 'Guardar Evaluación' });
+
+    const form = container.querySelector('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(api.actualizar).toHaveBeenCalledTimes(1);
+    resolver(evaluacion({ estado: 'Completada' }));
+    await waitFor(() => expect(api.actualizar).toHaveBeenCalledTimes(1));
   });
 });
 

@@ -30,7 +30,7 @@ El flujo principal está construido y funcionando: postulación pública con CV,
 - Herramientas de lectura: personas, fichas, carpetas, postulaciones, Planner, correos, indicadores y evaluadores.
 - Herramientas de escritura con **Permitir/Denegar**: estado, Planner, responsable, aceptar/rechazar postulación, entrevista, correo e informes.
 - Propuestas con expiración de 10 minutos, idempotencia y auditoría.
-- Conversaciones general, por persona y de nuevas postulaciones.
+- Conversaciones generales y por persona; la bandeja de postulaciones se consulta desde el chat general.
 - El chat público sigue aislado, sin herramientas ni datos internos.
 - El texto de la respuesta no repite tablas ni listas de resultados: el detalle queda en la tarjeta de la herramienta.
 

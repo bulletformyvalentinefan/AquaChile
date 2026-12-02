@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../../app.js';
 import { ADMIN, ANALISTA, EVALUADORA, como, evaluacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 
@@ -67,6 +67,24 @@ describe('evaluaciones', () => {
       .send({ estado: 'Completada' });
     expect(r.status).toBe(200);
     expect(repos.datos[0]).toMatchObject({ estado: 'En proceso', etapaPlanner: 'Entrevista Realizada' });
+  });
+
+  it('no reenvía el estado cuando no cambió', async () => {
+    const repos = reposEnMemoria([solicitud({ estado: 'En proceso', etapaPlanner: 'Entrevista Realizada', responsableId: EVALUADORA.id })]);
+    repos.evaluacionesDatos.push(evaluacion({ solicitudId: repos.datos[0].id, estado: 'Completada' }));
+    const actualizar = vi.spyOn(repos.evaluaciones, 'actualizar');
+    const app = crearApp(repos);
+
+    const r = await request(app)
+      .put(`/api/evaluaciones/${repos.evaluacionesDatos[0].id}`)
+      .set(como(EVALUADORA))
+      .send({ estado: 'Completada', observaciones: 'Actualizada' });
+
+    expect(r.status).toBe(200);
+    expect(actualizar).toHaveBeenCalledWith(
+      repos.evaluacionesDatos[0].id,
+      expect.not.objectContaining({ estado: 'Completada' }),
+    );
   });
 
   it('actualiza la evaluación y no permite volver a Borrador', async () => {
