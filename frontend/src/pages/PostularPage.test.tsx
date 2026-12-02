@@ -42,16 +42,16 @@ describe('PostularPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     expect(screen.getByText('Ingresa un correo válido')).toBeInTheDocument();
     expect(screen.getByText('Adjunta tu CV en PDF o Word')).toBeInTheDocument();
-    expect(screen.getByText('Debes confirmar que los datos son ficticios')).toBeInTheDocument();
+    expect(screen.getByText('Debes aceptar el tratamiento de tus datos')).toBeInTheDocument();
   });
 
   it('envía la postulación y muestra el código de referencia', async () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
     const u = await completar();
     await u.click(screen.getByRole('button', { name: 'Enviar postulación' }));
-    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Técnico Mantenimiento Proceso', consentimiento: true }), ''));
+    await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Técnico Mantenimiento Proceso', consentimiento: true }), '', ''));
     expect(await screen.findByText(/ABC12345/)).toBeInTheDocument();
-    expect(screen.getByText(/Recibimos tus antecedentes/)).toBeInTheDocument();
+    expect(screen.getByText(/Recibimos tu postulación/)).toBeInTheDocument();
   });
 
   it('preselecciona la vacante desde la URL', () => {
@@ -67,9 +67,10 @@ describe('PostularPage', () => {
     expect(screen.queryByRole('button', { name: 'Enviar postulación' })).not.toBeInTheDocument();
   });
 
-  it('muestra la advertencia de demostración', () => {
+  it('no muestra avisos de demostración', () => {
     renderEn(<PostularPage />, { ruta: '/postular' });
-    expect(screen.getByText(/no envíes información personal real/i)).toBeInTheDocument();
+    expect(screen.queryByText(/datos ficticios/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no envíes información personal real/i)).not.toBeInTheDocument();
   });
 
   it('muestra el error del backend', async () => {

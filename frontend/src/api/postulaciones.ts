@@ -12,7 +12,7 @@ async function aBase64(archivo: File): Promise<string> {
   return btoa(binario);
 }
 
-async function aCuerpo(d: NuevaPostulacion, website = '') {
+async function aCuerpo(d: NuevaPostulacion, website = '', turnstileToken = '') {
   return {
     nombre: d.nombre.trim(),
     correo: d.correo.trim().toLowerCase(),
@@ -27,12 +27,13 @@ async function aCuerpo(d: NuevaPostulacion, website = '') {
     cv: d.cvArchivo ? { nombre: d.cvArchivo.name, base64: await aBase64(d.cvArchivo) } : undefined,
     consentimiento: d.consentimiento,
     website,
+    turnstileToken: turnstileToken || undefined,
   };
 }
 
 export const apiPostulaciones = {
-  crear: async (datos: NuevaPostulacion, website = '') =>
-    pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(await aCuerpo(datos, website)) }),
+  crear: async (datos: NuevaPostulacion, website = '', turnstileToken = '') =>
+    pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(await aCuerpo(datos, website, turnstileToken)) }),
   listar: (
     estado?: EstadoPostulacion,
     filtros: {

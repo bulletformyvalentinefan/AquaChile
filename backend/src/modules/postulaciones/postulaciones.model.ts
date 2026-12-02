@@ -91,6 +91,7 @@ export const crearPostulacionSchema = z.object({
   cv,
   consentimiento: z.literal(true, { error: 'Debes aceptar el tratamiento de tus datos' }),
   website: z.string().optional(),
+  turnstileToken: z.string().trim().max(2048).optional(),
 });
 export type NuevaPostulacion = z.infer<typeof crearPostulacionSchema>;
 

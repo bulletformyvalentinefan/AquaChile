@@ -10,8 +10,10 @@ COPY frontend ./frontend
 
 ARG VITE_API_URL=""
 ARG VITE_GOOGLE_CALENDAR_CLIENT_ID=""
+ARG VITE_TURNSTILE_SITE_KEY=""
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GOOGLE_CALENDAR_CLIENT_ID=$VITE_GOOGLE_CALENDAR_CLIENT_ID
+ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 # Hoisted deja un node_modules plano, sin el store de pnpm; se eliminan los
 # .bin después de compilar para reducir la imagen.
 RUN bun install --frozen-lockfile --filter frontend \

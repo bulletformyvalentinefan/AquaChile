@@ -22,9 +22,10 @@ WORKSPACE_SUBPATH=${WORKSPACE_SUBPATH:-workspace/aquachile-main}
 JOB="kaniko-${TAG}-${NOMBRE}"
 
 BUILD_ARG_LINE=""
-if [ -n "$BUILD_ARG" ]; then
-  BUILD_ARG_LINE="            - \"--build-arg=${BUILD_ARG}\""
-fi
+for par in $BUILD_ARG; do
+  BUILD_ARG_LINE="${BUILD_ARG_LINE}            - \"--build-arg=${par}\"
+"
+done
 
 if [ "${DRY_RUN:-0}" = "1" ]; then
   cat <<EOF

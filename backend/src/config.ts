@@ -56,6 +56,8 @@ const esquema = z.object({
   // Token del webhook de eventos de Brevo (va en la URL).
   BREVO_WEBHOOK_TOKEN: z.string().trim().default(''),
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
+  // Cloudflare Turnstile en el formulario público de postulación.
+  TURNSTILE_SECRET_KEY: z.string().trim().default(''),
   GRAPH_WEBHOOK_URL: z.preprocess(
     (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
     z.string().trim().url({ error: 'GRAPH_WEBHOOK_URL debe ser una URL' }).optional(),
@@ -146,5 +148,6 @@ export const config = {
   mailEnviarReal: entorno.MAIL_ENVIAR_REAL,
   brevoWebhookToken: entorno.BREVO_WEBHOOK_TOKEN,
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
+  turnstileSecret: entorno.TURNSTILE_SECRET_KEY,
   appUrl: corsOrigenes[0] ?? '',
 };

@@ -1,6 +1,7 @@
 // Reglas de negocio de postulaciones públicas y su paso a revisión interna.
 import { randomUUID } from 'node:crypto';
 import type { FamiliaCargo } from '../../catalogos.js';
+import { config } from '../../config.js';
 import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { ServicioDocumentos } from '../documentos/documentos.service.js';
@@ -14,6 +15,7 @@ import type { ServicioPortal } from '../portal/portal.service.js';
 import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
+import { verificarTurnstile } from './turnstile.js';
 
 interface Deps {
   postulaciones: RepoPostulaciones;
@@ -72,6 +74,9 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
   return {
     async crear(datos: NuevaPostulacion) {
       if (datos.website) return { codigo: codigo(randomUUID()) };
+      if (!(await verificarTurnstile(datos.turnstileToken, config.turnstileSecret))) {
+        throw new HttpError(400, 'Verificación anti-bot fallida. Recarga la página e intenta de nuevo.');
+      }
       if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
         throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
       }

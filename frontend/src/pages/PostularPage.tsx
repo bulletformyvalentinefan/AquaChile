@@ -25,6 +25,25 @@ const VACIO: NuevaPostulacion = {
   consentimiento: false,
 };
 
+const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        contenedor: HTMLElement | string,
+        opciones: {
+          sitekey: string;
+          theme?: 'light' | 'dark' | 'auto';
+          callback: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+        },
+      ) => string;
+    };
+  }
+}
+
 // Página de postulación pública: formulario, validación y pantalla de confirmación.
 export function PostularPage() {
   const [params] = useSearchParams();
@@ -76,11 +95,59 @@ export function PostularPage() {
     }));
   }, [requisicion]);
   const [website, setWebsite] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [erroresServidor, setErroresServidor] = useState<Errores<NuevaPostulacion>>({});
   const [codigo, setCodigo] = useState<string | null>(null);
+
+  // Turnstile: se carga una vez y se vuelve a renderizar al cambiar de vacante.
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    let cancelado = false;
+    const contenedor = document.getElementById('turnstile-postulacion');
+    if (!contenedor) return;
+
+    const render = () => {
+      if (cancelado || !window.turnstile || !contenedor) return;
+      contenedor.innerHTML = '';
+      setTurnstileToken('');
+      window.turnstile.render(contenedor, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        callback: (token) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      });
+    };
+
+    if (window.turnstile) {
+      render();
+      return () => { cancelado = true; };
+    }
+
+    const existente = document.querySelector<HTMLScriptElement>('script[data-turnstile]');
+    if (existente) {
+      existente.addEventListener('load', render);
+      return () => {
+        cancelado = true;
+        existente.removeEventListener('load', render);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.dataset.turnstile = 'true';
+    script.addEventListener('load', render);
+    document.head.appendChild(script);
+    return () => {
+      cancelado = true;
+      script.removeEventListener('load', render);
+    };
+  }, [requisicionId]);
 
   const vacante = vacantePorCargo(form.cargo);
   const errores = { ...erroresServidor, ...(intentado ? validarPostulacion(form) : {}) };
@@ -113,10 +180,14 @@ export function PostularPage() {
       setErrorServidor('Responde todas las preguntas de la vacante.');
       return;
     }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setErrorServidor('Completa la verificación anti-bot antes de enviar.');
+      return;
+    }
     setEnviando(true);
     setErrorServidor(null);
     try {
-      const respuesta = await apiPostulaciones.crear(form, website);
+      const respuesta = await apiPostulaciones.crear(form, website, turnstileToken);
       setCodigo(respuesta.codigo);
     } catch (err) {
       setErrorServidor(mensajeError(err));
@@ -172,7 +243,7 @@ export function PostularPage() {
             Gracias por querer crecer con nosotros.
           </h1>
           <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.5] text-bark">
-            Recibimos tus antecedentes de demostración. Esta postulación no será revisada por un equipo real ni generará contacto, entrevista o contratación.
+            Recibimos tu postulación. El equipo de reclutamiento revisará tus antecedentes y te contactará si avanzas en el proceso.
           </p>
           <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
           <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
@@ -192,7 +263,7 @@ export function PostularPage() {
             Postula a una oportunidad.
           </h1>
           <p className="mt-7 max-w-[30rem] text-[18px] leading-[1.5] text-bark">
-            Esta es una demostración con datos ficticios. Puedes probar el formulario, pero no envíes información personal real ni esperes contacto de reclutamiento.
+            Completa tus datos y el cargo de interés para participar en el proceso de selección.
           </p>
           <div className="mt-10 space-y-4 border-t border-pebble pt-6 text-[14px] text-bark">
             <p><span className="font-medium text-ink">01.</span> Completa tus datos y el cargo de interés.</p>
@@ -208,7 +279,7 @@ export function PostularPage() {
             Ver todas las ofertas vigentes ↗
           </a>
           <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
-            Los datos de esta demostración se usan sólo para probar el flujo. No ingreses información personal real.
+            Tus datos se usarán exclusivamente para evaluar tu postulación. Puedes solicitar acceso, rectificación o eliminación desde el portal de seguimiento.
           </p>
         </div>
 
@@ -306,6 +377,12 @@ export function PostularPage() {
               aria-hidden
             />
 
+            {TURNSTILE_SITE_KEY && (
+              <div className="md:col-span-2">
+                <div id="turnstile-postulacion" />
+              </div>
+            )}
+
             <label className="md:col-span-2 flex items-start gap-3 text-[13px] leading-relaxed text-bark">
               <input
                 type="checkbox"
@@ -315,7 +392,7 @@ export function PostularPage() {
                 className="mt-0.5 h-4 w-4 accent-black"
               />
               <span>
-                Confirmo que los datos ingresados son ficticios y acepto su uso para esta demostración. *
+                Acepto el tratamiento de mis datos personales para este proceso de selección. *
                 {errores.consentimiento && <span className="mt-1 block text-xs text-danger">{errores.consentimiento}</span>}
               </span>
             </label>

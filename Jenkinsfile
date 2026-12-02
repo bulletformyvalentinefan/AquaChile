@@ -38,6 +38,9 @@ pipeline {
           if [ -n "${VITE_GOOGLE_CALENDAR_CLIENT_ID:-}" ]; then
             BUILD_ARG="VITE_GOOGLE_CALENDAR_CLIENT_ID=${VITE_GOOGLE_CALENDAR_CLIENT_ID}"
           fi
+          if [ -n "${VITE_TURNSTILE_SITE_KEY:-}" ]; then
+            BUILD_ARG="${BUILD_ARG:+$BUILD_ARG }VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY}"
+          fi
           ./scripts/kaniko-job.sh web frontend/Dockerfile "$BUILD_ARG"
         '''
         sh './scripts/kaniko-job.sh asistente asistente/Dockerfile'

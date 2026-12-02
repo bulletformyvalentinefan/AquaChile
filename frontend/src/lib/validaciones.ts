@@ -71,6 +71,6 @@ export function validarPostulacion(p: NuevaPostulacion): Errores<NuevaPostulacio
   if (!p.cvArchivo) e.cvArchivo = 'Adjunta tu CV en PDF o Word';
   else if (!/\.(pdf|docx?)$/i.test(p.cvArchivo.name)) e.cvArchivo = 'El CV debe ser PDF o Word';
   else if (p.cvArchivo.size > 5 * 1024 * 1024) e.cvArchivo = 'El CV no puede superar los 5 MB';
-  if (!p.consentimiento) e.consentimiento = 'Debes confirmar que los datos son ficticios';
+  if (!p.consentimiento) e.consentimiento = 'Debes aceptar el tratamiento de tus datos';
   return e;
 }
