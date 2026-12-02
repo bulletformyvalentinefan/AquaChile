@@ -20,6 +20,12 @@ export const PLANTILLAS_EDITABLES = [
     ejemplo: 'Hola {{nombre}},\n\nGracias por postular a {{cargo}}. En esta ocasión no continuaremos.\nMotivo: {{motivo}}',
   },
   {
+    clave: 'proceso_cerrado',
+    nombre: 'Resultado del proceso',
+    variables: ['nombre', 'cargo', 'resultado', 'motivo'],
+    ejemplo: 'Hola {{nombre}},\n\nEl proceso para {{cargo}} finalizó. Resultado: {{resultado}}.\nMotivo: {{motivo}}',
+  },
+  {
     clave: 'solicitud_creada',
     nombre: 'Solicitud creada',
     variables: ['nombre', 'cargo', 'responsable'],

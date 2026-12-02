@@ -1,7 +1,7 @@
 // Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { mensajeError } from '../api/cliente';
+import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiNotificaciones } from '../api/notificaciones';
 import { apiDocumentos } from '../api/documentos';
 import { apiSolicitudes } from '../api/solicitudes';
@@ -45,9 +45,16 @@ const PESTANAS: { id: Pestana; label: string }[] = [
 const CONFIRMACIONES: { id: ConfirmacionEntrevista; label: string; tone: 'pendiente' | 'proceso' | 'exito' | 'rechazo' }[] = [
   { id: 'pendiente', label: 'Sin confirmar', tone: 'pendiente' },
   { id: 'confirmada', label: 'Confirmada', tone: 'exito' },
-  { id: 'rechazada', label: 'Rechazada', tone: 'rechazo' },
+  { id: 'rechazada', label: 'No puede asistir', tone: 'rechazo' },
   { id: 'reagendar', label: 'Pide reagendar', tone: 'proceso' },
 ];
+
+const RESULTADO_LABEL: Record<ResultadoProceso, string> = {
+  Contratado: 'Contratado',
+  Rechazado: 'No continúa (rechazo)',
+  Desistió: 'El candidato desistió / no se presentó',
+  Cerrado: 'Cerrar sin resultado (no avisa)',
+};
 
 const ACCION =
   'inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-paper px-3 text-[12px] font-medium text-ink transition hover:border-ink hover:bg-surface active:scale-[.98]';
@@ -1016,13 +1023,15 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
   const [motivo, setMotivo] = useState(s.motivoCierre ?? '');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [errorResultado, setErrorResultado] = useState('');
+  const [errorMotivo, setErrorMotivo] = useState('');
 
   if (s.resultadoProceso) {
     return (
       <Card className="mt-4">
         <CardTitle title="Cierre del proceso" description="Resultado final registrado." />
         <dl className="grid gap-4 text-[13px] sm:grid-cols-2">
-          <Dato label="Resultado">{s.resultadoProceso}</Dato>
+          <Dato label="Resultado">{RESULTADO_LABEL[s.resultadoProceso] ?? s.resultadoProceso}</Dato>
           <Dato label="Fecha">{s.cerradaEn ? new Date(s.cerradaEn).toLocaleString('es-CL') : '—'}</Dato>
           <Dato label="Motivo" className="sm:col-span-2">{s.motivoCierre || 'Sin motivo registrado.'}</Dato>
         </dl>
@@ -1033,16 +1042,28 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
   if (!permitido) return null;
 
   async function cerrar() {
+    setError('');
+    setErrorResultado('');
+    setErrorMotivo('');
     if (!resultado) {
-      setError('Selecciona un resultado.');
+      setErrorResultado('Selecciona un resultado.');
+      return;
+    }
+    if (resultado !== 'Contratado' && motivo.trim().length < 5) {
+      setErrorMotivo('Explica el motivo del cierre (mínimo 5 caracteres).');
       return;
     }
     setGuardando(true);
-    setError('');
     try {
       onCambio(await apiSolicitudes.cerrar(s.id, resultado, motivo.trim()));
     } catch (e) {
-      setError(mensajeError(e));
+      if (e instanceof ErrorApi) {
+        setErrorResultado(e.campos.resultado ?? '');
+        setErrorMotivo(e.campos.motivo ?? '');
+        setError(e.campos.resultado || e.campos.motivo ? '' : e.message);
+      } else {
+        setError(mensajeError(e));
+      }
     } finally {
       setGuardando(false);
     }
@@ -1052,20 +1073,48 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
     <Card className="mt-4">
       <details>
         <summary className="cursor-pointer text-[15px] font-semibold text-ink">Cerrar proceso</summary>
-        <p className="mt-1 text-[12px] text-muted">Registra el resultado final para alimentar el embudo y los indicadores.</p>
+        <p className="mt-1 text-[12px] text-muted">
+          Registra el resultado final. El candidato recibirá el resultado por correo.
+        </p>
         <div className="mt-4">
           {error && <Alert tone="err">{error}</Alert>}
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Resultado" htmlFor="resultado-proceso" required>
-              <Select id="resultado-proceso" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoProceso | '')}>
+            <Field label="Resultado" htmlFor="resultado-proceso" required error={errorResultado}>
+              <Select
+                id="resultado-proceso"
+                value={resultado}
+                onChange={(e) => {
+                  setResultado(e.target.value as ResultadoProceso | '');
+                  setErrorResultado('');
+                }}
+              >
                 <option value="">Selecciona…</option>
-                {RESULTADOS_PROCESO.map((r) => <option key={r}>{r}</option>)}
+                {RESULTADOS_PROCESO.map((r) => (
+                  <option key={r} value={r}>{RESULTADO_LABEL[r]}</option>
+                ))}
               </Select>
             </Field>
-            <Field label="Motivo" htmlFor="motivo-cierre" className="md:col-span-2">
-              <Textarea id="motivo-cierre" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            <Field
+              label="Motivo"
+              htmlFor="motivo-cierre"
+              required={resultado !== 'Contratado'}
+              error={errorMotivo}
+              className="md:col-span-2"
+            >
+              <Textarea
+                id="motivo-cierre"
+                rows={3}
+                value={motivo}
+                onChange={(e) => {
+                  setMotivo(e.target.value);
+                  setErrorMotivo('');
+                }}
+              />
             </Field>
           </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            Contratado y No continúa requieren una evaluación completada. Si el candidato desistió o no se presentó, usa esa opción: no requiere evaluación y también le avisa.
+          </p>
           <div className="mt-3 flex justify-end">
             <Button disabled={guardando} onClick={() => void cerrar()}>
               {guardando ? 'Cerrando…' : 'Cerrar proceso'}

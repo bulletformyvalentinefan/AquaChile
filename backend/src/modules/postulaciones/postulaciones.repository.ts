@@ -11,6 +11,7 @@ export interface RepoPostulaciones {
   obtenerCv(id: string): Promise<CvPublico | null>;
   existe(correo: string, requisicionId?: string | null): Promise<boolean>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
+  rechazarPorSolicitud(solicitudId: string, motivo: string): Promise<void>;
   vincularSolicitud(id: string, solicitudId: string): Promise<Postulacion | null>;
 }
 
@@ -172,6 +173,15 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
         [id, solicitudId],
       );
       return filas.length ? repo.obtener(id) : null;
+    },
+
+    async rechazarPorSolicitud(solicitudId, motivo) {
+      await consultar(
+        `update public.postulaciones
+            set estado = 'Rechazada', motivo_rechazo = $2, actualizado_en = now()
+          where solicitud_id = $1 and estado <> 'Rechazada'`,
+        [solicitudId, motivo],
+      );
     },
   };
   return repo;
