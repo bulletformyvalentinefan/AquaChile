@@ -702,6 +702,9 @@ export function reposEnMemoria(
           (!f.estado || m.estado === f.estado),
         );
       },
+      async reservarCupo(limite: number) {
+        return limite;
+      },
       async reclamar(limite: number) {
         const tomados = mensajesCola.filter((m) => m.estado === 'pendiente').slice(0, limite);
         for (const mensaje of tomados) {

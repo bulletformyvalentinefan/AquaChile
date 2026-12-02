@@ -6,6 +6,7 @@ export interface RepoMensajes {
   crear(datos: NuevoMensaje): Promise<Mensaje | null>;
   listar(filtros: FiltrosMensaje): Promise<Mensaje[]>;
   reclamar(limite: number): Promise<Mensaje[]>;
+  reservarCupo(limite: number, maximo: number): Promise<number>;
   marcarEnviado(id: string, proveedorId: string | null): Promise<void>;
   marcarError(id: string, error: string, reintentable: boolean): Promise<void>;
   reintentar(id: string): Promise<void>;
@@ -78,6 +79,26 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
         `select ${COLUMNAS} from public.mensajes${filtro} order by creado_en desc, id desc limit ${limit} offset ${offset}`,
         params,
       );
+    },
+
+    // Reserva cupo diario de forma atómica. Si el día cambió, reinicia el contador.
+    async reservarCupo(limite, maximo) {
+      const [fila] = await consultar<{ cupo: number }>(
+        `update public.mensajes_control
+            set enviados = case
+                  when dia = ((now() at time zone 'America/Santiago')::date) then enviados + $1
+                  else $1
+                end,
+                dia = ((now() at time zone 'America/Santiago')::date)
+          where id = 1
+            and (
+              dia <> ((now() at time zone 'America/Santiago')::date)
+              or enviados + $1 <= $2
+            )
+          returning $1::int as cupo`,
+        [limite, maximo],
+      );
+      return fila?.cupo ?? 0;
     },
 
     // Devuelve a la cola los mensajes que quedaron "procesando" si el proceso murió.

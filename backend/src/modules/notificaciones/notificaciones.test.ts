@@ -95,6 +95,22 @@ describe('notificaciones', () => {
     expect(r.mensajesCola).toHaveLength(0);
   });
 
+  it('no procesa nada si el cupo diario está agotado', async () => {
+    const r = repos();
+    const enviar = vi.fn(async () => ({}));
+    const servicio = crearServicioNotificaciones({ repo: r.mensajes, proveedor: { enviar } });
+    await servicio.encolar({
+      plantilla: 'postulacion_recibida',
+      destinatario: 'ana@correo.test',
+      datos: { nombre: 'Ana', cargo: 'Operadora' },
+    });
+    r.mensajes.reservarCupo = async () => 0;
+
+    expect(await servicio.procesar()).toBe(0);
+    expect(enviar).not.toHaveBeenCalled();
+    expect(r.mensajesCola[0].estado).toBe('pendiente');
+  });
+
   it('reinicia los intentos al reenviar manualmente', async () => {
     const r = repos();
     const servicio = crearServicioNotificaciones({

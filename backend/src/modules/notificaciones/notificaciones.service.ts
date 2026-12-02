@@ -68,8 +68,9 @@ export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, 
     resumen: () => repo.resumen(),
 
     async procesar(limite = 20): Promise<number> {
-      if ((await repo.enviadosHoy()) >= maxDiario) return 0;
-      const pendientes = await repo.reclamar(limite);
+      const cupo = await repo.reservarCupo(limite, maxDiario);
+      if (!cupo) return 0;
+      const pendientes = await repo.reclamar(cupo);
       for (const mensaje of pendientes) {
         try {
           const { proveedorId } = await proveedor.enviar(mensaje);
