@@ -1,6 +1,6 @@
 // Formulario de registro y edición de candidato (RF02, RF03).
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiExpediente } from '../api/expediente';
@@ -61,9 +61,7 @@ export function CandidatoFormPage() {
     return (
       <Alert tone="err">
         No tienes permisos para registrar o editar candidatos.{' '}
-        <Link to="/candidatos" className="underline">
-          Volver al listado
-        </Link>
+        <LinkButton to="/candidatos">Volver al listado</LinkButton>
       </Alert>
     );
   }
@@ -73,9 +71,7 @@ export function CandidatoFormPage() {
     return (
       <Alert tone="err">
         {error}.{' '}
-        <Link to="/candidatos" className="underline">
-          Volver al listado
-        </Link>
+        <LinkButton to="/candidatos">Volver al listado</LinkButton>
       </Alert>
     );
   }

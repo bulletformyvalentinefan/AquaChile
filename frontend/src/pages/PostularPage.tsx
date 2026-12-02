@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiPostulaciones } from '../api/postulaciones';
 import { apiEmpleos } from '../api/s1';
 import { PublicLayout } from '../components/PublicLayout';
-import { Alert, Empty, Field, Input, Select, Textarea } from '../components/ui';
+import { Alert, AnchorButton, Button, Empty, Field, Input, LinkButton, Select, Textarea } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { NuevaPostulacion } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -213,10 +213,10 @@ export function PostularPage() {
         <section className="mx-auto max-w-[720px] px-5 py-24">
           <Alert look="public" tone="err">La vacante no está disponible o dejó de estar publicada.</Alert>
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" className="underline" onClick={() => void recargarRequisicion()}>
+            <Button look="public" type="button" variant="ghost" onClick={() => void recargarRequisicion()}>
               Reintentar
-            </button>
-            <Link to="/empleos" className="underline">Ver otras vacantes</Link>
+            </Button>
+            <LinkButton to="/empleos" look="public">Ver otras vacantes</LinkButton>
           </div>
         </section>
       </PublicLayout>
@@ -228,7 +228,7 @@ export function PostularPage() {
       <PublicLayout>
         <section className="mx-auto max-w-[720px] px-5 py-24">
           <Alert look="public" tone="err">Esta vacante tiene un tipo de cargo inválido. Contacta al equipo de reclutamiento.</Alert>
-          <Link to="/empleos" className="mt-5 inline-block underline">Ver otras vacantes</Link>
+          <LinkButton to="/empleos" look="public" className="mt-5">Ver otras vacantes</LinkButton>
         </section>
       </PublicLayout>
     );
@@ -246,9 +246,9 @@ export function PostularPage() {
             Recibimos tu postulación. El equipo de reclutamiento revisará tus antecedentes y te contactará si avanzas en el proceso.
           </p>
           <p className="mt-7 text-[14px] text-bark">Código de referencia: <strong className="font-medium text-ink">{codigo}</strong></p>
-          <Link to="/" className="mt-9 inline-flex h-12 items-center border border-ink px-6 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone">
+          <LinkButton to="/" look="public" className="mt-9 !h-12 !px-6">
             Volver al inicio
-          </Link>
+          </LinkButton>
         </section>
       </PublicLayout>
     );
@@ -270,14 +270,15 @@ export function PostularPage() {
             <p><span className="font-medium text-ink">02.</span> Revisamos tu postulación.</p>
             <p><span className="font-medium text-ink">03.</span> Si avanzamos, conversamos contigo.</p>
           </div>
-          <a
+          <AnchorButton
             href="https://trabajos.aquachile.com/search/?createNewAlert=false&q="
             target="_blank"
             rel="noreferrer"
-            className="mt-8 inline-block text-[14px] text-ink underline decoration-pebble underline-offset-4 hover:decoration-ink"
+            look="public"
+            className="mt-8"
           >
             Ver todas las ofertas vigentes ↗
-          </a>
+          </AnchorButton>
           <p className="mt-10 max-w-[28rem] text-[12px] leading-[1.6] text-bark">
             Tus datos se usarán exclusivamente para evaluar tu postulación. Puedes solicitar acceso, rectificación o eliminación desde el portal de seguimiento.
           </p>
@@ -398,13 +399,14 @@ export function PostularPage() {
             </label>
 
             <div className="md:col-span-2 flex justify-end">
-              <button
+              <Button
+                look="public"
                 type="submit"
                 disabled={enviando}
-                className="inline-flex h-12 items-center border border-ink px-7 text-[14px] font-medium text-ink transition hover:bg-ink hover:text-bone disabled:opacity-40"
+                className="!h-12 !px-7"
               >
                 {enviando ? 'Enviando…' : 'Enviar postulación'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

@@ -6,7 +6,7 @@ import { apiPortal } from '../api/portal';
 import { apiS1 } from '../api/s1';
 import { apiUsuarios } from '../api/usuarios';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Dato, Empty, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, AnchorButton, Button, Card, Chip, Dato, Empty, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
@@ -44,6 +44,9 @@ export function PostulacionesPage() {
 type ModoAts = 'todas' | 'alguna' | 'excluir';
 
 function Contenido() {
+  const { usuario } = useSesion();
+  const rol = usuario?.rol ?? 'jefatura';
+  const puedeGestionar = puede(rol, 'editarSolicitud');
   const [params, setParams] = useSearchParams();
   const esMovil = useMediaQuery('(max-width: 767px)');
   const offset = offsetValido(params.get('offset'));
@@ -81,7 +84,10 @@ function Contenido() {
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [enlaceCandidato, setEnlaceCandidato] = useState<string | null>(null);
   const [responsableId, setResponsableId] = useState('');
-  const { datos: evaluadores } = useCarga(() => apiUsuarios.listar('evaluador'), []);
+  const { datos: evaluadores } = useCarga(
+    () => (puedeGestionar ? apiUsuarios.listar('evaluador') : Promise.resolve([])),
+    [puedeGestionar],
+  );
 
   // Cambia la página del listado guardando el offset en la URL.
   function cambiarPagina(nuevo: number) {
@@ -229,21 +235,14 @@ function Contenido() {
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+          <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
         </Alert>
       )}
 
       <Card className="mb-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Filtro ATS</h2>
+          <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Filtro de CV</h2>
           <div className="flex items-center gap-2">
-            <span className="text-[12px] text-muted">
-              {cargando
-                ? 'Filtrando…'
-                : keywords.length && soloCoincidencias
-                  ? `${datos?.length ?? 0} coincidencias en esta página`
-                  : `${datos?.length ?? 0} postulaciones en esta página`}
-            </span>
             {hayFiltrosAts && (
               <Button variant="ghost" sm onClick={() => setParams({ estado })}>
                 Limpiar filtros
@@ -394,7 +393,7 @@ function Contenido() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
                   {enlaceCv(p.cvUrl) ? (
-                    <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+                    <AnchorButton href={enlaceCv(p.cvUrl)!} target="_blank" rel="noopener noreferrer">Ver CV</AnchorButton>
                   ) : <span className="text-muted">Sin CV</span>}
                   <span className="text-muted">{new Date(p.creadoEn).toLocaleDateString('es-CL')}</span>
                 </div>
@@ -406,10 +405,14 @@ function Contenido() {
                 {p.mensaje && <p className="mt-2 line-clamp-3 text-[12px] text-muted">{p.mensaje}</p>}
                 <div className="mt-3 flex justify-end gap-2 border-t border-line pt-3">
                   {p.estado === 'Pendiente' ? (
-                    <>
-                      <Button sm variant="success" disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
-                      <Button sm variant="ghost" disabled={accion !== null} onClick={() => { setMotivoRechazo(''); setPorRechazar(p); }}>Rechazar</Button>
-                    </>
+                    puedeGestionar ? (
+                      <>
+                        <Button sm variant="success" disabled={accion !== null} onClick={() => { setResponsableId(''); setPorAceptar(p); }}>Aceptar</Button>
+                        <Button sm variant="ghost" disabled={accion !== null} onClick={() => { setMotivoRechazo(''); setPorRechazar(p); }}>Rechazar</Button>
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-muted">Pendiente de revisión</span>
+                    )
                   ) : p.estado === 'Aceptada' && p.solicitudId ? (
                     <LinkButton to={`/solicitudes/${p.solicitudId}`}>Abrir solicitud</LinkButton>
                   ) : (
@@ -470,7 +473,7 @@ function Contenido() {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         {enlaceCv(p.cvUrl) ? (
-                          <a className="underline" href={enlaceCv(p.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+                          <AnchorButton href={enlaceCv(p.cvUrl)!} target="_blank" rel="noopener noreferrer">Ver CV</AnchorButton>
                         ) : <span className="text-muted">Sin CV adjunto</span>}
                       </div>
                       {p.sinTexto && enlaceCv(p.cvUrl) && (
@@ -518,6 +521,7 @@ function Contenido() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {p.estado === 'Pendiente' ? (
+                        puedeGestionar ? (
                         <div className="flex gap-2 justify-end">
                           <Button
                             sm
@@ -541,13 +545,16 @@ function Contenido() {
                             Rechazar
                           </Button>
                         </div>
+                        ) : (
+                          <span className="text-[11px] text-muted">Pendiente de revisión</span>
+                        )
                       ) : (
                         <div className="flex flex-col items-end gap-1">
                           <span className="text-[11px] text-muted">{p.estado}</span>
                           {p.estado === 'Aceptada' && p.solicitudId && (
                             <LinkButton to={`/solicitudes/${p.solicitudId}`}>Abrir solicitud</LinkButton>
                           )}
-                          {p.estado === 'Aceptada' && (
+                          {puedeGestionar && p.estado === 'Aceptada' && (
                             <Button
                               sm
                               variant="ghost"
@@ -613,7 +620,7 @@ function Contenido() {
 
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
             {enlaceCv(detalle.cvUrl) ? (
-              <a className="text-[13px] underline" href={enlaceCv(detalle.cvUrl)} target="_blank" rel="noopener noreferrer">Ver CV</a>
+              <AnchorButton href={enlaceCv(detalle.cvUrl)!} target="_blank" rel="noopener noreferrer">Ver CV</AnchorButton>
             ) : <span className="text-[13px] text-muted">Sin CV adjunto</span>}
             {detalle.sinTexto && enlaceCv(detalle.cvUrl) && (
               <span className="text-[11px] text-muted">CV sin texto: revisar manual</span>

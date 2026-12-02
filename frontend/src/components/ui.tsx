@@ -1,6 +1,6 @@
 // Componentes UI reutilizables. Un solo módulo con dos variantes visuales:
 // "panel" para la consola interna y "public" para el portal de postulación.
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import type { EstadoSolicitud } from '../lib/types';
 
@@ -80,23 +80,49 @@ export function Button({
 export function LinkButton({
   variant = 'ghost',
   sm = true,
+  look = 'panel',
   className = '',
   children,
   ...rest
-}: LinkProps & { variant?: BtnVariant; sm?: boolean }) {
-  const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition ${BTN_BASE.panel}`;
+}: LinkProps & { variant?: BtnVariant; sm?: boolean; look?: Look }) {
+  const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition ${BTN_BASE[look]}`;
   const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
   const styles = variant === 'solid'
-    ? BTN_SOLID.panel
+    ? BTN_SOLID[look]
     : variant === 'danger'
-      ? BTN_DANGER.panel
+      ? BTN_DANGER[look]
       : variant === 'success'
-        ? BTN_SUCCESS.panel
-        : BTN_GHOST.panel;
+        ? BTN_SUCCESS[look]
+        : BTN_GHOST[look];
   return (
     <Link className={`${base} ${size} ${styles} ${className}`} {...rest}>
       {children}
     </Link>
+  );
+}
+
+// Enlace externo con el mismo lenguaje visual que los botones.
+export function AnchorButton({
+  variant = 'ghost',
+  sm = true,
+  look = 'panel',
+  className = '',
+  children,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: BtnVariant; sm?: boolean; look?: Look }) {
+  const base = `inline-flex items-center justify-center gap-2 whitespace-nowrap transition ${BTN_BASE[look]}`;
+  const size = sm ? 'h-8 px-3 text-[12px]' : 'h-10 px-5 text-[13px]';
+  const styles = variant === 'solid'
+    ? BTN_SOLID[look]
+    : variant === 'danger'
+      ? BTN_DANGER[look]
+      : variant === 'success'
+        ? BTN_SUCCESS[look]
+        : BTN_GHOST[look];
+  return (
+    <a className={`${base} ${size} ${styles} ${className}`} {...rest}>
+      {children}
+    </a>
   );
 }
 

@@ -9,6 +9,7 @@ import { apiUsuarios } from '../api/usuarios';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
 import {
   Alert,
+  AnchorButton,
   Button,
   Card,
   CardTitle,
@@ -18,6 +19,7 @@ import {
   EstadoChip,
   Field,
   Input,
+  LinkButton,
   PageHeader,
   Select,
   Textarea,
@@ -149,9 +151,7 @@ export function SolicitudDetallePage() {
     return (
       <Alert tone="err">
         No se pudo abrir la solicitud. Puede que ya no exista o no tengas acceso.{' '}
-        <Link to="/solicitudes" className="underline">
-          Volver a solicitudes
-        </Link>
+        <LinkButton to="/solicitudes">Volver a solicitudes</LinkButton>
       </Alert>
     );
 
@@ -206,24 +206,7 @@ export function SolicitudDetallePage() {
           <>
             <EstadoEntrevista solicitud={s} />
             <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} onCambio={recargarDocumentos} />
-            <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
-              <Card>
-                <CardTitle title="Evaluación" />
-                {s.estado === 'Finalizada' ? (
-                  <Button sm variant="ghost" onClick={() => setPestana('evaluacion')}>
-                    Ver evaluación
-                  </Button>
-                ) : s.estado === 'Pendiente' ? (
-                  <Chip tone="neutral">Se habilita al iniciar</Chip>
-                ) : (
-                  <Button sm onClick={() => setPestana('evaluacion')}>
-                    <span className="material-symbols-rounded text-[16px]" aria-hidden>assignment</span>
-                    Abrir evaluación
-                  </Button>
-                )}
-              </Card>
-              <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
-            </div>
+            <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
             <CierreProceso solicitud={s} onCambio={setDatos} />
           </>
         )}
@@ -290,15 +273,10 @@ function EstadoEntrevista({ solicitud: s }: { solicitud: Solicitud }) {
           </p>
         )}
         {s.transcriptStatus === 'disponible' && s.transcriptUrl && (
-          <a
-            href={s.transcriptUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 underline"
-          >
+          <AnchorButton href={s.transcriptUrl} target="_blank" rel="noreferrer" className="mt-2">
             <span className="material-symbols-rounded text-[15px]" aria-hidden>description</span>
             Ver transcripción
-          </a>
+          </AnchorButton>
         )}
       </div>
     </Card>
@@ -374,13 +352,9 @@ function ChecklistDocumentos({
               </div>
               <div className="flex items-center gap-2">
                 {doc && (
-                  <button
-                    type="button"
-                    className="text-[12px] font-medium underline underline-offset-2"
-                    onClick={() => void apiDocumentos.descargar(doc)}
-                  >
+                  <Button sm variant="ghost" onClick={() => void apiDocumentos.descargar(doc)}>
                     Ver
-                  </button>
+                  </Button>
                 )}
                 {editable && (
                   <label className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line px-3 text-[12px] font-medium transition hover:bg-surface focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2">
@@ -407,8 +381,10 @@ function ChecklistDocumentos({
 }
 
 function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; volverAlPlanner: boolean }) {
+  const { usuario } = useSesion();
   const reunion = estadoReunion(s);
   const puedeEntrar = Boolean(s.joinWebUrl) && (reunion === 'programada' || reunion === 'en_curso');
+  const puedeArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
   return (
     <>
       <Link
@@ -418,6 +394,7 @@ function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; vol
         <span className="material-symbols-rounded text-[16px]" aria-hidden>arrow_back</span>
         Volver {volverAlPlanner ? 'al Planner' : 'a solicitudes'}
       </Link>
+      {puedeArchivos && <LinkButton to={`/archivos/${s.id}`}>Archivos</LinkButton>}
       {s.sharepointFolderUrl && (
         <a href={s.sharepointFolderUrl} target="_blank" rel="noreferrer" title={s.sharepointFolderPath ?? undefined} className={ACCION}>
           <span className="material-symbols-rounded text-[17px] text-muted" aria-hidden>folder</span>
@@ -557,9 +534,9 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
           <span className="text-[12px] text-muted">Confirmación del candidato</span>
           <Chip tone={confirmacion.tone}>{confirmacion.label}</Chip>
           {enlaceGoogle && (
-            <a className="text-[12px] underline" href={enlaceGoogle} target="_blank" rel="noopener noreferrer">
+            <AnchorButton href={enlaceGoogle} target="_blank" rel="noopener noreferrer">
               Ver en Google Calendar
-            </a>
+            </AnchorButton>
           )}
           {puedeConfirmar && s.estado !== 'Finalizada' && (
             <div className="flex flex-wrap gap-1.5 sm:ml-auto">
@@ -664,7 +641,7 @@ function Historial({
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+          <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
         </Alert>
       )}
       {error ? null : !eventos.length ? (
@@ -795,7 +772,7 @@ function Comunicaciones({ solicitud, mensajes, errores, error, recargar }: { sol
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+          <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
         </Alert>
       )}
 
@@ -1010,7 +987,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
           <div className="flex flex-wrap items-center gap-3">
             <Button disabled={!huboCambios || guardando || (s.estado === 'En proceso' && !responsableId)} onClick={() => void guardar()}>
               {guardando && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-paper/40 border-t-paper" aria-hidden />}
-              {guardando ? 'Guardando…' : 'Guardar Cambios'}
+              {guardando ? 'Guardando…' : 'Guardar cambios'}
             </Button>
             {guardado && (
               <span role="status" className="inline-flex items-center gap-1.5 text-[12px] text-muted">
@@ -1073,24 +1050,29 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
 
   return (
     <Card className="mt-4">
-      <CardTitle title="Cerrar proceso" description="Registra el resultado final para alimentar el embudo y los indicadores." />
-      {error && <Alert tone="err">{error}</Alert>}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Resultado" htmlFor="resultado-proceso" required>
-          <Select id="resultado-proceso" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoProceso | '')}>
-            <option value="">Selecciona…</option>
-            {RESULTADOS_PROCESO.map((r) => <option key={r}>{r}</option>)}
-          </Select>
-        </Field>
-        <Field label="Motivo" htmlFor="motivo-cierre" className="md:col-span-2">
-          <Textarea id="motivo-cierre" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        </Field>
-      </div>
-      <div className="mt-3 flex justify-end">
-        <Button disabled={guardando} onClick={() => void cerrar()}>
-          {guardando ? 'Cerrando…' : 'Cerrar proceso'}
-        </Button>
-      </div>
+      <details>
+        <summary className="cursor-pointer text-[15px] font-semibold text-ink">Cerrar proceso</summary>
+        <p className="mt-1 text-[12px] text-muted">Registra el resultado final para alimentar el embudo y los indicadores.</p>
+        <div className="mt-4">
+          {error && <Alert tone="err">{error}</Alert>}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Resultado" htmlFor="resultado-proceso" required>
+              <Select id="resultado-proceso" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoProceso | '')}>
+                <option value="">Selecciona…</option>
+                {RESULTADOS_PROCESO.map((r) => <option key={r}>{r}</option>)}
+              </Select>
+            </Field>
+            <Field label="Motivo" htmlFor="motivo-cierre" className="md:col-span-2">
+              <Textarea id="motivo-cierre" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            </Field>
+          </div>
+          <div className="mt-3 flex justify-end">
+            <Button disabled={guardando} onClick={() => void cerrar()}>
+              {guardando ? 'Cerrando…' : 'Cerrar proceso'}
+            </Button>
+          </div>
+        </div>
+      </details>
     </Card>
   );
 }

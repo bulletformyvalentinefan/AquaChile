@@ -22,29 +22,28 @@ describe('SolicitudesPage', () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
     expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedro Ficticio' })).toHaveAttribute('href', '/solicitudes/s1');
-    expect(screen.getAllByRole('link', { name: /^Ver Archivos de / })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Ver Archivos de Pedro Ficticio' })).toHaveAttribute('href', '/archivos/s1');
-    expect(screen.getByRole('link', { name: 'Ver Archivos de María Ejemplo' })).toHaveAttribute('href', '/archivos/s2');
+    expect(screen.getAllByRole('link', { name: /^Ver archivos de / })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Ver archivos de Pedro Ficticio' })).toHaveAttribute('href', '/archivos/s1');
+    expect(screen.getByRole('link', { name: 'Ver archivos de María Ejemplo' })).toHaveAttribute('href', '/archivos/s2');
     await userEvent.selectOptions(screen.getByLabelText('Filtrar por estado'), 'En proceso');
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'En proceso' })));
   });
 
-  it('oculta los accesos a Archivos a roles sin permiso', async () => {
+  it('muestra los accesos a Archivos al evaluador', async () => {
     renderEn(<SolicitudesPage />, { ruta: '/solicitudes', rol: 'evaluador' });
     expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Ver Archivos de / })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Ver archivos de / })).toHaveLength(2);
   });
 
   it('filtra por familia y ofrece limpiar los filtros', async () => {
       renderEn(<SolicitudesPage />, { ruta: '/solicitudes' });
 
       expect(await screen.findByText('2 solicitudes en esta página')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Limpiar Filtros' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
 
       await userEvent.selectOptions(screen.getByLabelText('Filtrar por familia'), 'Operativo');
 
-      expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toBeInTheDocument();
       await waitFor(() =>
         expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ familia: 'Operativo' })),
       );
@@ -55,7 +54,7 @@ describe('SolicitudesPage', () => {
       renderEn(<SolicitudesPage />, { ruta: '/solicitudes?estado=En proceso' });
 
       expect(await screen.findByText('No hay solicitudes que coincidan con los filtros.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toBeInTheDocument();
     });
 
     it('no mezcla sin responsable con un responsable concreto', async () => {
@@ -105,7 +104,7 @@ describe('SolicitudesPage', () => {
     expect(localStorage.getItem('aquachile.solicitudes.filtros')).toContain('En proceso operativo');
     expect(localStorage.getItem('aquachile.solicitudes.filtros')).not.toContain('Pedro');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Limpiar Filtros' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith(expect.not.objectContaining({ estado: 'En proceso' })));
 
     await userEvent.click(screen.getByRole('button', { name: 'En proceso operativo' }));

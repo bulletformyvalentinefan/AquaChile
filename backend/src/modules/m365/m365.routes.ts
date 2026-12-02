@@ -9,17 +9,17 @@ export function rutasM365(servicio: ServicioM365): Router {
   const r = Router();
 
   r.get('/estado', exigirRol('admin', 'analista'), c.estado);
-  r.get('/planner/tareas', exigirRol('admin', 'analista'), c.tareas);
-  r.get('/planner/tablero', exigirRol('admin', 'analista', 'evaluador'), c.tablero);
-  r.get('/archivos', exigirRol('admin', 'analista'), c.archivos);
-  r.get('/sharepoint/items', exigirRol('admin', 'analista'), c.items);
-  r.get('/reuniones', exigirRol('admin', 'analista'), c.reuniones);
+  r.get('/planner/tareas', exigirRol('admin', 'analista', 'jefatura'), c.tareas);
+  r.get('/planner/tablero', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.tablero);
+  r.get('/archivos', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.archivos);
+  r.get('/sharepoint/items', exigirRol('admin', 'analista', 'jefatura'), c.items);
+  r.get('/reuniones', exigirRol('admin', 'analista', 'jefatura'), c.reuniones);
   r.post('/solicitudes/:id/sincronizar', exigirRol('admin', 'analista'), c.sincronizar);
-  r.post('/solicitudes/:id/enviar-correo', exigirRol('admin', 'analista'), c.enviarCorreo);
-  r.post('/solicitudes/:id/agendar', exigirRol('admin', 'analista'), c.agendar);
-  r.post('/solicitudes/:id/generar-informe', exigirRol('admin', 'analista'), c.generarInforme);
-  r.post('/solicitudes/:id/transcripcion', exigirRol('admin', 'analista'), c.procesarTranscripcion);
-  r.post('/solicitudes/:id/generar-informe-ia', exigirRol('admin', 'analista'), c.generarInformeIA);
+  r.post('/solicitudes/:id/enviar-correo', exigirRol('admin', 'analista', 'evaluador'), c.enviarCorreo);
+  r.post('/solicitudes/:id/agendar', exigirRol('admin', 'analista', 'evaluador'), c.agendar);
+  r.post('/solicitudes/:id/generar-informe', exigirRol('admin', 'analista', 'evaluador'), c.generarInforme);
+  r.post('/solicitudes/:id/transcripcion', exigirRol('admin', 'analista', 'evaluador'), c.procesarTranscripcion);
+  r.post('/solicitudes/:id/generar-informe-ia', exigirRol('admin', 'analista', 'evaluador'), c.generarInformeIA);
   r.put('/workspace', exigirRol('admin'), c.guardar);
   r.post('/probar', exigirRol('admin'), c.probar);
   r.post('/equipo/sincronizar', exigirRol('admin'), c.sincronizarEquipo);

@@ -119,7 +119,7 @@ describe('documentos', () => {
     expect(r.status).toBe(403);
   });
 
-  it('jefatura solo lista documentos de solicitudes ligadas a sus requisiciones', async () => {
+  it('jefatura lista documentos de cualquier solicitud en lectura', async () => {
     const propia = solicitud({ id: '20000000-0000-4000-8000-000000000001' });
     const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000002', cargo: 'Analista de calidad' });
     const repos = reposEnMemoria([propia, ajena]);
@@ -131,7 +131,7 @@ describe('documentos', () => {
     repos.documentosDatos.push(documento({ solicitudId: propia.id, nombreOriginal: 'propio.pdf' }));
 
     expect((await request(app).get(`/api/solicitudes/${propia.id}/documentos`).set(como(JEFATURA))).status).toBe(200);
-    expect((await request(app).get(`/api/solicitudes/${ajena.id}/documentos`).set(como(JEFATURA))).status).toBe(404);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}/documentos`).set(como(JEFATURA))).status).toBe(200);
   });
 
   it('exige sesión para listar y descargar', async () => {

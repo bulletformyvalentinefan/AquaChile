@@ -359,7 +359,7 @@ describe('AsistentePage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
     expect(screen.queryByRole('menuitem', { name: 'Nuevas postulaciones' })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Buscar solicitud' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Buscar persona' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'Chat general' }));
     const copy = rol === 'evaluador' ? /Pregunta por tus solicitudes/ : /Consulta el proceso/;

@@ -38,7 +38,7 @@ export function RequisicionDetallePage() {
 
   if (cargando) return <Empty>Cargando…</Empty>;
   if (error || !r) return <Alert tone="err">{error ?? 'Vacante no encontrada'}</Alert>;
-  const puedeEnviar = usuario?.rol === 'jefatura' && r.estado === 'borrador';
+  const puedeEnviar = usuario?.rol === 'jefatura' && r.estado === 'borrador' && r.solicitanteId === usuario.id;
 
   return (
     <>

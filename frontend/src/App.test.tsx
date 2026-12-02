@@ -50,22 +50,23 @@ describe('App', () => {
 
   it('abre el panel con sesión', async () => {
     renderApp('/panel', 'admin');
-    expect(await screen.findByRole('heading', { name: 'Panel De Control' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Panel de control' })).toBeInTheDocument();
   });
 
   it('bloquea rutas y oculta el menú según el rol', async () => {
-    renderApp('/planner', 'jefatura');
+    renderApp('/m365', 'jefatura');
     expect(await screen.findByText('No tienes permisos para ver esta sección.')).toBeInTheDocument();
-    expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
-    expect(screen.queryAllByRole('link', { name: 'Planner' })).toHaveLength(0);
-    expect(screen.getAllByRole('link', { name: 'Vacantes' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Candidatos' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Planner' }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('link', { name: 'Microsoft 365' })).toHaveLength(0);
   });
 
-  it('el evaluador ve Planner y Solicitudes, pero no Candidatos', () => {
+  it('el evaluador ve Planner, Solicitudes y Candidatos; no ve Postulaciones', () => {
     renderApp('/panel', 'evaluador');
     expect(screen.getAllByRole('link', { name: 'Planner' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Solicitudes' }).length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole('link', { name: 'Candidatos' })).toHaveLength(0);
+    expect(screen.getAllByRole('link', { name: 'Candidatos' }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('link', { name: 'Postulaciones' })).toHaveLength(0);
   });
 
   it('muestra un 404 público sin enviar al login', async () => {

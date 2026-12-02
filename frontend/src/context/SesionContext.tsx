@@ -57,6 +57,8 @@ export type Accion =
   | 'revisarPostulaciones'
   | 'agendarEntrevista'
   | 'verM365'
+  | 'verAuditoria'
+  | 'moverPlanner'
   | 'configurarM365'
   | 'gestionarRequisiciones'
   | 'accionRequisicion'
@@ -83,6 +85,7 @@ export function destinoSeguro(usuario: Usuario, destino?: string): string {
     [/^\/asistente/, 'verAsistente'],
     [/^\/ajustes/, 'verAjustes'],
     [/^\/m365/, 'configurarM365'],
+    [/^\/auditoria/, 'verAuditoria'],
     [/^\/panel/, 'verPanel'],
   ];
   const regla = rutas.find(([patron]) => patron.test(destino));
@@ -96,15 +99,15 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verPanel':
       return true;
     case 'verCandidatos':
-      return rol === 'admin' || rol === 'analista';
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verSolicitudes':
       return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verPlanner':
-      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verEstadisticas':
       return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
     case 'verArchivos':
-      return rol === 'admin' || rol === 'analista';
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verAsistente':
       return true;
     case 'verAjustes':
@@ -113,12 +116,13 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'editarSolicitud':
     case 'crearCandidato':
     case 'editarCandidato':
-    case 'revisarPostulaciones':
       return rol === 'admin' || rol === 'analista';
+    case 'revisarPostulaciones':
+      return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
     case 'editarPerfiles':
       return rol === 'admin' || rol === 'jefatura';
     case 'agendarEntrevista':
-      return rol === 'admin' || rol === 'analista';
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
     case 'gestionarRequisiciones':
       return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
     case 'accionRequisicion':
@@ -127,7 +131,11 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'editarEvaluacion':
       return rol === 'admin' || rol === 'evaluador';
     case 'verM365':
-      return rol === 'admin' || rol === 'analista';
+      return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
+    case 'verAuditoria':
+      return rol === 'admin' || rol === 'jefatura';
+    case 'moverPlanner':
+      return rol === 'admin' || rol === 'analista' || rol === 'evaluador';
     case 'configurarM365':
       return rol === 'admin';
   }

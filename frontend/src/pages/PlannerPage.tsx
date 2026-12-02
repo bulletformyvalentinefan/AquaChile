@@ -1,7 +1,6 @@
 // Planner: tablero único con tres etapas del proceso. Las tarjetas y columnas
 // vienen de Microsoft Planner; el detalle se abre en un panel lateral.
 import { useEffect, useState, type DragEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiDocumentos } from '../api/documentos';
 import {
@@ -17,7 +16,7 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { AgendaTeamsM365 } from '../components/m365/PanelesM365';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Chip, Dato, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
+import { Alert, AnchorButton, Button, Chip, Dato, Empty, Input, LinkButton, PageHeader, Select } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { enlaceGoogleCalendar } from '../lib/enlaces';
@@ -25,6 +24,13 @@ import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
 const COLUMNAS: EtapaPlanner[] = ['Evaluación Recibida', 'Entrevista Agendada', 'Entrevista Realizada'];
+
+const TRANSCRIPCION: Record<string, string> = {
+  pendiente: 'Sin transcripción',
+  procesando: 'Procesando…',
+  disponible: 'Transcripción lista',
+  error: 'Error de transcripción',
+};
 
 // El worker crea la reunión de Teams en segundo plano; esperamos el enlace
 // antes de guardar el evento de Google para no dejar datos incompletos.
@@ -46,6 +52,7 @@ export function PlannerPage() {
   const rol = usuario?.rol ?? 'jefatura';
   const puedeAsignar = puede(rol, 'editarSolicitud');
   const puedeAgendar = puede(rol, 'agendarEntrevista');
+  const puedeMover = puede(rol, 'moverPlanner');
   const { datos, setDatos, cargando, error, recargar } = useCarga(() => apiM365.tablero(), []);
   const [q, setQ] = useState('');
   const [familia, setFamilia] = useState('');
@@ -97,6 +104,7 @@ export function PlannerPage() {
   const familias = [...new Set(tareas.map((t) => t.familia))].sort();
 
   function soltar(etapa: string, id?: string) {
+    if (!puedeMover) return;
     const tareaId = id ?? dragId;
     setDragId(null);
     const tarea = tareas.find((t) => t.id === tareaId);
@@ -116,7 +124,7 @@ export function PlannerPage() {
     }
     if (destino === 'Entrevista Agendada') {
       if (!puedeAgendar) {
-        setErrorAccion('Solo un analista puede agendar la entrevista.');
+        setErrorAccion('Solo analistas y evaluadores asignados pueden agendar la entrevista.');
         return;
       }
       setEntrevista({ tarea, etapa: destino });
@@ -223,16 +231,16 @@ export function PlannerPage() {
 
   return (
     <>
-      <PageHeader title="Planner" subtitle="Tres etapas del proceso, con las tarjetas reales de Microsoft Planner." />
+      <PageHeader title="Planner" subtitle="Entrevistas y avances del proceso." />
       {(error || errorAccion) && <Alert tone="err">{error ?? errorAccion}</Alert>}
       {agregandoGoogle && <Alert>Guardando la reunión en tu Google Calendar…</Alert>}
       {avisoGoogle && (
         <Alert tone={enlaceGoogle ? 'info' : 'err'}>
           <span>{avisoGoogle}</span>
           {enlaceGoogle && (
-            <a className="ml-2 underline" href={enlaceGoogle} target="_blank" rel="noopener noreferrer">
+            <AnchorButton href={enlaceGoogle} target="_blank" rel="noopener noreferrer" className="ml-2">
               Ver en Google Calendar
-            </a>
+            </AnchorButton>
           )}
         </Alert>
       )}
@@ -271,11 +279,12 @@ export function PlannerPage() {
                   {mostradas.map((t) => (
                     <article
                       key={t.id}
-                      draggable
+                      draggable={puedeMover}
                       role="button"
                       tabIndex={0}
                       aria-label={`Abrir detalle de ${t.candidatoNombre}`}
                       onDragStart={(e: DragEvent<HTMLElement>) => {
+                        if (!puedeMover) return;
                         e.dataTransfer?.setData('text/plain', t.id);
                         setDragId(t.id);
                       }}
@@ -287,14 +296,14 @@ export function PlannerPage() {
                           setDetalle(t);
                         }
                       }}
-                      className={`cursor-grab rounded-lg border border-l-[3px] border-line border-l-ink bg-paper p-3 shadow-sm transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${dragId === t.id ? 'opacity-40' : ''}`}
+                      className={`${puedeMover ? 'cursor-grab' : 'cursor-pointer'} rounded-lg border border-l-[3px] border-line border-l-ink bg-paper p-3 shadow-sm transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${dragId === t.id ? 'opacity-40' : ''}`}
                     >
                       <p className="text-sm font-semibold">{t.candidatoNombre} · {t.cargo}</p>
                       <p className="mt-1 text-[12px] text-muted">{t.familia}</p>
                       {t.fechaEntrevista && <p className="mt-1 text-[12px] tabular-nums text-muted">{t.fechaEntrevista} {t.horaEntrevista ?? ''}</p>}
                       <div className="mt-2 flex gap-1">
                         <Chip tone={t.informeIaEstado === 'listo' ? 'exito' : 'neutral'} className="!h-6 !text-[11px]">
-                          {t.informeIaEstado === 'listo' ? 'Informe IA' : t.transcriptStatus}
+                          {t.informeIaEstado === 'listo' ? 'Informe IA' : (TRANSCRIPCION[t.transcriptStatus] ?? t.transcriptStatus)}
                         </Chip>
                       </div>
                     </article>
@@ -358,7 +367,7 @@ export function PlannerPage() {
             ) : (
               <p className="text-muted">
                 ¿Quieres ver la entrevista en tu Google Calendar?{' '}
-                <Link to="/ajustes" className="underline">Conecta tu cuenta en Ajustes</Link>.
+                <LinkButton to="/ajustes" className="ml-1">Conecta tu cuenta en Ajustes</LinkButton>
               </p>
             )}
           </div>
@@ -383,6 +392,7 @@ function DetalleDrawer({
 }) {
   const { usuario } = useSesion();
   const puedeAgendar = usuario ? puede(usuario.rol, 'agendarEntrevista') : false;
+  const puedeMover = usuario ? puede(usuario.rol, 'moverPlanner') : false;
   const esAdmin = usuario?.rol === 'admin';
   const { datos: solicitud } = useCarga(() => apiSolicitudes.obtener(tarea.solicitudId), [tarea.solicitudId]);
   const { datos: documentos } = useCarga(() => apiDocumentos.listar(tarea.solicitudId), [tarea.solicitudId]);
@@ -391,7 +401,7 @@ function DetalleDrawer({
       ?? (solicitud?.calendarioTipo === 'google' ? solicitud.calendarEventUrl : null),
   );
   const indiceActual = COLUMNAS.indexOf(tarea.etapaPlanner);
-  const etapasDestino = COLUMNAS.filter((etapa, indice) =>
+  const etapasDestino = !puedeMover ? [] : COLUMNAS.filter((etapa, indice) =>
     indice !== indiceActual &&
     (esAdmin || (indice === indiceActual + 1)) &&
     (etapa !== 'Entrevista Agendada' || puedeAgendar));

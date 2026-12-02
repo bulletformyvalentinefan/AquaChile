@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiS1 } from '../api/s1';
 import { Alert, Button, Card, Chip, Empty, LinkButton, PageHeader, Select, capitalizar, toneEstado } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
@@ -31,7 +31,7 @@ export function RequisicionesPage() {
         subtitle="Búsquedas para un cargo. La ficha del cargo define competencias y preguntas; la vacante se publica."
         actions={puedeCrear ? <Button onClick={() => navigate('/requisiciones/nueva')}>Nueva vacante</Button> : undefined}
       />
-      {error && <Alert tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>}
+      {error && <Alert tone="err">{error} <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button></Alert>}
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <FiltroEstadoRequisicion valor={estado} cambiar={filtrar} />
@@ -46,14 +46,12 @@ export function RequisicionesPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-mono text-[11px] text-muted">{r.codigo}</p>
-                    <Link to={`/requisiciones/${r.id}`} className="font-medium text-ink hover:underline">{r.titulo}</Link>
+                    <LinkButton to={`/requisiciones/${r.id}`} className="max-w-full !whitespace-normal text-left">{r.titulo}</LinkButton>
                     <p className="mt-1 text-[12px] text-muted">{r.cargo} · {r.plantaNombre ?? 'Sin planta'}</p>
                   </div>
                   <Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip>
                 </div>
-                <div className="mt-3 border-t border-line pt-3 text-right text-[12px]">
-                  <LinkButton to={`/requisiciones/${r.id}`}>Ver detalle</LinkButton>
-                </div>
+
               </Card>
             ))}
           </div>
@@ -68,18 +66,17 @@ export function RequisicionesPage() {
                 <th className="px-4 py-3">Cargo</th>
                 <th className="px-4 py-3">Planta</th>
                 <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3 text-right">Detalle</th>
               </tr>
             </thead>
             <tbody>
               {datos.map((r) => (
                 <tr key={r.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3 font-mono text-[12px]">{r.codigo}</td>
-                  <td className="px-4 py-3 font-medium">{r.titulo}</td>
+                  <td className="px-4 py-3"><LinkButton to={`/requisiciones/${r.id}`} className="max-w-full !whitespace-normal text-left">{r.titulo}</LinkButton></td>
                   <td className="px-4 py-3">{r.cargo}</td>
                   <td className="px-4 py-3 text-muted">{r.plantaNombre ?? '—'}</td>
                   <td className="px-4 py-3"><Chip tone={toneEstado(r.estado)}>{capitalizar(r.estado)}</Chip></td>
-                  <td className="px-4 py-3 text-right"><LinkButton to={`/requisiciones/${r.id}`}>Ver</LinkButton></td>
+
                 </tr>
               ))}
             </tbody>

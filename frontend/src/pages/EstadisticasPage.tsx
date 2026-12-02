@@ -131,9 +131,7 @@ export function EstadisticasPage() {
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>
-            Reintentar
-          </button>
+          <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
         </Alert>
       )}
 
@@ -146,19 +144,19 @@ export function EstadisticasPage() {
           {/* Indicadores */}
           <section aria-label="Indicadores generales" className="overflow-hidden rounded-xl border border-line bg-line">
             <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-3">
-              <Kpi label="Solicitudes Totales" value={datos.resumen.totalSolicitudes} icon="assignment" hint={`${datos.resumen.totalCandidatos} candidatos registrados`} />
-              <Kpi label="En Proceso" value={datos.resumen.enProceso} icon="pending_actions" hint={`${datos.resumen.pendientes} pendientes de iniciar`} />
+              <Kpi label="Solicitudes totales" value={datos.resumen.totalSolicitudes} icon="assignment" hint={`${datos.resumen.totalCandidatos} candidatos registrados`} />
+              <Kpi label="En proceso" value={datos.resumen.enProceso} icon="pending_actions" hint={`${datos.resumen.pendientes} pendientes de iniciar`} />
               <Kpi label="Finalizadas" value={datos.resumen.finalizadas} icon="task_alt" hint={`${datos.resumen.evaluacionesCompletadas} evaluaciones completadas`} />
-              <Kpi label="Tasa De Recomendación" value={`${tasa}%`} icon="verified" hint={`${datos.resumen.evaluacionesRecomendadas} de ${datos.resumen.evaluacionesCompletadas} evaluaciones`} />
-              <Kpi label="Días Promedio De Cierre" value={datos.resumen.diasPromedioCierre} icon="schedule" hint="Desde la solicitud hasta la evaluación" />
-              <Kpi label="Postulaciones Pendientes" value={datos.resumen.postulacionesPendientes} icon="inbox" hint={`${datos.resumen.postulacionesAceptadas} aceptadas · ${datos.resumen.postulacionesRechazadas} rechazadas`} />
+              <Kpi label="Tasa de recomendación" value={`${tasa}%`} icon="verified" hint={`${datos.resumen.evaluacionesRecomendadas} de ${datos.resumen.evaluacionesCompletadas} evaluaciones`} />
+              <Kpi label="Días promedio de cierre" value={datos.resumen.diasPromedioCierre} icon="schedule" hint="Desde la solicitud hasta la evaluación" />
+              <Kpi label="Postulaciones pendientes" value={datos.resumen.postulacionesPendientes} icon="inbox" hint={`${datos.resumen.postulacionesAceptadas} aceptadas · ${datos.resumen.postulacionesRechazadas} rechazadas`} />
             </div>
           </section>
 
           {/* Tendencia + resultados */}
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <CardTitle title="Solicitudes Por Mes" description="Creadas y finalizadas en los últimos 12 meses." />
+              <CardTitle title="Solicitudes por mes" description="Creadas y finalizadas en los últimos 12 meses." />
               <Grafico alto={260}>
                 <AreaChart data={meses} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
                   <defs>
@@ -186,7 +184,7 @@ export function EstadisticasPage() {
             </Card>
 
             <Card>
-              <CardTitle title="Resultados De Evaluación" description="Solo evaluaciones completadas." />
+              <CardTitle title="Resultados de evaluación" description="Solo evaluaciones completadas." />
               <div className="relative">
                 <Grafico alto={200}>
                   <PieChart>
@@ -226,7 +224,7 @@ export function EstadisticasPage() {
           {/* Embudo + familias */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardTitle title="Embudo Del Proceso" description="Solicitudes detenidas en cada etapa del Planner." />
+              <CardTitle title="Embudo del proceso" description="Solicitudes detenidas en cada etapa del Planner." />
               <Grafico alto={220}>
                 <BarChart data={datos.embudo} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
                   <CartesianGrid stroke={C.line} strokeDasharray="3 3" horizontal={false} />
@@ -239,7 +237,7 @@ export function EstadisticasPage() {
             </Card>
 
             <Card>
-              <CardTitle title="Familias De Cargo" description="Solicitudes por familia del catálogo." />
+              <CardTitle title="Familias de cargo" description="Solicitudes por familia del catálogo." />
               <Grafico alto={Math.max(220, datos.porFamilia.length * 26)}>
                 <BarChart data={datos.porFamilia} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
                   <CartesianGrid stroke={C.line} strokeDasharray="3 3" horizontal={false} />
@@ -255,7 +253,7 @@ export function EstadisticasPage() {
           {/* Carga + postulaciones */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardTitle title="Carga Por Evaluador" description="Solicitudes asignadas según su estado actual." />
+              <CardTitle title="Carga por evaluador" description="Solicitudes asignadas según su estado actual." />
               <Grafico alto={Math.max(200, datos.porResponsable.length * 40)}>
                 <BarChart data={datos.porResponsable} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
                   <CartesianGrid stroke={C.line} strokeDasharray="3 3" horizontal={false} />
@@ -277,7 +275,7 @@ export function EstadisticasPage() {
             </Card>
 
             <Card>
-              <CardTitle title="Postulaciones Del Portal" description="Triaje de las postulaciones recibidas desde la web." />
+              <CardTitle title="Postulaciones del portal" description="Triaje de las postulaciones recibidas desde la web." />
               <p className="mb-3 text-[13px] text-muted">
                 <b className="text-[26px] font-semibold leading-none tabular-nums text-ink">{totalPostulaciones}</b>{' '}
                 postulaciones en total
@@ -311,7 +309,7 @@ export function EstadisticasPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <section className="overflow-hidden rounded-xl border border-line bg-paper lg:col-span-2">
               <div className="border-b border-line px-5 py-4">
-                <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Cargos Con Más Solicitudes</h2>
+                <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Cargos con más solicitudes</h2>
                 <p className="mt-1 text-[12px] text-muted">Ocho cargos con mayor volumen, recomendación y tiempo de cierre.</p>
               </div>
               <div className="overflow-x-auto">
@@ -321,7 +319,7 @@ export function EstadisticasPage() {
                       <th className="px-5 py-2.5 font-medium">Cargo</th>
                       <th className="px-5 py-2.5 font-medium">Solicitudes</th>
                       <th className="px-5 py-2.5 font-medium text-right">Recomendados</th>
-                      <th className="px-5 py-2.5 font-medium text-right">Días Promedio</th>
+                      <th className="px-5 py-2.5 font-medium text-right">Días promedio</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -351,7 +349,7 @@ export function EstadisticasPage() {
             </section>
 
             <Card>
-              <CardTitle title="Cobertura Documental" description="Documentos cargados por tipo de solicitud." />
+              <CardTitle title="Cobertura documental" description="Documentos cargados por tipo de solicitud." />
               {[
                 ['cv', 'CV'],
                 ['entrevista', 'Entrevista'],

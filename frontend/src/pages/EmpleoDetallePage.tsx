@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { apiEmpleos } from '../api/s1';
 import { PublicLayout } from '../components/PublicLayout';
-import { Alert, Empty } from '../components/ui';
+import { Alert, Empty, LinkButton } from '../components/ui';
 import { useCarga } from '../lib/useCarga';
 
 export function EmpleoDetallePage() {
@@ -14,10 +14,10 @@ export function EmpleoDetallePage() {
   return (
     <PublicLayout>
       <section className="mx-auto max-w-[900px] px-5 py-16 lg:py-24">
-        <Link to="/empleos" className="text-[13px] underline">← Volver a oportunidades</Link>
+        <LinkButton to="/empleos" look="public">← Volver a oportunidades</LinkButton>
         <p className="mt-8 text-[11px] uppercase tracking-[0.18em] text-bark">{r.familia} · {r.plantaNombre ?? 'AquaChile'}</p>
         <h1 className="mt-3 font-display text-[clamp(2.6rem,5vw,4.2rem)] leading-[0.98] tracking-[-0.04em]">{r.titulo}</h1>
-        <p className="mt-4 text-[16px] text-bark">{r.cargo} · {r.headcount} {r.headcount === 1 ? 'cupo' : 'cupos'} · Prioridad {r.prioridad}</p>
+        <p className="mt-4 text-[16px] text-bark">{r.cargo} · {r.headcount} {r.headcount === 1 ? 'cupo' : 'cupos'}</p>
         <p className="mt-1 text-[14px] text-bark">
           {r.ubicacion || r.plantaNombre || 'AquaChile'} · {r.modalidad === 'hibrida' ? 'Híbrida' : r.modalidad === 'remota' ? 'Remota' : 'Presencial'}
           {r.sueldoRango ? ` · ${r.sueldoRango}` : ''}

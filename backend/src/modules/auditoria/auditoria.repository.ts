@@ -22,9 +22,20 @@ export interface NuevoEvento {
   datos?: Record<string, unknown>;
 }
 
+export interface FiltrosAuditoria {
+  actor?: string;
+  entidad?: string;
+  accion?: string;
+  desde?: string;
+  hasta?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export interface RepoAuditoria {
   registrar(evento: NuevoEvento): Promise<void>;
   listar(entidad: string, entidadId: string): Promise<EventoAuditoria[]>;
+  listarGlobal(filtros: FiltrosAuditoria): Promise<EventoAuditoria[]>;
 }
 
 const SELECT = `
@@ -55,5 +66,26 @@ export function crearRepoAuditoria(consultar: Consultar): RepoAuditoria {
         `${SELECT} where e.entidad = $1 and e.entidad_id = $2 order by e.creado_en desc limit 200`,
         [entidad, entidadId],
       ),
+
+    async listarGlobal(filtros = {}) {
+      const params: unknown[] = [];
+      const p = (valor: unknown) => `$${params.push(valor)}`;
+      const where: string[] = [];
+      if (filtros.actor) {
+        const q = p(`%${filtros.actor}%`);
+        where.push(`(u.nombre ilike ${q} or u.correo ilike ${q})`);
+      }
+      if (filtros.entidad) where.push(`e.entidad = ${p(filtros.entidad)}`);
+      if (filtros.accion) where.push(`e.accion ilike ${p(`%${filtros.accion}%`)}`);
+      if (filtros.desde) where.push(`e.creado_en >= ${p(filtros.desde)}::date`);
+      if (filtros.hasta) where.push(`e.creado_en < (${p(filtros.hasta)}::date + interval '1 day')`);
+      const filtro = where.length ? ` where ${where.join(' and ')}` : '';
+      const limit = p(filtros.limit ?? 50);
+      const offset = p(filtros.offset ?? 0);
+      return consultar<EventoAuditoria>(
+        `${SELECT}${filtro} order by e.creado_en desc, e.id desc limit ${limit} offset ${offset}`,
+        params,
+      );
+    },
   };
 }

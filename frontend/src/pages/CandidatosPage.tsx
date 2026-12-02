@@ -1,5 +1,5 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { Alert, Avatar, Button, Card, Empty, LinkButton, PageHeader } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
@@ -33,15 +33,15 @@ export function CandidatosPage() {
     <>
       <PageHeader
         title="Candidatos"
-        subtitle={candidatos ? `${candidatos.length} candidatos en esta página` : undefined}
+        subtitle="Personas registradas en el proceso."
         actions={
-          puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar Candidato</Button>
+          puede(rol, 'crearCandidato') && <Button onClick={() => navigate('/candidatos/nuevo')}>Registrar candidato</Button>
         }
       />
 
       <Card className="mb-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium tracking-[-0.01em] text-ink">Buscar Candidato</span>
+          <span className="text-[12px] font-medium tracking-[-0.01em] text-ink">Buscar candidato</span>
           <BusquedaInput
             placeholder="Buscar por nombre o correo"
             value={q}
@@ -53,9 +53,9 @@ export function CandidatosPage() {
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>
+          <Button sm variant="ghost" onClick={() => void recargar()}>
             Reintentar
-          </button>
+          </Button>
         </Alert>
       )}
 
@@ -71,14 +71,13 @@ export function CandidatosPage() {
                 <div className="flex items-start gap-3">
                   <Avatar name={c.nombre} size={34} />
                   <div className="min-w-0 flex-1">
-                    <Link to={`/candidatos/${c.id}`} className="font-medium text-ink hover:underline">{c.nombre}</Link>
+                    <LinkButton to={`/candidatos/${c.id}`} className="max-w-full !whitespace-normal text-left">{c.nombre}</LinkButton>
                     <p className="mt-0.5 text-[12px] text-muted">{c.cargo} · {c.familia}</p>
                     <p className="break-all text-[12px] text-muted">{c.correo}</p>
                     <p className="text-[12px] text-muted">{c.telefono}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                  <LinkButton to={`/candidatos/${c.id}`}>Ver ficha</LinkButton>
                   {puede(rol, 'editarCandidato') && <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>}
                 </div>
               </Card>
@@ -108,7 +107,7 @@ export function CandidatosPage() {
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-3">
                         <Avatar name={c.nombre} size={30} />
-                        <span className="font-medium whitespace-nowrap">{c.nombre}</span>
+                        <LinkButton to={`/candidatos/${c.id}`} className="max-w-full !whitespace-normal text-left">{c.nombre}</LinkButton>
                       </span>
                     </td>
                     <td className="px-4 py-3 text-muted">{c.correo}</td>
@@ -117,7 +116,6 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-3">
-                        <LinkButton to={`/candidatos/${c.id}`}>Ver ficha</LinkButton>
                         {puede(rol, 'editarCandidato') && (
                           <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
                         )}

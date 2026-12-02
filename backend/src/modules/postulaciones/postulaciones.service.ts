@@ -12,7 +12,7 @@ import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import type { RepoS1 } from '../s1/s1.repository.js';
 import type { ServicioM365 } from '../m365/m365.service.js';
 import type { ServicioPortal } from '../portal/portal.service.js';
-import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
+import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { FiltrosPostulacion, NuevaPostulacion, Postulacion } from './postulaciones.model.js';
 import type { RepoPostulaciones } from './postulaciones.repository.js';
 import { verificarTurnstile } from './turnstile.js';
@@ -157,7 +157,7 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
     // Uso interno del agente: incluye cvTexto para leer el CV de una postulación sin ficha.
     obtenerDetalle: (id: string) => obtener(id),
 
-    async aceptar(id: string, responsableId: string) {
+    async aceptar(id: string, responsableId: string, usuario?: Usuario) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
@@ -221,7 +221,14 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         enlaceCandidato = appUrl ? `${appUrl.replace(/\/+$/, '')}/mi-postulacion/${acceso.token}` : undefined;
       }
 
-      await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_aceptada', datos: { solicitudId: solicitud.id } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'postulacion',
+        entidadId: id,
+        accion: 'postulacion_aceptada',
+        datos: { solicitudId: solicitud.id },
+      });
       await notificaciones?.encolar({
         plantilla: 'postulacion_aceptada',
         destinatario: postulacion.correo,
@@ -235,13 +242,20 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       return { ...actualizada, solicitudId: solicitud.id, enlaceCandidato };
     },
 
-    async rechazar(id: string, motivo?: string) {
+    async rechazar(id: string, motivo?: string, usuario?: Usuario) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {
         throw new HttpError(409, 'La postulación ya fue revisada');
       }
       const actualizada = await actualizar(id, 'Rechazada', motivo);
-      await auditoria?.registrar({ entidad: 'postulacion', entidadId: id, accion: 'postulacion_rechazada', datos: { motivo: motivo ?? '' } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'postulacion',
+        entidadId: id,
+        accion: 'postulacion_rechazada',
+        datos: { motivo: motivo ?? '' },
+      });
       await notificaciones?.encolar({
         plantilla: 'postulacion_rechazada',
         destinatario: postulacion.correo,

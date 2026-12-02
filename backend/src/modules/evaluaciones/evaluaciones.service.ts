@@ -113,7 +113,14 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
         throw new HttpError(409, 'La solicitud ya tiene una evaluación registrada');
       }
       const evaluacion = await crearEvaluacion(datos);
-      await auditoria?.registrar({ entidad: 'evaluacion', entidadId: evaluacion.id, accion: 'evaluacion_creada', datos: { solicitudId: evaluacion.solicitudId, estado: evaluacion.estado } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'evaluacion',
+        entidadId: evaluacion.id,
+        accion: 'evaluacion_creada',
+        datos: { solicitudId: evaluacion.solicitudId, estado: evaluacion.estado },
+      });
       if (evaluacion.estado === 'Completada') {
         await finalizarSolicitud(evaluacion.solicitudId);
         await notificarCompletada(evaluacion.solicitudId);
@@ -137,7 +144,14 @@ export function crearServicioEvaluaciones({ evaluaciones, solicitudes, candidato
         ? await evaluaciones.actualizar(id, cambiosFinales)
         : actual;
       if (!evaluacion) throw noEncontrado('Evaluación');
-      await auditoria?.registrar({ entidad: 'evaluacion', entidadId: id, accion: 'evaluacion_actualizada', datos: { estado: evaluacion.estado } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'evaluacion',
+        entidadId: id,
+        accion: 'evaluacion_actualizada',
+        datos: { estado: evaluacion.estado },
+      });
       if (evaluacion.estado === 'Completada') {
         await finalizarSolicitud(actual.solicitudId);
         if (actual.estado !== 'Completada') await notificarCompletada(actual.solicitudId);

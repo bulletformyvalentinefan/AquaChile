@@ -237,9 +237,9 @@ export function M365Page() {
       {estado.error && (
         <Alert tone="err">
           {estado.error}{' '}
-          <button className="underline" onClick={() => void estado.recargar()}>
+          <Button sm variant="ghost" onClick={() => void estado.recargar()}>
             Reintentar
-          </button>
+          </Button>
         </Alert>
       )}
 

@@ -89,7 +89,7 @@ describe('S1 requisiciones', () => {
     const ajena = await request(app).post('/api/requisiciones').set(como(ANALISTA)).send(cuerpo);
 
     expect((await request(app).post(`/api/requisiciones/${propia.body.id}/enviar`).set(como(JEFATURA)).send({})).body.estado).toBe('pendiente');
-    expect((await request(app).post(`/api/requisiciones/${ajena.body.id}/enviar`).set(como(JEFATURA)).send({})).status).toBe(404);
+    expect((await request(app).post(`/api/requisiciones/${ajena.body.id}/enviar`).set(como(JEFATURA)).send({})).status).toBe(403);
     expect((await request(app).post(`/api/requisiciones/${propia.body.id}/aprobar`).set(como(JEFATURA)).send({})).status).toBe(403);
   });
 

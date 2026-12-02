@@ -28,7 +28,7 @@ describe('EstadisticasPage', () => {
     renderEn(<EstadisticasPage />);
 
     expect(await screen.findByRole('heading', { name: 'Estadísticas' })).toBeInTheDocument();
-    expect(screen.getByText('Tasa De Recomendación')).toBeInTheDocument();
+    expect(screen.getByText('Tasa de recomendación')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('Operador de planta')).toBeInTheDocument();
     expect(screen.getByText('6 documentos en la biblioteca.')).toBeInTheDocument();

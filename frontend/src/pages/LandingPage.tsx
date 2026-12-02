@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PublicLayout } from '../components/PublicLayout';
+import { AnchorButton } from '../components/ui';
 import { AREAS, VACANTES } from '../lib/vacantes';
 
 const PASOS = [
@@ -115,14 +116,15 @@ export function LandingPage() {
               </span>
               <h3 className="mt-5 text-[20px] font-bold leading-tight text-brand-blue">{area.nombre}</h3>
               <p className="mt-2 text-[14px] leading-[1.6] text-brand-blue2">{area.descripcion}</p>
-              <a
+              <AnchorButton
                 href={`https://trabajos.aquachile.com/search/?createNewAlert=false&q=${encodeURIComponent(area.nombre)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-5 inline-block text-[14px] font-bold text-brand transition hover:text-brand-hover"
+                look="public"
+                className="mt-5"
               >
                 Ver ofertas del área ↗
-              </a>
+              </AnchorButton>
             </article>
           ))}
         </div>
@@ -137,14 +139,14 @@ export function LandingPage() {
                 Vacantes vigentes.
               </h2>
             </div>
-            <a
+            <AnchorButton
               href="https://trabajos.aquachile.com/search/?createNewAlert=false&q="
               target="_blank"
               rel="noreferrer"
-              className="text-[14px] font-bold text-brand-blue underline decoration-[#dde3e8] underline-offset-4 transition hover:text-brand"
+              look="public"
             >
               Ver todas las ofertas ↗
-            </a>
+            </AnchorButton>
           </div>
 
           <div className="mt-10 grid gap-5 md:grid-cols-2">
@@ -165,9 +167,9 @@ export function LandingPage() {
                   >
                     Postular aquí
                   </Link>
-                  <a href={v.jobUrl} target="_blank" rel="noreferrer" className="text-[13px] font-bold text-brand-blue underline decoration-[#dde3e8] underline-offset-4 transition hover:text-brand">
+                  <AnchorButton href={v.jobUrl} target="_blank" rel="noreferrer" look="public">
                     Ver oferta ↗
-                  </a>
+                  </AnchorButton>
                 </div>
               </article>
             ))}

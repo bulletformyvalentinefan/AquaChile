@@ -42,7 +42,7 @@ describe('RequisicionesPage: vista móvil', () => {
     }]);
     renderEn(<RequisicionesPage />, { ruta: '/requisiciones' });
     expect(await screen.findByText('REQ-1')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver detalle' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Operador de planta' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Filtrar vacantes'), { target: { value: 'publicada' } });
     expect(api.requisiciones.listar).toHaveBeenLastCalledWith({ estado: 'publicada' });
     vi.unstubAllGlobals();

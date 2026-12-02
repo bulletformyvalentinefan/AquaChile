@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiAvisos, type Aviso } from '../api/avisos';
 import { mensajeError } from '../api/cliente';
+import { Button } from './ui';
 
 export function AvisosBell() {
   const navigate = useNavigate();
@@ -87,9 +88,9 @@ export function AvisosBell() {
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <p className="text-[13px] font-semibold text-ink">Avisos</p>
           {noLeidos > 0 && (
-            <button type="button" className="text-[11px] underline" onClick={() => void leerTodas()}>
+            <Button sm variant="ghost" className="!h-7 !px-2 !text-[11px]" onClick={() => void leerTodas()}>
               Marcar todas
-            </button>
+            </Button>
           )}
         </div>
 
@@ -120,9 +121,9 @@ export function AvisosBell() {
         </div>
 
         <div className="border-t border-line px-4 py-2.5">
-          <button type="button" className="text-[11px] underline" onClick={() => { ref.current?.removeAttribute('open'); navigate('/ajustes'); }}>
+          <Button sm variant="ghost" className="!h-7 !px-2 !text-[11px]" onClick={() => { ref.current?.removeAttribute('open'); navigate('/ajustes'); }}>
             Configurar avisos
-          </button>
+          </Button>
         </div>
       </div>
     </details>

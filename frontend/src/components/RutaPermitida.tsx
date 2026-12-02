@@ -1,8 +1,7 @@
 // Bloquea una ruta cuando el rol no tiene la acción; el backend vuelve a validar.
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Alert, LinkButton } from './ui';
 import { puede, useSesion, type Accion } from '../context/SesionContext';
-import { Alert } from './ui';
 
 export function RutaPermitida({ accion, children }: { accion: Accion; children: ReactNode }) {
   const { usuario } = useSesion();
@@ -10,9 +9,9 @@ export function RutaPermitida({ accion, children }: { accion: Accion; children: 
     return (
       <Alert tone="err">
         No tienes permisos para ver esta sección.{' '}
-        <Link to="/panel" className="underline">
+        <LinkButton to="/panel">
           Volver al panel
-        </Link>
+        </LinkButton>
       </Alert>
     );
   }

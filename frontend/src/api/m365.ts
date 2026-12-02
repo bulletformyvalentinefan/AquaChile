@@ -34,7 +34,8 @@ export const apiM365 = {
 
   tablero: () => pedir<TableroM365>('/api/m365/planner/tablero'),
 
-  archivos: (ruta: string) => pedir<ArchivoM365[]>(`/api/m365/archivos${query({ ruta })}`),
+  archivos: (ruta: string, solicitudId?: string) =>
+    pedir<ArchivoM365[]>(`/api/m365/archivos${query({ ruta, solicitudId })}`),
 
   items: (ruta: string) => pedir<ItemM365[]>(`/api/m365/sharepoint/items${query({ ruta })}`),
 

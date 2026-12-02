@@ -10,6 +10,7 @@ const idSchema = z.uuid();
 
 const filtrosItemsSchema = z.object({
   ruta: z.string().trim().max(400, { error: 'Máximo 400 caracteres' }).default(''),
+  solicitudId: z.uuid().optional(),
 });
 
 const filtrosReunionesSchema = z.object({
@@ -48,8 +49,8 @@ export function crearControladorM365(servicio: ServicioM365) {
   };
 
   const archivos: RequestHandler = async (req, res) => {
-    const { ruta } = filtrosItemsSchema.parse(req.query);
-    res.json(await servicio.archivos(ruta));
+    const { ruta, solicitudId } = filtrosItemsSchema.parse(req.query);
+    res.json(await servicio.archivos(ruta, res.locals.usuario as Usuario, solicitudId));
   };
 
   const items: RequestHandler = async (req, res) => {
@@ -71,33 +72,33 @@ export function crearControladorM365(servicio: ServicioM365) {
   const enviarCorreo: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
-    res.status(202).json(await servicio.enviarCorreoSolicitud(id.data));
+    res.status(202).json(await servicio.enviarCorreoSolicitud(id.data, res.locals.usuario as Usuario));
   };
 
   const agendar: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
     const { fecha, hora } = agendarSchema.parse(req.body);
-    const usuario = res.locals.usuario as { correo?: string } | undefined;
-    res.json(await servicio.agendar(id.data, fecha, hora, usuario?.correo));
+    const usuario = res.locals.usuario as Usuario;
+    res.json(await servicio.agendar(id.data, fecha, hora, usuario.correo, usuario));
   };
 
   const generarInforme: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
-    res.status(201).json(await servicio.generarInforme(id.data));
+    res.status(201).json(await servicio.generarInforme(id.data, res.locals.usuario as Usuario));
   };
 
   const procesarTranscripcion: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
-    res.json(await servicio.procesarTranscripcion(id.data));
+    res.json(await servicio.procesarTranscripcion(id.data, res.locals.usuario as Usuario));
   };
 
   const generarInformeIA: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Solicitud');
-    res.status(201).json(await servicio.generarInformeIA(id.data));
+    res.status(201).json(await servicio.generarInformeIA(id.data, res.locals.usuario as Usuario));
   };
 
   return {

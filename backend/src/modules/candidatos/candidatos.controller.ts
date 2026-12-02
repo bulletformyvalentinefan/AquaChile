@@ -16,7 +16,12 @@ function leerId(id: unknown): string {
 
 export function crearControladorCandidatos(servicio: ServicioCandidatos) {
   const listar: RequestHandler = async (req, res) => {
-    res.json(await servicio.listar(filtrosCandidatosSchema.parse(req.query)));
+    const filtros = filtrosCandidatosSchema.parse(req.query);
+    const usuario = res.locals.usuario as { id: string; rol: string } | undefined;
+    // El evaluador solo ve personas con alguna solicitud asignada a él.
+    res.json(await servicio.listar(
+      usuario?.rol === 'evaluador' ? { ...filtros, responsableId: usuario.id } : filtros,
+    ));
   };
   const obtener: RequestHandler = async (req, res) => {
     res.json(await servicio.obtener(leerId(req.params.id)));

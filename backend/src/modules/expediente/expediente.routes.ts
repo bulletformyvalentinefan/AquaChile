@@ -12,7 +12,7 @@ export function rutasExpediente(servicio: ServicioExpediente): Router {
   const obtener: RequestHandler = async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) throw noEncontrado('Candidato');
-    res.json(await servicio.obtener(id.data, (res.locals.usuario as Usuario).rol));
+    res.json(await servicio.obtener(id.data, res.locals.usuario as Usuario));
   };
   const r = Router();
   r.get('/:id/expediente', obtener);

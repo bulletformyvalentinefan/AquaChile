@@ -28,12 +28,12 @@ function renderLayout(ruta: string, rol: Rol = 'admin') {
 describe('Layout', () => {
   it('ofrece crear una solicitud desde el listado', () => {
     renderLayout('/solicitudes');
-    expect(screen.getByRole('button', { name: '+ Nueva Solicitud' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
 
   it('no repite el acceso a crear dentro del formulario', () => {
     renderLayout('/solicitudes/nueva');
-    expect(screen.queryByRole('button', { name: '+ Nueva Solicitud' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nueva solicitud' })).not.toBeInTheDocument();
   });
 
   it('no duplica el buscador en el topbar', () => {
@@ -41,19 +41,10 @@ describe('Layout', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 
-  it('abre Salmi desde el botón flotante', async () => {
+  it('abre Salmi desde el menú lateral', async () => {
     renderLayout('/solicitudes');
-    const boton = screen.getByRole('button', { name: 'Abrir Salmi' });
-    expect(boton).toHaveAttribute('title', 'Abrir Salmi');
-
-    await userEvent.click(boton);
-
+    await userEvent.click(screen.getAllByRole('link', { name: /Asistente/ })[0]);
     expect(screen.getByText('/asistente')).toBeInTheDocument();
-  });
-
-  it('oculta el botón flotante dentro del asistente', () => {
-    renderLayout('/asistente');
-    expect(screen.queryByRole('button', { name: 'Abrir Salmi' })).not.toBeInTheDocument();
   });
 
   it('quita banco de talentos y plantillas del menú', () => {

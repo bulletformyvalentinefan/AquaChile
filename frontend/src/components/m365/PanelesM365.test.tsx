@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemM365, ReunionM365, TareaM365 } from '../../lib/types';
@@ -110,11 +110,9 @@ describe('Paneles M365', () => {
     expect(alEntrar).toHaveBeenCalledWith('Documentos');
   });
 
-  it('oculta los paneles a jefatura', async () => {
-    const { container } = renderEn(<PlanPlannerM365 />, { rol: 'jefatura' });
-
-    expect(container).toBeEmptyDOMElement();
-    expect(api.tareas).not.toHaveBeenCalled();
+  it('muestra los paneles de solo lectura a jefatura', async () => {
+    renderEn(<PlanPlannerM365 />, { rol: 'jefatura' });
+    await waitFor(() => expect(api.tareas).toHaveBeenCalled());
   });
 
   it('muestra el error de Graph al administrador cuando el plan falla', async () => {

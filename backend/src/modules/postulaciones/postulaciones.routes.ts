@@ -14,7 +14,7 @@ export function rutasPublicasPostulaciones(servicio: ServicioPostulaciones): Rou
 export function rutasPostulaciones(servicio: ServicioPostulaciones): Router {
   const c = crearControladorPostulaciones(servicio);
   const r = Router();
-  r.get('/', exigirRol('admin', 'analista'), c.listar);
+  r.get('/', exigirRol('admin', 'analista', 'jefatura'), c.listar);
   r.patch('/:id/aceptar', exigirRol('admin', 'analista'), c.aceptar);
   r.patch('/:id/rechazar', exigirRol('admin', 'analista'), c.rechazar);
   return r;

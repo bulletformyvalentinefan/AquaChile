@@ -119,7 +119,7 @@ describe('SolicitudDetallePage', () => {
     const u = userEvent.setup();
     await screen.findByRole('option', { name: 'Elena Evaluadora' });
     await u.selectOptions(screen.getByLabelText('Responsable'), EVALUADORA.id);
-    await u.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+    await u.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('s1', { responsableId: EVALUADORA.id, observaciones: '' }));
   });
 
@@ -157,7 +157,7 @@ describe('SolicitudDetallePage', () => {
     expect(await screen.findByText('Confirmación registrada.')).toBeInTheDocument();
   });
 
-  it('el evaluador ve la confirmación sin poder cambiarla', async () => {
+  it('el evaluador puede cambiar la confirmación de su entrevista', async () => {
     api.obtener.mockResolvedValue(solicitud({
       estado: 'En proceso',
       etapaPlanner: 'Entrevista Agendada',
@@ -168,7 +168,7 @@ describe('SolicitudDetallePage', () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
 
     expect(await screen.findByText('Confirmada')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Rechazada' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rechazada' })).toBeInTheDocument();
   });
 
   it('muestra el historial con actor y detalle del cambio', async () => {
@@ -245,7 +245,7 @@ describe('SolicitudDetallePage', () => {
   it('jefatura solo consulta', async () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'jefatura' });
     expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
   });
 
   it('permite al evaluador ver documentos y subir su entrevista', async () => {

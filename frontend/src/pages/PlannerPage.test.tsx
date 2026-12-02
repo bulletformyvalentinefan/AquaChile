@@ -183,14 +183,17 @@ describe('PlannerPage', () => {
     })));
   });
 
-  it('el evaluador no puede agendar ni asignar', async () => {
+  it('el evaluador agenda la entrevista de su solicitud asignada', async () => {
     renderEn(<PlannerPage />, { ruta: '/planner', rol: 'evaluador' });
     const tarjeta = (await screen.findByText('Pedro Ficticio · Operador')).closest('[draggable="true"]')!;
     fireEvent.dragStart(tarjeta, { dataTransfer: { setData: vi.fn(), effectAllowed: '' } });
     fireEvent.drop(screen.getByText('Entrevista Agendada').parentElement!, { dataTransfer: { getData: () => 't1' } });
 
-    expect(await screen.findByText('Solo un analista puede agendar la entrevista.')).toBeInTheDocument();
-    expect(m365.agendar).not.toHaveBeenCalled();
+    fireEvent.change(await screen.findByLabelText('Fecha de entrevista'), { target: { value: '2026-11-25' } });
+    fireEvent.change(screen.getByLabelText('Hora de entrevista'), { target: { value: '10:00' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Crear reunión de Teams' }));
+
+    await waitFor(() => expect(m365.agendar).toHaveBeenCalledWith('s1', '2026-11-25', '10:00'));
     expect(usuarios.listar).not.toHaveBeenCalled();
   });
 

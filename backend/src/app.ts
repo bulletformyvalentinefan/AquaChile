@@ -47,6 +47,7 @@ import type { RepoS1 } from './modules/s1/s1.repository.js';
 import { rutasPublicasEmpleos, rutasS1 } from './modules/s1/s1.routes.js';
 import { crearServicioAuditoria } from './modules/auditoria/auditoria.service.js';
 import type { RepoAuditoria } from './modules/auditoria/auditoria.repository.js';
+import { rutasAuditoria } from './modules/auditoria/auditoria.routes.js';
 import { crearServicioAvisos } from './modules/avisos/avisos.service.js';
 import type { RepoAvisos } from './modules/avisos/avisos.repository.js';
 import { rutasAvisos } from './modules/avisos/avisos.routes.js';
@@ -221,6 +222,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     cliente: clienteM365,
     asistente: clienteAsistente,
     notificaciones,
+    auditoria,
     usuarios: repos.usuarios,
     preguntasCargo: (cargo, familia) => repos.s1.preguntasAprobadas(cargo, familia),
     credencialesConfiguradas: Boolean(
@@ -234,6 +236,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     solicitudes: repos.solicitudes,
     cliente: clienteM365,
     workspace: repos.m365,
+    auditoria,
   });
   const servicioSolicitudes = crearServicioSolicitudes({
     ...repos,
@@ -288,7 +291,8 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   app.use('/api', rutasDocumentos(servicioDocumentos));
   app.use('/api', rutasS1(s1));
   app.use('/api', rutasPortalPrivadas(portal));
-  app.use('/api/candidatos', exigirRol('admin', 'analista'), rutasExpediente(expediente));
+  app.use('/api/candidatos', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), rutasExpediente(expediente));
+  app.use('/api/auditoria', exigirRol('admin', 'jefatura'), rutasAuditoria(repos.auditoria));
   app.use('/api/usuarios', exigirSesion, rutasUsuarios(repos.usuarios));
   app.use('/api/candidatos', exigirSesion, rutasCandidatos(crearServicioCandidatos(repos.candidatos)));
   app.use('/api/solicitudes', exigirSesion, rutasSolicitudes(servicioSolicitudes));
