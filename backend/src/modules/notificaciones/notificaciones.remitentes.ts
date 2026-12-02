@@ -18,6 +18,7 @@ export function remitenteDe(plantilla: PlantillaMensaje): string {
     case 'postulacion_recibida':
     case 'postulacion_aceptada':
     case 'postulacion_rechazada':
+    case 'proceso_cerrado':
       return 'postulaciones';
     default:
       return 'no-responder';

@@ -22,6 +22,28 @@ describe('notificaciones', () => {
     expect(mensaje.cuerpo).toContain('https://teams.example/join');
   });
 
+  it('arma el resultado del proceso con el motivo del cierre', () => {
+    const mensaje = construirMensaje('proceso_cerrado', {
+      nombre: 'Ana',
+      cargo: 'Operadora',
+      resultado: 'Rechazado',
+      motivo: 'No cumple el perfil',
+    });
+    expect(mensaje.asunto).toContain('Resultado');
+    expect(mensaje.cuerpo).toContain('no continuaremos');
+    expect(mensaje.cuerpo).toContain('No cumple el perfil');
+  });
+
+  it('felicita cuando el proceso termina en contratación', () => {
+    const mensaje = construirMensaje('proceso_cerrado', {
+      nombre: 'Ana',
+      cargo: 'Operadora',
+      resultado: 'Contratado',
+    });
+    expect(mensaje.asunto).toContain('Felicitaciones');
+    expect(mensaje.cuerpo).toContain('contratación');
+  });
+
   it('encola y marca enviado cuando el proveedor responde', async () => {
     const r = repos();
     const enviar = vi.fn(async (_mensaje: Mensaje) => ({}));

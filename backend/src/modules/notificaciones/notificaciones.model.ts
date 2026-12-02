@@ -6,6 +6,7 @@ export const PLANTILLAS = [
   'postulacion_recibida',
   'postulacion_aceptada',
   'postulacion_rechazada',
+  'proceso_cerrado',
   'solicitud_creada',
   'solicitud_asignada',
   'entrevista_agendada',

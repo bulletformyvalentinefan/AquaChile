@@ -11,6 +11,7 @@ export interface DatosPlantilla {
   responsable?: string;
   codigo?: string;
   detalle?: string;
+  resultado?: string;
   documentos?: string[];
   asunto?: string;
   mensaje?: string;
@@ -78,6 +79,26 @@ export function construirMensaje(
           'Te deseamos éxito en tu búsqueda.',
         ].filter(Boolean).join('\n'),
       };
+    case 'proceso_cerrado': {
+      const positivo = datos.resultado === 'Contratado';
+      return {
+        asunto: positivo
+          ? `Felicitaciones por tu proceso para ${cargo}`
+          : `Resultado de tu proceso para ${cargo}`,
+        cuerpo: [
+          `Hola ${nombre},`,
+          '',
+          positivo
+            ? `El proceso para ${cargo} finalizó con una contratación. El equipo de reclutamiento se pondrá en contacto contigo con los siguientes pasos.`
+            : `El proceso para ${cargo} finalizó. En esta ocasión no continuaremos.`,
+          !positivo && datos.motivo ? `Motivo: ${datos.motivo}` : '',
+          '',
+          positivo
+            ? '¡Bienvenido/a al equipo!'
+            : 'Gracias por tu tiempo y por participar en el proceso.',
+        ].filter(Boolean).join('\n'),
+      };
+    }
     case 'solicitud_creada':
       return {
         asunto: `Nuevo proceso de evaluación para ${cargo}`,

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, como, evaluacion, postulacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, CANDIDATO, EVALUADORA, JEFATURA, como, evaluacion, postulacion, reposEnMemoria, solicitud } from '../../test/fakes.js';
 import type { EstadoSolicitud } from '../../catalogos.js';
 
 describe('transiciones de solicitudes', () => {
@@ -473,5 +473,31 @@ describe('cierre con resultado', () => {
     expect(r.status).toBe(200);
     expect(r.body.cerradas).toEqual([a.id, b.id]);
     expect(r.body.errores).toEqual([]);
+  });
+
+  it('cierra como Desistió, rechaza la postulación y avisa al candidato', async () => {
+    const s = solicitud({ estado: 'En proceso', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    repos.postulacionesDatos.push(postulacion({
+      solicitudId: s.id,
+      estado: 'Aceptada',
+      motivoRechazo: null,
+    }));
+
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/cierre`)
+      .set(como(ANALISTA))
+      .send({ resultado: 'Desistió', motivo: 'El candidato no pudo continuar' });
+
+    expect(r.status).toBe(200);
+    expect(repos.postulacionesDatos[0]).toMatchObject({
+      estado: 'Rechazada',
+      motivoRechazo: 'El candidato no pudo continuar',
+    });
+    expect(repos.mensajesCola).toContainEqual(expect.objectContaining({
+      plantilla: 'proceso_cerrado',
+      destinatario: CANDIDATO.correo,
+      solicitudId: s.id,
+    }));
   });
 });

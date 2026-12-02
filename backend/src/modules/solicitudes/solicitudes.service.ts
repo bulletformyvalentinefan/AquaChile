@@ -3,6 +3,7 @@ import { ETAPAS_PLANNER, type EstadoSolicitud } from '../../catalogos.js';
 import { HttpError, noEncontrado } from '../../errores.js';
 import type { RepoCandidatos } from '../candidatos/candidatos.repository.js';
 import type { RepoEvaluaciones } from '../evaluaciones/evaluaciones.repository.js';
+import type { RepoPostulaciones } from '../postulaciones/postulaciones.repository.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
 import type { ServicioAvisos } from '../avisos/avisos.service.js';
@@ -28,6 +29,7 @@ interface Deps {
   candidatos: RepoCandidatos;
   usuarios: RepoUsuarios;
   evaluaciones: RepoEvaluaciones;
+  postulaciones?: RepoPostulaciones;
   notificaciones?: ServicioNotificaciones;
   avisos?: ServicioAvisos;
   auditoria?: ServicioAuditoria;
@@ -36,7 +38,7 @@ interface Deps {
   organizadorCorreo?: string;
 }
 
-export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, notificaciones, avisos, auditoria, m365, organizadorCorreo }: Deps) {
+export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, postulaciones, notificaciones, avisos, auditoria, m365, organizadorCorreo }: Deps) {
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -315,6 +317,33 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
         accion: 'solicitud_cerrada',
         datos: { resultado: datos.resultado, motivo: datos.motivo },
       });
+
+      // El resultado negativo también cierra la postulación y avisa al candidato.
+      // "Cerrado" es administrativo: no cambia la postulación ni envía correo.
+      if (datos.resultado !== 'Contratado' && datos.resultado !== 'Cerrado') {
+        await postulaciones?.rechazarPorSolicitud(
+          id,
+          datos.motivo || `Proceso cerrado: ${datos.resultado}`,
+        );
+      }
+      if (datos.resultado !== 'Cerrado') {
+        const candidato = await candidatos.obtener(actual.candidatoId);
+        if (candidato) {
+          await notificaciones?.encolar({
+            plantilla: 'proceso_cerrado',
+            destinatario: candidato.correo,
+            candidatoId: candidato.id,
+            solicitudId: id,
+            datos: {
+              nombre: candidato.nombre,
+              cargo: actual.cargo,
+              resultado: datos.resultado,
+              motivo: datos.motivo,
+            },
+            metadata: { clave: `solicitud:${id}:cierre` },
+          });
+        }
+      }
       return cerrada;
     },
 

@@ -433,6 +433,15 @@ export function reposEnMemoria(
         };
         return postulacionesDatos[i];
       },
+      async rechazarPorSolicitud(solicitudId, motivo) {
+        for (const p of postulacionesDatos) {
+          if (p.solicitudId === solicitudId && p.estado !== 'Rechazada') {
+            p.estado = 'Rechazada';
+            p.motivoRechazo = motivo;
+            p.actualizadoEn = '2026-10-28T00:00:00Z';
+          }
+        }
+      },
     },
     documentos: {
       listar: async (solicitudId) =>
