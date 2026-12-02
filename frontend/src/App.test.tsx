@@ -69,6 +69,21 @@ describe('App', () => {
     expect(screen.queryAllByRole('link', { name: 'Postulaciones' })).toHaveLength(0);
   });
 
+  it.each([
+    ['/postulaciones', 'evaluador'],
+    ['/administracion/perfiles', 'analista'],
+    ['/administracion/perfiles', 'evaluador'],
+    ['/estadisticas', 'jefatura'],
+    ['/estadisticas', 'evaluador'],
+    ['/m365', 'jefatura'],
+    ['/m365', 'analista'],
+    ['/auditoria', 'analista'],
+    ['/auditoria', 'evaluador'],
+  ] as const)('bloquea %s para %s', async (ruta, rol) => {
+    renderApp(ruta, rol);
+    expect(await screen.findByText('No tienes permisos para ver esta sección.')).toBeInTheDocument();
+  });
+
   it('muestra un 404 público sin enviar al login', async () => {
     renderApp('/vacante');
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
