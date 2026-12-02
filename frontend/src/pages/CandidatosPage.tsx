@@ -77,9 +77,11 @@ export function CandidatosPage() {
                     <p className="text-[12px] text-muted">{c.telefono}</p>
                   </div>
                 </div>
-                <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                  {puede(rol, 'editarCandidato') && <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>}
-                </div>
+                {puede(rol, 'editarCandidato') && (
+                  <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
+                    <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
+                  </div>
+                )}
               </Card>
             ))}
           </div>
@@ -98,7 +100,7 @@ export function CandidatosPage() {
                   <th className="px-4 py-3 font-medium">Teléfono</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Familia</th>
-                  <th className="px-4 py-3 font-medium text-right">Acciones</th>
+                  {puede(rol, 'editarCandidato') && <th className="px-4 py-3 font-medium text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -114,13 +116,11 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 tabular-nums text-muted whitespace-nowrap">{c.telefono}</td>
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-3">
-                        {puede(rol, 'editarCandidato') && (
-                          <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
-                        )}
-                      </div>
-                    </td>
+                    {puede(rol, 'editarCandidato') && (
+                      <td className="px-4 py-3 text-right">
+                        <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
