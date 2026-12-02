@@ -23,7 +23,6 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
       { to: '/postulaciones', label: 'Postulaciones', icon: 'inbox', accion: 'revisarPostulaciones' },
       { to: '/candidatos', label: 'Candidatos', icon: 'group', accion: 'verCandidatos' },
       { to: '/requisiciones', label: 'Vacantes', icon: 'work', accion: 'gestionarRequisiciones' },
-      { to: '/administracion/perfiles', label: 'Cargos', icon: 'badge', accion: 'editarPerfiles' },
     ],
   },
   {
@@ -48,7 +47,7 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
   {
     titulo: 'Administración',
     items: [
-      { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
+      { to: '/administracion/perfiles', label: 'Cargos', icon: 'badge', accion: 'editarPerfiles' },
       { to: '/auditoria', label: 'Auditoría', icon: 'history', accion: 'verAuditoria' },
       { to: '/m365', label: 'Microsoft 365', icon: 'cloud', accion: 'configurarM365' },
     ],
@@ -95,7 +94,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {secciones.map((seccion) => (
             <div key={seccion.titulo ?? 'principal'} className={seccion.titulo ? 'mt-3' : undefined}>
               {seccion.titulo && (
-                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
+                <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted2">
                   {seccion.titulo}
                 </p>
               )}
@@ -157,7 +156,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 {secciones.map((seccion) => (
                   <div key={seccion.titulo ?? 'principal'} className="mb-1">
                     {seccion.titulo && (
-                      <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
+                      <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted2">
                         {seccion.titulo}
                       </p>
                     )}
