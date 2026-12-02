@@ -10,6 +10,7 @@ export interface ConfigCorreo {
   dominio: string;
   replyTo: string;
   timeoutMs: number;
+  enviarReal: boolean;
 }
 
 export interface ProveedorCorreo {
@@ -39,7 +40,7 @@ function textoMetadata(mensaje: Mensaje, clave: string): string {
 export function crearProveedorCorreo(config: ConfigCorreo): ProveedorCorreo {
   return {
     async enviar(mensaje) {
-      if (!config.apiKey) {
+      if (!config.apiKey || !config.enviarReal) {
         console.info(`[correo:registro] ${mensaje.destinatario} · ${mensaje.asunto}`);
         return {};
       }

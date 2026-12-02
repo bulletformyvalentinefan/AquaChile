@@ -194,9 +194,11 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       dominio: config.mailDominio,
       replyTo: config.mailReplyTo,
       timeoutMs: config.mailTimeoutMs,
+      enviarReal: config.mailEnviarReal,
     }),
     maxDiario: config.mailMaxDiario,
     solicitudes: repos.solicitudes,
+    bloquearDominiosDePrueba: config.esProduccion,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
   const avisos = crearServicioAvisos({

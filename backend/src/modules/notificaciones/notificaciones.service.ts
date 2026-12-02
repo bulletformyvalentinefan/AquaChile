@@ -5,6 +5,7 @@ import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { PlantillaMensaje } from './notificaciones.model.js';
 import type { FiltrosMensaje } from './notificaciones.model.js';
 import { construirMensaje, type DatosPlantilla } from './notificaciones.plantillas.js';
+import { esDominioDePrueba } from './notificaciones.destinatarios.js';
 import type { ErrorEnvio, ProveedorCorreo } from './notificaciones.proveedor.js';
 import type { RepoMensajes } from './notificaciones.repository.js';
 import type { RepoPlantillas } from './plantillas.repository.js';
@@ -19,12 +20,16 @@ export interface EntradaNotificacion {
   metadata?: Record<string, unknown>;
 }
 
-export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, solicitudes, plantillas }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number; solicitudes?: RepoSolicitudes; plantillas?: RepoPlantillas }) {
+export function crearServicioNotificaciones({ repo, proveedor, maxDiario = 280, solicitudes, plantillas, bloquearDominiosDePrueba = false }: { repo: RepoMensajes; proveedor: ProveedorCorreo; maxDiario?: number; solicitudes?: RepoSolicitudes; plantillas?: RepoPlantillas; bloquearDominiosDePrueba?: boolean }) {
   return {
     // Encola sin bloquear ni romper la operación de negocio si el correo falla.
     async encolar(entrada: EntradaNotificacion) {
       if (!entrada.destinatario.trim()) return null;
       const destinatario = entrada.destinatario.trim().toLowerCase();
+      if (bloquearDominiosDePrueba && esDominioDePrueba(destinatario)) {
+        await repo.bloquear(destinatario, 'dominio de prueba');
+        return null;
+      }
       if (await repo.bloqueado(destinatario)) return null;
       const personalizada = await plantillas?.obtener(entrada.plantilla);
       const { asunto, cuerpo } = construirMensaje(entrada.plantilla, entrada.datos ?? {}, personalizada);

@@ -77,6 +77,24 @@ describe('notificaciones', () => {
     expect(r.mensajesCola[0].ultimoError).toBe('Brevo 401: no autorizado');
   });
 
+  it('no encola dominios de prueba cuando la protección está activa', async () => {
+    const r = repos();
+    const servicio = crearServicioNotificaciones({
+      repo: r.mensajes,
+      proveedor: { enviar: vi.fn(async () => ({})) },
+      bloquearDominiosDePrueba: true,
+    });
+
+    const creado = await servicio.encolar({
+      plantilla: 'postulacion_recibida',
+      destinatario: 'ana@postulante.test',
+      datos: { nombre: 'Ana', cargo: 'Operadora' },
+    });
+
+    expect(creado).toBeNull();
+    expect(r.mensajesCola).toHaveLength(0);
+  });
+
   it('reinicia los intentos al reenviar manualmente', async () => {
     const r = repos();
     const servicio = crearServicioNotificaciones({

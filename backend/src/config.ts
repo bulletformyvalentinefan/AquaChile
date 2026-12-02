@@ -51,6 +51,8 @@ const esquema = z.object({
   MAIL_ORGANIZADOR: z.string().trim().default(''),
   // Tope diario por debajo de los 300 créditos del plan free de Brevo.
   MAIL_MAX_DIARIO: z.coerce.number().int().positive().max(300).default(280),
+  // Evita que un entorno local con BREVO_API_KEY mande correos reales.
+  MAIL_ENVIAR_REAL: z.enum(['true', 'false']).default('false').transform((valor) => valor === 'true'),
   // Token del webhook de eventos de Brevo (va en la URL).
   BREVO_WEBHOOK_TOKEN: z.string().trim().default(''),
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
@@ -141,6 +143,7 @@ export const config = {
   mailReplyTo: entorno.MAIL_REPLY_TO,
   mailOrganizador: entorno.MAIL_ORGANIZADOR || entorno.MAIL_REPLY_TO,
   mailMaxDiario: entorno.MAIL_MAX_DIARIO,
+  mailEnviarReal: entorno.MAIL_ENVIAR_REAL,
   brevoWebhookToken: entorno.BREVO_WEBHOOK_TOKEN,
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
   appUrl: corsOrigenes[0] ?? '',
