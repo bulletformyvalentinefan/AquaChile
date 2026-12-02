@@ -32,7 +32,10 @@ const TABLAS = [
   'requisicion_aprobaciones',
   'requisiciones',
   'avisos',
+  'preferencias_aviso',
 ];
+
+const DEMO = `(correo like '%@demo.cl' or correo like '%@postulante.test' or correo like '%@correo.test')`;
 
 const rutaCa = new URL('../certs/supabase-ca-2021.crt', import.meta.url);
 const ca = existsSync(rutaCa) ? readFileSync(rutaCa, 'utf8') : null;
@@ -51,7 +54,7 @@ async function resumen() {
   }
   const { rows: [usuarios] } = await db.query(`
     select count(*)::int total,
-           count(*) filter (where correo like '%@demo.cl' or correo like '%@postulante.test' or correo like '%@correo.test')::int demo
+           count(*) filter (where ${DEMO})::int demo
       from public.usuarios`);
   const { rows: dominios } = await db.query(`
     select split_part(correo, '@', 2) dominio, count(*)::int n
@@ -84,10 +87,25 @@ try {
 
   await db.query('begin');
   await db.query(`truncate table ${TABLAS.map((t) => `public.${t}`).join(', ')} restart identity`);
-  const { rowCount } = await db.query(
-    `delete from public.usuarios
-      where correo like '%@demo.cl' or correo like '%@postulante.test' or correo like '%@correo.test'`,
+
+  const { rows: [admin] } = await db.query(
+    `select id from public.usuarios where not ${DEMO} order by creado_en limit 1`,
   );
+  if (!admin) throw new Error('No quedó un usuario real para reasignar los catálogos');
+
+  // Los perfiles aprobados y las plantillas editadas apuntan a usuarios demo.
+  await db.query(
+    `update public.perfiles_cargo set aprobado_por = $1
+      where aprobado_por in (select id from public.usuarios where ${DEMO})`,
+    [admin.id],
+  );
+  await db.query(
+    `update public.plantillas_mensaje set actualizado_por = $1
+      where actualizado_por in (select id from public.usuarios where ${DEMO})`,
+    [admin.id],
+  );
+
+  const { rowCount } = await db.query(`delete from public.usuarios where ${DEMO}`);
   await db.query('commit');
   console.log(`\nListo. Usuarios demo eliminados: ${rowCount}.`);
   console.log('Siguiente: limpiar SharePoint/Planner y verificar el login con un usuario real.');
