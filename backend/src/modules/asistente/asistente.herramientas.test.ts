@@ -101,7 +101,7 @@ describe('catálogo del agente', () => {
     expect(resultado.solicitudes[0]).toMatchObject({ id: propia.id });
   });
 
-  it('la jefatura lista sus solicitudes sin enlaces de carpeta ni Teams', async () => {
+  it('la jefatura lista todas las solicitudes con enlaces', async () => {
     const conEnlaces = solicitud({
       joinWebUrl: 'https://teams.test/reunion',
       sharepointFolderUrl: 'https://sharepoint.test/carpeta',
@@ -114,9 +114,30 @@ describe('catálogo del agente', () => {
       def('listar_solicitudes').esquema.parse({}),
     ) as { total: number; solicitudes: { joinWebUrl: string; carpeta: string }[] };
 
-    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ limit: 20, jefaturaId: JEFATURA.id }));
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ limit: 20 }));
+    expect(listar).not.toHaveBeenCalledWith(expect.objectContaining({ jefaturaId: JEFATURA.id }));
     expect(resultado.solicitudes).toHaveLength(1);
-    expect(resultado.solicitudes[0]).toMatchObject({ joinWebUrl: '', carpeta: '' });
+    expect(resultado.solicitudes[0]).toMatchObject({
+      joinWebUrl: 'https://teams.test/reunion',
+      carpeta: 'https://sharepoint.test/carpeta',
+    });
+  });
+
+  it('resuelve el responsable por nombre para consultar carga', async () => {
+    const listar = vi.fn(async () => []);
+    const usuarios = vi.fn(async () => [
+      { id: '1b2d3ea4-ba7f-4f1e-b9a9-e355d6505c6e', nombre: 'Evaluador Dos', correo: 'evaluador2@aquachile.com', rol: 'evaluador' },
+    ]);
+    const conDatos = crearHerramientas({ solicitudes: { listar }, usuarios: { listar: usuarios } } as unknown as DepsHerramientas);
+
+    await buscarHerramienta(conDatos, 'listar_solicitudes')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      def('listar_solicitudes').esquema.parse({ responsable: 'Evaluador Dos' }),
+    );
+
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({
+      responsableId: '1b2d3ea4-ba7f-4f1e-b9a9-e355d6505c6e',
+    }));
   });
 
   it('rechaza argumentos desconocidos', () => {

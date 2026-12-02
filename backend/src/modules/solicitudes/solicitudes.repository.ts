@@ -120,8 +120,12 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       const condiciones: string[] = [];
       if (f.q) {
         const q = p(`%${f.q}%`);
+        const texto = p(f.q);
         condiciones.push(
-          `(extensions.unaccent(c.nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(s.cargo) ilike extensions.unaccent(${q}))`,
+          `(extensions.unaccent(c.nombre) ilike extensions.unaccent(${q})`
+          + ` or extensions.unaccent(s.cargo) ilike extensions.unaccent(${q})`
+          + ` or extensions.similarity(extensions.unaccent(c.nombre), extensions.unaccent(${texto})) > 0.4`
+          + ` or extensions.similarity(extensions.unaccent(s.cargo), extensions.unaccent(${texto})) > 0.4)`,
         );
       }
       if (f.estado) condiciones.push(`s.estado = ${p(f.estado)}`);

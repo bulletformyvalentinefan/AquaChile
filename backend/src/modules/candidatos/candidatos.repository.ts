@@ -31,8 +31,12 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
       const condiciones: string[] = [];
       if (filtros.q) {
         const q = `$${params.push(`%${filtros.q}%`)}`;
+        const texto = `$${params.push(filtros.q)}`;
         condiciones.push(
-          `(extensions.unaccent(nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(correo) ilike extensions.unaccent(${q}))`,
+          `(extensions.unaccent(nombre) ilike extensions.unaccent(${q})`
+          + ` or extensions.unaccent(correo) ilike extensions.unaccent(${q})`
+          + ` or extensions.similarity(extensions.unaccent(nombre), extensions.unaccent(${texto})) > 0.4`
+          + ` or extensions.similarity(extensions.unaccent(correo), extensions.unaccent(${texto})) > 0.4)`,
         );
       }
       if (filtros.responsableId) {

@@ -35,7 +35,9 @@ describe('repo de postulaciones', () => {
     const params = consultar.mock.calls[0][1] as unknown[];
     expect(sql).toContain('extensions.unaccent(p.nombre) ilike');
     expect(sql).toContain('extensions.unaccent(p.correo) ilike');
+    expect(sql).toContain('extensions.similarity');
     expect(params).toContain('%Andrés Carrasco%');
+    expect(params).toContain('Andrés Carrasco');
   });
 
   it('filtra por cargo y palabras clave con unaccent', async () => {
