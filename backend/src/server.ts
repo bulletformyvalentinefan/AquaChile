@@ -46,10 +46,12 @@ const notificaciones = crearServicioNotificaciones({
     dominio: config.mailDominio,
     replyTo: config.mailReplyTo,
     timeoutMs: config.mailTimeoutMs,
+    enviarReal: config.mailEnviarReal,
   }),
   maxDiario: config.mailMaxDiario,
   solicitudes,
   plantillas,
+  bloquearDominiosDePrueba: config.esProduccion,
 });
 const clienteM365 = crearClienteGraph({
   tenantId: config.azureTenantId,
