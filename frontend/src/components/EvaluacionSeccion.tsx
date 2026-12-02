@@ -146,7 +146,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
 
       {evaluacion && evaluacion.competencias.length > 0 && (
         <div className="mb-5 overflow-x-auto">
-          <h3 className="mb-2 text-[12px] font-semibold text-ink">Scorecard por competencias</h3>
+          <h3 className="mb-2 text-[12px] font-semibold text-ink">Puntaje por competencias</h3>
           <table className="w-full text-[12px]">
             <thead className="text-left text-[11px] text-muted">
               <tr className="border-b border-line">
@@ -178,7 +178,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
             </p>
           )}
           <form noValidate onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2 pt-4 border-t border-line">
-            <Field label="Fecha De Evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
+            <Field label="Fecha de evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
               <Input {...aria('fechaEvaluacion')} type="date" value={form.fechaEvaluacion} onChange={(e) => set('fechaEvaluacion', e.target.value)} />
             </Field>
 
@@ -204,7 +204,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
             </Field>
 
             <div className="md:col-span-2 border-t border-line pt-4">
-              <h3 className="text-[13px] font-semibold text-ink">Scorecard por competencias</h3>
+              <h3 className="text-[13px] font-semibold text-ink">Puntaje por competencias</h3>
               <p className="mt-1 text-[11px] text-muted">
                 {perfil ? `Pauta del perfil ${solicitud.cargo} (v${perfil.version}).` : 'El cargo no tiene competencias en su perfil aprobado.'}
               </p>
@@ -243,7 +243,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
 
             <div className="md:col-span-2 flex justify-end">
               <Button type="submit" disabled={enviando}>
-                {enviando ? 'Guardando…' : evaluacion ? 'Guardar Evaluación' : 'Registrar Evaluación'}
+                {enviando ? 'Guardando…' : evaluacion ? 'Guardar evaluación' : 'Registrar evaluación'}
               </Button>
             </div>
           </form>

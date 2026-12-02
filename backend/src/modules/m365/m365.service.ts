@@ -24,6 +24,7 @@ import type { ClienteAsistente } from '../asistente/asistente.cliente.js';
 import type { RepoUsuarios, Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioAvisos } from '../avisos/avisos.service.js';
 import type { ServicioNotificaciones } from '../notificaciones/notificaciones.service.js';
+import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 import { construirICS } from '../notificaciones/notificaciones.ics.js';
 
 interface Deps {
@@ -37,6 +38,7 @@ interface Deps {
   asistente: ClienteAsistente;
   notificaciones?: ServicioNotificaciones;
   avisos?: ServicioAvisos;
+  auditoria?: ServicioAuditoria;
   usuarios?: RepoUsuarios;
   preguntasCargo?: (cargo: string, familia: string) => Promise<string[]>;
   credencialesConfiguradas: boolean;
@@ -295,7 +297,7 @@ function esEtapaTablero(valor: string): valor is EtapaTablero {
   return (ETAPAS_TABLERO as readonly string[]).includes(valor);
 }
 
-export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, avisos, usuarios, preguntasCargo, credencialesConfiguradas, organizadorCorreo }: Deps) {
+export function crearServicioM365({ repo, outbox, solicitudes, candidatos, documentos, evaluaciones, cliente, asistente, notificaciones, avisos, auditoria, usuarios, preguntasCargo, credencialesConfiguradas, organizadorCorreo }: Deps) {
   // Preguntas del perfil aprobado del cargo; si no hay, usa la pauta de la familia.
   async function preguntasEfectivas(cargo: string, familia: string): Promise<string[]> {
     const delPerfil = preguntasCargo ? await preguntasCargo(cargo, familia) : [];
@@ -308,6 +310,16 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
       throw new HttpError(409, 'Configura el workspace de Microsoft 365 antes de consultar datos');
     }
     return workspace;
+  }
+
+  // El evaluador solo opera sobre las solicitudes que tiene asignadas.
+  async function solicitudPropia(id: string, usuario?: Usuario) {
+    const solicitud = await solicitudes.obtener(id);
+    if (!solicitud) throw noEncontrado('Solicitud');
+    if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) {
+      throw noEncontrado('Solicitud');
+    }
+    return solicitud;
   }
 
   // Borra los Año/Mes antiguos que quedaron vacíos tras mover sus carpetas.
@@ -709,10 +721,18 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     },
 
     // Archivos reales de SharePoint, enriquecidos con la solicitud vinculada.
-    async archivos(ruta: string) {
+    async archivos(ruta: string, usuario?: Usuario, solicitudId?: string) {
       const workspace = await exigirWorkspace();
+      let rutaFinal = normalizarRuta(ruta);
+      if (solicitudId) {
+        const solicitud = await solicitudPropia(solicitudId, usuario);
+        const base = solicitud.sharepointFolderPath ?? rutaCarpeta(solicitud).join('/');
+        rutaFinal = [base, rutaFinal].filter(Boolean).join('/');
+      } else if (usuario?.rol === 'evaluador') {
+        throw new HttpError(403, 'Indica la solicitud para abrir sus archivos');
+      }
       const [items, solicitudesLocales] = await Promise.all([
-        cliente.listarItems(workspace, normalizarRuta(ruta)),
+        cliente.listarItems(workspace, rutaFinal),
         solicitudes.listar({ limit: 500 }),
       ]);
       const porCarpeta = new Map(
@@ -749,11 +769,18 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     },
 
     // Encuela el envío del informe al correo del candidato.
-    async enviarCorreoSolicitud(id: string) {
-      const solicitud = await solicitudes.obtener(id);
-      if (!solicitud) throw noEncontrado('Solicitud');
+    async enviarCorreoSolicitud(id: string, usuario?: Usuario) {
+      const solicitud = await solicitudPropia(id, usuario);
       const candidato = await candidatos.obtener(solicitud.candidatoId);
       if (!candidato) throw noEncontrado('Candidato');
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'informe_enviado',
+        datos: { destinatario: candidato.correo },
+      });
       return outbox.encolar(id, 'enviar_correo', {
         para: candidato.correo,
         asunto: `Informe de selección — ${solicitud.cargo}`,
@@ -762,9 +789,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
     },
 
     // Agenda al instante: guarda fecha/hora y deja Teams en el outbox.
-    async agendar(id: string, fecha: string, hora: string, organizador?: string) {
-      const solicitud = await solicitudes.obtener(id);
-      if (!solicitud) throw noEncontrado('Solicitud');
+    async agendar(id: string, fecha: string, hora: string, organizador?: string, usuario?: Usuario) {
+      const solicitud = await solicitudPropia(id, usuario);
       if (solicitud.estado === 'Finalizada') throw new HttpError(409, 'Una solicitud finalizada no se puede agendar');
       if (!solicitud.responsableId) throw new HttpError(409, 'Asigna un responsable antes de agendar');
 
@@ -775,6 +801,14 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
         joinWebUrl: null,
       });
       await outbox.encolar(id, 'agendar_entrevista', { fecha, hora, organizador: organizador ?? null });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: id,
+        accion: 'entrevista_agendada',
+        datos: { fecha, hora, calendario: 'teams' },
+      });
       return { solicitud: await solicitudes.obtener(id), joinWebUrl: null };
     },
 
@@ -995,9 +1029,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
     // Genera el informe Excel con los datos de la evaluación y las preguntas
     // propuestas para la familia, y lo sube a la carpeta de SharePoint.
-    async generarInforme(id: string) {
-      const solicitud = await solicitudes.obtener(id);
-      if (!solicitud) throw noEncontrado('Solicitud');
+    async generarInforme(id: string, usuario?: Usuario) {
+      const solicitud = await solicitudPropia(id, usuario);
       const lista = await evaluaciones.listar(id);
       const evaluacion = lista.find((e) => e.estado === 'Completada') ?? lista[0] ?? null;
       const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);
@@ -1040,9 +1073,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
     // Descarga la transcripción VTT de la reunión de Teams y la guarda en la
     // carpeta de SharePoint. Si aún no está lista, deja el estado pendiente.
-    async procesarTranscripcion(id: string) {
-      const solicitud = await solicitudes.obtener(id);
-      if (!solicitud) throw noEncontrado('Solicitud');
+    async procesarTranscripcion(id: string, usuario?: Usuario) {
+      const solicitud = await solicitudPropia(id, usuario);
       if (!solicitud.teamsMeetingId && !solicitud.joinWebUrl) throw new HttpError(409, 'La solicitud no tiene reunión de Teams');
       const workspace = await exigirWorkspace();
 
@@ -1095,9 +1127,8 @@ export function crearServicioM365({ repo, outbox, solicitudes, candidatos, docum
 
     // Analiza el VTT con Salmi y genera un Excel con síntesis, fortalezas,
     // brechas y competencias citadas. La IA propone; el evaluador revisa.
-    async generarInformeIA(id: string) {
-      const solicitud = await solicitudes.obtener(id);
-      if (!solicitud) throw noEncontrado('Solicitud');
+    async generarInformeIA(id: string, usuario?: Usuario) {
+      const solicitud = await solicitudPropia(id, usuario);
       if (!solicitud.transcriptText) throw new HttpError(409, 'Primero procesa la transcripción de la reunión');
       await solicitudes.marcarInformeIa(id, 'procesando');
       const preguntas = await preguntasEfectivas(solicitud.cargo, solicitud.familia);

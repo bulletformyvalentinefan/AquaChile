@@ -29,7 +29,7 @@ describe('ArchivosPage', () => {
   it('navega las carpetas reales de SharePoint', async () => {
     renderEn(<ArchivosPage />, { ruta: '/archivos' });
     await userEvent.click(await screen.findByRole('button', { name: '2026' }));
-    expect(m365.archivos).toHaveBeenLastCalledWith('2026');
+    expect(m365.archivos).toHaveBeenLastCalledWith('2026', undefined);
   });
 
   it('abre la carpeta vinculada de una solicitud', async () => {
@@ -38,7 +38,7 @@ describe('ArchivosPage', () => {
     }));
     renderEn(<ArchivosPage />, { ruta: '/archivos/s1', patron: '/archivos/:solicitudId' });
     expect(await screen.findByText('2026')).toBeInTheDocument();
-    await waitFor(() => expect(m365.archivos).toHaveBeenCalledWith('2026/11/Pedro Ficticio - Operador'));
+    await waitFor(() => expect(m365.archivos).toHaveBeenCalledWith('', 's1'));
   });
 
   it('no muestra la carpeta como vacía cuando falla la carga', async () => {

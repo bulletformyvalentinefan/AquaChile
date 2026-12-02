@@ -42,5 +42,7 @@ export type CambiosCandidato = z.infer<typeof actualizarCandidatoSchema>;
 export const filtrosCandidatosSchema = z.object({
   ...paginacion,
   q: z.string().trim().max(120, { error: 'Máximo 120 caracteres' }).optional(),
+  // Solo lo usa el backend para acotar al evaluador; el cliente no lo envía.
+  responsableId: z.uuid().optional(),
 });
 export type FiltrosCandidato = z.infer<typeof filtrosCandidatosSchema>;

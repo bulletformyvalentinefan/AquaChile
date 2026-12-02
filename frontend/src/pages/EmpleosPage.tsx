@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiEmpleos } from '../api/s1';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { PublicLayout } from '../components/PublicLayout';
-import { Alert, Empty, capitalizar } from '../components/ui';
+import { Alert, Button, Empty, Select, capitalizar } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import { useCarga } from '../lib/useCarga';
 
@@ -24,18 +24,19 @@ export function EmpleosPage() {
           </div>
           <label className="text-[12px] font-medium text-bark">
             Categoría
-            <select
+            <Select
+              look="public"
               aria-label="Filtrar por categoría"
-              className="mt-1 h-11 w-full border border-line bg-paper px-3 text-[14px] text-ink sm:w-52"
+              className="mt-1 sm:!w-52"
               value={familia}
               onChange={(e) => setFamilia(e.target.value)}
             >
               <option value="">Todas las categorías</option>
               {FAMILIAS_CARGO.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
-        {error && <div className="mt-6"><Alert look="public" tone="err">{error} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert></div>}
+        {error && <div className="mt-6"><Alert look="public" tone="err">{error} <Button look="public" sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button></Alert></div>}
         {!error && <div className="mt-10 grid gap-4 md:grid-cols-2">
           {cargando ? <Empty>Cargando…</Empty> : !datos?.length ? <Empty>No hay vacantes publicadas.</Empty> : datos.map((r) => (
             <article key={r.id} className="border border-line bg-paper p-6">

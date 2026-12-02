@@ -30,12 +30,13 @@ describe('catálogo del agente', () => {
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toEqual(expect.arrayContaining([
       'buscar_persona', 'ver_ficha', 'ver_estadisticas',
     ]));
-    // Jefatura es consulta y seguimiento: sin carpetas, correos, Planner ni escrituras.
-    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_carpeta');
-    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_correos');
-    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('ver_planner');
+    // Jefatura ve todo en lectura, sin escrituras.
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toEqual(expect.arrayContaining([
+      'ver_carpeta', 'ver_correos', 'ver_planner', 'buscar_postulacion',
+    ]));
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('cambiar_estado');
     expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('mover_planner');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('agendar_entrevista');
   });
 
   it('no promete búsquedas por cargo que el repositorio no hace', () => {
@@ -51,7 +52,7 @@ describe('catálogo del agente', () => {
   it('permite buscar postulaciones pendientes sin ficha a admin y analista', async () => {
     expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).toContain('buscar_postulacion');
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).not.toContain('buscar_postulacion');
-    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).not.toContain('buscar_postulacion');
+    expect(catalogoParaRol(herramientas, 'jefatura').map((h) => h.nombre)).toContain('buscar_postulacion');
 
     const pendiente = postulacion({ nombre: 'Andrés Carrasco Sáez', solicitudId: null });
     const listar = vi.fn(async () => [pendiente]);
@@ -303,7 +304,7 @@ describe('catálogo del agente', () => {
       },
     ) as { rechazadas: string[]; errores: { id: string }[] };
 
-    expect(rechazar).toHaveBeenCalledWith(sinCoincidencia.id, '');
+    expect(rechazar).toHaveBeenCalledWith(sinCoincidencia.id, '', ANALISTA);
     expect(rechazar).not.toHaveBeenCalledWith(conCoincidencia.id, '');
     expect(rechazar).not.toHaveBeenCalledWith(sinTexto.id, '');
     expect(resultado.rechazadas).toEqual([sinCoincidencia.id]);

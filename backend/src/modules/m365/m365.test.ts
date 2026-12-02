@@ -168,10 +168,11 @@ describe('/api/m365', () => {
     expect(r.body).toMatchObject({ ok: true, comprobaciones: [{ nombre: 'Sitio' }] });
   });
 
-  it('jefatura no puede ver el estado ni leer datos de M365', async () => {
+  it('jefatura no ve la configuración pero sí los datos de solo lectura', async () => {
     const servidor = app();
     expect((await request(servidor).get('/api/m365/estado').set(como(JEFATURA))).status).toBe(403);
-    expect((await request(servidor).get('/api/m365/planner/tareas').set(como(JEFATURA))).status).toBe(403);
+    // Sin workspace configurado la lectura responde 409, no 403.
+    expect((await request(servidor).get('/api/m365/planner/tareas').set(como(JEFATURA))).status).toBe(409);
   });
 
   it('no lista tareas sin plan configurado', async () => {

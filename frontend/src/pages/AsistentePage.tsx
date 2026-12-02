@@ -606,17 +606,18 @@ export function AsistentePage() {
       {errorLista && (
         <Alert tone="err">
           {errorLista}{' '}
-          <button className="underline" onClick={() => void recargar()}>
+          <Button sm variant="ghost" onClick={() => void recargar()}>
             Reintentar
-          </button>
+          </Button>
         </Alert>
       )}
       {error && <Alert tone="err">{error}</Alert>}
       {reintento && (
         <Alert tone="err">
           No se pudo enviar el último mensaje.{' '}
-          <button
-            className="underline"
+          <Button
+            sm
+            variant="ghost"
             onClick={() => {
               const texto = reintento;
               setReintento(null);
@@ -624,7 +625,7 @@ export function AsistentePage() {
             }}
           >
             Reintentar
-          </button>
+          </Button>
         </Alert>
       )}
 

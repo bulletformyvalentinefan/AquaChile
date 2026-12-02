@@ -119,12 +119,12 @@ describe('confirmación de entrevista', () => {
     ]);
   });
 
-  it('el evaluador no puede registrar la respuesta', async () => {
+  it('el evaluador registra la respuesta de su entrevista', async () => {
     const s = solicitud({ responsableId: EVALUADORA.id, fechaEntrevista: '2026-11-25', horaEntrevista: '10:00' });
     const repos = reposEnMemoria([s]);
     const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/confirmacion`).set(como(EVALUADORA)).send({ confirmacion: 'confirmada' });
-    expect(r.status).toBe(403);
-    expect(repos.datos[0].confirmacion).toBe('pendiente');
+    expect(r.status).toBe(200);
+    expect(repos.datos[0].confirmacion).toBe('confirmada');
   });
 
   it('rechaza una respuesta inválida', async () => {
@@ -166,7 +166,7 @@ describe('filtros de agenda y evaluación', () => {
 });
 
 describe('alcance de jefatura', () => {
-  it('solo lista y abre solicitudes ligadas a sus requisiciones', async () => {
+  it('lista y abre todas las solicitudes en lectura', async () => {
     const propia = solicitud({ id: '20000000-0000-4000-8000-000000000001' });
     const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000002', cargo: 'Analista de calidad' });
     const repos = reposEnMemoria([propia, ajena]);
@@ -179,11 +179,11 @@ describe('alcance de jefatura', () => {
 
     const lista = await request(app).get('/api/solicitudes').set(como(JEFATURA));
     expect(lista.status).toBe(200);
-    expect(lista.body.map((s: { id: string }) => s.id)).toEqual([propia.id]);
+    expect(lista.body.map((s: { id: string }) => s.id)).toEqual(expect.arrayContaining([propia.id, ajena.id]));
 
     expect((await request(app).get(`/api/solicitudes/${propia.id}`).set(como(JEFATURA))).status).toBe(200);
-    expect((await request(app).get(`/api/solicitudes/${ajena.id}`).set(como(JEFATURA))).status).toBe(404);
-    expect((await request(app).get(`/api/solicitudes/${ajena.id}/eventos`).set(como(JEFATURA))).status).toBe(404);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}`).set(como(JEFATURA))).status).toBe(200);
+    expect((await request(app).get(`/api/solicitudes/${ajena.id}/eventos`).set(como(JEFATURA))).status).toBe(200);
   });
 });
 

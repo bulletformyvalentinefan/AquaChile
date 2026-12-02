@@ -29,14 +29,11 @@ function leerId(id: unknown): string {
 }
 
 export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
-  // Evaluador: solo sus asignadas. Jefatura: solo las ligadas a sus requisiciones.
+  // Evaluador: solo sus asignadas. Jefatura: lectura de todos los procesos.
   async function exigirAcceso(id: string, usuario: Usuario) {
     if (usuario.rol === 'evaluador') {
       const solicitud = await servicio.obtener(id);
       if (solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
-    }
-    if (usuario.rol === 'jefatura' && !(await servicio.esDeJefatura(id, usuario.id))) {
-      throw noEncontrado('Solicitud');
     }
   }
 
@@ -45,10 +42,6 @@ export function crearControladorSolicitudes(servicio: ServicioSolicitudes) {
     const usuario = res.locals.usuario as Usuario;
     if (usuario.rol === 'evaluador') {
       res.json(await servicio.listar({ ...filtros, responsableId: usuario.id }));
-      return;
-    }
-    if (usuario.rol === 'jefatura') {
-      res.json(await servicio.listar({ ...filtros, jefaturaId: usuario.id }));
       return;
     }
     res.json(await servicio.listar(filtros));

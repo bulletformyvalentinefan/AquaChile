@@ -29,12 +29,12 @@ describe('PersonaPicker', () => {
     await waitFor(() => expect(candidatos.listar).toHaveBeenLastCalledWith('ana', { limit: 6 }));
   });
 
-  it('para jefatura solo muestra solicitudes', async () => {
+  it('para jefatura busca personas y solicitudes', async () => {
+    candidatos.listar.mockResolvedValue([CANDIDATO]);
     solicitudes.listar.mockResolvedValue([SOLICITUD]);
     renderEn(<PersonaPicker cerrar={() => {}} onElegir={() => {}} />, { rol: 'jefatura' });
+    expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
-    expect(candidatos.listar).not.toHaveBeenCalled();
-    expect(screen.getByText(/Elige una de tus solicitudes/)).toBeInTheDocument();
   });
 
   it('muestra el error de búsqueda', async () => {

@@ -18,16 +18,16 @@ describe('EvaluacionSeccion', () => {
   it('no ofrece registrar en una solicitud pendiente', async () => {
     renderEn(<EvaluacionSeccion solicitud={solicitud()} />, { rol: 'evaluador' });
     expect(await screen.findByText(/estará disponible cuando/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Registrar Evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar evaluación' })).not.toBeInTheDocument();
   });
 
   it('exige un resultado y luego registra la evaluación', async () => {
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar evaluación' }));
     expect(screen.getByText('Selecciona un resultado')).toBeInTheDocument();
     expect(api.crear).not.toHaveBeenCalled();
     await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
-    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar evaluación' }));
     await waitFor(() => expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ solicitudId: 's1', resultado: 'Recomendado' })));
   });
 
@@ -35,7 +35,7 @@ describe('EvaluacionSeccion', () => {
     const s = solicitud({ estado: 'En proceso', responsableId: 'u-1', responsableNombre: 'Camila Fuentes' });
     renderEn(<EvaluacionSeccion solicitud={s} />, { rol: 'analista' });
     expect(await screen.findByText(/Camila Fuentes.*aún no registra/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Registrar Evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar evaluación' })).not.toBeInTheDocument();
   });
 
   it('pide asignar un responsable si la solicitud no tiene', async () => {
@@ -47,21 +47,21 @@ describe('EvaluacionSeccion', () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion({ resultado: 'No recomendado', observaciones: 'Faltó experiencia.' })]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'jefatura' });
     expect(await screen.findByText('No recomendado')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar evaluación' })).not.toBeInTheDocument();
   });
 
   it('deja la evaluación en solo lectura cuando el proceso está cerrado', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion({ estado: 'Completada' })]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'Finalizada' })} />, { rol: 'evaluador' });
     expect(await screen.findByText(/proceso está cerrado/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar Evaluación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar evaluación' })).not.toBeInTheDocument();
   });
 
   it('actualiza una evaluación existente y avisa que quedó guardada', async () => {
     api.listarPorSolicitud.mockResolvedValue([evaluacion()]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
     await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar Evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
     await waitFor(() => expect(api.actualizar).toHaveBeenCalledWith('e1', expect.objectContaining({ estado: 'Completada' })));
     expect(await screen.findByText('Evaluación guardada.')).toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('EvaluacionSeccion', () => {
     let resolver!: (valor: ReturnType<typeof evaluacion>) => void;
     api.actualizar.mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve; }));
     const { container } = renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
-    await screen.findByRole('button', { name: 'Guardar Evaluación' });
+    await screen.findByRole('button', { name: 'Guardar evaluación' });
 
     const form = container.querySelector('form')!;
     fireEvent.submit(form);
@@ -93,10 +93,10 @@ describe('EvaluacionSeccion: validaciones de cierre', () => {
     api.listarPorSolicitud.mockResolvedValue([]);
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar evaluación' }));
     await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
     await userEvent.selectOptions(await screen.findByLabelText(/estado/i), 'Completada');
-    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar evaluación' }));
     expect(await screen.findByText('Completa la nota de todas las competencias antes de cerrar la evaluación.')).toBeInTheDocument();
     expect(api.crear).not.toHaveBeenCalled();
   });
@@ -109,9 +109,9 @@ describe('EvaluacionSeccion: error del servidor', () => {
     api.crear.mockRejectedValueOnce(new ErrorApi(400, 'Datos inválidos', { resultado: 'Revisa el resultado' }));
     renderEn(<EvaluacionSeccion solicitud={solicitud({ estado: 'En proceso' })} />, { rol: 'evaluador' });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar evaluación' }));
     await userEvent.selectOptions(await screen.findByLabelText(/resultado/i), 'Recomendado');
-    await userEvent.click(screen.getByRole('button', { name: 'Registrar Evaluación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar evaluación' }));
     expect(await screen.findByText('Datos inválidos')).toBeInTheDocument();
     expect(screen.getByText('Revisa el resultado')).toBeInTheDocument();
   });

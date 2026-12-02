@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { noEncontrado } from '../../errores.js';
 import { aceptarPostulacionSchema, crearPostulacionSchema, filtrosPostulacionSchema, rechazarPostulacionSchema } from './postulaciones.model.js';
+import type { Usuario } from '../usuarios/usuarios.repository.js';
 import type { ServicioPostulaciones } from './postulaciones.service.js';
 
 const idSchema = z.uuid();
@@ -22,11 +23,11 @@ export function crearControladorPostulaciones(servicio: ServicioPostulaciones) {
   };
   const aceptar: RequestHandler = async (req, res) => {
     const { responsableId } = aceptarPostulacionSchema.parse(req.body);
-    res.json(await servicio.aceptar(leerId(req.params.id), responsableId));
+    res.json(await servicio.aceptar(leerId(req.params.id), responsableId, res.locals.usuario as Usuario));
   };
   const rechazar: RequestHandler = async (req, res) => {
     const { motivo } = rechazarPostulacionSchema.parse(req.body ?? {});
-    res.json(await servicio.rechazar(leerId(req.params.id), motivo));
+    res.json(await servicio.rechazar(leerId(req.params.id), motivo, res.locals.usuario as Usuario));
   };
   return { crear, listar, aceptar, rechazar };
 }

@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Input } from '../components/ui';
+import { Alert, Button, Card, Field, Input, LinkButton } from '../components/ui';
 import { destinoSeguro, useSesion } from '../context/SesionContext';
 
 // Pantalla de acceso: correo y contraseña; el backend devuelve un token firmado.
@@ -111,9 +111,9 @@ export function LoginPage() {
                 </form>
 
                 <div className="mt-5 border-t border-[#dde3e8] pt-4">
-                  <Link to="/" className="inline-block text-xs font-bold text-brand-blue2 underline decoration-[#dde3e8] underline-offset-4 transition hover:text-brand">
+                  <LinkButton to="/" look="public" variant="ghost">
                     Volver al sitio de AquaChile
-                  </Link>
+                  </LinkButton>
                 </div>
               </Card>
             </div>

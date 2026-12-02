@@ -31,19 +31,19 @@ export function rutasS1(servicio: ServicioS1): Router {
     res.json(await servicio.listarPerfiles(cargoId));
   };
   const crearPerfil: RequestHandler = async (req, res) => {
-    res.status(201).json(await servicio.crearPerfil(crearPerfilSchema.parse(req.body)));
+    res.status(201).json(await servicio.crearPerfil(crearPerfilSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const actualizarPerfil: RequestHandler = async (req, res) => {
-    res.json(await servicio.actualizarPerfil(leerId(req.params.id), crearPerfilSchema.parse(req.body)));
+    res.json(await servicio.actualizarPerfil(leerId(req.params.id), crearPerfilSchema.parse(req.body), res.locals.usuario as Usuario));
   };
   const aprobarPerfil: RequestHandler = async (req, res) => {
     res.json(await servicio.aprobarPerfil(leerId(req.params.id), res.locals.usuario as Usuario));
   };
   const listarRequisiciones: RequestHandler = async (req, res) => {
-    res.json(await servicio.listarRequisiciones(filtrosRequisicionSchema.parse(req.query), res.locals.usuario as Usuario));
+    res.json(await servicio.listarRequisiciones(filtrosRequisicionSchema.parse(req.query)));
   };
   const obtenerRequisicion: RequestHandler = async (req, res) => {
-    res.json(await servicio.obtenerRequisicion(leerId(req.params.id), res.locals.usuario as Usuario));
+    res.json(await servicio.obtenerRequisicion(leerId(req.params.id)));
   };
   const crearRequisicion: RequestHandler = async (req, res) => {
     res.status(201).json(await servicio.crearRequisicion(crearRequisicionSchema.parse(req.body), res.locals.usuario as Usuario));

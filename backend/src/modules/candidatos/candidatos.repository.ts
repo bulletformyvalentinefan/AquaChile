@@ -35,6 +35,12 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
           `(extensions.unaccent(nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(correo) ilike extensions.unaccent(${q}))`,
         );
       }
+      if (filtros.responsableId) {
+        const responsable = `$${params.push(filtros.responsableId)}`;
+        condiciones.push(
+          `exists (select 1 from solicitudes s where s.candidato_id = candidatos.id and s.responsable_id = ${responsable})`,
+        );
+      }
       const where = condiciones.length ? ` where ${condiciones.join(' and ')}` : '';
       const limit = `$${params.push(filtros.limit ?? 200)}`;
       const offset = `$${params.push(filtros.offset ?? 0)}`;

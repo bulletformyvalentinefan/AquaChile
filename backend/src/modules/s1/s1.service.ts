@@ -22,12 +22,17 @@ const TRANSICIONES: Record<string, EstadoRequisicion[]> = {
 };
 
 export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
-  // La jefatura solo puede abrir las requisiciones que ella misma creó.
-  async function obtenerRequisicion(id: string, usuario?: Usuario) {
+  // La jefatura puede leer todas las requisiciones, pero solo editar las suyas.
+  async function obtenerRequisicion(id: string) {
     const requisicion = await repo.obtenerRequisicion(id);
     if (!requisicion) throw noEncontrado('Requisición');
-    if (usuario?.rol === 'jefatura' && requisicion.solicitanteId !== usuario.id) throw noEncontrado('Requisición');
     return requisicion;
+  }
+
+  function exigirRequisicionPropia(requisicion: Requisicion, usuario?: Usuario) {
+    if (usuario?.rol === 'jefatura' && requisicion.solicitanteId !== usuario.id) {
+      throw new HttpError(403, 'Solo puedes modificar tus propias requisiciones');
+    }
   }
 
   // DTO público de una vacante: sin UUID ni nombres de personal interno.
@@ -81,19 +86,34 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
 
     listarPerfiles: (cargoId?: string) => repo.listarPerfiles(cargoId),
 
-    async crearPerfil(datos: NuevoPerfil) {
+    async crearPerfil(datos: NuevoPerfil, usuario?: Usuario) {
       const cargo = await repo.asegurarCargo(datos.cargo, datos.familia);
       const perfil = await repo.crearPerfil(datos, cargo.id);
-      await auditoria?.registrar({ entidad: 'perfil', entidadId: perfil.id, accion: 'perfil_creado', datos: { cargo: datos.cargo } });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'perfil',
+        entidadId: perfil.id,
+        accion: 'perfil_creado',
+        datos: { cargo: datos.cargo },
+      });
       return perfil;
     },
 
-    async actualizarPerfil(id: string, datos: NuevoPerfil) {
+    async actualizarPerfil(id: string, datos: NuevoPerfil, usuario?: Usuario) {
       const actual = await repo.obtenerPerfil(id);
       if (!actual) throw noEncontrado('Perfil');
       if (actual.estado !== 'borrador') throw new HttpError(409, 'Un perfil aprobado no se edita: crea una versión nueva');
       const actualizado = await repo.actualizarPerfil(id, datos);
       if (!actualizado) throw noEncontrado('Perfil');
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'perfil',
+        entidadId: id,
+        accion: 'perfil_actualizado',
+        datos: { cargo: datos.cargo },
+      });
       return actualizado;
     },
 
@@ -104,8 +124,8 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
       return perfil;
     },
 
-    listarRequisiciones: (filtros: FiltrosRequisicion, usuario?: Usuario) =>
-      repo.listarRequisiciones(filtros, false, usuario?.rol === 'jefatura' ? usuario.id : undefined),
+    listarRequisiciones: (filtros: FiltrosRequisicion) =>
+      repo.listarRequisiciones(filtros, false),
     listarPublicas: async (filtros: FiltrosRequisicion) =>
       (await repo.listarRequisiciones(filtros, true)).map(requisicionPublica),
 
@@ -125,18 +145,28 @@ export function crearServicioS1(repo: RepoS1, auditoria?: ServicioAuditoria) {
     },
 
     async actualizarRequisicion(id: string, datos: NuevaRequisicion, usuario?: Usuario) {
-      const actual = await obtenerRequisicion(id, usuario);
+      const actual = await obtenerRequisicion(id);
+      exigirRequisicionPropia(actual, usuario);
       if (!['borrador', 'pendiente'].includes(actual.estado)) {
         throw new HttpError(409, 'Solo se edita una requisición en borrador o pendiente');
       }
       const cargo = await repo.asegurarCargo(datos.cargo, datos.familia);
       const actualizada = await repo.actualizarRequisicion(id, datos, cargo.id);
       if (!actualizada) throw noEncontrado('Requisición');
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'requisicion',
+        entidadId: id,
+        accion: 'requisicion_actualizada',
+        datos: { cargo: datos.cargo },
+      });
       return actualizada;
     },
 
     async accion(id: string, accion: string, usuario: Usuario, decision?: Decision) {
-      const actual = await obtenerRequisicion(id, usuario);
+      const actual = await obtenerRequisicion(id);
+      exigirRequisicionPropia(actual, usuario);
       if (usuario.rol === 'jefatura' && accion !== 'enviar') {
         throw new HttpError(403, 'La jefatura solo puede enviar su requisición a revisión');
       }

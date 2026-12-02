@@ -41,8 +41,8 @@ export function MiPostulacionPage() {
           <>
             <h1 className="mt-4 font-display text-[clamp(2.6rem,5vw,4rem)] leading-[0.98] tracking-[-0.04em]">{datos.postulacion.nombre}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Chip>{datos.postulacion.cargo}</Chip>
-              <Chip tone={toneEstado(datos.postulacion.estado)}>{datos.postulacion.estado}</Chip>
+              <Chip look="public">{datos.postulacion.cargo}</Chip>
+              <Chip look="public" tone={toneEstado(datos.postulacion.estado)}>{datos.postulacion.estado}</Chip>
             </div>
             <p className="mt-5 text-[15px] leading-relaxed text-bark">
               {datos.postulacion.estado === 'Pendiente' && 'Tu postulación está en revisión.'}
@@ -50,23 +50,23 @@ export function MiPostulacionPage() {
               {datos.postulacion.estado === 'Rechazada' && `En esta ocasión no continuaremos con el proceso.${datos.postulacion.motivoRechazo ? ` Motivo: ${datos.postulacion.motivoRechazo}` : ''}`}
             </p>
 
-            <Card className="mt-8">
+            <Card look="public" className="mt-8">
               <h2 className="font-display text-[24px]">Tus derechos</h2>
               <p className="mt-2 text-[13px] text-bark">Puedes solicitar acceso, rectificación o supresión de tus datos.</p>
-              {aviso && <Alert tone="info">{aviso}</Alert>}
-              {errorForm && <Alert tone="err">{errorForm}</Alert>}
+              {aviso && <Alert look="public" tone="info">{aviso}</Alert>}
+              {errorForm && <Alert look="public" tone="err">{errorForm}</Alert>}
               <form onSubmit={pedirDerecho} className="mt-4 grid gap-3">
-                <Field label="Tipo de solicitud" htmlFor="derecho-tipo">
-                  <Select id="derecho-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
+                <Field look="public" label="Tipo de solicitud" htmlFor="derecho-tipo">
+                  <Select look="public" id="derecho-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                     <option value="acceso">Acceso a mis datos</option>
                     <option value="rectificacion">Rectificación</option>
                     <option value="supresion">Supresión</option>
                   </Select>
                 </Field>
-                <Field label="Detalle" htmlFor="derecho-detalle">
-                  <Textarea id="derecho-detalle" rows={3} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
+                <Field look="public" label="Detalle" htmlFor="derecho-detalle">
+                  <Textarea look="public" id="derecho-detalle" rows={3} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
                 </Field>
-                <Button type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Button>
+                <Button look="public" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Button>
               </form>
               {datos.derechos.length > 0 && (
                 <div className="mt-5 space-y-2 text-[13px]">

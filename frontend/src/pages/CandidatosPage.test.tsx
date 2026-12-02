@@ -19,7 +19,7 @@ describe('CandidatosPage', () => {
     await screen.findAllByText('Pedro Ficticio');
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('', { limit: 50, offset: 50 }));
-    await userEvent.type(screen.getByLabelText('Buscar Candidato'), 'pedro');
+    await userEvent.type(screen.getByLabelText('Buscar candidato'), 'pedro');
     await waitFor(() => expect(api.listar).toHaveBeenLastCalledWith('pedro', { limit: 50, offset: 0 }));
   });
   it('muestra el estado vacío', async () => {
@@ -35,13 +35,13 @@ describe('CandidatosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', `/candidatos/${CANDIDATO.id}/editar`);
-    expect(screen.getByRole('button', { name: 'Registrar Candidato' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar candidato' })).toBeInTheDocument();
   });
 
   it('oculta crear y editar a jefatura', async () => {
     renderEn(<CandidatosPage />, { ruta: '/candidatos', rol: 'jefatura' });
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Registrar Candidato' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar candidato' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,8 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { apiExpediente } from '../api/expediente';
-import { Alert, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
+import { Alert, AnchorButton, Button, Card, CardTitle, Chip, Dato, Empty, LinkButton, PageHeader, toneEstado } from '../components/ui';
 import { useCarga } from '../lib/useCarga';
+import { puede, useSesion } from '../context/SesionContext';
 
 function fecha(valor: string | null | undefined) {
   if (!valor) return '—';
@@ -10,17 +11,18 @@ function fecha(valor: string | null | undefined) {
 
 export function ExpedientePage() {
   const { id = '' } = useParams();
+  const { usuario } = useSesion();
   const { datos: e, cargando, error, recargar } = useCarga(() => apiExpediente.obtener(id), [id]);
 
   if (cargando) return <Empty>Cargando expediente…</Empty>;
-  if (error || !e) return <Alert tone="err">{error ?? 'Candidato no encontrado'} <button className="underline" onClick={() => void recargar()}>Reintentar</button></Alert>;
+  if (error || !e) return <Alert tone="err">{error ?? 'Candidato no encontrado'} <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button></Alert>;
 
   return (
     <>
       <PageHeader
         title={e.candidato.nombre}
         subtitle={`${e.candidato.cargo} · ${e.candidato.familia}`}
-        actions={<LinkButton to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</LinkButton>}
+        actions={usuario && puede(usuario.rol, 'editarCandidato') ? <LinkButton to={`/candidatos/${e.candidato.id}/editar`}>Editar ficha</LinkButton> : undefined}
       />
       <Card className="mb-4">
         <CardTitle title="Próxima acción" description="Resumen del proceso más reciente." />
@@ -44,7 +46,7 @@ export function ExpedientePage() {
               {e.solicitudes.map((s) => (
                 <div key={s.id} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link to={`/solicitudes/${s.id}`} className="font-medium underline">{s.cargo}</Link>
+                    <LinkButton to={`/solicitudes/${s.id}`}>{s.cargo}</LinkButton>
                     <Chip tone={toneEstado(s.estado)}>{s.estado}</Chip>
                   </div>
                   <p className="mt-1 text-[12px] text-muted">{s.etapaPlanner} · Responsable: {s.responsableNombre ?? 'Sin asignar'} · Entrevista: {s.fechaEntrevista ?? 'Por agendar'}</p>
@@ -78,7 +80,7 @@ export function ExpedientePage() {
               {e.documentos.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0">
                   <span>{d.nombreOriginal} <span className="text-muted">· {d.tipo}</span></span>
-                  {d.url ? <a className="underline" href={d.url} target="_blank" rel="noreferrer">Abrir</a> : <span className="text-muted">—</span>}
+                  {d.url ? <AnchorButton href={d.url} target="_blank" rel="noreferrer">Abrir</AnchorButton> : <span className="text-muted">—</span>}
                 </li>
               ))}
             </ul>

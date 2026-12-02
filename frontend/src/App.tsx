@@ -7,6 +7,7 @@ import { RutaPrivada } from './components/RutaPrivada';
 import { ArchivosPage } from './pages/ArchivosPage';
 import { AjustesPage } from './pages/AjustesPage';
 import { AsistentePage } from './pages/AsistentePage';
+import { AuditoriaPage } from './pages/AuditoriaPage';
 import { CandidatoFormPage } from './pages/CandidatoFormPage';
 import { CandidatosPage } from './pages/CandidatosPage';
 import { EmpleoDetallePage } from './pages/EmpleoDetallePage';
@@ -99,6 +100,7 @@ export function App() {
         />
         <Route path="/archivos" element={<RutaPermitida accion="verArchivos"><ArchivosPage /></RutaPermitida>} />
         <Route path="/archivos/:solicitudId" element={<RutaPermitida accion="verArchivos"><ArchivosPage /></RutaPermitida>} />
+        <Route path="/auditoria" element={<RutaPermitida accion="verAuditoria"><AuditoriaPage /></RutaPermitida>} />
         <Route path="/m365" element={<RutaPermitida accion="configurarM365"><M365Page /></RutaPermitida>} />
         <Route path="/asistente" element={<RutaPermitida accion="verAsistente"><AsistentePage /></RutaPermitida>} />
         <Route path="/ajustes" element={<RutaPermitida accion="verAjustes"><AjustesPage /></RutaPermitida>} />

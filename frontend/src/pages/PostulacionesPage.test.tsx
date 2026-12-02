@@ -196,9 +196,12 @@ describe('PostulacionesPage', () => {
     expect(await screen.findByText('No hay postulaciones pendientes.')).toBeInTheDocument();
   });
 
-  it('oculta la revisión a jefatura', () => {
+  it('muestra la revisión a jefatura en solo lectura', async () => {
     renderEn(<PostulacionesPage />, { ruta: '/postulaciones', rol: 'jefatura' });
-    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permisos');
-    expect(api.listar).not.toHaveBeenCalled();
+    expect(await screen.findByText('Camila Rojas')).toBeInTheDocument();
+    expect(api.listar).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
+    expect(usuarios.listar).not.toHaveBeenCalled();
   });
 });

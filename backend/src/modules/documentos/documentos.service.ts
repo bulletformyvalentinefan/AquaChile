@@ -10,6 +10,7 @@ import type { RepoM365 } from '../m365/m365.repository.js';
 import { extraerTexto } from './documentos.extraer.js';
 import type { CvPublico, Documento, TipoDocumento } from './documentos.model.js';
 import type { RepoDocumentos } from './documentos.repository.js';
+import type { ServicioAuditoria } from '../auditoria/auditoria.service.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const CARPETA_CV_PUBLICO = 'Postulaciones pendientes';
@@ -44,6 +45,7 @@ interface Deps {
   solicitudes: RepoSolicitudes;
   cliente: ClienteM365;
   workspace: RepoM365;
+  auditoria?: ServicioAuditoria;
 }
 
 function validarArchivo(
@@ -73,20 +75,17 @@ function nombreCarpetaSeguro(nombre: string): string {
   return `${limpio || 'Postulante'} - ${randomUUID().slice(0, 8)}`;
 }
 
-export function crearServicioDocumentos({ documentos, solicitudes, cliente, workspace }: Deps) {
+export function crearServicioDocumentos({ documentos, solicitudes, cliente, workspace, auditoria }: Deps) {
   async function exigirSolicitud(id: string) {
     if (!(await solicitudes.obtener(id))) throw noEncontrado('Solicitud');
   }
 
   // El evaluador solo ve y sube documentos de sus solicitudes asignadas.
-  // La jefatura solo ve documentos de solicitudes ligadas a sus requisiciones.
+  // La jefatura puede leer todos los documentos en modo lectura.
   async function exigirAcceso(solicitudId: string, usuario?: Usuario) {
     const solicitud = await solicitudes.obtener(solicitudId);
     if (!solicitud) throw noEncontrado('Solicitud');
     if (usuario?.rol === 'evaluador' && solicitud.responsableId !== usuario.id) throw noEncontrado('Solicitud');
-    if (usuario?.rol === 'jefatura' && !(await solicitudes.esDeJefatura(solicitudId, usuario.id))) {
-      throw noEncontrado('Solicitud');
-    }
   }
 
   // Devuelve el id de la carpeta de SharePoint de la solicitud, creándola si no existe.
@@ -128,7 +127,7 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
       const carpeta = await carpetaDe(solicitudId);
       const item = await cliente.subirArchivo(carpeta.workspace, carpeta.folderId, nombreOriginal, archivo.contenido, mime);
 
-      return documentos.guardar({
+      const documento = await documentos.guardar({
         solicitudId,
         tipo,
         nombreOriginal,
@@ -140,6 +139,15 @@ export function crearServicioDocumentos({ documentos, solicitudes, cliente, work
         textoExtraido,
         creadoPor,
       });
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? creadoPor,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'documento',
+        entidadId: documento.id,
+        accion: 'documento_subido',
+        datos: { solicitudId, tipo, nombreOriginal },
+      });
+      return documento;
     },
 
     // CV subido desde el portal público: queda en una bandeja hasta que la postulación se acepte.

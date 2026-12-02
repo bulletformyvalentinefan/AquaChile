@@ -18,9 +18,9 @@ describe('expediente', () => {
     expect(r.body.proximaAccion).toBe('Agendar entrevista');
   });
 
-  it('bloquea el expediente a jefatura', async () => {
+  it('permite a jefatura leer el expediente', async () => {
     const repos = reposEnMemoria([solicitud({ candidatoId: CANDIDATO.id })]);
     const r = await request(crearApp(repos)).get(`/api/candidatos/${CANDIDATO.id}/expediente`).set(como(JEFATURA));
-    expect(r.status).toBe(403);
+    expect(r.status).toBe(200);
   });
 });

@@ -48,6 +48,8 @@ const SECCIONES: { titulo?: string; items: NavItem[] }[] = [
   {
     titulo: 'Administración',
     items: [
+      { to: '/administracion/perfiles', label: 'Perfiles', icon: 'badge', accion: 'editarPerfiles' },
+      { to: '/auditoria', label: 'Auditoría', icon: 'history', accion: 'verAuditoria' },
       { to: '/m365', label: 'Microsoft 365', icon: 'cloud', accion: 'configurarM365' },
     ],
   },
@@ -121,7 +123,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <Button variant="ghost" sm className="mt-2.5 w-full" onClick={cerrarSesion}>
-            Cerrar Sesión
+            Cerrar sesión
           </Button>
         </div>
       </aside>
@@ -134,7 +136,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
             {puede(usuario.rol, 'crearSolicitud') && !enCreacion && (
               <Button sm onClick={() => navigate('/solicitudes/nueva')}>
-                + Nueva Solicitud
+                Nueva solicitud
               </Button>
             )}
             <div className="ml-auto">
@@ -181,7 +183,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       <div className="text-[11px] capitalize text-muted">{usuario.rol}</div>
                     </div>
                   </div>
-                  <Button variant="ghost" sm className="mt-2 w-full" onClick={cerrarSesion}>Cerrar Sesión</Button>
+                  <Button variant="ghost" sm className="mt-2 w-full" onClick={cerrarSesion}>Cerrar sesión</Button>
                 </div>
               </nav>
             </details>
@@ -197,19 +199,6 @@ export function Layout({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-
-      {puede(usuario.rol, 'verAsistente') && !pathname.startsWith('/asistente') && (
-        <button
-          type="button"
-          onClick={() => navigate('/asistente')}
-          title="Abrir Salmi"
-          aria-label="Abrir Salmi"
-          className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-ink px-4 py-3 text-[13px] font-semibold text-paper shadow-lg transition animate-pop-in hover:bg-[#23211f] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:inline-flex"
-        >
-          <SalmiAvatar size={20} className="invert" />
-          <span className="hidden md:inline">Salmi</span>
-        </button>
-      )}
       </div>
     </div>
   );

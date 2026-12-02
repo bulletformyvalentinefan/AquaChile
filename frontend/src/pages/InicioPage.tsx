@@ -111,7 +111,7 @@ function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { 
           <div className="px-5 pt-4">
             <Alert tone="err">
               {error}{' '}
-              <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+              <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
             </Alert>
           </div>
         )}
@@ -134,7 +134,7 @@ function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { 
               {datos.map((p: Postulacion) => (
                 <tr key={p.id} className="border-b border-line last:border-0 transition hover:bg-surface">
                   <td className="px-4 py-3">
-                    <Link to="/postulaciones" className="font-medium hover:underline">{p.nombre}</Link>
+                    <LinkButton to="/postulaciones" className="max-w-full !whitespace-normal text-left">{p.nombre}</LinkButton>
                   </td>
                   <td className="px-4 py-3 text-muted">{p.cargo}</td>
                   <td className="px-4 py-3 tabular-nums text-muted hidden sm:table-cell">
@@ -197,7 +197,7 @@ function PanelEvaluador({ panel, cargando }: { panel: Extract<PanelDashboard, { 
                       {fechaCorta(e.fecha)}{e.hora ? ` · ${e.hora}` : ''}
                     </td>
                     <td className="px-4 py-3">
-                      <Link to={`/solicitudes/${e.id}`} className="font-medium hover:underline">{e.candidatoNombre}</Link>
+                      <LinkButton to={`/solicitudes/${e.id}`} className="max-w-full !whitespace-normal text-left">{e.candidatoNombre}</LinkButton>
                     </td>
                     <td className="px-4 py-3 text-muted hidden md:table-cell">{e.cargo}</td>
                     <td className="px-4 py-3 text-right">
@@ -293,7 +293,7 @@ export function InicioPage() {
   return (
     <>
       <PageHeader
-        title="Panel De Control"
+        title="Panel de control"
         subtitle={subtitulo}
         actions={
           <Button variant="ghost" sm disabled={cargando} onClick={() => void recargar()}>
@@ -305,7 +305,7 @@ export function InicioPage() {
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>Reintentar</button>
+          <Button sm variant="ghost" onClick={() => void recargar()}>Reintentar</Button>
         </Alert>
       )}
 
@@ -339,11 +339,6 @@ export function InicioPage() {
         )
       )}
 
-      {rol === 'jefatura' && (
-        <p className="mt-4 text-[12px] text-muted">
-          Solo lectura. Los candidatos de otras áreas no son visibles para tu rol.
-        </p>
-      )}
     </>
   );
 }

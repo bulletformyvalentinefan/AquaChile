@@ -934,6 +934,17 @@ export function reposEnMemoria(
       async listar(entidad, entidadId) {
         return eventos.filter((e) => e.entidad === entidad && e.entidadId === entidadId);
       },
+      async listarGlobal(filtros = {}) {
+        let lista = [...eventos];
+        if (filtros.actor) {
+          const q = filtros.actor.toLowerCase();
+          lista = lista.filter((e) => (e.actorNombre ?? '').toLowerCase().includes(q));
+        }
+        if (filtros.entidad) lista = lista.filter((e) => e.entidad === filtros.entidad);
+        if (filtros.accion) lista = lista.filter((e) => e.accion.includes(filtros.accion!));
+        const offset = filtros.offset ?? 0;
+        return lista.slice(offset, offset + (filtros.limit ?? 50));
+      },
     },
     expediente: {
       async obtener(candidatoId) {

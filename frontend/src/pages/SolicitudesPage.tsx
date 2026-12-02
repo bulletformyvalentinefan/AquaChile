@@ -1,6 +1,6 @@
 // Listado de solicitudes con búsqueda y filtros (RF06, RF07).
 import { type ReactNode, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { mensajeError } from '../api/cliente';
@@ -165,7 +165,7 @@ export function SolicitudesPage() {
   return (
     <>
       <PageHeader
-        title="Solicitudes De Evaluación"
+        title="Solicitudes"
         subtitle={solicitudes ? `${solicitudes.length} solicitudes en esta página` : undefined}
       />
 
@@ -174,7 +174,7 @@ export function SolicitudesPage() {
           <h2 className="titulo text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">Filtros</h2>
           {hayFiltros && (
             <Button variant="ghost" sm onClick={() => setParams({}, { replace: true })}>
-              Limpiar Filtros
+              Limpiar filtros
             </Button>
           )}
         </div>
@@ -314,28 +314,13 @@ export function SolicitudesPage() {
       {error && (
         <Alert tone="err">
           {error}{' '}
-          <button className="underline" onClick={() => void recargar()}>
+          <Button sm variant="ghost" onClick={() => void recargar()}>
             Reintentar
-          </button>
+          </Button>
         </Alert>
       )}
 
       {resultado && <Alert tone={resultado.includes('error') ? 'err' : 'info'}>{resultado}</Alert>}
-
-      {puedeAsignar && cargas && cargas.length > 0 && (
-        <Card className="mb-4">
-          <details>
-            <summary className="cursor-pointer text-[13px] font-semibold text-ink">Carga por evaluador</summary>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {cargas.map((c) => (
-                <span key={c.id} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-muted">
-                  {c.nombre}: <b className="text-ink tabular-nums">{c.activas}</b> activas
-                </span>
-              ))}
-            </div>
-          </details>
-        </Card>
-      )}
 
       {puedeAsignar && seleccion.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
@@ -371,7 +356,7 @@ export function SolicitudesPage() {
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <Link to={`/solicitudes/${s.id}`} className="font-medium text-ink hover:underline">{s.candidatoNombre}</Link>
+                    <LinkButton to={`/solicitudes/${s.id}`} className="max-w-full !whitespace-normal text-left">{s.candidatoNombre}</LinkButton>
                     <p className="text-[12px] text-muted">{s.cargo} · {s.familia}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <EstadoChip estado={s.estado} />
@@ -382,10 +367,11 @@ export function SolicitudesPage() {
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                  <LinkButton to={`/solicitudes/${s.id}`}>Ver detalle</LinkButton>
-                  {puedeVerArchivos && <LinkButton to={`/archivos/${s.id}`}>Archivos</LinkButton>}
-                </div>
+                {puedeVerArchivos && (
+                  <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
+                    <LinkButton to={`/archivos/${s.id}`}>Archivos</LinkButton>
+                  </div>
+                )}
               </Card>
             ))}
           </div>
@@ -435,9 +421,7 @@ export function SolicitudesPage() {
                     </td>
                   )}
                   <td className="px-4 py-3">
-                    <Link to={`/solicitudes/${s.id}`} className="font-medium hover:underline">
-                      {s.candidatoNombre}
-                    </Link>
+                    <LinkButton to={`/solicitudes/${s.id}`} className="max-w-full !whitespace-normal text-left">{s.candidatoNombre}</LinkButton>
                   </td>
                   <td className="px-4 py-3 text-muted">{s.cargo}</td>
                   <td className="px-4 py-3 hidden lg:table-cell">{s.familia}</td>
@@ -451,9 +435,9 @@ export function SolicitudesPage() {
                     <td className="sticky right-0 bg-paper border-l border-line px-4 py-3 text-right">
                       <LinkButton
                         to={`/archivos/${s.id}`}
-                        aria-label={`Ver Archivos de ${s.candidatoNombre}`}
+                        aria-label={`Ver archivos de ${s.candidatoNombre}`}
                       >
-                        Ver Archivos
+                        Archivos
                       </LinkButton>
                     </td>
                   )}

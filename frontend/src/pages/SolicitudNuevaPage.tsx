@@ -1,11 +1,11 @@
 // Formulario de nueva solicitud de evaluación (RF04, RF05).
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
-import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../components/ui';
+import { Alert, Button, Card, Field, Input, LinkButton, PageHeader, Select, Textarea } from '../components/ui';
 import { FAMILIAS_CARGO } from '../lib/catalogos';
 import type { Candidato, NuevaSolicitud } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
@@ -81,9 +81,7 @@ export function SolicitudNuevaPage() {
       {sinCandidatos && (
         <Alert>
           No hay candidatos registrados.{' '}
-          <Link to="/candidatos/nuevo" className="underline">
-            Registra uno primero
-          </Link>
+          <LinkButton to="/candidatos/nuevo">Registra uno primero</LinkButton>
           .
         </Alert>
       )}

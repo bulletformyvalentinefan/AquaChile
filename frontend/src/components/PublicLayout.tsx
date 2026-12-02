@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AsistenteWidget } from './asistente/AsistenteWidget';
+import { AnchorButton } from './ui';
 
 function Marca() {
   return (
@@ -67,9 +68,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white">Contacto</p>
             <p>Puerto Montt, Chile</p>
             <p className="mt-2">Reclutamiento y Selección</p>
-            <a className="mt-4 inline-block text-white underline decoration-white/40 underline-offset-4 transition hover:text-brand hover:decoration-brand" href="https://es.aquachile.com/" target="_blank" rel="noreferrer">
+            <AnchorButton
+              look="public"
+              href="https://es.aquachile.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 !border-white/40 !text-white hover:!bg-white/10"
+            >
               aquachile.com
-            </a>
+            </AnchorButton>
           </div>
         </div>
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 border-t border-white/15 px-5 py-5 text-[12px] text-white/60 lg:px-8">
