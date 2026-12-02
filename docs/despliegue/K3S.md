@@ -302,8 +302,9 @@ sudo kubectl apply -f service.yaml
 
 ## 7. Base de datos y migraciones
 
-El esquema vive en `supabase/migrations/` y los datos sintéticos en
-`supabase/seed.sql`. Desde tu equipo, con el CLI de Supabase:
+El esquema vive en `supabase/migrations/` y los datos sintéticos de desarrollo
+en `supabase/seed.local.sql` (solo local, nunca contra la base vinculada). Desde
+tu equipo, con el CLI de Supabase:
 
 ```bash
 set -a
@@ -331,7 +332,7 @@ No ejecutes `supabase db reset` esperando afectar la base remota.
 
 ## 9. Seguridad
 
-- La autenticación actual es de validación: correo + header `x-usuario-id`.
+- La autenticación usa correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo en desarrollo/tests.
   La API es accesible públicamente por diseño. Para cerrarla sin tocar código,
   usa **Cloudflare Access (Zero Trust)** delante de `aquachile.plop.blog`.
 - Los límites de login y asistente son locales a cada pod. Con 2 réplicas no

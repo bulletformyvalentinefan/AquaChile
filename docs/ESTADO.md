@@ -21,7 +21,7 @@ El flujo principal está construido y funcionando: postulación pública con CV,
 | Agente del dashboard | Implementado | `asistente/`, `backend/src/modules/asistente/`, `AsistentePage`; 4 roles |
 | Requisiciones, perfiles y portal | Implementado (parcial) | módulo `s1`, portal de empleo; perfiles administrados por admin y jefatura |
 | Expediente, auditoría y portal candidato | Implementado (parcial) | módulos `expediente`, `auditoria`, `portal` |
-| Roles y sesión | Validación | `x-usuario-id`, sin contraseña; Salmi para los 4 roles con alcance por rol |
+| Roles y sesión | Implementado | Correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo dev/test; Salmi con alcance por rol |
 | Despliegue k3s | Implementado | `k8s/`, `clusters/`, Jenkins, Zot y Flux |
 
 ## 2. Agente del dashboard
@@ -63,7 +63,7 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 5. Pendiente para producción
 
-1. **Autenticación real** (Entra ID/SSO o sesión firmada). Hoy el header `x-usuario-id` es de validación y se puede falsificar.
+1. **SSO/Entra ID y gestión de usuarios**. Hoy hay correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo se acepta en desarrollo/tests.
 2. **Rate limiting compartido** (Redis o gateway) y límites de login adecuados para redes corporativas.
 3. **Worker único o liderazgo**: las dos réplicas del backend ejecutan suscripciones Graph, transcripciones, informes IA y reconciliación. Correo y outbox usan bloqueo, pero esos procesos no.
 4. **Persistencia de Google Calendar en servidor**: hoy la conexión queda en el navegador; para varios equipos se necesitan refresh tokens cifrados y OAuth server-side.

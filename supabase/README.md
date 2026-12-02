@@ -43,9 +43,9 @@ Todas las tablas tienen RLS habilitado y sin políticas: la Data API de Supabase
 
 ```text
 supabase/
-  migrations/   Cambios versionados del esquema
-  seed.sql      Datos sintéticos del entorno de validación
-  config.toml   Configuración del CLI
+  migrations/        Cambios versionados del esquema
+  seed.local.sql     Datos sintéticos para desarrollo local
+  config.toml        Configuración del CLI
 ```
 
 ## Linkear el proyecto
@@ -70,19 +70,22 @@ npx supabase db push --linked --dry-run
 npx supabase db push --linked
 ```
 
-## Cargar datos sintéticos
+## Cargar datos locales
 
-El seed **reinicia la base del entorno desde cero**: vacía las tablas de la aplicación y carga datos nuevos. No lo ejecutes sobre información que quieras conservar.
+El seed **reinicia la base local desde cero**: vacía las tablas de la aplicación y carga datos nuevos. Está pensado solo para `supabase db reset`. **Nunca** lo ejecutes contra la base vinculada ni producción.
 
-Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores), 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones con preguntas de filtro, 60 procesos (20 por cada estado) con cierre y resultado en los finalizados, 40 evaluaciones con scorecard de competencias (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) con origen/campaña y filtro, y 20 conversaciones del asistente. El seed **no crea documentos falsos**: los archivos se generan y suben después. Los candidatos ya no tienen tags.
+Carga 8 usuarios (admin, analista, jefatura y 5 evaluadores) con contraseña `demo1234`, 27 cargos con perfil aprobado en las 14 familias, 9 requisiciones con preguntas de filtro, 60 procesos (20 por cada estado) con cierre y resultado en los finalizados, 40 evaluaciones con scorecard de competencias (20 borradores y 20 completadas), 100 postulaciones (60 aceptadas, 20 pendientes y 20 rechazadas) con origen/campaña y filtro, y 20 conversaciones del asistente. El seed **no crea documentos falsos**.
 
 ```bash
-npx supabase db query --linked --file supabase/seed.sql
-cd backend
-node scripts/cvs-demo.mjs
+npx supabase db reset
 ```
 
-`cvs-demo.mjs` genera los CV PDF, los sube a la carpeta de cada proceso y a `Postulaciones pendientes`, guarda `cv_texto` y crea los informes Excel de los procesos finalizados. Requiere el backend en `API_URL` y el workspace M365 configurado en `/m365`.
+En producción los usuarios se crean con contraseña propia:
+
+```bash
+cd backend
+node scripts/crear-usuario.mjs --correo admin@empresa.cl --nombre "Admin" --rol admin
+```
 
 Si hay CV antiguos con enlace pero sin texto extraído, rellénalos sin volver a subir archivos:
 
@@ -91,21 +94,11 @@ bun --filter backend backfill:texto -- --dry-run
 bun --filter backend backfill:texto
 ```
 
-Para comprobar el resultado:
-
-```bash
-node scripts/verificar-demo.mjs
-node scripts/simular-informe.mjs
-```
-
-- `verificar-demo.mjs` revisa conteos, CV/informes en SharePoint, preguntas por familia y ausencia de enlaces falsos.
-- `simular-informe.mjs` carga una entrevista VTT de Coordinador de Operaciones, ejecuta el informe IA real y muestra el orden del Excel.
-
 ### Limpiar SharePoint
 
 ```bash
-node scripts/limpiar-sharepoint.mjs            # dry-run + manifiesto
-node scripts/limpiar-sharepoint.mjs --aplicar  # mueve todo a la papelera
+node scripts/limpiar-sharepoint.mjs              # dry-run + manifiesto
+node scripts/limpiar-sharepoint.mjs --aplicar    # mueve todo a la papelera
 ```
 
 Conserva la configuración de `workspace_m365`; solo borra el contenido del drive.

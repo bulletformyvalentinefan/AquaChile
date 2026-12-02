@@ -21,7 +21,6 @@
     "db:list": "bunx supabase@2.122.0 migration list --linked",
     "db:push": "bunx supabase@2.122.0 db push --linked",
     "db:push:dry": "bunx supabase@2.122.0 db push --linked --dry-run",
-    "db:seed": "bunx supabase@2.122.0 db query --linked --file supabase/seed.sql",
     "db:advisors": "bunx supabase@2.122.0 db advisors --linked"
   }
 }

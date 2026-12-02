@@ -16,7 +16,7 @@ Ambos proyectos fallan el comando si la cobertura de líneas baja de 85%.
 
 ## Qué mide cada reporte
 
-- **Backend:** servicios, controladores, middleware, cliente Graph, worker y validaciones. Los repositorios SQL (`src/**/*.repository.ts`) y el entrypoint `server.ts` quedan fuera del umbral porque se validan contra Postgres con `supabase/seed.sql` y `backend/scripts/verificar-demo.mjs`, no con mocks de la capa de datos.
+- **Backend:** servicios, controladores, middleware, cliente Graph, worker y validaciones. Los repositorios SQL (`src/**/*.repository.ts`) y el entrypoint `server.ts` quedan fuera del umbral porque se validan contra Postgres real con `supabase/seed.local.sql`, no con mocks de la capa de datos.
 - **Frontend:** páginas, componentes, hooks, utilidades y clientes de API. Se excluyen `main.tsx` y los helpers de `src/test`.
 - **Asistente:** suite independiente de sanitización, prompt injection, fallback y contrato del pod.
 

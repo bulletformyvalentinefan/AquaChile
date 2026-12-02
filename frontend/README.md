@@ -106,18 +106,16 @@ bun --filter frontend dev
 
 Vite sirve la aplicación en `http://localhost:5173` y redirige `/api` al backend en `http://localhost:3000`.
 
-Acceso de validación (sin contraseña):
+Acceso local (solo seed):
 
-| Correo | Rol |
-|---|---|
-| `admin@demo.cl` | Administrador |
-| `analista@demo.cl` | Analista |
-| `evaluador@demo.cl` | Evaluador |
-| `evaluador2@demo.cl` | Evaluador |
-| `evaluador3@demo.cl` | Evaluador |
-| `evaluador4@demo.cl` | Evaluador |
-| `evaluador5@demo.cl` | Evaluador |
-| `jefatura@demo.cl` | Jefatura |
+| Correo | Rol | Contraseña |
+|---|---|---|
+| `admin@demo.cl` | Administrador | `demo1234` |
+| `analista@demo.cl` | Analista | `demo1234` |
+| `evaluador@demo.cl` | Evaluador | `demo1234` |
+| `jefatura@demo.cl` | Jefatura | `demo1234` |
+
+El seed es solo para `supabase db reset` local. En producción los usuarios se crean con `node backend/scripts/crear-usuario.mjs` y su propia contraseña.
 
 ## Pruebas y build
 

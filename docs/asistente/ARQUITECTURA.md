@@ -127,7 +127,7 @@ Si se agota la cuota, el backend responde 429; el widget muestra el error.
 
 ```http
 POST /api/asistente/chat
-x-usuario-id: <uuid>
+Authorization: Bearer <token>
 Content-Type: application/json
 
 {

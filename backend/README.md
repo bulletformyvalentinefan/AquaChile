@@ -90,9 +90,8 @@ Comandos útiles:
 bun --filter backend test
 bun --filter backend build
 node scripts/limpiar-sharepoint.mjs          # dry-run + manifiesto
-node scripts/cvs-demo.mjs                    # CV e informes reales en SharePoint
-node scripts/verificar-demo.mjs              # conteos y archivos
-node scripts/simular-informe.mjs             # entrevista VTT + informe IA
+node scripts/crear-usuario.mjs --correo admin@empresa.cl --nombre "Admin" --rol admin
+node scripts/backfill-cv-texto.ts            # rellena cv_texto desde SharePoint
 ```
 
 ## Variables de entorno
@@ -146,13 +145,14 @@ El arranque falla con un mensaje explícito si una variable obligatoria falta o 
 
 ## Sesión y permisos
 
-La autenticación es de validación:
+La autenticación usa correo y contraseña:
 
-1. `POST /api/auth/login` recibe un correo y busca al usuario en `usuarios`.
-2. El frontend guarda el usuario y envía su UUID en la cabecera `x-usuario-id`.
-3. `cargarSesion` valida el UUID y carga el usuario; `exigirRol` restringe la ruta.
+1. `POST /api/auth/login` recibe correo y contraseña, valida el hash scrypt y devuelve `{ usuario, token }`.
+2. El frontend guarda el usuario y el token, y envía `Authorization: Bearer <token>`.
+3. `cargarSesion` verifica la firma y expiración (12 h), y carga el usuario; `exigirRol` restringe la ruta.
+4. `x-usuario-id` se acepta solo cuando `NODE_ENV` no es producción (tests y scripts locales).
 
-No hay contraseña, JWT, expiración ni refresh. Es el bloqueador de producción más importante y no debe usarse con datos reales.
+Los usuarios se crean con `node scripts/crear-usuario.mjs --correo ... --nombre ... --rol ...`.
 
 Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente público 10/min y 40/día por IP; asistente interno 20/min y 200/día por usuario. Son contadores en memoria por pod.
 
@@ -165,7 +165,7 @@ Límites vigentes: login 30/15 min por IP; públicos 30/min por IP; asistente p�
 
 ## Documentación interactiva
 
-Swagger UI está en `/api/docs` y la especificación en `/api/openapi.json`. No requiere sesión. El esquema `sessionHeader` documenta la cabecera temporal `x-usuario-id`; `bearerAuth` queda reservado para la futura autenticación JWT.
+Swagger UI está en `/api/docs` y la especificación en `/api/openapi.json`. No requiere sesión. El esquema `bearerAuth` documenta el token de `/api/auth/login`; `sessionHeader` queda para desarrollo y tests.
 
 ## Endpoints
 

@@ -66,13 +66,12 @@ documentos(
 | Delta | Importar los cambios de SharePoint a Postgres; hoy solo se avanza el cursor. |
 | Permisos | Validar `Sites.Selected` o la excepción aprobada por TI. |
 
-### Datos sintéticos y archivos
+### Datos de prueba local
 
-`supabase/seed.sql` crea personas, cargos, perfiles, requisiciones, procesos y postulaciones; **no** inserta documentos falsos. Después:
+`supabase/seed.local.sql` crea personas, cargos, perfiles, requisiciones, procesos y postulaciones para un entorno local; **no** inserta documentos falsos. No ejecutarlo contra la base vinculada ni producción.
 
-- `backend/scripts/cvs-demo.mjs` genera los CV PDF y los sube por la API real; los CV de postulaciones pendientes/rechazadas van a `Postulaciones pendientes/AAAA-MM/<Nombre> - <uuid8>/`. También genera los informes Excel de los procesos finalizados.
-- `backend/scripts/verificar-demo.mjs` comprueba que cada documento tenga `item_id`, URL y bytes, y que los archivos existan en SharePoint.
-- `backend/scripts/limpiar-sharepoint.mjs` lista el contenido y lo mueve a la papelera con `--aplicar`.
+- `backend/scripts/limpiar-sharepoint.mjs` lista el contenido del workspace y lo mueve a la papelera con `--aplicar`.
+- `backend/scripts/crear-usuario.mjs` crea usuarios internos con contraseña para producción.
 
 ## 3. Relación con Microsoft 365
 

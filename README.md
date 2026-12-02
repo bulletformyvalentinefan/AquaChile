@@ -77,7 +77,7 @@ bun dev
 | API | `http://localhost:3000` |
 | Salud de la API | `http://localhost:3000/api/salud` |
 
-Acceso de validación (sin contraseña, solo entorno controlado):
+Acceso local con el seed (contraseña `demo1234`):
 
 | Correo | Rol |
 |---|---|
@@ -85,6 +85,8 @@ Acceso de validación (sin contraseña, solo entorno controlado):
 | `analista@demo.cl` | Analista |
 | `evaluador@demo.cl` | Evaluador |
 | `jefatura@demo.cl` | Jefatura |
+
+En producción los usuarios se crean con `node backend/scripts/crear-usuario.mjs` y su propia contraseña.
 
 ## Estado actual
 
@@ -107,7 +109,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 
 ### Pendiente
 
-- Autenticación real/SSO y gestión de usuarios. Hoy el header `x-usuario-id` es de validación.
+- SSO/Entra ID y gestión de usuarios. Hoy hay correo + contraseña (scrypt) y token firmado de 12 h; el header `x-usuario-id` queda solo para desarrollo/tests.
 - Rate limiting compartido entre réplicas (hoy es memoria por pod) y límites de login adecuados para una red corporativa.
 - Worker único o liderazgo para suscripciones Graph, transcripciones e informes IA; hoy corren en las dos réplicas del backend.
 - Persistencia server-side de la conexión Google Calendar (hoy queda en el navegador).
@@ -167,7 +169,7 @@ El indicador **Evaluaciones completadas** cuenta evaluaciones `Completada`, no s
 
 La API REST expone servicios para salud, autenticación, postulaciones, candidatos, solicitudes, evaluaciones, documentos, dashboard, asistente, requisiciones, empleos, expediente, notificaciones y Microsoft 365. Las rutas internas requieren sesión y validan permisos por rol. El contrato y los endpoints están en [backend/README.md](backend/README.md).
 
-La sesión es de validación: el frontend envía `x-usuario-id` y el backend resuelve el rol. No hay contraseña ni JWT; es el bloqueador de producción más importante.
+La sesión usa correo + contraseña (scrypt) y un token firmado de 12 horas. El frontend envía `Authorization: Bearer`; `x-usuario-id` solo se acepta en desarrollo y tests.
 
 ## Seguridad y operación
 

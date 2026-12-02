@@ -146,7 +146,7 @@ La administración de perfiles queda en `admin` y `jefatura`; `analista` y `eval
 
 ## 8. Seguridad y operación
 
-- Sesión de validación por correo, sin contraseña ni JWT. **No apta para producción.**
+- Sesión con correo, contraseña (scrypt) y token firmado de 12 horas.
 - Validación de entrada con Zod y límite de body de 100 KB.
 - CORS restringido; en producción no se necesitan cabeceras porque frontend y API comparten dominio.
 - Rate limiting: login 30/15 min por IP; públicos 30/min por IP; asistente público 10/min y 40/día por IP; asistente interno 20/min y 200/día por usuario. Son contadores en memoria por pod.

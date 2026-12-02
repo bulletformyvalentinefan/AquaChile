@@ -1,3 +1,6 @@
+-- SOLO LOCAL. No ejecutar contra la base vinculada ni producción.
+-- En producción los usuarios se crean con backend/scripts/crear-usuario.mjs.
+--
 -- Datos sintéticos de alta fidelidad para el entorno de reclutamiento.
 -- Reinicia las tablas de la aplicación. No ejecutar sobre datos que quieras conservar.
 --

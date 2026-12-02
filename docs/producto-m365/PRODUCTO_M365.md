@@ -802,7 +802,7 @@ La integración se implementó en el backend Express y el frontend React. No se 
 
 ### Límites de esta fase
 
-- No hay SSO de Entra ID; se mantiene el acceso de validación por `x-usuario-id`.
+- SSO de Entra ID pendiente; hoy el acceso es con correo + contraseña (scrypt) y token firmado.
 - No se usan plantillas ni `cell_mapping`: los informes se generan como un `.xlsx` nuevo con la librería `xlsx`, no con un PATCH de Excel en Graph.
 - Las citas inválidas se descartan y se registran como evidencia insuficiente; no se reescriben los apuntes del evaluador.
 - El delta de SharePoint solo avanza el cursor; los cambios no se importan a Postgres.

@@ -22,14 +22,9 @@
 
 La implementación usa el asistente interno (OpenCode Go con respaldo OpenRouter) como LLM. No analiza audio en vivo ni escribe celdas de una plantilla Excel con Graph; genera un archivo nuevo y lo sube a SharePoint.
 
-### Simulación local
+### Entrevista de ejemplo
 
-`backend/src/modules/m365/entrevista-coordinador.vtt` contiene una entrevista de Coordinador de Operaciones. `backend/scripts/simular-informe.mjs` carga el VTT, ejecuta el endpoint real y muestra el Excel resultante:
-
-```bash
-cd backend
-node scripts/simular-informe.mjs
-```
+`backend/src/modules/m365/entrevista-coordinador.vtt` contiene una entrevista de Coordinador de Operaciones para pruebas manuales. El script de simulación se retiró junto con los datos demo; el flujo real se prueba desde la ficha de una solicitud con transcripción.
 
 La validación comprueba que las 7 preguntas del perfil estén en la hoja `Preguntas y respuestas` y que al menos una tenga respuesta respaldada por la transcripción. En la última ejecución: 7/7 preguntas presentes y 7/7 respondidas.
 

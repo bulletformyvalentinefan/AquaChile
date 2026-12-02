@@ -31,7 +31,7 @@ El tablero Project #4 cubre los flujos principales (postular, triar, solicitud, 
 | Capacidad | Estado | Evidencia |
 |---|---|---|
 | Salud y readiness | Implementado | `GET /api/salud`, `GET /api/salud/ready` |
-| Login demo y sesión | Parcial: correo, `x-usuario-id`, localStorage; sin password/JWT | `backend/src/modules/auth/auth.routes.ts`, `frontend/src/context/SesionContext.tsx` |
+| Login y sesión | Implementado: correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo dev/test | `backend/src/modules/auth/auth.routes.ts`, `frontend/src/context/SesionContext.tsx` |
 | Usuarios y roles | Implementado en API/UI; RLS por usuario pendiente | `backend/src/middleware/sesion.ts`, `frontend/src/context/SesionContext.tsx` |
 | Candidatos | CRUD, búsqueda y formulario | `backend/src/modules/candidatos/*` |
 | Solicitudes | Alta, edición, detalle, filtros, paginación y transiciones | `backend/src/modules/solicitudes/*` |

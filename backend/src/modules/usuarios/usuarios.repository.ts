@@ -1,4 +1,4 @@
-// Usuarios ficticios con rol simulado. Se usan como responsables de solicitudes.
+// Usuarios internos del sistema. Los roles determinan permisos en la API.
 import type { Rol } from '../../catalogos.js';
 import type { Consultar } from '../../db.js';
 
