@@ -18,7 +18,7 @@ interface Tarjeta {
 const CONFIRMACION: Record<ConfirmacionEntrevista, { label: string; tone: 'pendiente' | 'proceso' | 'exito' | 'rechazo' }> = {
   pendiente: { label: 'Sin confirmar', tone: 'pendiente' },
   confirmada: { label: 'Confirmada', tone: 'exito' },
-  rechazada: { label: 'Rechazada', tone: 'rechazo' },
+  rechazada: { label: 'No puede asistir', tone: 'rechazo' },
   reagendar: { label: 'Pide reagendar', tone: 'proceso' },
 };
 

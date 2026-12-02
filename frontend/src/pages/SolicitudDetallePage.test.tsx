@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorApi } from '../api/cliente';
 import type { Mensaje } from '../lib/types';
 import { EVALUADORA, renderEn, solicitud } from '../test/utils';
 import { SolicitudDetallePage } from './SolicitudDetallePage';
 
-const api = vi.hoisted(() => ({ obtener: vi.fn(), eventos: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn(), marcarConfirmacion: vi.fn() }));
+const api = vi.hoisted(() => ({ obtener: vi.fn(), eventos: vi.fn(), cambiarEstado: vi.fn(), actualizar: vi.fn(), marcarConfirmacion: vi.fn(), cerrar: vi.fn() }));
 const usuarios = vi.hoisted(() => ({ listar: vi.fn() }));
 const evaluaciones = vi.hoisted(() => ({ listarPorSolicitud: vi.fn(), crear: vi.fn(), actualizar: vi.fn() }));
 const notificaciones = vi.hoisted(() => ({ listar: vi.fn(), reenviar: vi.fn() }));
@@ -168,11 +169,45 @@ describe('SolicitudDetallePage', () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
 
     expect(await screen.findByText('Confirmada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Rechazada' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'No puede asistir' })).toBeInTheDocument();
   });
 
-  it('muestra el historial con actor y detalle del cambio', async () => {
-    api.eventos.mockResolvedValue([
+  it('pide un motivo de al menos 5 caracteres al cerrar', async () => {
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+    await userEvent.click(await screen.findByText('Cerrar proceso', { selector: 'summary' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Resultado/), 'Desistió');
+    await userEvent.type(screen.getByLabelText(/Motivo/), 'no s');
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar proceso' }));
+
+    expect(await screen.findByText('Explica el motivo del cierre (mínimo 5 caracteres).')).toBeInTheDocument();
+    expect(api.cerrar).not.toHaveBeenCalled();
+  });
+
+  it('muestra el error específico que devuelve el backend al cerrar', async () => {
+    api.cerrar.mockRejectedValueOnce(new ErrorApi(400, 'Datos inválidos', {
+      motivo: 'Explica el motivo del cierre',
+    }));
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+    await userEvent.click(await screen.findByText('Cerrar proceso', { selector: 'summary' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Resultado/), 'Desistió');
+    await userEvent.type(screen.getByLabelText(/Motivo/), 'El candidato no pudo continuar');
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar proceso' }));
+
+    expect(await screen.findByText('Explica el motivo del cierre')).toBeInTheDocument();
+  });
+
+  it('muestra el bloqueo por evaluación pendiente al cerrar como rechazo', async () => {
+    api.cerrar.mockRejectedValueOnce(new ErrorApi(409, 'Completa la evaluación antes de cerrar con resultado'));
+    renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'analista' });
+    await userEvent.click(await screen.findByText('Cerrar proceso', { selector: 'summary' }));
+    await userEvent.selectOptions(screen.getByLabelText(/Resultado/), 'Rechazado');
+    await userEvent.type(screen.getByLabelText(/Motivo/), 'No cumple el perfil');
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar proceso' }));
+
+    expect(await screen.findByText('Completa la evaluación antes de cerrar con resultado')).toBeInTheDocument();
+  });
+
+  it('muestra el historial con actor y detalle del cambio', async () => {    api.eventos.mockResolvedValue([
       {
         id: 'a1',
         actorId: 'u1',
