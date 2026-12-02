@@ -27,6 +27,7 @@ describe('alcance por rol', () => {
 
   it.each([
     ['/api/estadisticas', EVALUADORA],
+    ['/api/estadisticas', JEFATURA],
     ['/api/usuarios', EVALUADORA],
     ['/api/m365/estado', EVALUADORA],
     ['/api/m365/estado', JEFATURA],

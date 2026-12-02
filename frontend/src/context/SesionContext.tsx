@@ -105,7 +105,7 @@ export function puede(rol: Rol, accion: Accion): boolean {
     case 'verPlanner':
       return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verEstadisticas':
-      return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
+      return rol === 'admin' || rol === 'analista';
     case 'verArchivos':
       return rol === 'admin' || rol === 'analista' || rol === 'evaluador' || rol === 'jefatura';
     case 'verAsistente':

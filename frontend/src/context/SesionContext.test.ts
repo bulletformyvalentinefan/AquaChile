@@ -39,6 +39,13 @@ describe('permisos de acceso al asistente', () => {
     expect(puede('analista', 'editarPerfiles')).toBe(false);
     expect(puede('evaluador', 'editarPerfiles')).toBe(false);
   });
+
+  it('reserva las estadísticas globales para admin y analista', () => {
+    expect(puede('admin', 'verEstadisticas')).toBe(true);
+    expect(puede('analista', 'verEstadisticas')).toBe(true);
+    expect(puede('jefatura', 'verEstadisticas')).toBe(false);
+    expect(puede('evaluador', 'verEstadisticas')).toBe(false);
+  });
 });
 
 describe('destino después del login', () => {
