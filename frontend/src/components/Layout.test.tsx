@@ -65,4 +65,42 @@ describe('Layout', () => {
     renderLayout('/solicitudes', 'analista');
     expect(screen.queryAllByText('Cargos')).toHaveLength(0);
   });
+
+  it('reserva estadísticas para admin y analista', () => {
+    const { unmount } = renderLayout('/panel', 'admin');
+    expect(screen.getAllByText('Estadísticas').length).toBeGreaterThan(0);
+    unmount();
+
+    const { unmount: unmountAnalista } = renderLayout('/panel', 'analista');
+    expect(screen.getAllByText('Estadísticas').length).toBeGreaterThan(0);
+    unmountAnalista();
+
+    renderLayout('/panel', 'jefatura');
+    expect(screen.queryByText('Estadísticas')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['admin', ['Postulaciones', 'Candidatos', 'Vacantes', 'Solicitudes', 'Planner', 'Estadísticas', 'Archivos', 'Cargos', 'Auditoría', 'Microsoft 365']],
+    ['analista', ['Postulaciones', 'Candidatos', 'Vacantes', 'Solicitudes', 'Planner', 'Estadísticas', 'Archivos']],
+    ['evaluador', ['Candidatos', 'Solicitudes', 'Planner', 'Archivos']],
+    ['jefatura', ['Postulaciones', 'Candidatos', 'Vacantes', 'Solicitudes', 'Planner', 'Archivos', 'Cargos', 'Auditoría']],
+  ] as const)('muestra a %s solo sus secciones', (rol, visibles) => {
+    renderLayout('/panel', rol);
+    for (const label of visibles) {
+      expect(screen.getAllByText(label).length, `${rol} debería ver ${label}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('oculta secciones que no corresponden al rol', () => {
+    renderLayout('/panel', 'evaluador');
+    for (const label of ['Postulaciones', 'Vacantes', 'Cargos', 'Estadísticas', 'Auditoría', 'Microsoft 365']) {
+      expect(screen.queryAllByText(label), `evaluador no debería ver ${label}`).toHaveLength(0);
+    }
+  });
+
+  it('oculta estadísticas y M365 a jefatura', () => {
+    renderLayout('/panel', 'jefatura');
+    expect(screen.queryByText('Estadísticas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Microsoft 365')).not.toBeInTheDocument();
+  });
 });
