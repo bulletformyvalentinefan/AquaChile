@@ -236,11 +236,12 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
     {
       nombre: 'listar_solicitudes',
       descripcion: 'Lista las solicitudes de evaluación (procesos o fichas), opcionalmente filtradas por estado, etapa, responsable, texto, entrevistas o evaluación pendiente. El evaluador solo ve las suyas.',
-      argumentos: '{"estado"?: "Pendiente" | "En proceso" | "Finalizada", "etapa"?: string, "responsableId"?: uuid, "q"?: string, "sinResponsable"?: boolean, "entrevista"?: "hoy" | "proximos7", "evaluacionPendiente"?: boolean, "desde"?: "YYYY-MM-DD", "hasta"?: "YYYY-MM-DD", "limite"?: number}',
+      argumentos: '{"estado"?: "Pendiente" | "En proceso" | "Finalizada", "etapa"?: string, "responsableId"?: uuid, "responsable"?: string, "q"?: string, "sinResponsable"?: boolean, "entrevista"?: "hoy" | "proximos7", "evaluacionPendiente"?: boolean, "desde"?: "YYYY-MM-DD", "hasta"?: "YYYY-MM-DD", "limite"?: number}',
       esquema: z.object({
         estado: z.enum(['Pendiente', 'En proceso', 'Finalizada']).optional(),
         etapa: z.enum(ETAPAS_PLANNER).optional(),
         responsableId: z.uuid().optional(),
+        responsable: z.string().trim().min(1).max(120).optional(),
         q: z.string().trim().min(1).max(120).optional(),
         sinResponsable: z.boolean().optional(),
         entrevista: z.enum(['hoy', 'proximos7']).optional(),
@@ -254,6 +255,13 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
       resumir: (a) => `Listar solicitudes ${a.estado ? `en estado ${String(a.estado)}` : 'de todos los estados'}`,
       ejecutar: async (ctx, args) => {
         const limite = Number(args.limite ?? 20);
+        let responsableId = args.responsableId ? String(args.responsableId) : undefined;
+        if (!responsableId && typeof args.responsable === 'string') {
+          const buscado = args.responsable.trim().toLowerCase();
+          const usuarios = await deps.usuarios.listar();
+          responsableId = usuarios.find((u) => u.nombre.toLowerCase().includes(buscado)
+            || u.correo.toLowerCase().includes(buscado))?.id;
+        }
         const filtros = {
           ...(args.estado ? { estado: args.estado as Solicitud['estado'] } : {}),
           ...(args.etapa ? { etapa: args.etapa as Solicitud['etapaPlanner'] } : {}),
@@ -265,17 +273,13 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
           ...(typeof args.hasta === 'string' ? { hasta: args.hasta } : {}),
           ...(ctx.usuario.rol === 'evaluador'
             ? { responsableId: ctx.usuario.id }
-            : {
-                ...(args.responsableId ? { responsableId: String(args.responsableId) } : {}),
-                ...(esJefatura(ctx.usuario) ? { jefaturaId: ctx.usuario.id } : {}),
-              }),
+            : (responsableId ? { responsableId } : {})),
         };
         const lista = await deps.solicitudes.listar({ limit: limite, ...filtros });
-        const jefatura = esJefatura(ctx.usuario);
         return {
           total: lista.length,
           posiblementeHayMas: lista.length === limite,
-          solicitudes: lista.map((s) => compact(s, jefatura)),
+          solicitudes: lista.map((s) => compact(s)),
         };
       },
     },
@@ -499,8 +503,8 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         return {
           ruta,
           url: s.sharepointFolderUrl,
-          archivos: archivos.map((a) => ({ nombre: a.nombre, esCarpeta: a.esCarpeta, url: a.url, tamano: a.tamano })),
-          documentos: documentos.map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal, url: d.url })),
+          archivos: archivos.map((a) => ({ nombre: a.nombre, esCarpeta: a.esCarpeta, tamano: a.tamano })),
+          documentos: documentos.map((d) => ({ tipo: d.tipo, nombre: d.nombreOriginal })),
         };
       },
     },

@@ -86,7 +86,13 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       if (estado) where.push(`p.estado = ${p(estado)}`);
       if (filtros.q) {
         const q = p(`%${filtros.q}%`);
-        where.push(`(extensions.unaccent(p.nombre) ilike extensions.unaccent(${q}) or extensions.unaccent(p.correo) ilike extensions.unaccent(${q}))`);
+        const texto = p(filtros.q);
+        where.push(
+          `(extensions.unaccent(p.nombre) ilike extensions.unaccent(${q})`
+          + ` or extensions.unaccent(p.correo) ilike extensions.unaccent(${q})`
+          + ` or extensions.similarity(extensions.unaccent(p.nombre), extensions.unaccent(${texto})) > 0.4`
+          + ` or extensions.similarity(extensions.unaccent(p.correo), extensions.unaccent(${texto})) > 0.4)`,
+        );
       }
       if (filtros.cargo) {
         where.push(`extensions.unaccent(p.cargo) ilike extensions.unaccent(${p(`%${filtros.cargo}%`)})`);

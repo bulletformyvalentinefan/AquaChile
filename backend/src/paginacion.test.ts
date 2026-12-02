@@ -16,7 +16,7 @@ describe.each(['candidatos', 'solicitudes'])('paginación de %s', (recurso) => {
     const consultar = vi.fn().mockResolvedValue([]);
     const repo = recurso === 'candidatos' ? crearRepoCandidatos(consultar) : crearRepoSolicitudes(consultar);
     await repo.listar({ q: 'operador', limit: 5, offset: 10 });
-    expect(consultar).toHaveBeenCalledWith(expect.stringMatching(/limit \$2 offset \$3/), ['%operador%', 5, 10]);
+    expect(consultar).toHaveBeenCalledWith(expect.stringMatching(/limit \$3 offset \$4/), ['%operador%', 'operador', 5, 10]);
     await repo.listar({});
     expect(consultar).toHaveBeenLastCalledWith(expect.stringMatching(/order by .*id.*limit \$1 offset \$2/s), [200, 0]);
   });
