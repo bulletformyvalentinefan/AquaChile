@@ -167,7 +167,12 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
       await consultar(
         `update public.mensajes
             set entrega_estado = $2, entrega_en = now(),
-                eventos = eventos || $3::jsonb
+                eventos = eventos || $3::jsonb,
+                ultimo_error = case
+                  when $2 = 'error' then coalesce($3::jsonb->0->>'reason', 'Error de entrega')
+                  else ultimo_error
+                end,
+                estado = case when $2 = 'error' then 'error' else estado end
           where proveedor_id = $1`,
         [proveedorId, estado, JSON.stringify([evento])],
       );
