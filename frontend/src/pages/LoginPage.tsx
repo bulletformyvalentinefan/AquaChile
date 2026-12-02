@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { Alert, Button, Card, Field, Input } from '../components/ui';
-import { useSesion } from '../context/SesionContext';
+import { destinoSeguro, useSesion } from '../context/SesionContext';
 
 // Pantalla de acceso: correo y contraseña; el backend devuelve un token firmado.
 export function LoginPage() {
@@ -16,7 +16,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  if (usuario) return <Navigate to={destino ?? '/panel'} replace />;
+  if (usuario) return <Navigate to={destinoSeguro(usuario, destino)} replace />;
 
   // Inicia sesión con las credenciales y muestra el error si falla.
   async function onSubmit(e: FormEvent) {
