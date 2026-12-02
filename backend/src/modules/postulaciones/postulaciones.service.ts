@@ -197,6 +197,15 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         ].filter(Boolean).join('\n'),
       });
 
+      await auditoria?.registrar({
+        actorId: usuario?.id ?? null,
+        actorRol: usuario?.rol ?? null,
+        entidad: 'solicitud',
+        entidadId: solicitud.id,
+        accion: 'solicitud_creada',
+        datos: { cargo: solicitud.cargo, origen: 'postulacion', postulacionId: id },
+      });
+
       // La carpeta y el CV se preparan en segundo plano; la aceptación no espera a SharePoint.
       await m365?.sincronizarSolicitud(solicitud.id);
       if (cv) {
