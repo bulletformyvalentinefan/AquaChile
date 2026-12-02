@@ -266,6 +266,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       if (estado === 'Finalizada') {
         throw new HttpError(409, 'Para finalizar la solicitud, completa la evaluación y marca el informe como enviado');
       }
+      // Un reintento o doble clic no debe convertirse en un error de transición.
+      if (actual.estado === estado) return actual;
+      // Volver a Pendiente solo tiene sentido antes de avanzar de etapa. Si ya
+      // hay entrevista o evaluación, el retroceso se hace desde Planner (admin).
+      if (estado === 'Pendiente' && actual.etapaPlanner !== 'Evaluación Recibida') {
+        throw new HttpError(409, 'La solicitud ya avanzó de etapa. Usa Planner para retroceder.');
+      }
       if (!transicionPermitida(actual.estado, estado)) {
         throw new HttpError(409, `No se puede pasar de "${actual.estado}" a "${estado}"`);
       }
@@ -327,10 +334,7 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
 
     async moverPlanner(id: string, { etapa, fechaEntrevista }: MoverPlanner, usuario: Usuario) {
       const actual = await obtener(id);
-      // Agendar la entrevista crea la reunión de Teams: lo hace el analista.
-      if (usuario.rol === 'evaluador' && etapa === 'Entrevista Agendada') {
-        throw new HttpError(409, 'Solo un analista puede agendar la entrevista');
-      }
+      // Mover la tarjeta no crea la reunión de Teams; para eso está agendar_entrevista.
       const origen = ETAPAS_PLANNER.indexOf(actual.etapaPlanner);
       const destino = ETAPAS_PLANNER.indexOf(etapa);
 

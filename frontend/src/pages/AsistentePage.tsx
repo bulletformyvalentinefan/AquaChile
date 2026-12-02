@@ -7,7 +7,7 @@ import { apiAsistente } from '../api/asistente';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { Markdown, textoPlano } from '../components/Markdown';
 import { Modal } from '../components/Modal';
-import { Alert, Button, Card, Chip, Empty, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Card, Chip, Empty, Input, Select } from '../components/ui';
 import { DatosHerramienta } from '../components/asistente/DatosHerramienta';
 import { IdentidadChip } from '../components/asistente/IdentidadChip';
 import { MenuAcciones } from '../components/asistente/MenuAcciones';
@@ -73,7 +73,7 @@ const SUGERENCIAS_CONTEXTO = [
 const SUGERENCIAS_CONTEXTO_EVALUADOR = [
   'Resume la experiencia',
   'Brechas frente al cargo',
-  'Revisa la carpeta',
+  'Agenda una entrevista',
   '¿Qué documentos faltan?',
 ];
 
@@ -84,13 +84,6 @@ const SUGERENCIAS_CONTEXTO_JEFATURA = [
   '¿Cuál es el siguiente paso?',
 ];
 
-const SUGERENCIAS_POSTULACIONES = [
-  '¿Cuántas postulaciones nuevas hay?',
-  'Muéstrame las postulaciones pendientes',
-  'Busca a una persona por nombre',
-  '¿Qué documentos subo?',
-];
-
 const CONTEXTO_GENERAL: ContextoConversacion = {
   tipo: 'general',
   id: null,
@@ -99,7 +92,7 @@ const CONTEXTO_GENERAL: ContextoConversacion = {
   archivos: [],
 };
 
-type FiltroHistorial = 'todas' | 'general' | 'contexto' | 'postulaciones';
+type FiltroHistorial = 'todas' | 'general' | 'contexto';
 
 // El hilo activo no se escribe en la URL: se restaura en la misma pestaña.
 const CLAVE_ACTIVA = 'aquachile.asistente.activa';
@@ -296,15 +289,13 @@ export function AsistentePage() {
   }, [detalle?.mensajes.length, enviando]);
 
   const contexto = detalle?.contexto ?? borrador;
-  const esContexto = Boolean(contexto && contexto.tipo !== 'general');
-  const esPostulaciones = contexto?.tipo === 'postulaciones';
+  // Los hilos antiguos de "Nuevas postulaciones" se muestran como generales.
+  const esPostulacionesLegacy = contexto?.tipo === 'postulaciones';
+  const esContexto = Boolean(contexto && contexto.tipo !== 'general' && !esPostulacionesLegacy);
   const enChat = Boolean(detalle || borrador);
   const mensajes = detalle?.mensajes ?? [];
   const itemsNuevoChat = [
     { etiqueta: 'Chat general', icono: 'chat', onClick: nueva },
-    ...(esGestion
-      ? [{ etiqueta: 'Nuevas postulaciones', icono: 'inbox', onClick: () => void nuevaPostulaciones() }]
-      : []),
     {
       etiqueta: puede(rol, 'verCandidatos') ? 'Buscar persona' : 'Buscar solicitud',
       icono: 'person_search',
@@ -329,36 +320,12 @@ export function AsistentePage() {
     setEntrada('');
     setDetalle(null);
     setCargandoHilo(false);
-    const mantenerContexto = esContexto && !esPostulaciones;
+    const mantenerContexto = esContexto;
     setForzarNueva(mantenerContexto);
     setBorrador(mantenerContexto && contexto ? contexto : CONTEXTO_GENERAL);
     falloActiva.current = false;
     fijarActiva(null);
     limpiarUrl();
-  }
-
-  async function nuevaPostulaciones() {
-    if (!esGestion) return;
-    const actual = ++pedido.current;
-    setError(null);
-    setEntrada('');
-    setDetalle(null);
-    setCargandoHilo(true);
-    setBorrador(null);
-    setForzarNueva(false);
-    try {
-      const creada = await apiAsistente.abrirConversacion({ tipo: 'postulaciones', nueva: true });
-      if (actual !== pedido.current) return;
-      setDetalle(creada);
-      fijarActiva(creada.conversacion.id);
-      limpiarUrl();
-      falloActiva.current = false;
-      void recargar();
-    } catch (e) {
-      if (actual === pedido.current) setError(mensajeError(e));
-    } finally {
-      if (actual === pedido.current) setCargandoHilo(false);
-    }
   }
 
   async function resolverPropuesta(mensajeId: string, accionId: string, permitir: boolean) {
@@ -552,9 +519,8 @@ export function AsistentePage() {
   const historial = useMemo(() => {
     const q = normalizarBusqueda(busqueda.trim());
     return (lista ?? []).filter((c) => {
-      if (filtro === 'general' && c.contextoTipo !== 'general') return false;
+      if (filtro === 'general' && c.contextoTipo !== 'general' && c.contextoTipo !== 'postulaciones') return false;
       if (filtro === 'contexto' && (c.contextoTipo === 'general' || c.contextoTipo === 'postulaciones')) return false;
-      if (filtro === 'postulaciones' && c.contextoTipo !== 'postulaciones') return false;
       if (!q) return true;
       return normalizarBusqueda([c.titulo, c.ultimoMensaje ?? ''].join(' ')).includes(q);
     });
@@ -576,38 +542,27 @@ export function AsistentePage() {
     activaEnLista?.titulo ??
     detalle?.conversacion.titulo ??
     (esContexto ? (contexto?.etiqueta ?? 'Nueva conversación') : 'Nueva conversación');
-  const sugerencias = esPostulaciones
-    ? SUGERENCIAS_POSTULACIONES
-    : esContexto
-      ? esEvaluador
-        ? SUGERENCIAS_CONTEXTO_EVALUADOR
-        : esJefatura
-          ? SUGERENCIAS_CONTEXTO_JEFATURA
-          : SUGERENCIAS_CONTEXTO
-      : (SUGERENCIAS_GENERAL[rol] ?? SUGERENCIAS_GENERAL.analista);
-  const contextoEtiqueta = esPostulaciones
-    ? 'Nuevas postulaciones'
-    : esContexto
-      ? (contexto?.etiqueta ?? 'Persona')
-      : 'General';
-  const subtitulo = esGestion
-    ? 'Tu copiloto de reclutamiento. Pregunta, busca personas y ejecuta acciones con confirmación.'
-    : esEvaluador
-      ? 'Consulta tus solicitudes, entrevistas y evaluaciones con confirmación.'
-      : 'Consulta el proceso, tus solicitudes y los indicadores disponibles.';
+  const sugerencias = esContexto
+    ? esEvaluador
+      ? SUGERENCIAS_CONTEXTO_EVALUADOR
+      : esJefatura
+        ? SUGERENCIAS_CONTEXTO_JEFATURA
+        : SUGERENCIAS_CONTEXTO
+    : (SUGERENCIAS_GENERAL[rol] ?? SUGERENCIAS_GENERAL.analista);
+  const contextoEtiqueta = esContexto
+    ? (contexto?.etiqueta ?? 'Persona')
+    : 'General';
   const descripcionInicial = esGestion
     ? 'Puedo revisar postulaciones, abrir la ficha de una persona, mirar su carpeta, agendar una entrevista o preparar un informe.'
     : esEvaluador
       ? 'Puedo revisar tus solicitudes asignadas, la ficha del candidato, su carpeta y el estado de la evaluación.'
       : 'Puedo resumir el proceso, revisar solicitudes e indicadores y orientarte sobre la documentación.';
   const columnas = enfocado
-    ? 'grid gap-4 items-start'
-    : 'grid gap-4 items-start lg:grid-cols-[280px_minmax(0,1fr)]';
+    ? 'grid min-h-0 flex-1 gap-4 items-start'
+    : 'grid min-h-0 flex-1 gap-4 items-start lg:grid-cols-[280px_minmax(0,1fr)] lg:items-stretch';
 
   return (
-    <div>
-      <PageHeader title="Asistente" subtitle={subtitulo} />
-
+    <div className="flex min-h-0 flex-1 flex-col">
       {errorLista && (
         <Alert tone="err">
           {errorLista}{' '}
@@ -635,7 +590,7 @@ export function AsistentePage() {
 
       <div className={`${columnas} min-w-0`}>
         {!enfocado && (
-          <Card className="min-w-0 p-3">
+          <Card className="min-w-0 p-3 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
             <div className="mb-3 flex items-center gap-2">
               <MenuAcciones
                 ariaLabel="Nuevo chat"
@@ -671,7 +626,6 @@ export function AsistentePage() {
                 <option value="todas">Todas</option>
                 <option value="general">Generales</option>
                 <option value="contexto">Con contexto</option>
-                {esGestion && <option value="postulaciones">Postulaciones</option>}
               </Select>
             </div>
             {!historial.length ? (
@@ -685,7 +639,7 @@ export function AsistentePage() {
                       : 'Aún no hay conversaciones.'}
               </Empty>
             ) : (
-              <div className="min-w-0 max-h-[calc(100vh-390px)] overflow-y-auto pr-1">
+              <div className="min-w-0 max-h-[40vh] overflow-y-auto pr-1 lg:max-h-none lg:flex-1">
                 {grupos.map((g) => (
                   <div key={g.titulo}>
                     <p className="px-1 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted2">
@@ -711,7 +665,7 @@ export function AsistentePage() {
           </Card>
         )}
 
-        <section className="flex min-h-[520px] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-[calc(100vh-220px)]">
+        <section className="flex min-h-[520px] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-paper lg:h-full lg:min-h-0">
           {cargandoHilo && !enChat ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <Empty>Cargando conversación…</Empty>
@@ -726,11 +680,6 @@ export function AsistentePage() {
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <Button onClick={nueva}>Chat general</Button>
-                  {esGestion && (
-                    <Button variant="ghost" onClick={() => void nuevaPostulaciones()}>
-                      Nuevas postulaciones
-                    </Button>
-                  )}
                   <Button variant="ghost" onClick={() => setPersonaAbierta(true)}>
                     {puede(rol, 'verCandidatos') ? 'Buscar persona' : 'Buscar solicitud'}
                   </Button>
@@ -812,15 +761,13 @@ export function AsistentePage() {
                     <SalmiAvatar size={48} />
                     <h3 className="mt-3 text-[16px] font-semibold text-ink">¿En qué te ayudo?</h3>
                     <p className="mt-1 max-w-md text-[12px] leading-relaxed text-muted">
-                      {esPostulaciones
-                        ? 'Revisa la bandeja, busca solicitudes o pide una acción.'
-                        : esContexto
-                          ? 'Pregunta por su experiencia, su carpeta o el siguiente paso.'
-                          : esEvaluador
-                            ? 'Pregunta por tus solicitudes, entrevistas o evaluaciones.'
-                            : esJefatura
-                              ? 'Consulta el proceso, tus solicitudes y los indicadores disponibles.'
-                              : 'Pregunta por la consola, las postulaciones o una persona.'}
+                      {esContexto
+                        ? 'Pregunta por su experiencia, su carpeta o el siguiente paso.'
+                        : esEvaluador
+                          ? 'Pregunta por tus solicitudes, entrevistas o evaluaciones.'
+                          : esJefatura
+                            ? 'Consulta el proceso, tus solicitudes y los indicadores disponibles.'
+                            : 'Pregunta por la consola, las postulaciones o una persona.'}
                     </p>
                     <div className="mt-4 w-full max-w-xl">
                       <SugerenciasChat
@@ -842,6 +789,11 @@ export function AsistentePage() {
                     !propuestaEstado &&
                     (detalle?.acciones ?? []).some((a) => a.id === propuesta?.accionId);
                   const esUltimo = m.id === mensajes[mensajes.length - 1]?.id;
+                  // Las herramientas de lectura ya muestran su tarjeta; la traza
+                  // solo agrega valor en propuestas y errores.
+                  const trazasVisibles = trazas.filter(
+                    (t) => !resultados.some((r) => r.nombre === t.nombre),
+                  );
 
                   if (m.rol === 'usuario') {
                     return (
@@ -865,7 +817,7 @@ export function AsistentePage() {
                           <Markdown texto={m.texto} />
                         </div>
                         {resultados.length > 0 && <DatosHerramienta resultados={resultados} />}
-                        <TrazaHerramientas trazas={trazas} />
+                        <TrazaHerramientas trazas={trazasVisibles} />
                         {propuesta && (
                           <PropuestaCard
                             propuesta={propuesta}
@@ -929,11 +881,9 @@ export function AsistentePage() {
                       }
                     }}
                     placeholder={
-                      esPostulaciones
-                        ? 'Pregunta por la bandeja o pide una acción…'
-                        : esContexto
-                          ? 'Pregunta por esta persona…'
-                          : 'Escribe un mensaje…'
+                      esContexto
+                        ? 'Pregunta por esta persona…'
+                        : 'Escribe un mensaje…'
                     }
                     aria-label="Mensaje para Salmi"
                     className="chat-input max-h-32 min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none"
@@ -1034,11 +984,9 @@ function FilaConversacion({
   onEliminar: () => void;
 }) {
   const tipo =
-    conversacion.contextoTipo === 'general'
+    conversacion.contextoTipo === 'general' || conversacion.contextoTipo === 'postulaciones'
       ? 'General'
-      : conversacion.contextoTipo === 'postulaciones'
-        ? 'Postulaciones'
-        : 'Contexto';
+      : 'Contexto';
   const autor = conversacion.ultimoRol === 'usuario' ? 'Tú' : 'Salmi';
   return (
     <div

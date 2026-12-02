@@ -41,7 +41,7 @@ Reglas de dependencia:
 
 ```
 Card Conversaciones (280 px, solo escritorio)
-├── + Nuevo chat (chat general / nuevas postulaciones / buscar persona)
+├── + Nuevo chat (chat general / buscar persona)
 ├── búsqueda + filtro + grupos por fecha
 └── fila: título, fecha, tipo, último mensaje y menú ⋯
 
@@ -67,9 +67,11 @@ Section hilo (flex-1)
 - El menú `⋯` del header y de cada fila ofrece **Renombrar** y **Eliminar**.
 - **Eliminar** pide confirmación y borra conversación, mensajes y propuestas.
   No existe “Archivar” en la interfaz.
-- **Nuevo chat** ofrece chat general, nuevas postulaciones o buscar una persona.
-- El chip de contexto permite abrir un chat general, la bandeja o buscar una persona;
-  el contexto no se cambia a la fuerza en un hilo abierto.
+- **Nuevo chat** ofrece chat general o buscar una persona. La bandeja de
+  postulaciones se consulta desde el chat general; los hilos antiguos de
+  “Nuevas postulaciones” se muestran como generales.
+- El chip de contexto permite abrir un chat general o buscar una persona; el
+  contexto no se cambia a la fuerza en un hilo abierto.
 
 ### Sugerencias
 
@@ -82,7 +84,7 @@ Section hilo (flex-1)
 | Estado | Señal visual | Comportamiento |
 |---|---|---|
 | Sin conversación | `Empty` con título y dos botones | Ofrece nueva conversación o abrir desde Archivos |
-| Hilo vacío | Texto de bienvenida + sugerencias | Sugerencias adaptadas a general / contexto / postulaciones |
+| Hilo vacío | Texto de bienvenida + sugerencias | Sugerencias adaptadas a general o contexto |
 | Enviando | Burbuja con tres puntos y “Salmi está pensando…” | Composer deshabilitado; el mensaje optimista del usuario ya está visible |
 | Respuesta | Burbuja con Markdown | Auto-scroll al final |
 | Herramienta ok | Tarjeta neutra con nombre y resumen | Colapsada por defecto si hay más de una |
@@ -146,7 +148,9 @@ Reglas comunes:
 - Enlaces externos con `target="_blank"` y `rel="noreferrer"`.
 - No mostrar correo/teléfono fuera de fichas internas autorizadas.
 - La tarjeta conserva el `resumen` de `TrazaHerramienta` aunque los datos no se
-  puedan interpretar.
+  puedan interpretar. La traza “Herramientas usadas” se oculta cuando la
+  herramienta ya tiene tarjeta de resultados; se mantiene para propuestas y
+  errores.
 
 ## 6. Animaciones
 

@@ -1,5 +1,5 @@
 // Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
 import { apiNotificaciones } from '../api/notificaciones';
@@ -53,10 +53,11 @@ const ACCION_PRIMARIA =
   'inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-ink px-3 text-[12px] font-medium text-paper transition hover:bg-[#23211f] active:scale-[.98]';
 
 // Devuelve los estados a los que se puede pasar desde el estado actual.
-// El cierre ocurre al mover la solicitud a "Informe enviado".
-function siguientes(estado: EstadoSolicitud): EstadoSolicitud[] {
+// Volver a Pendiente solo es seguro antes de mover la etapa; después el
+// retroceso se hace desde Planner y queda reservado a administración.
+function siguientes(estado: EstadoSolicitud, etapaPlanner: Solicitud['etapaPlanner']): EstadoSolicitud[] {
   if (estado === 'Pendiente') return ['En proceso'];
-  if (estado === 'En proceso') return ['Pendiente'];
+  if (estado === 'En proceso' && etapaPlanner === 'Evaluación Recibida') return ['Pendiente'];
   return [];
 }
 
@@ -353,9 +354,10 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const [actualizado, setActualizado] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [confirmacionGuardada, setConfirmacionGuardada] = useState(false);
+  const enCurso = useRef(false);
 
   const paso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
-  const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado) : [];
+  const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado, s.etapaPlanner) : [];
   const puedeConfirmar = puede(rol, 'agendarEntrevista');
   const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
   const enlaceGoogle = enlaceGoogleCalendar(
@@ -377,6 +379,9 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   }
 
   async function cambiar(estado: EstadoSolicitud) {
+    // Un doble clic no debe enviar dos transiciones seguidas.
+    if (enCurso.current) return;
+    enCurso.current = true;
     setGuardando(true);
     setError(null);
     setActualizado(false);
@@ -386,6 +391,7 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
     } catch (e) {
       setError(mensajeError(e));
     } finally {
+      enCurso.current = false;
       setGuardando(false);
     }
   }

@@ -10,7 +10,7 @@ Salmi interno está disponible para los cuatro roles. El catálogo se filtra en 
 |---|---|---|
 | Administrador | Completo | Las 22 herramientas. |
 | Analista | Reclutamiento, postulaciones, candidatos y solicitudes | Las 22 menos `cambiar_estado`. |
-| Evaluador | Solo sus solicitudes asignadas | 9: `buscar_persona`, `ver_ficha`, `listar_solicitudes`, `ver_carpeta`, `ver_correos`, `ver_planner`, `ver_estadisticas`, `cambiar_estado`, `mover_planner`. Sin postulaciones, asignación, entrevistas ni informes. |
+| Evaluador | Solo sus solicitudes asignadas | 10: `buscar_persona`, `ver_ficha`, `listar_solicitudes`, `ver_carpeta`, `ver_correos`, `ver_planner`, `ver_estadisticas`, `cambiar_estado`, `mover_planner`, `agendar_entrevista`. Sin postulaciones, asignación ni informes. |
 | Jefatura | Lectura y seguimiento | 4: `buscar_persona`, `ver_ficha`, `listar_solicitudes`, `ver_estadisticas`. Sin carpeta, correos, Planner ni escrituras. |
 
 El backend no confía en el catálogo del prompt: revalida rol, argumentos y pertenencia en cada herramienta y en cada confirmación.
@@ -101,7 +101,7 @@ Reglas:
 ```http
 GET  /api/asistente/identidad
 GET  /api/asistente/conversaciones
-POST /api/asistente/conversaciones          { tipo: "general" | "postulaciones" | ... }
+POST /api/asistente/conversaciones          { tipo: "general" | ... }  // "postulaciones" queda solo para hilos antiguos
 PATCH /api/asistente/conversaciones/:id/contexto
 POST /api/asistente/conversaciones/:id/mensajes
 POST /api/asistente/conversaciones/:id/acciones/:accionId/confirmar

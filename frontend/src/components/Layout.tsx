@@ -70,9 +70,11 @@ export function Layout({ children }: { children: ReactNode }) {
     .filter((seccion) => seccion.items.length > 0);
   // En las pantallas de alta no se repite el acceso a crear.
   const enCreacion = /(^|\/)(nueva|nuevo)$/.test(pathname);
+  const enAsistente = pathname === '/asistente';
 
   return (
-    <div className="flex h-screen overflow-hidden bg-surface text-ink">
+    <div className="h-[100dvh] w-full overflow-hidden bg-surface">
+      <div className="dashboard-zoom flex h-full w-full overflow-hidden bg-surface text-ink">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-[13px] focus:font-medium focus:text-paper"
@@ -80,7 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Saltar al Contenido
       </a>
 
-      <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-screen">
+      <aside className="hidden md:flex w-60 bg-paper border-r border-line flex-col flex-shrink-0 sticky top-0 h-full">
         <div className="px-4 pt-5 pb-3 border-b border-line">
           <Link to="/panel" className="inline-flex items-center" aria-label="AquaChile, ir al panel">
             <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-6 w-auto brightness-0" />
@@ -186,8 +188,11 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <main id="contenido" className="w-full max-w-[1440px] p-4 md:p-8">
+        <div className={`min-h-0 flex-1 overflow-y-auto ${enAsistente ? 'flex flex-col' : ''}`}>
+          <main
+            id="contenido"
+            className={`w-full max-w-[1440px] p-4 md:p-8 ${enAsistente ? 'flex min-h-0 flex-1 flex-col' : ''}`}
+          >
             {children}
           </main>
         </div>
@@ -205,6 +210,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <span className="hidden md:inline">Salmi</span>
         </button>
       )}
+      </div>
     </div>
   );
 }

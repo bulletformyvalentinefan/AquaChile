@@ -28,6 +28,38 @@ describe('transiciones de solicitudes', () => {
     expect(repos.datos[0].estado).toBe('Pendiente');
   });
 
+  it('tolera un reintento al mismo estado', async () => {
+    const s = solicitud({ estado: 'Pendiente' });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/estado`).set(como(ADMIN)).send({ estado: 'Pendiente' });
+    expect(r.status).toBe(200);
+    expect(repos.datos[0].estado).toBe('Pendiente');
+  });
+
+  it('no vuelve a Pendiente una solicitud que ya avanzó de etapa', async () => {
+    const s = solicitud({ estado: 'En proceso', etapaPlanner: 'Entrevista Realizada', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/estado`).set(como(EVALUADORA)).send({ estado: 'Pendiente' });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toContain('avanzó');
+    expect(repos.datos[0].estado).toBe('En proceso');
+  });
+
+  it('el evaluador puede mover a Entrevista Agendada', async () => {
+    const s = solicitud({ estado: 'En proceso', etapaPlanner: 'Evaluación Recibida', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos))
+      .patch(`/api/solicitudes/${s.id}/planner`)
+      .set(como(EVALUADORA))
+      .send({ etapa: 'Entrevista Agendada', fechaEntrevista: '2026-12-10' });
+    expect(r.status).toBe(200);
+    expect(repos.datos[0]).toMatchObject({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2026-12-10',
+    });
+  });
+
   it('guarda el evento del organizador en Google Calendar', async () => {
     const s = solicitud({ responsableId: EVALUADORA.id });
     const repos = reposEnMemoria([s]);

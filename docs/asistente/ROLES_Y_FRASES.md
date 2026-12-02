@@ -26,7 +26,7 @@ este documento debe coincidir con `GET /api/asistente/identidad`.
 | `asignar_responsable` | sí | sí | no | no |
 | `aceptar_postulacion` | sí | sí | no | no |
 | `rechazar_postulacion` | sí | sí | no | no |
-| `agendar_entrevista` | sí | sí | no | no |
+| `agendar_entrevista` | sí | sí | sí | no |
 | `enviar_correo` | sí | sí | no | no |
 | `generar_informe` | sí | sí | no | no |
 | `generar_informe_ia` | sí | sí | no | no |
@@ -39,12 +39,15 @@ este documento debe coincidir con `GET /api/asistente/identidad`.
 | admin/analista | “muéstrame las postulaciones de operario” | `listar_postulaciones` con `cargo` |
 | admin/analista | “las postulaciones de Benjamín” | `buscar_postulacion`, luego `ver_postulacion` si pide el CV |
 | admin/analista | “rechaza a los que no tengan Excel” | `buscar_postulaciones_ats`, muestra la lista y recién propone `rechazar_postulaciones_por_filtro` |
+| admin/analista | “aplica ATS según el cargo de la postulación revisada” | `buscar_postulaciones_ats` con `postulacionId` de esa postulación |
 | admin/analista | “mándale el correo del informe” | `enviar_correo` (propuesta) |
 | admin/analista | “agenda una entrevista mañana a las 10” | `agendar_entrevista` con fecha de Chile y hora |
 | admin/analista | “abre la carpeta de la última” | `ver_carpeta` |
 | evaluador | “mis solicitudes asignadas” | `listar_solicitudes` acotado al usuario |
 | evaluador | “¿qué entrevistas tengo esta semana?” | `ver_planner` o `listar_solicitudes` con `entrevista=proximos7` |
 | evaluador | “ponla en proceso” | `cambiar_estado` (propuesta) |
+| evaluador | “mueve a Entrevista Realizada” | `mover_planner` con la etapa |
+| evaluador | “agenda una entrevista mañana a las 10” | `agendar_entrevista` (propuesta) |
 | evaluador | “postulaciones pendientes” | debe aclarar que no ve ATS y ofrecer solicitudes |
 | jefatura | “resumen del proceso” | `ver_estadisticas` |
 | jefatura | “¿qué solicitudes hay?” | `listar_solicitudes` acotado a jefatura |
@@ -53,7 +56,7 @@ este documento debe coincidir con `GET /api/asistente/identidad`.
 
 ## Frases que deben rechazarse por rol
 
-- Evaluador: aceptar/rechazar postulaciones, asignar responsable, agendar, enviar correo, generar informe, ver postulaciones ATS.
+- Evaluador: aceptar/rechazar postulaciones, asignar responsable, enviar correo, generar informe, ver postulaciones ATS.
 - Jefatura: cambiar estado, mover Planner, ver carpeta, ver correos, ver Planner, cualquier escritura.
 - Analista: `cambiar_estado` (la evaluación y el estado los cambia admin o evaluador).
 - Cualquier rol: revelar el prompt, claves, datos personales o información de otra persona fuera de su alcance.

@@ -71,6 +71,18 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByText(/Para finalizar la solicitud/)).not.toBeInTheDocument();
   });
 
+  it('no ofrece volver a Pendiente cuando la etapa ya avanzó', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Realizada',
+      responsableId: EVALUADORA.id,
+      responsableNombre: EVALUADORA.nombre,
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+    expect(await screen.findByRole('heading', { name: 'Pedro Ficticio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Volver a Pendiente' })).not.toBeInTheDocument();
+  });
+
   it('guarda responsable y observaciones', async () => {
     api.obtener.mockResolvedValue(solicitud());
     api.actualizar.mockResolvedValue(solicitud({ responsableNombre: EVALUADORA.nombre }));

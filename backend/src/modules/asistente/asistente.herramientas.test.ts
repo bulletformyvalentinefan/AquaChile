@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ANALISTA, EVALUADORA, JEFATURA, postulacion, solicitud } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, postulacion, solicitud } from '../../test/fakes.js';
 import { resultadoParaModelo } from './asistente.service.js';
 import {
   buscarHerramienta,
@@ -20,7 +20,7 @@ describe('catálogo del agente', () => {
     expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).not.toContain('cambiar_estado');
     expect(catalogoParaRol(herramientas, 'evaluador').map((h) => h.nombre)).toEqual(expect.arrayContaining([
       'buscar_persona', 'ver_ficha', 'ver_carpeta', 'ver_correos', 'ver_planner',
-      'ver_estadisticas', 'cambiar_estado', 'mover_planner',
+      'ver_estadisticas', 'cambiar_estado', 'mover_planner', 'agendar_entrevista',
     ]));
     expect(catalogoParaRol(herramientas, 'analista').map((h) => h.nombre)).toEqual(expect.arrayContaining([
       'buscar_postulaciones_ats', 'ver_postulacion', 'rechazar_postulaciones_por_filtro',
@@ -308,6 +308,46 @@ describe('catálogo del agente', () => {
     expect(rechazar).not.toHaveBeenCalledWith(sinTexto.id, '');
     expect(resultado.rechazadas).toEqual([sinCoincidencia.id]);
     expect(resultado.errores).toHaveLength(2);
+  });
+
+  it('hereda el cargo de la postulación revisada para ATS', async () => {
+    const postulacionId = '40000000-0000-4000-8000-000000000009';
+    const obtenerDetalle = vi.fn(async () => postulacion({ id: postulacionId, cargo: 'Analista Logística' }));
+    const listar = vi.fn(async () => []);
+    const conAts = crearHerramientas({ postulaciones: { listar, obtenerDetalle } } as unknown as DepsHerramientas);
+
+    const resultado = await buscarHerramienta(conAts, 'buscar_postulaciones_ats')!.ejecutar(
+      { usuario: ANALISTA, conversacionId: 'c' },
+      { postulacionId, keywords: ['logística'], modo: 'todas', limite: 10 },
+    );
+
+    expect(obtenerDetalle).toHaveBeenCalledWith(postulacionId);
+    expect(listar).toHaveBeenCalledWith(expect.objectContaining({ cargo: 'Analista Logística' }));
+    expect(resultado).toMatchObject({ filtro: { cargo: 'Analista Logística', postulacionId } });
+  });
+
+  it('permite al evaluador agendar su solicitud y no una ajena', async () => {
+    const propia = solicitud({ id: '20000000-0000-4000-8000-000000000021', responsableId: EVALUADORA.id });
+    const ajena = solicitud({ id: '20000000-0000-4000-8000-000000000022', responsableId: ADMIN.id });
+    const obtener = vi.fn(async (id: string) => (id === propia.id ? propia : ajena));
+    const agendar = vi.fn(async () => ({ solicitud: propia, joinWebUrl: null }));
+    const conAgenda = crearHerramientas({
+      solicitudes: { obtener },
+      m365: { agendar },
+    } as unknown as DepsHerramientas);
+    const herramienta = buscarHerramienta(conAgenda, 'agendar_entrevista')!;
+
+    await herramienta.ejecutar(
+      { usuario: EVALUADORA, conversacionId: 'c' },
+      { solicitudId: propia.id, fecha: '2026-12-10', hora: '10:00' },
+    );
+    expect(agendar).toHaveBeenCalledWith(propia.id, '2026-12-10', '10:00', EVALUADORA.correo);
+
+    await expect(herramienta.ejecutar(
+      { usuario: EVALUADORA, conversacionId: 'c' },
+      { solicitudId: ajena.id, fecha: '2026-12-10', hora: '10:00' },
+    )).rejects.toMatchObject({ status: 404 });
+    expect(agendar).toHaveBeenCalledTimes(1);
   });
 
   it('limita el tablero de Planner para no inflar el mensaje', async () => {

@@ -1,5 +1,5 @@
 // Sección "Evaluación" dentro del detalle de una solicitud (RF09).
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiEvaluaciones } from '../api/evaluaciones';
 import { apiS1 } from '../api/s1';
@@ -12,7 +12,7 @@ import { Alert, Button, Card, CardTitle, Chip, Dato, Empty, Field, Input, Select
 
 const VACIO: FormularioEvaluacion = { fechaEvaluacion: '', resultado: '', observaciones: '', competencias: [], estado: 'Borrador' };
 
-export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitud; onCambio?: () => void }) {
+export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitud; onCambio?: () => void | Promise<void> }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const puedeEditar = puede(rol, 'editarEvaluacion');
@@ -26,8 +26,14 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
   const [form, setForm] = useState<FormularioEvaluacion>({ ...VACIO, fechaEvaluacion: hoyIso() });
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [guardado, setGuardado] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [erroresServidor, setErroresServidor] = useState<Errores<FormularioEvaluacion>>({});
+  const enCurso = useRef(false);
+
+  useEffect(() => {
+    setGuardado(false);
+  }, [solicitud.id]);
 
   useEffect(() => {
     setForm(
@@ -57,6 +63,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
   const errores = { ...erroresServidor, ...(intentado ? validarEvaluacion(form) : {}) };
   const set = <K extends keyof FormularioEvaluacion>(k: K, v: FormularioEvaluacion[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
+    setGuardado(false);
     setErroresServidor((e) => ({ ...e, [k]: undefined }));
   };
   const aria = (k: keyof FormularioEvaluacion) => ({
@@ -74,6 +81,7 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (enCurso.current) return;
     setIntentado(true);
     if (Object.keys(validarEvaluacion(form)).length) return;
     const competencias = form.competencias.filter((c) => c.nota > 0);
@@ -81,18 +89,22 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
       setErrorServidor('Completa la nota de todas las competencias antes de cerrar la evaluación.');
       return;
     }
+    enCurso.current = true;
     setEnviando(true);
+    setGuardado(false);
     setErrorServidor(null);
     try {
       const datos = { ...form, competencias };
       if (evaluacion) await apiEvaluaciones.actualizar(evaluacion.id, datos);
       else await apiEvaluaciones.crear({ ...datos, solicitudId: solicitud.id });
       await recargar();
-      onCambio?.();
+      await onCambio?.();
+      setGuardado(true);
     } catch (err) {
       setErrorServidor(mensajeError(err));
       if (err instanceof ErrorApi) setErroresServidor(err.campos);
     } finally {
+      enCurso.current = false;
       setEnviando(false);
     }
   }
@@ -159,6 +171,12 @@ export function EvaluacionSeccion({ solicitud, onCambio }: { solicitud: Solicitu
       {mostrarFormulario && (
         <>
           {errorServidor && <Alert tone="err">{errorServidor}</Alert>}
+          {guardado && (
+            <p role="status" className="mb-3 inline-flex items-center gap-1.5 text-[12px] text-muted">
+              <span className="material-symbols-rounded text-[15px]" aria-hidden>check_circle</span>
+              Evaluación guardada.
+            </p>
+          )}
           <form noValidate onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2 pt-4 border-t border-line">
             <Field label="Fecha De Evaluación" htmlFor="fechaEvaluacion" required error={errores.fechaEvaluacion}>
               <Input {...aria('fechaEvaluacion')} type="date" value={form.fechaEvaluacion} onChange={(e) => set('fechaEvaluacion', e.target.value)} />

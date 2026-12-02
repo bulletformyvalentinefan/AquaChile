@@ -374,23 +374,29 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'buscar_postulaciones_ats',
-      descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Devuelve coincidencias y un extracto, no el CV completo. Para leer el CV de una persona usa ver_postulacion. No rechaza ni cambia estados.',
-      argumentos: '{"cargo"?: string, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "limite"?: number}',
+      descripcion: 'Filtra postulaciones por cargo y palabras clave del CV. Si el filtro es "según el cargo de postular", pasa postulacionId de la postulación revisada y el servidor toma su cargo; no uses por defecto el cargo de la ficha activa. Devuelve coincidencias y un extracto, no el CV completo. Para leer el CV de una persona usa ver_postulacion. No rechaza ni cambia estados.',
+      argumentos: '{"cargo"?: string, "postulacionId"?: uuid, "keywords": string[], "modo"?: "todas" | "alguna" | "excluir", "limite"?: number}',
       esquema: z.object({
         cargo: z.string().trim().max(120).optional(),
+        postulacionId: z.uuid().optional(),
         keywords: z.array(z.string().trim().min(1).max(120)).min(1).max(20),
         modo: z.enum(['todas', 'alguna', 'excluir']).default('todas'),
         limite: z.coerce.number().int().min(1).max(50).default(50),
       }).strict(),
       roles: ROLES_GESTION,
       requiereConfirmacion: false,
-      resumir: (a) => `Buscar CVs de ${a.cargo ? `"${String(a.cargo)}"` : 'postulaciones'} con ${(a.keywords as string[]).join(', ')}`,
+      resumir: (a) => `Buscar CVs ${a.cargo ? `de "${String(a.cargo)}"` : a.postulacionId ? 'de la postulación revisada' : 'de postulaciones'} con ${(a.keywords as string[]).join(', ')}`,
       ejecutar: async (_ctx, args) => {
         const limite = Number(args.limite ?? 50);
         const modo = args.modo as 'todas' | 'alguna' | 'excluir';
+        // La postulación revisada manda sobre el cargo de la ficha activa.
+        const anclada = args.postulacionId
+          ? await deps.postulaciones.obtenerDetalle(String(args.postulacionId))
+          : null;
+        const cargo = anclada?.cargo ?? (typeof args.cargo === 'string' ? args.cargo : undefined);
         const lista = await deps.postulaciones.listar({
           estado: 'Pendiente',
-          ...(typeof args.cargo === 'string' ? { cargo: args.cargo } : {}),
+          ...(cargo ? { cargo } : {}),
           keywords: args.keywords as string[],
           modo,
           // Para la revisión ATS se necesitan ambos lados: coincidentes y no coincidentes.
@@ -407,7 +413,12 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
         const coincidentes = conTexto.filter((p) => !noCoincide(p));
         const muestra = (items: typeof lista) => items.slice(0, 8).map(compactPostulacionAts);
         return {
-          filtro: { cargo: args.cargo ?? null, keywords: args.keywords, modo },
+          filtro: {
+            cargo: cargo ?? null,
+            postulacionId: args.postulacionId ?? null,
+            keywords: args.keywords,
+            modo,
+          },
           totalAnalizados: lista.length,
           posiblementeHayMas: lista.length === limite,
           coincidentes: { total: coincidentes.length, muestra: muestra(coincidentes) },
@@ -587,7 +598,7 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'mover_planner',
-      descripcion: 'Mueve una tarjeta de Planner a otra etapa del proceso.',
+      descripcion: 'Mueve una tarjeta de Planner a otra etapa del proceso. No crea la reunión de Teams; para agendar con hora usa agendar_entrevista.',
       argumentos: '{"solicitudId": uuid, "etapa": string, "fechaEntrevista"?: "YYYY-MM-DD"}',
       esquema: z.object({
         solicitudId: z.uuid(),
@@ -662,17 +673,18 @@ export function crearHerramientas(deps: DepsHerramientas): DefinicionHerramienta
 
     {
       nombre: 'agendar_entrevista',
-      descripcion: 'Agenda una entrevista de Teams y envía la invitación al candidato.',
+      descripcion: 'Agenda una entrevista de Teams y envía la invitación al candidato. El evaluador solo puede agendar sus solicitudes asignadas.',
       argumentos: '{"solicitudId": uuid, "fecha": "YYYY-MM-DD", "hora": "HH:mm"}',
       esquema: z.object({
         solicitudId: z.uuid(),
         fecha: z.iso.date(),
         hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       }).strict(),
-      roles: ROLES_GESTION,
+      roles: ROLES_EVALUACION,
       requiereConfirmacion: true,
       resumir: (a) => `Agendar entrevista de la solicitud ${String(a.solicitudId)} para ${String(a.fecha)} ${String(a.hora)}`,
       ejecutar: async (ctx, args) => {
+        await exigirSolicitud(ctx, String(args.solicitudId));
         const r = await deps.m365.agendar(
           String(args.solicitudId),
           String(args.fecha),

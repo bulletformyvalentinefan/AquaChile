@@ -96,6 +96,8 @@ describe('delimitadores del perfil', () => {
     expect(sistema).toMatch(/DSML/);
     expect(sistema).toMatch(/"solicitud" es el proceso/i);
     expect(sistema).toMatch(/analista no puede asignarse a sí mismo/i);
+    expect(sistema).toMatch(/última postulación revisada/i);
+    expect(sistema).toMatch(/agendar_entrevista/);
     expect(mensajes.some((m) => /FECHA ACTUAL \(Chile\)/.test(m.content))).toBe(true);
     expect(mensajes.some((m) => m.content.startsWith('MAPA DE LA CONSOLA'))).toBe(true);
   });
