@@ -187,7 +187,16 @@ export function crearRepoMensajes(consultar: Consultar): RepoMensajes {
     async registrarEntrega(proveedorId, estado, evento) {
       await consultar(
         `update public.mensajes
-            set entrega_estado = $2, entrega_en = now(),
+            set entrega_estado = case
+                  when $2 in ('entregado','abierto','rebotado','invalido','queja','bloqueado','error') then $2
+                  when entrega_estado in ('entregado','abierto','rebotado','invalido','queja','bloqueado','error') then entrega_estado
+                  else $2
+                end,
+                entrega_en = case
+                  when $2 in ('entregado','abierto','rebotado','invalido','queja','bloqueado','error') then now()
+                  when entrega_estado in ('entregado','abierto','rebotado','invalido','queja','bloqueado','error') then entrega_en
+                  else now()
+                end,
                 eventos = eventos || $3::jsonb,
                 ultimo_error = case
                   when $2 = 'error' then coalesce($3::jsonb->0->>'reason', 'Error de entrega')

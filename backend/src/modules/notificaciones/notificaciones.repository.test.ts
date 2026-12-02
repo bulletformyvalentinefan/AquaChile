@@ -18,4 +18,14 @@ describe('repo de mensajes', () => {
     expect(params[1]).toBe('error');
     expect(JSON.parse(String(params[2]))[0].reason).toContain('disabled');
   });
+
+  it('no degrada una entrega confirmada si después llega un evento anterior', async () => {
+    const consultar = vi.fn(async () => []);
+    const repo = crearRepoMensajes(consultar as unknown as Consultar);
+
+    await repo.registrarEntrega('abc@smtp-relay.mailin.fr', 'enviado', { event: 'request' });
+
+    const [sql] = consultar.mock.calls[0] as unknown as [string];
+    expect(sql).toContain("when entrega_estado in ('entregado','abierto','rebotado','invalido','queja','bloqueado','error') then entrega_estado");
+  });
 });
