@@ -91,6 +91,7 @@ bun --filter backend test
 bun --filter backend build
 node scripts/limpiar-sharepoint.mjs          # dry-run + manifiesto
 node scripts/crear-usuario.mjs --correo admin@empresa.cl --nombre "Admin" --rol admin
+node scripts/limpiar-demo.mjs                # dry-run de limpieza de datos demo
 node scripts/backfill-cv-texto.ts            # rellena cv_texto desde SharePoint
 ```
 

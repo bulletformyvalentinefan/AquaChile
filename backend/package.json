@@ -11,6 +11,7 @@
     "start": "node dist/server.js",
     "build": "tsc",
     "usuario:crear": "node scripts/crear-usuario.mjs",
+    "demo:limpiar": "node scripts/limpiar-demo.mjs",
     "backfill:texto": "tsx scripts/backfill-cv-texto.ts",
     "limpiar:sharepoint": "node scripts/limpiar-sharepoint.mjs",
     "test": "vitest run",
