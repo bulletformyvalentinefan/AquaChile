@@ -121,7 +121,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
           return callback(null, false);
         },
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'x-usuario-id', 'x-nombre-archivo', 'x-mime'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'x-usuario-id', 'x-nombre-archivo', 'x-mime'],
         maxAge: 86400,
       }),
     );

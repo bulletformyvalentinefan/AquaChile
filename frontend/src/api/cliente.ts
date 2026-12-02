@@ -1,5 +1,5 @@
 // Cliente HTTP hacia el backend. Todas las llamadas de la app pasan por aquí.
-import { leerSesion } from '../lib/sesion';
+import { leerToken } from '../lib/sesion';
 
 // En producción el frontend y la API comparten dominio, así que las rutas son
 // relativas (`/api/...`). En desarrollo Vite redirige `/api` al backend local.
@@ -19,8 +19,8 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
   let res: Response;
   const headers = new Headers(opciones.headers);
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const sesion = leerSesion();
-  if (sesion) headers.set('x-usuario-id', sesion.id);
+  const token = leerToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
   try {
     res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
   } catch {

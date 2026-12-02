@@ -35,7 +35,7 @@ const SOLICITUD = {
 
 describe('módulos de API', () => {
   it('arma las llamadas de candidatos, solicitudes y evaluaciones', async () => {
-    await apiAuth.login('a@demo.cl');
+    await apiAuth.login('a@demo.cl', 'demo1234');
     await apiCandidatos.listar('pedro', { limit: 5 });
     await apiCandidatos.obtener('c1');
     await apiCandidatos.crear(NUEVO);

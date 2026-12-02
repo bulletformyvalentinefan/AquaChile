@@ -1,6 +1,6 @@
 // Documentos de una solicitud: metadata, carga y descarga autenticada.
 import type { Documento, TipoDocumento } from '../lib/types';
-import { leerSesion } from '../lib/sesion';
+import { leerToken } from '../lib/sesion';
 import { API_URL, ErrorApi, pedir } from './cliente';
 
 export const apiDocumentos = {
@@ -26,8 +26,8 @@ export const apiDocumentos = {
       return;
     }
     const headers = new Headers();
-    const sesion = leerSesion();
-    if (sesion) headers.set('x-usuario-id', sesion.id);
+    const token = leerToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
     const res = await fetch(`${API_URL}/api/documentos/${documento.id}/download`, { headers });
     if (!res.ok) throw new ErrorApi(res.status, `Error ${res.status}`);
     const blob = await res.blob();

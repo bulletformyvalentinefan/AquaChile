@@ -58,6 +58,8 @@ const esquema = z.object({
   MAIL_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(10000),
   // Cloudflare Turnstile en el formulario público de postulación.
   TURNSTILE_SECRET_KEY: z.string().trim().default(''),
+  // Firma de la sesión interna. Obligatoria en producción.
+  SESSION_SECRET: z.string().trim().default(''),
   GRAPH_WEBHOOK_URL: z.preprocess(
     (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
     z.string().trim().url({ error: 'GRAPH_WEBHOOK_URL debe ser una URL' }).optional(),
@@ -91,6 +93,10 @@ if (esProduccion && entorno.ASISTENTE_URL && !entorno.ASISTENTE_INTERNAL_TOKEN) 
 
 if (esProduccion && (!entorno.AZURE_TENANT_ID || !entorno.AZURE_CLIENT_ID || !entorno.AZURE_CLIENT_SECRET)) {
   throw new Error('Faltan credenciales de Microsoft Graph (AZURE_TENANT_ID, AZURE_CLIENT_ID y AZURE_CLIENT_SECRET) en producción.');
+}
+
+if (esProduccion && !entorno.SESSION_SECRET) {
+  throw new Error('Falta SESSION_SECRET: es obligatoria para firmar las sesiones en producción.');
 }
 
 function leerOrigenes(valor: string): string[] {
@@ -149,5 +155,6 @@ export const config = {
   brevoWebhookToken: entorno.BREVO_WEBHOOK_TOKEN,
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
   turnstileSecret: entorno.TURNSTILE_SECRET_KEY,
+  sessionSecret: entorno.SESSION_SECRET,
   appUrl: corsOrigenes[0] ?? '',
 };

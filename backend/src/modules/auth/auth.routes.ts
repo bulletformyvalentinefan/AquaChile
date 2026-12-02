@@ -1,8 +1,10 @@
-// Endpoints de /api/auth (RF01: ingreso simple con usuarios ficticios).
+// Endpoints de /api/auth: acceso con correo y contraseña.
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../../errores.js';
 import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
+import { verificarPassword } from './password.js';
+import { firmarToken } from './sesion.js';
 
 const loginSchema = z.object({
   correo: z
@@ -10,17 +12,20 @@ const loginSchema = z.object({
     .trim()
     .toLowerCase()
     .pipe(z.email({ error: 'Ingresa un correo válido' })),
+  password: z.string().min(1, { error: 'Ingresa tu contraseña' }),
 });
 
 export function rutasAuth(usuarios: RepoUsuarios): Router {
   const r = Router();
 
-  // Login simulado: el correo identifica a un usuario ficticio y su rol.
   r.post('/login', async (req, res) => {
-    const { correo } = loginSchema.parse(req.body);
-    const usuario = await usuarios.obtenerPorCorreo(correo);
-    if (!usuario) throw new HttpError(401, 'No existe un usuario con ese correo');
-    res.json(usuario);
+    const { correo, password } = loginSchema.parse(req.body);
+    const credenciales = await usuarios.obtenerCredencialesPorCorreo(correo);
+    if (!credenciales || !(await verificarPassword(password, credenciales.passwordHash))) {
+      throw new HttpError(401, 'Correo o contraseña incorrectos');
+    }
+    const { passwordHash: _passwordHash, ...usuario } = credenciales;
+    res.json({ usuario, token: firmarToken(usuario.id) });
   });
 
   return r;

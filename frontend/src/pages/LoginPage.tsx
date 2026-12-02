@@ -2,39 +2,29 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Select } from '../components/ui';
+import { Alert, Button, Card, Field, Input } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 
-const USUARIOS = [
-  { nombre: 'Administrador', correo: 'admin@demo.cl', rol: 'admin' },
-  { nombre: 'Ana Morales', correo: 'analista@demo.cl', rol: 'analista' },
-  { nombre: 'Elena Rojas', correo: 'evaluador@demo.cl', rol: 'evaluador' },
-  { nombre: 'Ernesto Salinas', correo: 'evaluador2@demo.cl', rol: 'evaluador' },
-  { nombre: 'Camila Fuentes', correo: 'evaluador3@demo.cl', rol: 'evaluador' },
-  { nombre: 'Rodrigo Paredes', correo: 'evaluador4@demo.cl', rol: 'evaluador' },
-  { nombre: 'Valentina Soto', correo: 'evaluador5@demo.cl', rol: 'evaluador' },
-  { nombre: 'Julia Herrera', correo: 'jefatura@demo.cl', rol: 'jefatura' },
-] as const;
-
-// Pantalla de acceso: el usuario elige una cuenta y el contexto guarda la sesión.
+// Pantalla de acceso: correo y contraseña; el backend devuelve un token firmado.
 export function LoginPage() {
   const { usuario, iniciarSesion } = useSesion();
   const location = useLocation();
   const desde = (location.state as { desde?: string } | null)?.desde;
   const destino = desde?.startsWith('/') ? desde : undefined;
-  const [correo, setCorreo] = useState<string>(USUARIOS[0].correo);
+  const [correo, setCorreo] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   if (usuario) return <Navigate to={destino ?? '/panel'} replace />;
 
-  // Inicia sesión con la cuenta elegida y muestra el error si falla.
+  // Inicia sesión con las credenciales y muestra el error si falla.
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setEnviando(true);
     try {
-      await iniciarSesion(correo, destino);
+      await iniciarSesion(correo.trim(), password, destino);
     } catch (err) {
       setError(mensajeError(err));
       setEnviando(false);
@@ -88,19 +78,28 @@ export function LoginPage() {
               <Card className="w-full border-[#dde3e8] shadow-[0_20px_60px_rgba(66,85,99,0.12)]">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">Reclutamiento y Selección</p>
                 <h1 className="mt-2 font-display text-[32px] font-bold leading-tight tracking-[-0.02em] text-brand-blue">Acceso Interno</h1>
-                <p className="mt-1 mb-5 text-[13px] text-brand-blue2">Selecciona tu cuenta para continuar.</p>
+                <p className="mt-1 mb-5 text-[13px] text-brand-blue2">Ingresa tus credenciales para continuar.</p>
 
                 {error && <Alert tone="err">{error}</Alert>}
 
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
-                  <Field label="Cuenta" htmlFor="correo" required>
-                    <Select id="correo" value={correo} onChange={(e) => setCorreo(e.target.value)}>
-                      {USUARIOS.map((u) => (
-                        <option key={u.correo} value={u.correo}>
-                          {u.nombre} · {u.rol}
-                        </option>
-                      ))}
-                    </Select>
+                  <Field label="Correo" htmlFor="correo" required>
+                    <Input
+                      id="correo"
+                      type="email"
+                      autoComplete="username"
+                      value={correo}
+                      onChange={(e) => setCorreo(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Contraseña" htmlFor="password" required>
+                    <Input
+                      id="password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
                   </Field>
                   <Button
                     type="submit"

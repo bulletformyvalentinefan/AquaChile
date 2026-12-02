@@ -4,6 +4,7 @@ import { ROLES } from './catalogos';
 import type { Usuario } from './types';
 
 export const CLAVE_SESION = 'aquachile.sesion';
+export const CLAVE_TOKEN = 'aquachile.token';
 
 function esUsuario(valor: unknown): valor is Usuario {
   if (!valor || typeof valor !== 'object') return false;
@@ -28,17 +29,27 @@ export function leerSesion(): Usuario | null {
   }
 }
 
-export function guardarSesion(usuario: Usuario): void {
+export function guardarSesion(usuario: Usuario, token?: string): void {
   try {
     localStorage.setItem(CLAVE_SESION, JSON.stringify(usuario));
+    if (token) localStorage.setItem(CLAVE_TOKEN, token);
   } catch {
     // Modo privado o almacenamiento bloqueado: la sesión sigue en memoria.
+  }
+}
+
+export function leerToken(): string | null {
+  try {
+    return localStorage.getItem(CLAVE_TOKEN);
+  } catch {
+    return null;
   }
 }
 
 export function borrarSesion(): void {
   try {
     localStorage.removeItem(CLAVE_SESION);
+    localStorage.removeItem(CLAVE_TOKEN);
   } catch {
     // Nada que limpiar si el almacenamiento no está disponible.
   }

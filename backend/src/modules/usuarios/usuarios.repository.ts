@@ -9,10 +9,15 @@ export interface Usuario {
   rol: Rol;
 }
 
+export interface UsuarioCredenciales extends Usuario {
+  passwordHash: string | null;
+}
+
 export interface RepoUsuarios {
   listar(rol?: Rol): Promise<Usuario[]>;
   obtener(id: string): Promise<Usuario | null>;
   obtenerPorCorreo(correo: string): Promise<Usuario | null>;
+  obtenerCredencialesPorCorreo(correo: string): Promise<UsuarioCredenciales | null>;
 }
 
 export function crearRepoUsuarios(consultar: Consultar): RepoUsuarios {
@@ -29,6 +34,14 @@ export function crearRepoUsuarios(consultar: Consultar): RepoUsuarios {
 
     async obtenerPorCorreo(correo) {
       const [fila] = await consultar<Usuario>('select id, nombre, correo, rol from usuarios where correo = $1', [correo]);
+      return fila ?? null;
+    },
+
+    async obtenerCredencialesPorCorreo(correo) {
+      const [fila] = await consultar<UsuarioCredenciales>(
+        'select id, nombre, correo, rol, password_hash as "passwordHash" from usuarios where correo = $1',
+        [correo],
+      );
       return fila ?? null;
     },
   };

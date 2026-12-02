@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CLAVE_SESION, borrarSesion, guardarSesion, leerSesion } from './sesion';
+import { CLAVE_SESION, borrarSesion, guardarSesion, leerSesion, leerToken } from './sesion';
 
 const USUARIO = { id: 'u1', nombre: 'Ana', correo: 'ana@demo.cl', rol: 'analista' as const };
 
 describe('sesión local', () => {
-  it('guarda, lee y borra una sesión válida', () => {
-    guardarSesion(USUARIO);
+  it('guarda, lee y borra la sesión y el token', () => {
+    guardarSesion(USUARIO, 'token-test');
     expect(leerSesion()).toEqual(USUARIO);
+    expect(leerToken()).toBe('token-test');
     borrarSesion();
     expect(leerSesion()).toBeNull();
+    expect(leerToken()).toBeNull();
   });
 
   it('ignora JSON inválido y usuarios incompletos', () => {

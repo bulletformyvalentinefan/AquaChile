@@ -32,9 +32,20 @@ describe('config del backend', () => {
     vi.stubEnv('AZURE_TENANT_ID', 'tenant');
     vi.stubEnv('AZURE_CLIENT_ID', 'client');
     vi.stubEnv('AZURE_CLIENT_SECRET', 'secret');
+    vi.stubEnv('SESSION_SECRET', 'firma');
 
     const { config } = await import('./config.js');
     expect(config.asistenteToken).toBe('secreto');
+  });
+
+  it('no arranca en producción sin SESSION_SECRET', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ASISTENTE_INTERNAL_TOKEN', 'secreto');
+    vi.stubEnv('AZURE_TENANT_ID', 'tenant');
+    vi.stubEnv('AZURE_CLIENT_ID', 'client');
+    vi.stubEnv('AZURE_CLIENT_SECRET', 'secret');
+
+    await expect(import('./config.js')).rejects.toThrow(/SESSION_SECRET/);
   });
 
   it.each(['1', '0.0.0.0/0'])('rechaza confianza por saltos o en toda la red: %s', async (valor) => {

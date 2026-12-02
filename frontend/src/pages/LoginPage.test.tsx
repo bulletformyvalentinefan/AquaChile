@@ -29,25 +29,31 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('LoginPage', () => {
   it('inicia sesión', async () => {
-    api.login.mockResolvedValue(ADMIN);
+    api.login.mockResolvedValue({ usuario: ADMIN, token: 'token-test' });
     renderLogin();
+    await userEvent.type(screen.getByLabelText(/Correo/), 'admin@demo.cl');
+    await userEvent.type(screen.getByLabelText(/Contraseña/), 'demo1234');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Panel')).toBeInTheDocument();
-    expect(api.login).toHaveBeenCalledWith('admin@demo.cl');
+    expect(api.login).toHaveBeenCalledWith('admin@demo.cl', 'demo1234');
   });
 
   it('vuelve a la ruta protegida después de iniciar sesión', async () => {
-    api.login.mockResolvedValue(ADMIN);
+    api.login.mockResolvedValue({ usuario: ADMIN, token: 'token-test' });
     renderLogin(undefined, '/solicitudes/s1?estado=En%20proceso');
+    await userEvent.type(screen.getByLabelText(/Correo/), 'admin@demo.cl');
+    await userEvent.type(screen.getByLabelText(/Contraseña/), 'demo1234');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Detalle abierto')).toBeInTheDocument();
   });
 
   it('muestra el error de acceso', async () => {
-    api.login.mockRejectedValue(new ErrorApi(401, 'No existe un usuario con ese correo'));
+    api.login.mockRejectedValue(new ErrorApi(401, 'Correo o contraseña incorrectos'));
     renderLogin();
+    await userEvent.type(screen.getByLabelText(/Correo/), 'admin@demo.cl');
+    await userEvent.type(screen.getByLabelText(/Contraseña/), 'incorrecta');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No existe un usuario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos');
   });
 
   it('redirige si ya hay sesión', () => {

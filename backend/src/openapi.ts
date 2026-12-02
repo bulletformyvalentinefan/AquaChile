@@ -164,10 +164,9 @@ export const openapi = {
     description: [
       'API del MVP de reclutamiento y evaluación psicolaboral.',
       '',
-      '**Sesión temporal:** las rutas internas usan la cabecera `x-usuario-id` con el UUID de un usuario ficticio.',
-      'El esquema `bearerAuth` queda declarado para la migración a JWT.',
+      '**Sesión:** las rutas internas usan `Authorization: Bearer <token>`; el token se obtiene en `/api/auth/login`.',
       '',
-      '**Datos:** solo sintéticos. No enviar CV ni antecedentes reales.',
+      '**Datos:** solo de postulantes que aceptaron el tratamiento de sus datos.',
     ].join('\n'),
   },
   servers: [
@@ -192,13 +191,13 @@ export const openapi = {
         type: 'apiKey',
         in: 'header',
         name: 'x-usuario-id',
-        description: 'UUID de un usuario ficticio del seed. Esquema temporal mientras se incorpora JWT.',
+        description: 'Atajo de desarrollo y tests. En producción solo se acepta Bearer.',
       },
       bearerAuth: {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Reservado para la autenticación JWT. Aún no habilitado.',
+        description: 'Token firmado que devuelve /api/auth/login. Válido 12 horas.',
       },
     },
     schemas: { Error: error, Requisicion: requisicion, Solicitud: solicitud, Candidato: candidato, Evaluacion: evaluacion, Postulacion: postulacion, Documento: documento },
@@ -226,15 +225,15 @@ export const openapi = {
     '/api/auth/login': {
       post: {
         tags: ['Autenticación'],
-        summary: 'Inicia sesión con un correo ficticio',
-        description: 'Esquema de validación: no hay contraseña ni JWT todavía.',
+        summary: 'Inicia sesión con correo y contraseña',
+        description: 'Devuelve el usuario y un token firmado de 12 horas.',
         operationId: 'login',
         requestBody: {
           required: true,
           content: {
             'application/json': {
-              schema: { type: 'object', required: ['correo'], properties: { correo: { type: 'string', format: 'email' } } },
-              example: { correo: 'analista@demo.cl' },
+              schema: { type: 'object', required: ['correo', 'password'], properties: { correo: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } } },
+              example: { correo: 'analista@empresa.cl', password: '••••••••' },
             },
           },
         },

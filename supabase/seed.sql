@@ -62,6 +62,12 @@ insert into public.usuarios (id, nombre, correo, rol) values
   ('00000000-0000-4000-8000-000000000007', 'Rodrigo Paredes',   'evaluador4@demo.cl', 'evaluador'),
   ('00000000-0000-4000-8000-000000000008', 'Valentina Soto',    'evaluador5@demo.cl', 'evaluador');
 
+-- Contraseña local para todos los usuarios demo: demo1234.
+-- Solo aplica al seed local; en producción se usa backend/scripts/crear-usuario.mjs.
+update public.usuarios
+   set password_hash = 'scrypt$WrUVRGKkJ3FpDy356nrl-A$mM57c0qqn4N6XLw3sP24k0L0ZKjXnEl-fxcK_5xFvj9Ypy0mEIX8hGVPMA1IPNgl0zchxrytxs1PsygARc2W9g'
+ where correo like '%@demo.cl';
+
 -- 2. Catálogos -------------------------------------------------------------
 insert into public.familias_cargo (nombre) values
   ('Operativo'),

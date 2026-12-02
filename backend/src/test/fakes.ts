@@ -552,6 +552,10 @@ export function reposEnMemoria(
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,
       obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,
+      obtenerCredencialesPorCorreo: async (correo) => {
+        const usuario = usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase());
+        return usuario ? { ...usuario, passwordHash: null } : null;
+      },
     },
     avisosDatos,
     preferenciasAvisos,
