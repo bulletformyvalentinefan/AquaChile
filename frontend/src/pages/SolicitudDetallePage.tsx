@@ -70,7 +70,7 @@ function siguientes(estado: EstadoSolicitud, etapaPlanner: Solicitud['etapaPlann
   return [];
 }
 
-type EstadoReunion = 'sin' | 'programada' | 'en_curso' | 'finalizada' | 'vencida';
+type EstadoReunion = 'sin' | 'programada' | 'en_curso' | 'finalizada' | 'vencida' | 'no_realizada';
 
 function ahoraChile(): { fecha: string; hora: string } {
   const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
@@ -102,6 +102,8 @@ function estadoReunion(s: Solicitud): EstadoReunion {
   // fin real que reporta Teams (o el horario ya transcurrido) lo hace.
   if (s.reunionFinEn) return 'finalizada';
   const ahora = ahoraChile();
+  // Si el proceso se cerró antes de la fecha, la reunión no se realizó.
+  if (s.resultadoProceso && s.fechaEntrevista > ahora.fecha) return 'no_realizada';
   const fin = sumarHora(s.fechaEntrevista, s.horaEntrevista, 60);
   if (ahora.fecha < s.fechaEntrevista) return 'programada';
   if (ahora.fecha === s.fechaEntrevista && ahora.hora < s.horaEntrevista) return 'programada';
@@ -113,6 +115,7 @@ function etiquetaTranscripcion(s: Solicitud, estado: EstadoReunion): string {
   if (s.transcriptStatus === 'disponible') return 'Disponible';
   if (s.transcriptStatus === 'sin_transcripcion') return 'No se generó';
   if (s.transcriptStatus === 'error') return 'Error; revisa la reunión';
+  if (estado === 'no_realizada') return 'No aplica; el proceso se cerró antes de la entrevista';
   if (estado === 'programada' || estado === 'en_curso') return 'Se procesará al terminar la reunión';
   return 'Pendiente; suele tardar entre 5 y 15 minutos';
 }
@@ -287,9 +290,10 @@ function EstadoEntrevista({ solicitud: s }: { solicitud: Solicitud }) {
     en_curso: 'En curso',
     finalizada: 'Finalizada',
     vencida: 'Sin reporte',
+    no_realizada: 'No realizada',
     sin: 'Sin entrevista',
   }[estado];
-  const tone = estado === 'en_curso' ? 'proceso' : estado === 'finalizada' ? 'exito' : estado === 'vencida' ? 'rechazo' : 'pendiente';
+  const tone = estado === 'en_curso' ? 'proceso' : estado === 'finalizada' ? 'exito' : estado === 'vencida' ? 'rechazo' : estado === 'no_realizada' ? 'neutral' : 'pendiente';
   const transcripcion = etiquetaTranscripcion(s, estado);
 
   return (
@@ -307,6 +311,11 @@ function EstadoEntrevista({ solicitud: s }: { solicitud: Solicitud }) {
       </dl>
       <div className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12px]">
         <p className="font-medium text-ink">Transcripción: {transcripcion}</p>
+        {estado === 'no_realizada' && (
+          <p className="mt-1 text-muted">
+            El proceso se cerró antes de la fecha de la entrevista; no se realizó.
+          </p>
+        )}
         {estado === 'vencida' && s.transcriptStatus === 'pendiente' && (
           <p className="mt-1 text-muted">
             La reunión ya pasó, pero todavía no hay reporte de asistencia. Revisa el estado en Teams.

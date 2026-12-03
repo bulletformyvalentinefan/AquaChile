@@ -109,6 +109,25 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByText('Finalizada')).not.toBeInTheDocument();
   });
 
+  it('marca la entrevista como no realizada si el proceso se cerró antes', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'Finalizada',
+      etapaPlanner: 'Informe enviado',
+      fechaEntrevista: '2999-12-01',
+      horaEntrevista: '10:00',
+      reunionInicioEn: null,
+      reunionFinEn: null,
+      resultadoProceso: 'Desistió',
+      motivoCierre: 'El candidato rechazó la entrevista',
+      confirmacion: 'rechazada',
+      responsableId: EVALUADORA.id,
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+
+    expect(await screen.findByText('No realizada')).toBeInTheDocument();
+    expect(screen.getByText(/no se realizó/i)).toBeInTheDocument();
+  });
+
   it('tolera una etapa guardada que el frontend no reconoce', async () => {
     api.obtener.mockResolvedValue(solicitud({
       etapaPlanner: 'Etapa vieja' as never,
