@@ -29,5 +29,9 @@ export function crearControladorPostulaciones(servicio: ServicioPostulaciones) {
     const { motivo } = rechazarPostulacionSchema.parse(req.body ?? {});
     res.json(await servicio.rechazar(leerId(req.params.id), motivo, res.locals.usuario as Usuario));
   };
-  return { crear, listar, aceptar, rechazar };
+  const eliminar: RequestHandler = async (req, res) => {
+    await servicio.eliminar(leerId(req.params.id));
+    res.status(204).end();
+  };
+  return { crear, listar, aceptar, rechazar, eliminar };
 }

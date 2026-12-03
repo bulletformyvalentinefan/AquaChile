@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../app.js';
-import { ANALISTA, EVALUADORA, JEFATURA, clienteM365Falso, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
+import { ADMIN, ANALISTA, EVALUADORA, JEFATURA, clienteM365Falso, como, postulacion, reposEnMemoria } from '../../test/fakes.js';
 
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
 const cv = { nombre: 'cv.pdf', base64: pdf.toString('base64') };
@@ -117,6 +117,21 @@ describe('postulaciones', () => {
     expect(r.status).toBe(400);
     expect(r.body.campos.correo).toBeDefined();
     expect(r.body.campos.consentimiento).toBeDefined();
+  });
+
+  it('solo el admin elimina una postulación y bloquea las ya aceptadas', async () => {
+    const repos = reposEnMemoria();
+    const p = postulacion();
+    repos.postulacionesDatos.push(p);
+    const app = crearApp(repos);
+
+    expect((await request(app).delete(`/api/postulaciones/${p.id}`).set(como(ANALISTA))).status).toBe(403);
+    expect((await request(app).delete(`/api/postulaciones/${p.id}`).set(como(ADMIN))).status).toBe(204);
+    expect(repos.postulacionesDatos).toHaveLength(0);
+
+    repos.postulacionesDatos.push(postulacion({ id: '40000000-0000-4000-8000-000000000099', solicitudId: 's1' }));
+    expect((await request(app).delete('/api/postulaciones/40000000-0000-4000-8000-000000000099').set(como(ADMIN))).status).toBe(409);
+    expect(repos.postulacionesDatos).toHaveLength(1);
   });
 
   it('permite el mismo correo en otro cargo y bloquea el cargo repetido', async () => {

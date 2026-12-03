@@ -20,4 +20,5 @@ export const apiCandidatos = {
   crear: (datos: NuevoCandidato) => pedir<Candidato>('/api/candidatos', { method: 'POST', body: JSON.stringify(aCuerpo(datos)) }),
   actualizar: (id: string, datos: NuevoCandidato) =>
     pedir<Candidato>(`/api/candidatos/${id}`, { method: 'PUT', body: JSON.stringify(aCuerpo(datos)) }),
+  eliminar: (id: string) => pedir<void>(`/api/candidatos/${id}`, { method: 'DELETE' }),
 };

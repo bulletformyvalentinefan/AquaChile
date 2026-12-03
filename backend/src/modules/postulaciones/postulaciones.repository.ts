@@ -13,6 +13,7 @@ export interface RepoPostulaciones {
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
   rechazarPorSolicitud(solicitudId: string, motivo: string): Promise<void>;
   vincularSolicitud(id: string, solicitudId: string): Promise<Postulacion | null>;
+  eliminar(id: string): Promise<boolean>;
 }
 
 const cargoNormalizado = (columna: string) =>
@@ -184,6 +185,14 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
           where solicitud_id = $1 and estado <> 'Rechazada'`,
         [solicitudId, motivo],
       );
+    },
+
+    async eliminar(id) {
+      const [fila] = await consultar<{ eliminado: boolean }>(
+        'select public.eliminar_postulacion($1) as eliminado',
+        [id],
+      );
+      return fila.eliminado;
     },
   };
   return repo;

@@ -32,5 +32,9 @@ export function crearControladorCandidatos(servicio: ServicioCandidatos) {
   const actualizar: RequestHandler = async (req, res) => {
     res.json(await servicio.actualizar(leerId(req.params.id), actualizarCandidatoSchema.parse(req.body)));
   };
-  return { listar, obtener, crear, actualizar };
+  const eliminar: RequestHandler = async (req, res) => {
+    await servicio.eliminar(leerId(req.params.id));
+    res.status(204).end();
+  };
+  return { listar, obtener, crear, actualizar, eliminar };
 }

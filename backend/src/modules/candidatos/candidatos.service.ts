@@ -43,6 +43,9 @@ export function crearServicioCandidatos(candidatos: RepoCandidatos) {
     obtener,
     crear,
     actualizar,
+    async eliminar(id: string) {
+      if (!(await candidatos.eliminar(id))) throw noEncontrado('Candidato');
+    },
   };
 }
 

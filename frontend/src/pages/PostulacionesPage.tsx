@@ -81,6 +81,7 @@ function Contenido() {
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [porAceptar, setPorAceptar] = useState<Postulacion | null>(null);
   const [porRechazar, setPorRechazar] = useState<Postulacion | null>(null);
+  const [porEliminar, setPorEliminar] = useState<Postulacion | null>(null);
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [enlaceCandidato, setEnlaceCandidato] = useState<string | null>(null);
   const [responsableId, setResponsableId] = useState('');
@@ -140,6 +141,24 @@ function Contenido() {
       setAviso('Enlace copiado al portapapeles.');
     } catch {
       setAviso('No se pudo copiar automáticamente. Selecciona el enlace manualmente.');
+    }
+  }
+
+  // Elimina una postulación del sistema y recarga el listado.
+  async function eliminar(id: string) {
+    setAccion(id);
+    setAviso(null);
+    setErrorAccion(null);
+    try {
+      await apiPostulaciones.eliminar(id);
+      setPorEliminar(null);
+      setAviso('Postulación eliminada del sistema.');
+      if (datos?.length === 1 && offset > 0) cambiarPagina(Math.max(0, offset - TAMANO_PAGINA));
+      else await recargar();
+    } catch (err) {
+      setErrorAccion(mensajeError(err));
+    } finally {
+      setAccion(null);
     }
   }
 
@@ -418,6 +437,9 @@ function Contenido() {
                   ) : (
                     <span className="text-[11px] text-muted">{p.estado}</span>
                   )}
+                  {puede(rol, 'eliminarPostulante') && !p.solicitudId && (
+                    <Button sm variant="danger" disabled={accion !== null} onClick={() => setPorEliminar(p)}>Eliminar</Button>
+                  )}
                 </div>
               </Card>
             ))}
@@ -567,6 +589,18 @@ function Contenido() {
                           )}
                         </div>
                       )}
+                      {puede(rol, 'eliminarPostulante') && !p.solicitudId && (
+                        <Button
+                          sm
+                          variant="danger"
+                          className="mt-1"
+                          disabled={accion !== null}
+                          title={`Eliminar a ${p.nombre} de la base`}
+                          onClick={() => setPorEliminar(p)}
+                        >
+                          Eliminar
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -704,6 +738,28 @@ function Contenido() {
               onClick={() => void ejecutar(porRechazar.id, false, undefined, motivoRechazo)}
             >
               {accion === porRechazar.id ? 'Rechazando…' : 'Rechazar postulación'}
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {porEliminar && (
+        <Modal
+          titulo={`Eliminar a ${porEliminar.nombre}`}
+          cerrar={() => setPorEliminar(null)}
+        >
+          <p className="text-[13px] leading-relaxed text-muted">
+            Se eliminarán la postulación, su CV y los enlaces de seguimiento del sistema.
+            Esta acción no se puede deshacer.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button sm variant="ghost" onClick={() => setPorEliminar(null)}>Cancelar</Button>
+            <Button
+              sm
+              variant="danger"
+              disabled={accion !== null}
+              onClick={() => void eliminar(porEliminar.id)}
+            >
+              {accion === porEliminar.id ? 'Eliminando…' : 'Eliminar postulación'}
             </Button>
           </div>
         </Modal>

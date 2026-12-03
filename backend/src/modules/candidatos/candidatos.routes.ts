@@ -11,5 +11,6 @@ export function rutasCandidatos(servicio: ServicioCandidatos): Router {
   r.get('/:id', exigirRol('admin', 'analista', 'evaluador', 'jefatura'), c.obtener);
   r.post('/', exigirRol('admin', 'analista'), c.crear);
   r.put('/:id', exigirRol('admin', 'analista'), c.actualizar);
+  r.delete('/:id', exigirRol('admin'), c.eliminar);
   return r;
 }

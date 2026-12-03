@@ -137,6 +137,14 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       return { codigo: codigoRef };
     },
 
+    async eliminar(id: string) {
+      const postulacion = await obtener(id);
+      if (postulacion.solicitudId) {
+        throw new HttpError(409, 'La postulación ya generó una solicitud; elimina al candidato desde su ficha');
+      }
+      await postulaciones.eliminar(id);
+    },
+
     listar: async (filtros: Partial<FiltrosPostulacion>) => {
       const lista = await postulaciones.listar(filtros.estado, filtros);
       const keywords = filtros.keywords ?? [];
