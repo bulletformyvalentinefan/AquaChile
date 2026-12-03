@@ -316,14 +316,20 @@ export function PostularPage() {
                 </Select>
               )}
             </Field>
-            <Field look="public" label="Tipo de cargo" htmlFor="familia" required error={errores.familia}>
-              <Select look="public" {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])} disabled={Boolean(requisicion)}>
-                <option value="">Selecciona…</option>
-                {FAMILIAS_CARGO.map((f) => (
-                  <option key={f}>{f}</option>
-                ))}
-              </Select>
-            </Field>
+            {(requisicion || vacante) ? (
+              <p className="self-end pb-2 text-[13px] text-bark">
+                Tipo de cargo: <span className="font-medium text-ink">{requisicion?.familia ?? vacante?.familia}</span>
+              </p>
+            ) : form.cargo ? (
+              <Field look="public" label="Categoría del cargo" htmlFor="familia" required error={errores.familia}>
+                <Select look="public" {...aria('familia')} value={form.familia} onChange={(e) => set('familia', e.target.value as NuevaPostulacion['familia'])}>
+                  <option value="">Selecciona…</option>
+                  {FAMILIAS_CARGO.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
             {vacante && (
               <p className="md:col-span-2 -mt-2 text-[12px] text-bark">
                 {vacante.area} · {vacante.ubicacion} · {vacante.jornada}

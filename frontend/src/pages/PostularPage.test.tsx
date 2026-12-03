@@ -57,7 +57,7 @@ describe('PostularPage', () => {
   it('preselecciona la vacante desde la URL', () => {
     renderEn(<PostularPage />, { ruta: '/postular?cargo=T%C3%A9cnico%20Mantenimiento%20Proceso' });
     expect(screen.getByLabelText(/Vacante de interés/)).toHaveValue('Técnico Mantenimiento Proceso');
-    expect(screen.getByLabelText(/Tipo de cargo/)).toHaveValue('Técnico B C');
+    expect(screen.getByText(/Tipo de cargo:/)).toHaveTextContent('Técnico B C');
   });
 
   it('bloquea el formulario si la vacante no existe', async () => {
