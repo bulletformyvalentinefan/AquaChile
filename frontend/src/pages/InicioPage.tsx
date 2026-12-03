@@ -1,4 +1,5 @@
 // Inicio / dashboard (RF10): qué necesita cada rol en esta sesión.
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiDashboard } from '../api/dashboard';
 import { apiPostulaciones } from '../api/postulaciones';
@@ -77,10 +78,10 @@ function Cargos({ cargos }: { cargos: { cargo: string; total: number }[] }) {
 }
 
 // Analista y admin: qué entró hoy y qué está trabado.
-function PanelOperacion({ panel, cargando }: { panel: Extract<PanelDashboard, { alcance: 'global' }> | null; cargando: boolean }) {
+function PanelOperacion({ panel, cargando, refresco }: { panel: Extract<PanelDashboard, { alcance: 'global' }> | null; cargando: boolean; refresco: number }) {
   const { datos, cargando: cargandoPosts, error, recargar } = useCarga(
     () => apiPostulaciones.listar('Pendiente', { limit: 5 }),
-    [],
+    [refresco],
   );
   if (cargando || !panel) return <Empty>Cargando…</Empty>;
   const i = panel.indicadores;
@@ -279,6 +280,7 @@ export function InicioPage() {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'analista';
   const { datos: panel, cargando, error, recargar } = useCarga(() => apiDashboard.obtener(), []);
+  const [refresco, setRefresco] = useState(0);
   const tarjetasPanel = tarjetas(panel, rol);
   const sinDatos = Boolean(error) || !panel;
   const valor = (n: number | undefined) => (sinDatos ? '—' : (n ?? '—'));
@@ -296,7 +298,7 @@ export function InicioPage() {
         title="Panel de control"
         subtitle={subtitulo}
         actions={
-          <Button variant="ghost" sm disabled={cargando} onClick={() => void recargar()}>
+          <Button variant="ghost" sm disabled={cargando} onClick={() => { setRefresco((n) => n + 1); void recargar(); }}>
             Actualizar
           </Button>
         }
@@ -335,7 +337,7 @@ export function InicioPage() {
         ) : rol === 'evaluador' ? (
           <PanelEvaluador panel={panel?.alcance === 'asignado' ? panel : null} cargando={cargando} />
         ) : (
-          <PanelOperacion panel={panel?.alcance === 'global' ? panel : null} cargando={cargando} />
+          <PanelOperacion panel={panel?.alcance === 'global' ? panel : null} cargando={cargando} refresco={refresco} />
         )
       )}
 

@@ -179,7 +179,7 @@ export function Chip({
   children: ReactNode;
   className?: string;
 }) {
-  const cierre = 'inline-flex items-center gap-1.5 rounded-full h-7 px-3 text-xs font-medium border whitespace-nowrap';
+  const cierre = 'inline-flex items-center gap-1.5 rounded-full h-7 px-3 text-xs font-medium border whitespace-nowrap transition-colors duration-200';
   if (look === 'public') {
     const t = solid ? 'bg-ink text-bone border-ink' : 'bg-transparent text-bark border-line';
     return <span className={`${cierre} ${t} ${className}`}>{children}</span>;

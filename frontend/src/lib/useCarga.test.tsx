@@ -66,3 +66,24 @@ it('mantiene los datos visibles mientras se recarga manualmente', async () => {
   expect(result.current.datos).toBe('datos');
   await act(async () => { await recarga; });
 });
+
+it('una actualización local invalida una recarga pendiente', async () => {
+  const pendiente = diferida();
+  const cargar = vi.fn().mockReturnValueOnce(pendiente.promise);
+  const { result } = renderHook(() => useCarga(cargar, []));
+
+  act(() => { result.current.setDatos('manual'); });
+  await act(async () => { pendiente.resolve('vieja'); });
+
+  expect(result.current.datos).toBe('manual');
+  expect(result.current.cargando).toBe(false);
+});
+
+it('recarga al volver a la ventana', async () => {
+  const cargar = vi.fn().mockResolvedValueOnce('inicial').mockResolvedValueOnce('actualizado');
+  const { result } = renderHook(() => useCarga(cargar, []));
+  await waitFor(() => expect(result.current.datos).toBe('inicial'));
+
+  act(() => { window.dispatchEvent(new Event('focus')); });
+  await waitFor(() => expect(result.current.datos).toBe('actualizado'));
+});

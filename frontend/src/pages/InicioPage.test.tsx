@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from '../api/cliente';
@@ -51,8 +51,16 @@ describe('InicioPage', () => {
     expect(screen.queryByText('Solicitudes En Proceso')).not.toBeInTheDocument();
   });
 
-  it('no inventa métricas si el dashboard falla', async () => {
-    dashboard.obtener.mockRejectedValueOnce(new ErrorApi(500, 'No se pudo cargar el dashboard'));
+  it('actualiza también la lista de postulaciones pendientes', async () => {
+    renderEn(<InicioPage />, { ruta: '/panel' });
+    await screen.findByText('Camila Rojas');
+    expect(postulaciones.listar).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    await waitFor(() => expect(postulaciones.listar).toHaveBeenCalledTimes(2));
+  });
+
+  it('no inventa métricas si el dashboard falla', async () => {    dashboard.obtener.mockRejectedValueOnce(new ErrorApi(500, 'No se pudo cargar el dashboard'));
     renderEn(<InicioPage />);
     expect(await screen.findByText('No se pudo cargar el dashboard')).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(3);

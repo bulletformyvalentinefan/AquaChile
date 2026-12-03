@@ -1,5 +1,5 @@
 // Detalle de una solicitud: proceso, resumen, evaluación y comunicaciones.
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorApi, mensajeError } from '../api/cliente';
 import { apiNotificaciones } from '../api/notificaciones';
@@ -98,9 +98,9 @@ function sumarHora(fecha: string, hora: string, minutos: number): { fecha: strin
 
 function estadoReunion(s: Solicitud): EstadoReunion {
   if (!s.fechaEntrevista || !s.horaEntrevista) return 'sin';
-  if (s.reunionFinEn || s.etapaPlanner === 'Entrevista Realizada' || s.etapaPlanner === 'Informe enviado' || s.estado === 'Finalizada') {
-    return 'finalizada';
-  }
+  // La etapa del proceso no demuestra que la reunión haya ocurrido: solo el
+  // fin real que reporta Teams (o el horario ya transcurrido) lo hace.
+  if (s.reunionFinEn) return 'finalizada';
   const ahora = ahoraChile();
   const fin = sumarHora(s.fechaEntrevista, s.horaEntrevista, 60);
   if (ahora.fecha < s.fechaEntrevista) return 'programada';
@@ -134,6 +134,32 @@ export function SolicitudDetallePage() {
     ? PESTANAS.filter((p) => p.id === 'resumen' || p.id === 'evaluacion')
     : PESTANAS;
 
+  // Acción local: el endpoint ya devuelve la solicitud y aprovechamos para
+  // refrescar historial y comunicaciones sin desmontar la ficha.
+  function aplicarCambio(actualizada: Solicitud) {
+    setDatos(actualizada);
+    void recargarEventos();
+    void recargarMensajes();
+  }
+
+  async function recargarTodo() {
+    await recargar();
+    void recargarEventos();
+    void recargarMensajes();
+  }
+
+  // Otra persona o el worker de Planner pueden cambiar el estado. La ficha se
+  // resincroniza sola sin sacar al usuario de la pestaña actual.
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      void recargar();
+      void recargarEventos();
+      void recargarMensajes();
+    }, 30_000);
+    return () => clearInterval(intervalo);
+  }, [recargar, recargarEventos, recargarMensajes]);
+
   // Navegación con flechas entre pestañas, además del clic.
   function moverPestana(dir: 1 | -1) {
     const i = pestanasVisibles.findIndex((p) => p.id === pestana);
@@ -153,7 +179,7 @@ export function SolicitudDetallePage() {
     }
   }
 
-  if (cargando) return <Empty>Cargando…</Empty>;
+  if (cargando && !s) return <Empty>Cargando…</Empty>;
   if (error || !s)
     return (
       <Alert tone="err">
@@ -178,7 +204,7 @@ export function SolicitudDetallePage() {
         <span className="text-[12px] text-muted">Actualizada el {new Date(s.actualizadoEn).toLocaleString('es-CL')}</span>
       </div>
 
-      <Proceso solicitud={s} onCambio={setDatos} />
+      <Proceso solicitud={s} onCambio={aplicarCambio} refrescar={recargarTodo} />
 
       <div role="tablist" aria-label="Secciones de la solicitud" className="flex flex-wrap gap-1 border-b border-line" onKeyDown={alTeclear}>
         {pestanasVisibles.map((p) => (
@@ -212,13 +238,20 @@ export function SolicitudDetallePage() {
         {pestana === 'resumen' && (
           <>
             <EstadoEntrevista solicitud={s} />
-            <ChecklistDocumentos solicitudId={s.id} documentos={documentos ?? []} onCambio={recargarDocumentos} />
-            <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
-            <CierreProceso solicitud={s} onCambio={setDatos} />
+            <ChecklistDocumentos
+              solicitudId={s.id}
+              documentos={documentos ?? []}
+              onCambio={async () => {
+                await recargarDocumentos();
+                await recargarEventos();
+              }}
+            />
+            <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={aplicarCambio} refrescar={recargarTodo} />
+            <CierreProceso solicitud={s} onCambio={aplicarCambio} refrescar={recargarTodo} />
           </>
         )}
 
-        {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargar} />}
+        {pestana === 'evaluacion' && <EvaluacionSeccion solicitud={s} onCambio={recargarTodo} />}
         {pestana === 'historial' && (
           <Historial eventos={eventos ?? []} error={errorEventos} recargar={recargarEventos} />
         )}
@@ -420,7 +453,7 @@ function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; vol
 
 // Riel de las cuatro etapas reales del proceso. El estado de la solicitud
 // (Pendiente / En proceso / Finalizada) se deriva de la etapa actual.
-function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
+function Proceso({ solicitud: s, onCambio, refrescar }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void; refrescar?: () => Promise<void> }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const [error, setError] = useState<string | null>(null);
@@ -429,8 +462,10 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   const [confirmando, setConfirmando] = useState(false);
   const [confirmacionGuardada, setConfirmacionGuardada] = useState(false);
   const enCurso = useRef(false);
+  const confirmandoRef = useRef(false);
 
-  const paso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
+  const indicePaso = ETAPAS_PLANNER.indexOf(s.etapaPlanner);
+  const paso = indicePaso >= 0 ? indicePaso : 0;
   const opciones = puede(rol, 'cambiarEstado') ? siguientes(s.estado, s.etapaPlanner) : [];
   const puedeConfirmar = puede(rol, 'agendarEntrevista');
   const confirmacion = CONFIRMACIONES.find((c) => c.id === s.confirmacion) ?? CONFIRMACIONES[0];
@@ -439,6 +474,8 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
   );
 
   async function confirmar(respuesta: ConfirmacionEntrevista) {
+    if (confirmandoRef.current) return;
+    confirmandoRef.current = true;
     setConfirmando(true);
     setError(null);
     setConfirmacionGuardada(false);
@@ -447,7 +484,9 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
       setConfirmacionGuardada(true);
     } catch (e) {
       setError(mensajeError(e));
+      void refrescar?.();
     } finally {
+      confirmandoRef.current = false;
       setConfirmando(false);
     }
   }
@@ -464,6 +503,7 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
       setActualizado(true);
     } catch (e) {
       setError(mensajeError(e));
+      void refrescar?.();
     } finally {
       enCurso.current = false;
       setGuardando(false);
@@ -535,6 +575,12 @@ function Proceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (
           );
         })}
       </ol>
+
+      {indicePaso < 0 && (
+        <p className="mt-2 text-[11px] leading-relaxed text-danger">
+          La etapa guardada no es reconocida; se muestra como Evaluación Recibida.
+        </p>
+      )}
 
       {s.fechaEntrevista && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
@@ -910,7 +956,7 @@ function Comunicaciones({ solicitud, mensajes, errores, error, recargar }: { sol
 }
 
 // Panel lateral para asignar responsable y editar observaciones.
-function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
+function PanelGestion({ solicitud: s, onCambio, refrescar }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void; refrescar?: () => Promise<void> }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const [responsableId, setResponsableId] = useState(s.responsableId ?? '');
@@ -941,6 +987,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
       setGuardado(true);
     } catch (e) {
       setError(mensajeError(e));
+      void refrescar?.();
     } finally {
       setGuardando(false);
     }
@@ -1015,7 +1062,7 @@ function PanelGestion({ solicitud: s, onCambio }: { solicitud: Solicitud; onCamb
 }
 
 // Cierre formal del proceso: distingue contratado, rechazado, desistió o cerrado.
-function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void }) {
+function CierreProceso({ solicitud: s, onCambio, refrescar }: { solicitud: Solicitud; onCambio: (s: Solicitud) => void; refrescar?: () => Promise<void> }) {
   const { usuario } = useSesion();
   const rol = usuario?.rol ?? 'jefatura';
   const permitido = puede(rol, 'editarSolicitud');
@@ -1064,6 +1111,7 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
       } else {
         setError(mensajeError(e));
       }
+      void refrescar?.();
     } finally {
       setGuardando(false);
     }
@@ -1077,7 +1125,11 @@ function CierreProceso({ solicitud: s, onCambio }: { solicitud: Solicitud; onCam
           Registra el resultado final. El candidato recibirá el resultado por correo.
         </p>
         <div className="mt-4">
-          {error && <Alert tone="err">{error}</Alert>}
+          {error && (
+            <div key={error} className="animate-shake">
+              <Alert tone="err">{error}</Alert>
+            </div>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Resultado" htmlFor="resultado-proceso" required error={errorResultado}>
               <Select
