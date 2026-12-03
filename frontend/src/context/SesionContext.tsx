@@ -55,6 +55,8 @@ export type Accion =
   | 'editarCandidato'
   | 'editarEvaluacion'
   | 'revisarPostulaciones'
+  | 'eliminarPostulante'
+  | 'eliminarCandidato'
   | 'agendarEntrevista'
   | 'verM365'
   | 'verAuditoria'
@@ -119,6 +121,9 @@ export function puede(rol: Rol, accion: Accion): boolean {
       return rol === 'admin' || rol === 'analista';
     case 'revisarPostulaciones':
       return rol === 'admin' || rol === 'analista' || rol === 'jefatura';
+    case 'eliminarPostulante':
+    case 'eliminarCandidato':
+      return rol === 'admin';
     case 'editarPerfiles':
       return rol === 'admin' || rol === 'jefatura';
     case 'agendarEntrevista':

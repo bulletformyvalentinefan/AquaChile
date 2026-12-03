@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { postulacion, renderEn } from '../test/utils';
 import { PostulacionesPage } from './PostulacionesPage';
 
-const api = vi.hoisted(() => ({ listar: vi.fn(), aceptar: vi.fn(), rechazar: vi.fn() }));
+const api = vi.hoisted(() => ({ listar: vi.fn(), aceptar: vi.fn(), rechazar: vi.fn(), eliminar: vi.fn() }));
 vi.mock('../api/postulaciones', () => ({ apiPostulaciones: api }));
 const portal = vi.hoisted(() => ({ crearAcceso: vi.fn() }));
 vi.mock('../api/portal', () => ({ apiPortal: portal }));
@@ -18,6 +18,7 @@ beforeEach(() => {
   api.listar.mockResolvedValue([postulacion()]);
   api.aceptar.mockResolvedValue(postulacion({ estado: 'Aceptada' }));
   api.rechazar.mockResolvedValue(postulacion({ estado: 'Rechazada' }));
+  api.eliminar.mockResolvedValue(undefined);
   portal.crearAcceso.mockResolvedValue({ token: 'token-demo', expiraEn: '2026-11-27T00:00:00Z' });
   usuarios.listar.mockResolvedValue([{ id: 'e1', nombre: 'Elena Evaluadora', correo: 'e@demo.cl', rol: 'evaluador' }]);
   s1.catalogos.mockResolvedValue({
@@ -203,5 +204,20 @@ describe('PostulacionesPage', () => {
     expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
     expect(usuarios.listar).not.toHaveBeenCalled();
+  });
+
+  it('elimina una postulación solo como admin y con confirmación', async () => {
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    expect(screen.getByRole('dialog', { name: 'Eliminar a Camila Rojas' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar postulación' }));
+    await waitFor(() => expect(api.eliminar).toHaveBeenCalledWith(expect.any(String)));
+  });
+
+  it('no ofrece eliminar una postulación que ya generó solicitud', async () => {
+    api.listar.mockResolvedValue([postulacion({ estado: 'Aceptada', solicitudId: 's1' })]);
+    renderEn(<PostulacionesPage />, { ruta: '/postulaciones' });
+    expect(await screen.findByRole('link', { name: 'Abrir solicitud' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument();
   });
 });

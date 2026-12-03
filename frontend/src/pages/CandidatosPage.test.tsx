@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CANDIDATO, renderEn } from '../test/utils';
 import { CandidatosPage } from './CandidatosPage';
 
-const api = vi.hoisted(() => ({ listar: vi.fn() }));
+const api = vi.hoisted(() => ({ listar: vi.fn(), eliminar: vi.fn() }));
 vi.mock('../api/candidatos', () => ({ apiCandidatos: api }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.listar.mockResolvedValue([CANDIDATO]);
+  api.eliminar.mockResolvedValue(undefined);
 });
 
 describe('CandidatosPage', () => {
@@ -43,5 +44,19 @@ describe('CandidatosPage', () => {
     expect(await screen.findByText('Pedro Ficticio')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Registrar candidato' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument();
+  });
+
+  it('oculta eliminar a analista', async () => {
+    renderEn(<CandidatosPage />, { ruta: '/candidatos', rol: 'analista' });
+    await screen.findByText('Pedro Ficticio');
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument();
+  });
+
+  it('elimina definitivamente como admin y con confirmación', async () => {
+    renderEn(<CandidatosPage />, { ruta: '/candidatos' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    expect(screen.getByRole('dialog', { name: 'Eliminar a Pedro Ficticio' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
+    await waitFor(() => expect(api.eliminar).toHaveBeenCalledWith(CANDIDATO.id));
   });
 });

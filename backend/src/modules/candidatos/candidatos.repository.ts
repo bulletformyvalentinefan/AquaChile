@@ -8,6 +8,7 @@ export interface RepoCandidatos {
   obtenerPorCorreo(correo: string): Promise<Candidato | null>;
   crear(datos: NuevoCandidato): Promise<Candidato>;
   actualizar(id: string, cambios: CambiosCandidato): Promise<Candidato | null>;
+  eliminar(id: string): Promise<boolean>;
 }
 
 const SELECT = `
@@ -81,6 +82,14 @@ export function crearRepoCandidatos(consultar: Consultar): RepoCandidatos {
         params,
       );
       return filas.length ? repo.obtener(id) : null;
+    },
+
+    async eliminar(id) {
+      const [fila] = await consultar<{ eliminado: boolean }>(
+        'select public.eliminar_candidato($1) as eliminado',
+        [id],
+      );
+      return fila.eliminado;
     },
   };
   return repo;

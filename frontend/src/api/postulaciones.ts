@@ -57,4 +57,5 @@ export const apiPostulaciones = {
       method: 'PATCH',
       body: JSON.stringify({ motivo }),
     }),
+  eliminar: (id: string) => pedir<void>(`/api/postulaciones/${id}`, { method: 'DELETE' }),
 };

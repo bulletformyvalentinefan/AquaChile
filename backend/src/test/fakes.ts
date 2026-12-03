@@ -155,6 +155,13 @@ function errorDuplicado(): never {
   throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
 }
 
+// Elimina in-place para que los tests conserven la misma referencia de array.
+function borrarDe<T>(lista: T[], predicado: (item: T) => boolean): void {
+  for (let i = lista.length - 1; i >= 0; i -= 1) {
+    if (predicado(lista[i])) lista.splice(i, 1);
+  }
+}
+
 export function reposEnMemoria(
   inicial: Solicitud[] = [],
 ): Repositorios & {
@@ -255,6 +262,31 @@ export function reposEnMemoria(
         }
         candidatosDatos[i] = { ...candidatosDatos[i], ...cambios, actualizadoEn: '2026-10-02T00:00:00Z' };
         return candidatosDatos[i];
+      },
+      async eliminar(id) {
+        const candidato = candidatosDatos.find((c) => c.id === id);
+        if (!candidato) return false;
+        const correo = candidato.correo.toLowerCase();
+        const solicitudIds = datos.filter((s) => s.candidatoId === id).map((s) => s.id);
+        const postulacionIds = postulacionesDatos
+          .filter((p) => p.correo.toLowerCase() === correo)
+          .map((p) => p.id);
+        borrarDe(outboxDatos, (o) => o.aggregateType === 'solicitud' && solicitudIds.includes(o.aggregateId));
+        borrarDe(mensajesCola, (m) =>
+          m.candidatoId === id
+          || (m.solicitudId ? solicitudIds.includes(m.solicitudId) : false)
+          || (m.postulacionId ? postulacionIds.includes(m.postulacionId) : false));
+        borrarDe(accesos, (a) => a.candidatoId === id || postulacionIds.includes(a.postulacionId));
+        borrarDe(postulacionesDatos, (p) => postulacionIds.includes(p.id));
+        borrarDe(evaluacionesDatos, (e) => solicitudIds.includes(e.solicitudId));
+        borrarDe(documentosDatos, (d) => solicitudIds.includes(d.solicitudId));
+        borrarDe(datos, (s) => solicitudIds.includes(s.id));
+        borrarDe(eventos, (e) =>
+          (e.entidad === 'candidato' && e.entidadId === id)
+          || (e.entidad === 'solicitud' && e.entidadId != null && solicitudIds.includes(e.entidadId))
+          || (e.entidad === 'postulacion' && e.entidadId != null && postulacionIds.includes(e.entidadId)));
+        borrarDe(candidatosDatos, (c) => c.id === id);
+        return true;
       },
     },
     dashboard: {
@@ -389,8 +421,15 @@ export function reposEnMemoria(
       contar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado).length,
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       obtenerCv: async (id) => cvDatos.get(id) ?? null,
-      async existe(correo: string, requisicionId?: string | null) {
-        return postulacionesDatos.some((p) => p.correo.toLowerCase() === correo.toLowerCase() && (!requisicionId || p.requisicionId === requisicionId));
+      async existe(correo: string, requisicionId?: string | null, cargo?: string) {
+        const normalizar = (texto: string) =>
+          texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        return postulacionesDatos.some((p) =>
+          p.correo.toLowerCase() === correo.toLowerCase()
+          && (requisicionId
+            ? p.requisicionId === requisicionId
+            : normalizar(p.cargo) === normalizar(cargo ?? '')),
+        );
       },
       async crear(d: NuevaPostulacion, cv?: CvPublico) {
         nPostulacion += 1;
@@ -441,6 +480,14 @@ export function reposEnMemoria(
             p.actualizadoEn = '2026-10-28T00:00:00Z';
           }
         }
+      },
+      async eliminar(id) {
+        if (!postulacionesDatos.some((p) => p.id === id)) return false;
+        borrarDe(accesos, (a) => a.postulacionId === id);
+        borrarDe(mensajesCola, (m) => m.postulacionId === id);
+        borrarDe(eventos, (e) => e.entidad === 'postulacion' && e.entidadId === id);
+        borrarDe(postulacionesDatos, (p) => p.id === id);
+        return true;
       },
     },
     documentos: {

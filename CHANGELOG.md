@@ -6,6 +6,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Postulación por cargo, tipo de cargo y borrado de postulantes] — 2026-12-03
+
+### Fixed
+- Una persona puede postular con el mismo correo a otro cargo; sin vacante, el duplicado se compara por correo y cargo normalizado, no solo por correo.
+- El formulario público deriva el tipo de cargo desde la vacante o requisición y solo lo pide en la postulación espontánea.
+
+### Added
+- El admin puede eliminar definitivamente una postulación sin solicitud y, desde el listado de candidatos, la ficha completa con sus procesos, evaluaciones, documentos, mensajes, accesos y eventos.
+- Migración `20261203120000_eliminar_postulantes.sql` con las funciones transaccionales de borrado.
+
+### Verified
+- Backend 328 pruebas y frontend 310 pruebas en verde; `tsc --noEmit` limpio en ambos paquetes.
+
+---
+
 ## [Migración de pnpm a Bun] — 2026-12-01
 
 ### Changed

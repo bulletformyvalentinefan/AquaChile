@@ -1,11 +1,15 @@
 // Listado de candidatos con búsqueda (RF02, RF03).
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCandidatos } from '../api/candidatos';
+import { mensajeError } from '../api/cliente';
+import { Modal } from '../components/Modal';
 import { Alert, Avatar, Button, Card, Empty, LinkButton, PageHeader } from '../components/ui';
 import { BusquedaInput } from '../components/BusquedaInput';
 import { puede, useSesion } from '../context/SesionContext';
 import { useCarga } from '../lib/useCarga';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import type { Candidato } from '../lib/types';
 import { Paginacion, offsetValido, TAMANO_PAGINA } from '../components/Paginacion';
 
 // Listado paginado de candidatos; la búsqueda y la página se guardan en la URL.
@@ -19,6 +23,30 @@ export function CandidatosPage() {
 
   const offset = offsetValido(params.get('offset'));
   const { datos: candidatos, cargando, error, recargar } = useCarga(() => apiCandidatos.listar(q, { limit: TAMANO_PAGINA, offset }), [q, offset]);
+  const [porEliminar, setPorEliminar] = useState<Candidato | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
+
+  // Borrado definitivo del candidato y todos sus procesos.
+  async function eliminar(candidato: Candidato) {
+    setEliminando(true);
+    setErrorAccion(null);
+    try {
+      await apiCandidatos.eliminar(candidato.id);
+      setPorEliminar(null);
+      if (candidatos?.length === 1 && offset > 0) {
+        const p = new URLSearchParams(params);
+        p.set('offset', String(Math.max(0, offset - TAMANO_PAGINA)));
+        setParams(p);
+      } else {
+        await recargar();
+      }
+    } catch (err) {
+      setErrorAccion(mensajeError(err));
+    } finally {
+      setEliminando(false);
+    }
+  }
 
   // Guarda el texto buscado en la URL y vuelve a la primera página.
   const buscar = (valor: string) => {
@@ -58,6 +86,7 @@ export function CandidatosPage() {
           </Button>
         </Alert>
       )}
+      {errorAccion && <Alert tone="err">{errorAccion}</Alert>}
 
       {!error && (
         esMovil ? (
@@ -77,9 +106,12 @@ export function CandidatosPage() {
                     <p className="text-[12px] text-muted">{c.telefono}</p>
                   </div>
                 </div>
-                {puede(rol, 'editarCandidato') && (
+                {(puede(rol, 'editarCandidato') || puede(rol, 'eliminarCandidato')) && (
                   <div className="mt-3 flex justify-end gap-3 border-t border-line pt-3 text-[12px]">
-                    <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
+                    {puede(rol, 'editarCandidato') && <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>}
+                    {puede(rol, 'eliminarCandidato') && (
+                      <Button sm variant="danger" disabled={eliminando} onClick={() => setPorEliminar(c)}>Eliminar</Button>
+                    )}
                   </div>
                 )}
               </Card>
@@ -100,7 +132,7 @@ export function CandidatosPage() {
                   <th className="px-4 py-3 font-medium">Teléfono</th>
                   <th className="px-4 py-3 font-medium">Cargo</th>
                   <th className="px-4 py-3 font-medium">Familia</th>
-                  {puede(rol, 'editarCandidato') && <th className="px-4 py-3 font-medium text-right">Acciones</th>}
+                  {(puede(rol, 'editarCandidato') || puede(rol, 'eliminarCandidato')) && <th className="px-4 py-3 font-medium text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -116,9 +148,16 @@ export function CandidatosPage() {
                     <td className="px-4 py-3 tabular-nums text-muted whitespace-nowrap">{c.telefono}</td>
                     <td className="px-4 py-3">{c.cargo}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{c.familia}</td>
-                    {puede(rol, 'editarCandidato') && (
+                    {(puede(rol, 'editarCandidato') || puede(rol, 'eliminarCandidato')) && (
                       <td className="px-4 py-3 text-right">
-                        <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
+                        <div className="flex justify-end gap-3">
+                          {puede(rol, 'editarCandidato') && (
+                            <LinkButton to={`/candidatos/${c.id}/editar`}>Editar</LinkButton>
+                          )}
+                          {puede(rol, 'eliminarCandidato') && (
+                            <Button sm variant="danger" disabled={eliminando} onClick={() => setPorEliminar(c)}>Eliminar</Button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -135,6 +174,26 @@ export function CandidatosPage() {
         p.set('offset', String(nuevo));
         setParams(p);
       }} />
+
+      {porEliminar && (
+        <Modal titulo={`Eliminar a ${porEliminar.nombre}`} cerrar={() => setPorEliminar(null)}>
+          <p className="text-[13px] leading-relaxed text-muted">
+            Se eliminarán la ficha, sus postulaciones, solicitudes, evaluaciones, documentos y
+            comunicaciones asociadas. Esta acción no se puede deshacer.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button sm variant="ghost" onClick={() => setPorEliminar(null)}>Cancelar</Button>
+            <Button
+              sm
+              variant="danger"
+              disabled={eliminando}
+              onClick={() => void eliminar(porEliminar)}
+            >
+              {eliminando ? 'Eliminando…' : 'Eliminar definitivamente'}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

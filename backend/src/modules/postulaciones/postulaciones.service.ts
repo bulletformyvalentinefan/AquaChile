@@ -77,8 +77,10 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       if (!(await verificarTurnstile(datos.turnstileToken, config.turnstileSecret))) {
         throw new HttpError(400, 'Verificación anti-bot fallida. Recarga la página e intenta de nuevo.');
       }
-      if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
-        throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
+      if (await postulaciones.existe(datos.correo, datos.requisicionId, datos.cargo)) {
+        throw new HttpError(409, datos.requisicionId
+          ? 'Ya existe una postulación con ese correo para esta vacante'
+          : 'Ya existe una postulación con ese correo para ese cargo');
       }
       let entrada = datos;
       let solicitanteId: string | null = null;
@@ -133,6 +135,14 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
         });
       }
       return { codigo: codigoRef };
+    },
+
+    async eliminar(id: string) {
+      const postulacion = await obtener(id);
+      if (postulacion.solicitudId) {
+        throw new HttpError(409, 'La postulación ya generó una solicitud; elimina al candidato desde su ficha');
+      }
+      await postulaciones.eliminar(id);
     },
 
     listar: async (filtros: Partial<FiltrosPostulacion>) => {
