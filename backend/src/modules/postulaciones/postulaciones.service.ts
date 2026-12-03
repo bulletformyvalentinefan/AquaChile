@@ -77,8 +77,10 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
       if (!(await verificarTurnstile(datos.turnstileToken, config.turnstileSecret))) {
         throw new HttpError(400, 'Verificación anti-bot fallida. Recarga la página e intenta de nuevo.');
       }
-      if (await postulaciones.existe(datos.correo, datos.requisicionId)) {
-        throw new HttpError(409, 'Ya existe una postulación con ese correo para esta vacante');
+      if (await postulaciones.existe(datos.correo, datos.requisicionId, datos.cargo)) {
+        throw new HttpError(409, datos.requisicionId
+          ? 'Ya existe una postulación con ese correo para esta vacante'
+          : 'Ya existe una postulación con ese correo para ese cargo');
       }
       let entrada = datos;
       let solicitanteId: string | null = null;

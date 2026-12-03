@@ -135,4 +135,16 @@ describe('repo de postulaciones', () => {
     expect(sql).toContain("translate(trim(d.cargo), 'áéíóúüÁÉÍÓÚÜñÑ', 'aeiouuAEIOUUnn')");
     expect(sql).not.toContain("d.estado = 'Rechazada'");
   });
+
+  it('sin vacante deduplica por correo y cargo normalizado', async () => {
+    const consultar = vi.fn(async () => [{ existe: false }]);
+    const repo = crearRepoPostulaciones(consultar as unknown as Consultar);
+
+    await repo.existe('camila@correo.test', null, 'Operador/a de planta');
+
+    const [sql, params] = consultar.mock.calls[0];
+    expect(sql).toContain("translate(trim(cargo), 'áéíóúüÁÉÍÓÚÜñÑ', 'aeiouuAEIOUUnn')");
+    expect(sql).not.toContain('requisicion_id');
+    expect(params).toEqual(['camila@correo.test', 'Operador/a de planta']);
+  });
 });

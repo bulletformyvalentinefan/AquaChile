@@ -9,7 +9,7 @@ export interface RepoPostulaciones {
   contar(estado?: EstadoPostulacion): Promise<number>;
   obtener(id: string): Promise<Postulacion | null>;
   obtenerCv(id: string): Promise<CvPublico | null>;
-  existe(correo: string, requisicionId?: string | null): Promise<boolean>;
+  existe(correo: string, requisicionId?: string | null, cargo?: string): Promise<boolean>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion; motivoRechazo?: string | null }): Promise<Postulacion | null>;
   rechazarPorSolicitud(solicitudId: string, motivo: string): Promise<void>;
   vincularSolicitud(id: string, solicitudId: string): Promise<Postulacion | null>;
@@ -145,12 +145,14 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
       return fila ?? null;
     },
 
-    async existe(correo, requisicionId) {
+    async existe(correo, requisicionId, cargo) {
       const [fila] = await consultar<{ existe: boolean }>(
         requisicionId
           ? 'select exists(select 1 from public.postulaciones where lower(correo) = lower($1) and requisicion_id = $2) as existe'
-          : 'select exists(select 1 from public.postulaciones where lower(correo) = lower($1)) as existe',
-        requisicionId ? [correo, requisicionId] : [correo],
+          : `select exists(select 1 from public.postulaciones
+                          where lower(correo) = lower($1)
+                            and ${cargoNormalizado('cargo')} = ${cargoNormalizado('$2')}) as existe`,
+        requisicionId ? [correo, requisicionId] : [correo, cargo ?? ''],
       );
       return fila.existe;
     },

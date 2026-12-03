@@ -119,6 +119,17 @@ describe('postulaciones', () => {
     expect(r.body.campos.consentimiento).toBeDefined();
   });
 
+  it('permite el mismo correo en otro cargo y bloquea el cargo repetido', async () => {
+    const repos = reposEnMemoria();
+    const app = await appConM365(repos);
+
+    expect((await request(app).post('/api/public/postulaciones').send(nueva)).status).toBe(201);
+    expect((await request(app).post('/api/public/postulaciones').send(nueva)).status).toBe(409);
+    const otroCargo = await request(app).post('/api/public/postulaciones')
+      .send({ ...nueva, cargo: 'Operador de máquina' });
+    expect(otroCargo.status).toBe(201);
+  });
+
   it('ignora el honeypot sin guardar ni subir el CV', async () => {
     const repos = reposEnMemoria();
     const registro: string[] = [];

@@ -389,8 +389,15 @@ export function reposEnMemoria(
       contar: async (estado) => postulacionesDatos.filter((p) => !estado || p.estado === estado).length,
       obtener: async (id) => postulacionesDatos.find((p) => p.id === id) ?? null,
       obtenerCv: async (id) => cvDatos.get(id) ?? null,
-      async existe(correo: string, requisicionId?: string | null) {
-        return postulacionesDatos.some((p) => p.correo.toLowerCase() === correo.toLowerCase() && (!requisicionId || p.requisicionId === requisicionId));
+      async existe(correo: string, requisicionId?: string | null, cargo?: string) {
+        const normalizar = (texto: string) =>
+          texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        return postulacionesDatos.some((p) =>
+          p.correo.toLowerCase() === correo.toLowerCase()
+          && (requisicionId
+            ? p.requisicionId === requisicionId
+            : normalizar(p.cargo) === normalizar(cargo ?? '')),
+        );
       },
       async crear(d: NuevaPostulacion, cv?: CvPublico) {
         nPostulacion += 1;
