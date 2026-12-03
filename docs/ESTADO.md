@@ -76,9 +76,9 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 6. Pruebas
 
-- **26 archivos y 236 pruebas** enfocadas en seguridad (2026-12-03). Antes eran 109 archivos y 679 casos.
+- **27 archivos y 239 pruebas** enfocadas en seguridad (2026-12-03). Antes eran 109 archivos y 679 casos.
 - Backend: 15 archivos, 145 pruebas; **81,1% de líneas** en módulos críticos.
-- Frontend: 8 archivos, 58 pruebas; **75,4% de líneas** en rutas, sesión y formularios.
+- Frontend: 9 archivos, 61 pruebas; **75,42% de líneas** en rutas, sesión y formularios.
 - Asistente: 3 archivos, 33 pruebas de PII, prompt injection y contrato.
 - CI: GitHub Actions ejecuta la suite, la cobertura de módulos críticos y `docs:check` en cada push y PR.
 - Los tests de correo usan repositorios y proveedores falsos: no se envían correos reales.

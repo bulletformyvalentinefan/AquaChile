@@ -10,12 +10,12 @@
 | Capa | Archivos | Pruebas | Líneas | Umbral | Reporte |
 |---|---:|---:|---:|---:|---|
 | Backend | 15 | 145 | **81,11%** | 70% | `backend/coverage/index.html` |
-| Frontend | 8 | 58 | **75,38%** | 70% | `frontend/coverage/index.html` |
+| Frontend | 9 | 61 | **75,42%** | 70% | `frontend/coverage/index.html` |
 | Asistente | 3 | 33 | — | — | `bun --filter asistente test` |
 
-La suite se redujo de 109 archivos/679 casos a **26 archivos/236 casos**, priorizando autenticación, autorización, validación, cierre, portal y correo. Los repositorios SQL se validan contra Postgres con el seed y los scripts de verificación, no con mocks de la capa de datos.
+La suite se redujo de 109 archivos/679 casos a **27 archivos/239 casos**, priorizando autenticación, autorización, validación, cierre, portal y correo. Los repositorios SQL se validan contra Postgres con el seed y los scripts de verificación, no con mocks de la capa de datos.
 
-La cobertura ya no se mide sobre todo el código: se mide sobre los módulos críticos. Backend incluye `config`, `middleware`, `auth`, `postulaciones`, cierre de `solicitudes`, `portal`, `documentos`, `notificaciones` y herramientas del asistente. Frontend incluye rutas, sesión, layout, login, formulario público y detalle de solicitud. El asistente mantiene su suite propia sin umbral de cobertura.
+La cobertura ya no se mide sobre todo el código: se mide sobre los módulos críticos. Backend incluye `config`, `middleware`, `auth`, `postulaciones`, cierre de `solicitudes`, `portal`, `documentos`, `notificaciones` y herramientas del asistente. Frontend incluye rutas, sesión, layout, login, formulario público, detalle de solicitud y estado temporal de reuniones. El asistente mantiene su suite propia sin umbral de cobertura.
 
 ## Qué demuestra la suite
 

@@ -29,6 +29,7 @@ import { puede, useSesion } from '../context/SesionContext';
 import { ETAPAS_PLANNER, RESULTADOS_PROCESO } from '../lib/catalogos';
 import { enlaceGoogleCalendar } from '../lib/enlaces';
 import { fechaCorta } from '../lib/fechas';
+import { estadoReunion, puedeEntrarReunion, type EstadoReunion } from '../lib/reuniones';
 import type { ConfirmacionEntrevista, Documento, EstadoSolicitud, EventoAuditoria, Mensaje, ResultadoProceso, Solicitud, TipoDocumento } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
@@ -68,47 +69,6 @@ function siguientes(estado: EstadoSolicitud, etapaPlanner: Solicitud['etapaPlann
   if (estado === 'Pendiente') return ['En proceso'];
   if (estado === 'En proceso' && etapaPlanner === 'Evaluación Recibida') return ['Pendiente'];
   return [];
-}
-
-type EstadoReunion = 'sin' | 'programada' | 'en_curso' | 'finalizada' | 'vencida' | 'no_realizada';
-
-function ahoraChile(): { fecha: string; hora: string } {
-  const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
-  const hora = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/Santiago',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date());
-  return { fecha, hora };
-}
-
-function sumarHora(fecha: string, hora: string, minutos: number): { fecha: string; hora: string } {
-  const [h, m] = hora.split(':').map(Number);
-  const total = h * 60 + m + minutos;
-  const dia = Math.floor(total / 1440);
-  const resto = ((total % 1440) + 1440) % 1440;
-  const base = new Date(`${fecha}T00:00:00Z`);
-  base.setUTCDate(base.getUTCDate() + dia);
-  return {
-    fecha: base.toISOString().slice(0, 10),
-    hora: `${String(Math.floor(resto / 60)).padStart(2, '0')}:${String(resto % 60).padStart(2, '0')}`,
-  };
-}
-
-function estadoReunion(s: Solicitud): EstadoReunion {
-  if (!s.fechaEntrevista || !s.horaEntrevista) return 'sin';
-  // La etapa del proceso no demuestra que la reunión haya ocurrido: solo el
-  // fin real que reporta Teams (o el horario ya transcurrido) lo hace.
-  if (s.reunionFinEn) return 'finalizada';
-  const ahora = ahoraChile();
-  // Si el proceso se cerró antes de la fecha, la reunión no se realizó.
-  if (s.resultadoProceso && s.fechaEntrevista > ahora.fecha) return 'no_realizada';
-  const fin = sumarHora(s.fechaEntrevista, s.horaEntrevista, 60);
-  if (ahora.fecha < s.fechaEntrevista) return 'programada';
-  if (ahora.fecha === s.fechaEntrevista && ahora.hora < s.horaEntrevista) return 'programada';
-  if (ahora.fecha === s.fechaEntrevista && ahora.hora < fin.hora) return 'en_curso';
-  return 'vencida';
 }
 
 function etiquetaTranscripcion(s: Solicitud, estado: EstadoReunion): string {
@@ -431,8 +391,7 @@ function ChecklistDocumentos({
 
 function Acciones({ solicitud: s, volverAlPlanner }: { solicitud: Solicitud; volverAlPlanner: boolean }) {
   const { usuario } = useSesion();
-  const reunion = estadoReunion(s);
-  const puedeEntrar = Boolean(s.joinWebUrl) && (reunion === 'programada' || reunion === 'en_curso');
+  const puedeEntrar = puedeEntrarReunion(s, s.joinWebUrl);
   const puedeArchivos = usuario ? puede(usuario.rol, 'verArchivos') : false;
   return (
     <>

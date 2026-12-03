@@ -104,7 +104,7 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Agenda: evento de Teams con invitación al candidato y al responsable; el organizador puede crear el evento en su Google Calendar desde el modal de agendamiento.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos, postulaciones e indicadores; escrituras con Permitir/Denegar y auditoría.
 - API documentada con OpenAPI 3.0 y Swagger UI en `/api/docs`.
-- **26 archivos y 236 pruebas de seguridad**; cobertura de módulos críticos **81,1% backend** y **75,4% frontend**; CI en GitHub Actions y `docs:check` en verde. Jenkins sigue publicando las imágenes.
+- **27 archivos y 239 pruebas de seguridad**; cobertura de módulos críticos **81,1% backend** y **75,42% frontend**; CI en GitHub Actions y `docs:check` en verde. Jenkins sigue publicando las imágenes.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
@@ -186,8 +186,8 @@ La sesión usa correo + contraseña (scrypt) y un token firmado de 12 horas. El 
 
 ## Calidad y entrega
 
-- **26 archivos y 236 pruebas de seguridad** al 2026-12-03.
-- **Frontend:** 8 archivos y 58 pruebas con Vitest y Testing Library; **75,4% de líneas** en rutas, sesión y formularios.
+- **27 archivos y 239 pruebas de seguridad** al 2026-12-03.
+- **Frontend:** 9 archivos y 61 pruebas con Vitest y Testing Library; **75,42% de líneas** en rutas, sesión y formularios.
 - **Backend:** 15 archivos y 145 pruebas con Vitest y Supertest; **81,1% de líneas** en módulos críticos.
 - **Asistente:** 3 archivos y 33 pruebas de PII, prompt injection y contrato.
 - **Integración continua:** GitHub Actions ejecuta tests, cobertura y `docs:check` en cada push/PR; los tests de correo usan proveedores falsos y no envían correos reales.
