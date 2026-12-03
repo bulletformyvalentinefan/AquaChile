@@ -249,7 +249,18 @@ async function guardarEtapa(id: string, etapa: string, estado: string) {
   await consultar(
     `update public.solicitudes
         set etapa_planner = $2, estado = $3, actualizado_en = now()
-      where id = $1 and resultado_proceso is null`,
+      where id = $1
+        and resultado_proceso is null
+        and ($3 <> 'En proceso' or responsable_id is not null)
+        and ($2 <> 'Entrevista Agendada' or fecha_entrevista is not null)
+        and ($2 <> 'Entrevista Realizada' or (
+          fecha_entrevista is not null
+          and fecha_entrevista <= (now() at time zone 'America/Santiago')::date
+        ))
+        and ($2 <> 'Informe enviado' or exists (
+          select 1 from public.evaluaciones e
+           where e.solicitud_id = solicitudes.id and e.estado = 'Completada'
+        ))`,
     [id, etapa, estado],
   );
 }

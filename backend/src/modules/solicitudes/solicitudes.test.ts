@@ -28,6 +28,17 @@ describe('transiciones de solicitudes', () => {
     expect(repos.datos[0].estado).toBe('Pendiente');
   });
 
+  it('al iniciar el proceso no salta a Entrevista Agendada', async () => {
+    const s = solicitud({ estado: 'Pendiente', etapaPlanner: 'Evaluación Recibida', responsableId: EVALUADORA.id });
+    const repos = reposEnMemoria([s]);
+    const r = await request(crearApp(repos)).patch(`/api/solicitudes/${s.id}/estado`).set(como(ADMIN)).send({ estado: 'En proceso' });
+    expect(r.status).toBe(200);
+    expect(repos.datos[0]).toMatchObject({
+      estado: 'En proceso',
+      etapaPlanner: 'Evaluación Recibida',
+    });
+  });
+
   it('tolera un reintento al mismo estado', async () => {
     const s = solicitud({ estado: 'Pendiente' });
     const repos = reposEnMemoria([s]);
