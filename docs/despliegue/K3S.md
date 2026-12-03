@@ -38,7 +38,8 @@ Jenkins corre dentro del clúster y es el único que construye imágenes. El flu
 completo está en [`infra/README.md`](../../infra/README.md).
 
 - Push a `main` → webhook de GitHub → job `aquachile-main`.
-- Jenkins ejecuta tests y builds con Node 22 arm64 nativo.
+- GitHub Actions ejecuta la suite de seguridad, la cobertura de módulos críticos y `docs:check` en cada push/PR.
+- Jenkins construye las imágenes con Node 22 arm64 nativo; la suite no se repite ahí.
 - Kaniko publica las tres imágenes en el registry local Zot
   (`10.20.0.8:30500`).
 - Kaniko corre en un Job aislado (`scripts/kaniko-job.sh`), no dentro del pod de

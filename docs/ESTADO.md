@@ -65,7 +65,7 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 5. Pendiente para producción
 
-1. **SSO/Entra ID y gestión de usuarios**. Hoy hay correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo se acepta en desarrollo/tests.
+1. **SSO/Entra ID y gestión de usuarios**. Hoy hay correo + contraseña (scrypt) y token firmado; `x-usuario-id` solo se acepta en desarrollo/tests. El diseño de incorporación está en [INCORPORACION_SSO.md](INCORPORACION_SSO.md); se implementa cuando el producto pase a uso real.
 2. **Rate limiting compartido** (Redis o gateway) y límites de login adecuados para redes corporativas.
 3. **Worker único o liderazgo**: las dos réplicas del backend ejecutan suscripciones Graph, transcripciones, informes IA y reconciliación. Correo y outbox usan bloqueo, pero esos procesos no.
 4. **Persistencia de Google Calendar en servidor**: hoy la conexión queda en el navegador; para varios equipos se necesitan refresh tokens cifrados y OAuth server-side.
@@ -76,14 +76,17 @@ Los contadores de rate limit viven en memoria por pod: no se comparten entre ré
 
 ## 6. Pruebas
 
-- **102 archivos y 637 pruebas en verde** (2026-11-30).
-- Backend: 42 archivos, 288 pruebas; **85,9% de líneas**.
-- Frontend: 53 archivos, 291 pruebas; **85,2% de líneas**.
-- Asistente: 7 archivos, 58 pruebas.
-- Cobertura: `bun --filter backend test:coverage` y `bun --filter frontend test:coverage` generan reporte HTML y validan el umbral de 85% de líneas.
+- **26 archivos y 236 pruebas** enfocadas en seguridad (2026-12-03). Antes eran 109 archivos y 679 casos.
+- Backend: 15 archivos, 145 pruebas; **81,1% de líneas** en módulos críticos.
+- Frontend: 8 archivos, 58 pruebas; **75,4% de líneas** en rutas, sesión y formularios.
+- Asistente: 3 archivos, 33 pruebas de PII, prompt injection y contrato.
+- CI: GitHub Actions ejecuta la suite, la cobertura de módulos críticos y `docs:check` en cada push y PR.
+- Los tests de correo usan repositorios y proveedores falsos: no se envían correos reales.
 
 ```bash
-bun test
+bun --filter backend test:coverage
+bun --filter frontend test:coverage
+bun --filter asistente test
 bun build
 bun docs:check
 ```

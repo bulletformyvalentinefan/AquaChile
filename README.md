@@ -104,12 +104,12 @@ Plataforma desplegada en k3s y verificable en `https://aquachile.plop.blog`; no 
 - Agenda: evento de Teams con invitación al candidato y al responsable; el organizador puede crear el evento en su Google Calendar desde el modal de agendamiento.
 - Agente del dashboard: lectura de personas, fichas, carpetas, Planner, correos, postulaciones e indicadores; escrituras con Permitir/Denegar y auditoría.
 - API documentada con OpenAPI 3.0 y Swagger UI en `/api/docs`.
-- **102 archivos y 637 pruebas** locales; cobertura de líneas **85,9% backend** y **85,2% frontend**; Jenkins construye y publica imágenes; `docs:check` en verde.
+- **26 archivos y 236 pruebas de seguridad**; cobertura de módulos críticos **81,1% backend** y **75,4% frontend**; CI en GitHub Actions y `docs:check` en verde. Jenkins sigue publicando las imágenes.
 - Detalle y evidencia: [IMPLEMENTADO.md](docs/IMPLEMENTADO.md).
 
 ### Pendiente
 
-- SSO/Entra ID y gestión de usuarios. Hoy hay correo + contraseña (scrypt) y token firmado de 12 h; el header `x-usuario-id` queda solo para desarrollo/tests.
+- SSO/Entra ID y gestión de usuarios. Hoy hay correo + contraseña (scrypt) y token firmado de 12 h; el header `x-usuario-id` queda solo para desarrollo/tests. El diseño de incorporación está en [docs/INCORPORACION_SSO.md](docs/INCORPORACION_SSO.md).
 - Rate limiting compartido entre réplicas (hoy es memoria por pod) y límites de login adecuados para una red corporativa.
 - Worker único o liderazgo para suscripciones Graph, transcripciones e informes IA; hoy corren en las dos réplicas del backend.
 - Persistencia server-side de la conexión Google Calendar (hoy queda en el navegador).
@@ -186,12 +186,12 @@ La sesión usa correo + contraseña (scrypt) y un token firmado de 12 horas. El 
 
 ## Calidad y entrega
 
-- **102 archivos y 637 pruebas en verde** al 2026-11-30.
-- **Frontend:** 53 archivos y 291 pruebas con Vitest y Testing Library; **85,2% de líneas**.
-- **Backend:** 42 archivos y 288 pruebas con Vitest y Supertest; **85,9% de líneas**.
-- **Asistente:** 7 archivos y 58 pruebas de sanitización, inyección, fallback y contrato.
-- **Integración continua:** Jenkins construye y publica las imágenes en Zot; los tests se ejecutan localmente con `bun test`.
-- **Despliegue:** imágenes versionadas en el registry local Zot y manifiestos de Kubernetes versionados en el repositorio.
+- **26 archivos y 236 pruebas de seguridad** al 2026-12-03.
+- **Frontend:** 8 archivos y 58 pruebas con Vitest y Testing Library; **75,4% de líneas** en rutas, sesión y formularios.
+- **Backend:** 15 archivos y 145 pruebas con Vitest y Supertest; **81,1% de líneas** en módulos críticos.
+- **Asistente:** 3 archivos y 33 pruebas de PII, prompt injection y contrato.
+- **Integración continua:** GitHub Actions ejecuta tests, cobertura y `docs:check` en cada push/PR; los tests de correo usan proveedores falsos y no envían correos reales.
+- **Despliegue:** Jenkins construye y publica las imágenes en Zot; manifiestos de Kubernetes versionados en el repositorio.
 
 ## Estructura del repositorio
 
@@ -211,6 +211,8 @@ La sesión usa correo + contraseña (scrypt) y un token firmado de 12 horas. El 
 - [Índice de documentación](docs/README.md)
 - [Estado del producto](docs/ESTADO.md)
 - [Qué está implementado](docs/IMPLEMENTADO.md)
+- [Contribuciones por rol](docs/CONTRIBUCIONES.md)
+- [Incorporación de SSO](docs/INCORPORACION_SSO.md)
 - [Arquitectura](docs/arquitectura/ARQUITECTURA.md)
 - [Documentos y SharePoint](docs/arquitectura/DOCUMENTOS_Y_SHAREPOINT.md)
 - [Asistente Salmi](docs/asistente/ARQUITECTURA.md)

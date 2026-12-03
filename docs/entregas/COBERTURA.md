@@ -1,24 +1,43 @@
-# Cobertura de pruebas
+# Cobertura y suite de seguridad
 
 > **Estado:** Vigente
-> **Fecha:** 2026-11-30
-> **Comandos:** `bun --filter backend test:coverage` · `bun --filter frontend test:coverage`
+> **Fecha:** 2026-12-03
+> **CI:** `.github/workflows/ci.yml` en GitHub Actions
+> **Comandos:** `bun --filter backend test:coverage` · `bun --filter frontend test:coverage` · `bun --filter asistente test`
 
 ## Resultado
 
 | Capa | Archivos | Pruebas | Líneas | Umbral | Reporte |
 |---|---:|---:|---:|---:|---|
-| Backend | 42 | 288 | **85,92%** | 85% | `backend/coverage/index.html` |
-| Frontend | 53 | 291 | **85,15%** | 85% | `frontend/coverage/index.html` |
-| Asistente | 7 | 58 | — | — | `bun --filter asistente test` |
+| Backend | 15 | 145 | **81,11%** | 70% | `backend/coverage/index.html` |
+| Frontend | 8 | 58 | **75,38%** | 70% | `frontend/coverage/index.html` |
+| Asistente | 3 | 33 | — | — | `bun --filter asistente test` |
 
-Ambos proyectos fallan el comando si la cobertura de líneas baja de 85%.
+La suite se redujo de 109 archivos/679 casos a **26 archivos/236 casos**, priorizando autenticación, autorización, validación, cierre, portal y correo. Los repositorios SQL se validan contra Postgres con el seed y los scripts de verificación, no con mocks de la capa de datos.
 
-## Qué mide cada reporte
+La cobertura ya no se mide sobre todo el código: se mide sobre los módulos críticos. Backend incluye `config`, `middleware`, `auth`, `postulaciones`, cierre de `solicitudes`, `portal`, `documentos`, `notificaciones` y herramientas del asistente. Frontend incluye rutas, sesión, layout, login, formulario público y detalle de solicitud. El asistente mantiene su suite propia sin umbral de cobertura.
 
-- **Backend:** servicios, controladores, middleware, cliente Graph, worker y validaciones. Los repositorios SQL (`src/**/*.repository.ts`) y el entrypoint `server.ts` quedan fuera del umbral porque se validan contra Postgres real con `supabase/seed.local.sql`, no con mocks de la capa de datos.
-- **Frontend:** páginas, componentes, hooks, utilidades y clientes de API. Se excluyen `main.tsx` y los helpers de `src/test`.
-- **Asistente:** suite independiente de sanitización, prompt injection, fallback y contrato del pod.
+## Qué demuestra la suite
+
+- **Autenticación:** contraseña scrypt, token firmado, expiración y configuración segura de producción.
+- **Autorización:** alcance por rol, IDOR en solicitudes y fichas, jefatura en lectura, auditoría restringida.
+- **Cierre y confirmación:** transiciones válidas, bloqueo de retrocesos, cierre con motivo y conflictos de entrevista.
+- **Formulario público:** consentimiento, duplicados, CV y validación de archivos, Turnstile y honeypot.
+- **Correo:** denylist de dominios de prueba, errores reintentables y cupo diario. Los tests usan repositorios y proveedores falsos; no hay envíos reales.
+- **Portal:** token válido, expiración, solicitud de derechos y rechazo de token inválido.
+- **Asistente:** enmascaramiento de PII, bloqueo de recomendaciones, prompt injection, token interno y límites del cuerpo.
+- **Frontend:** rutas bloqueadas, menú por rol, login, formulario público y acciones restringidas en el detalle.
+
+## CI
+
+El workflow `CI` corre en `push` a `main`, pull requests y ejecución manual:
+
+1. Instala dependencias con `bun install --frozen-lockfile`.
+2. Ejecuta backend y frontend con cobertura y el asistente con su suite.
+3. Ejecuta `node scripts/check-docs.mjs`.
+4. Publica `backend/coverage` y `frontend/coverage` como artifact.
+
+Variables del job: `NODE_ENV=test`, `MAIL_ENVIAR_REAL=false` y `BREVO_API_KEY` vacío. Ningún test valida entregas reales ni usa direcciones de correo reales.
 
 ## Evidencia reproducible
 
@@ -26,17 +45,8 @@ Ambos proyectos fallan el comando si la cobertura de líneas baja de 85%.
 bun install
 bun --filter backend test:coverage
 bun --filter frontend test:coverage
+bun --filter asistente test
+bun docs:check
 ```
 
 Los reportes HTML se abren desde `backend/coverage/index.html` y `frontend/coverage/index.html`. El resumen JSON queda en `coverage/coverage-summary.json` de cada proyecto.
-
-## Escenarios funcionales cubiertos
-
-- Login simulado, roles y rutas protegidas.
-- Publicación de ofertas con ubicación, modalidad, funciones, requisitos, beneficios y sueldo; filtro público por categoría.
-- Postulación pública con CV, validación de tipo/tamaño y carpeta privada por postulante.
-- Aceptación de postulación, creación de solicitud, estados `Pendiente → En proceso → Finalizada` y cierre.
-- Evaluación psicolaboral, competencias y validaciones de cierre.
-- Descarga autenticada de documentos y rechazo sin sesión.
-- OpenAPI: especificación, operationIds únicos y Swagger UI.
-- Worker de Microsoft 365: carpeta, Planner, CV, entrevista, transcripción, correo y reconciliación.
