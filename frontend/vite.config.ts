@@ -29,6 +29,7 @@ export default defineConfig({
         'src/components/RutaPermitida.tsx',
         'src/components/RutaPrivada.tsx',
         'src/context/SesionContext.tsx',
+        'src/lib/reuniones.ts',
         'src/lib/sesion.ts',
         'src/lib/validaciones.ts',
         'src/pages/LoginPage.tsx',

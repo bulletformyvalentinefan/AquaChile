@@ -76,7 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="h-[100dvh] w-full overflow-hidden bg-surface">
-      <div className="dashboard-zoom flex h-full w-full overflow-hidden bg-surface text-ink">
+      <div className="flex h-full w-full overflow-hidden bg-surface text-ink">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-[13px] focus:font-medium focus:text-paper"
@@ -129,8 +129,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="bg-paper/85 backdrop-blur-xl border-b border-line sticky top-0 z-30">
-          <div className="flex items-center gap-2 px-4 py-2.5">
+        <header className="bg-paper border-b border-line sticky top-0 z-30">
+          <div className="flex min-w-0 items-center gap-2 px-4 py-2.5">
             <Link to="/panel" className="md:hidden inline-flex items-center" aria-label="AquaChile, ir al panel">
               <img src="/img/aquachilemarca.png" alt="AquaChile" className="h-5 w-auto brightness-0" />
             </Link>
@@ -139,7 +139,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 Nueva solicitud
               </Button>
             )}
-            <div className="ml-auto">
+            <div className="ml-auto shrink-0">
               <AvisosBell />
             </div>
             <details ref={menuRef} className="relative md:hidden">

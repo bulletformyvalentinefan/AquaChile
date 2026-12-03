@@ -20,6 +20,7 @@ import { Alert, AnchorButton, Button, Chip, Dato, Empty, Input, LinkButton, Page
 import { puede, useSesion } from '../context/SesionContext';
 import { normalizarBusqueda } from '../lib/busqueda';
 import { enlaceGoogleCalendar } from '../lib/enlaces';
+import { puedeEntrarReunion } from '../lib/reuniones';
 import type { Documento, EtapaPlanner, TareaTableroM365 } from '../lib/types';
 import { useCarga } from '../lib/useCarga';
 
@@ -400,6 +401,12 @@ function DetalleDrawer({
     solicitud?.organizadorGoogleEventUrl
       ?? (solicitud?.calendarioTipo === 'google' ? solicitud.calendarEventUrl : null),
   );
+  const puedeEntrar = puedeEntrarReunion({
+    fechaEntrevista: solicitud?.fechaEntrevista ?? tarea.fechaEntrevista ?? null,
+    horaEntrevista: solicitud?.horaEntrevista ?? tarea.horaEntrevista ?? null,
+    reunionFinEn: solicitud?.reunionFinEn ?? null,
+    resultadoProceso: solicitud?.resultadoProceso ?? null,
+  }, tarea.joinWebUrl);
   const indiceActual = COLUMNAS.indexOf(tarea.etapaPlanner);
   const etapasDestino = !puedeMover ? [] : COLUMNAS.filter((etapa, indice) =>
     indice !== indiceActual &&
@@ -465,8 +472,8 @@ function DetalleDrawer({
           </div>
         </div>
 
-        {tarea.joinWebUrl && (
-          <a className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] font-medium hover:bg-surface" href={tarea.joinWebUrl} target="_blank" rel="noreferrer">
+        {puedeEntrar && (
+          <a className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] font-medium hover:bg-surface" href={tarea.joinWebUrl!} target="_blank" rel="noreferrer">
             <span className="material-symbols-rounded text-[18px]" aria-hidden>videocam</span>
             Entrar a Teams
           </a>
