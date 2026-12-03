@@ -39,6 +39,10 @@ interface Deps {
 }
 
 export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, evaluaciones, postulaciones, notificaciones, avisos, auditoria, m365, organizadorCorreo }: Deps) {
+  function hoyChile(): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+  }
+
   async function validarResponsable(responsableId: string | null | undefined) {
     if (!responsableId) return;
     const u = await usuarios.obtener(responsableId);
@@ -281,8 +285,9 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       if (estado === 'En proceso' && !actual.responsableId) {
         throw new HttpError(409, 'Asigna un responsable antes de iniciar la evaluación');
       }
-      // Mantiene el Planner alineado con el estado de negocio.
-      const etapaPlanner = estado === 'Pendiente' ? 'Evaluación Recibida' : 'Entrevista Agendada';
+      // Marcar En proceso no agenda la entrevista: la etapa se mueve recién
+      // cuando se registra la reunión. Mantiene el Planner alineado.
+      const etapaPlanner = estado === 'Pendiente' ? 'Evaluación Recibida' : actual.etapaPlanner;
       const actualizada = await solicitudes.actualizar(id, { estado, etapaPlanner }, actual);
       if (!actualizada) throw new HttpError(409, 'La solicitud cambió. Recarga antes de cambiar el estado');
       await auditoria?.registrar({
@@ -373,6 +378,13 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
           await reagendar(actual, fechaEntrevista, actual.horaEntrevista, usuario);
         }
         return actualizarPlanner(actual, etapa, fechaEntrevista, usuario);
+      }
+
+      if (etapa === 'Entrevista Realizada') {
+        const fecha = fechaEntrevista ?? actual.fechaEntrevista;
+        if (fecha && fecha > hoyChile()) {
+          throw new HttpError(409, 'La entrevista aún no ha ocurrido; no se puede marcar como realizada');
+        }
       }
 
       if (destino < origen && usuario.rol !== 'admin') {
@@ -556,7 +568,8 @@ export function crearServicioSolicitudes({ solicitudes, candidatos, usuarios, ev
       const actual = await obtener(id);
       if (actual.estado === 'Finalizada') throw new HttpError(409, 'La solicitud está finalizada');
       if (!actual.fechaEntrevista) throw new HttpError(409, 'La entrevista aún no está agendada');
-      await solicitudes.marcarConfirmacion(id, confirmacion);
+      const actualizada = await solicitudes.marcarConfirmacion(id, confirmacion, actual.confirmacion);
+      if (!actualizada) throw new HttpError(409, 'La confirmación cambió. Recarga antes de actualizarla');
       await auditoria?.registrar({
         actorId: usuario?.id ?? null,
         actorRol: usuario?.rol ?? null,

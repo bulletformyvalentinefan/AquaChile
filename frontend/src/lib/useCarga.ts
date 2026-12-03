@@ -25,6 +25,15 @@ export function useCarga<T>(cargar: () => Promise<T>, deps: unknown[]) {
     }
   }, [fn]);
 
+  // Una acción local ya trae el estado nuevo: invalida la carga en vuelo para
+  // que una respuesta vieja no la pise.
+  const actualizarDatos = useCallback((valor: T | null | ((previo: T | null) => T | null)) => {
+    secuencia.current += 1;
+    setCargando(false);
+    setError(null);
+    setDatos(valor);
+  }, []);
+
   useEffect(() => {
     // Al cambiar de filtro o ruta no se muestran datos de la consulta anterior.
     setDatos(null);
@@ -32,5 +41,18 @@ export function useCarga<T>(cargar: () => Promise<T>, deps: unknown[]) {
     return () => { secuencia.current += 1; };
   }, [recargar]);
 
-  return { datos, setDatos, cargando, error, recargar };
+  // Otra persona pudo cambiar el estado: al volver a la ventana se resincroniza.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState !== 'hidden') void recargar();
+    };
+    window.addEventListener('focus', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.removeEventListener('focus', alVolver);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [recargar]);
+
+  return { datos, setDatos: actualizarDatos, cargando, error, recargar };
 }

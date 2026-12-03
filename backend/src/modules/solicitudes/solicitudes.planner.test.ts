@@ -81,6 +81,19 @@ describe('Planner', () => {
     expect(r.body).toMatchObject({ etapaPlanner: 'Entrevista Realizada', estado: 'En proceso' });
   });
 
+  it('no marca como realizada una entrevista futura', async () => {
+    const repos = reposEnMemoria([solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Agendada',
+      fechaEntrevista: '2999-01-01',
+      responsableId: EVALUADORA.id,
+    })]);
+    const r = await mover(crearApp(repos), repos.datos[0].id, { etapa: 'Entrevista Realizada' }, EVALUADORA);
+    expect(r.status).toBe(409);
+    expect(r.body.error).toContain('aún no ha ocurrido');
+    expect(repos.datos[0].etapaPlanner).toBe('Entrevista Agendada');
+  });
+
   it('exige sesión', async () => {
     const repos = reposEnMemoria([solicitud()]);
     const r = await request(crearApp(repos)).patch(`/api/solicitudes/${repos.datos[0].id}/planner`).send({ etapa: 'Entrevista Agendada' });

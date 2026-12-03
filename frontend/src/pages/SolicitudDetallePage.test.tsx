@@ -93,6 +93,34 @@ describe('SolicitudDetallePage', () => {
     expect(screen.queryByRole('link', { name: /Entrar a Teams/ })).not.toBeInTheDocument();
   });
 
+  it('no marca la entrevista como finalizada si la etapa está adelantada', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      estado: 'En proceso',
+      etapaPlanner: 'Entrevista Realizada',
+      fechaEntrevista: '2999-12-01',
+      horaEntrevista: '10:00',
+      reunionInicioEn: null,
+      reunionFinEn: null,
+      responsableId: EVALUADORA.id,
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+
+    expect(await screen.findByText('Programada')).toBeInTheDocument();
+    expect(screen.queryByText('Finalizada')).not.toBeInTheDocument();
+  });
+
+  it('tolera una etapa guardada que el frontend no reconoce', async () => {
+    api.obtener.mockResolvedValue(solicitud({
+      etapaPlanner: 'Etapa vieja' as never,
+      fechaEntrevista: null,
+      horaEntrevista: null,
+      responsableId: EVALUADORA.id,
+    }));
+    renderEn(<SolicitudDetallePage />, ruta);
+
+    expect(await screen.findByText(/no es reconocida/i)).toBeInTheDocument();
+  });
+
   it('el evaluador solo ve Resumen y Evaluación', async () => {
     renderEn(<SolicitudDetallePage />, { ...ruta, rol: 'evaluador' });
     expect(await screen.findByRole('tab', { name: 'Resumen' })).toBeInTheDocument();

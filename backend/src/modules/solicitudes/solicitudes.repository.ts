@@ -39,7 +39,7 @@ export interface RepoSolicitudes {
   cancelarEntrevista(id: string): Promise<void>;
   reagendar(id: string, fecha: string, hora: string): Promise<void>;
   marcarReunionRealizada(id: string, datos: { inicio: string | null; fin: string | null }): Promise<Solicitud | null>;
-  marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']): Promise<void>;
+  marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion'], anterior: Solicitud['confirmacion']): Promise<boolean>;
   marcarRecordatorioEnviado(id: string): Promise<void>;
   marcarTranscripcion(id: string, datos: { status: string; url: string | null; texto?: string | null }): Promise<void>;
   marcarInformeIa(id: string, estado: 'pendiente' | 'procesando' | 'listo' | 'error'): Promise<void>;
@@ -328,11 +328,15 @@ export function crearRepoSolicitudes(consultar: Consultar): RepoSolicitudes {
       return filas.length ? repo.obtener(id) : null;
     },
 
-    async marcarConfirmacion(id, confirmacion) {
-      await consultar(
-        `update public.solicitudes set confirmacion = $2, actualizado_en = now() where id = $1`,
-        [id, confirmacion],
+    async marcarConfirmacion(id, confirmacion, anterior) {
+      const filas = await consultar<{ id: string }>(
+        `update public.solicitudes
+            set confirmacion = $2, actualizado_en = now()
+          where id = $1 and confirmacion = $3
+          returning id`,
+        [id, confirmacion, anterior],
       );
+      return filas.length > 0;
     },
 
     async marcarRecordatorioEnviado(id) {

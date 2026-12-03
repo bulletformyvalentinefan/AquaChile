@@ -1173,9 +1173,11 @@ export function reposEnMemoria(
           actualizadoEn: '2026-11-19T00:00:00Z',
         };
       },
-      async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion']) {
+      async marcarConfirmacion(id: string, confirmacion: Solicitud['confirmacion'], anterior: Solicitud['confirmacion']) {
         const i = datos.findIndex((s) => s.id === id);
-        if (i >= 0) datos[i] = { ...datos[i], confirmacion };
+        if (i < 0 || datos[i].confirmacion !== anterior) return false;
+        datos[i] = { ...datos[i], confirmacion };
+        return true;
       },
       async marcarRecordatorioEnviado(id) {
         const i = datos.findIndex((s) => s.id === id);
