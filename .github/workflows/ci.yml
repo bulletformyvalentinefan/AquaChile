@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguridad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      # Sin credenciales de correo: la suite usa repositorios y proveedores falsos.
+      MAIL_ENVIAR_REAL: "false"
+      BREVO_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+
+      - name: Pruebas de seguridad con cobertura
+        run: |
+          bun --filter backend test:coverage
+          bun --filter frontend test:coverage
+          bun --filter asistente test
+
+      - name: Documentación
+        run: node scripts/check-docs.mjs
+
+      - name: Publicar reportes de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: |
+            backend/coverage
+            frontend/coverage
+          if-no-files-found: ignore

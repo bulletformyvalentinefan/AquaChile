@@ -19,6 +19,7 @@
 |---|---|
 | [ESTADO.md](ESTADO.md) | Fase actual, qué está implementado y qué falta |
 | [IMPLEMENTADO.md](IMPLEMENTADO.md) | Evidencia de lo construido y dónde vive |
+| [CONTRIBUCIONES.md](CONTRIBUCIONES.md) | Rol y responsabilidad principal de cada integrante |
 
 ## Arquitectura y operación
 
@@ -27,7 +28,8 @@
 | [arquitectura/ARQUITECTURA.md](arquitectura/ARQUITECTURA.md) | Capas, stack, modelo de datos, seguridad y límites |
 | [arquitectura/DOCUMENTOS_Y_SHAREPOINT.md](arquitectura/DOCUMENTOS_Y_SHAREPOINT.md) | CV, entrevista, informe y carpetas en SharePoint |
 | [despliegue/K3S.md](despliegue/K3S.md) | k3s, Zot, Jenkins, Cloudflare Tunnel, Flux y operación |
-| [entregas/COBERTURA.md](entregas/COBERTURA.md) | Comandos, resultados y umbral de cobertura backend/frontend |
+| [INCORPORACION_SSO.md](INCORPORACION_SSO.md) | Diseño para activar Entra ID cuando el producto pase a uso real |
+| [entregas/COBERTURA.md](entregas/COBERTURA.md) | Suite de seguridad, cobertura de módulos críticos y CI |
 
 ## Asistente Salmi
 
