@@ -54,6 +54,10 @@ spec:
             - name: config
               mountPath: /etc/zot/config.json
               subPath: config.json
+            - name: htpasswd
+              mountPath: /etc/zot/htpasswd
+              subPath: htpasswd
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -61,3 +65,6 @@ spec:
         - name: config
           configMap:
             name: zot-config
+        - name: htpasswd
+          secret:
+            secretName: zot-htpasswd

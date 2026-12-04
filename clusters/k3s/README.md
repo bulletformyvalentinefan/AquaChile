@@ -38,8 +38,9 @@ actual y la anterior. No se publica `latest`.
 
    Después: `sudo systemctl restart k3s`.
 
-3. **Registry sin auth.** El `ImageRepository` y los deployments usan
-   `10.20.0.8:30500` directamente, sin secretos de pull.
+3. **Registry con lectura anónima y escritura autenticada.** El `ImageRepository`
+   y los deployments descargan sin secretos; solo Jenkins publica, usando el
+   Secret `zot-push`.
 
 4. **Jenkins.** Namespace `jenkins`, con deploy key de lectura y secreto del
    webhook. Ver [`infra/README.md`](../../infra/README.md).

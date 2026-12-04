@@ -27,8 +27,10 @@ Namespace: `registry`.
 
 ### Autenticación
 
-Zot queda sin autenticación y solo escucha en la IP privada del nodo
-(`10.20.0.8:30500`). No se crean secretos de registry.
+Zot permite lectura anónima (los pods y Flux descargan sin secretos) y exige
+credenciales para publicar. El hash del usuario `jenkins` vive en el Secret
+`zot-htpasswd` (namespace `registry`) y Jenkins publica con el Secret
+`zot-push` (namespace `jenkins`). Esos Secret no se versionan.
 
 ### Permitir el registry HTTP en k3s
 

@@ -59,10 +59,19 @@ ${BUILD_ARG_LINE}
               mountPath: /workspace
               subPath: ${WORKSPACE_SUBPATH}
               readOnly: true
+            - name: docker-config
+              mountPath: /kaniko/.docker
+              readOnly: true
       volumes:
         - name: workspace
           persistentVolumeClaim:
             claimName: jenkins-home
+        - name: docker-config
+          secret:
+            secretName: zot-push
+            items:
+              - key: .dockerconfigjson
+                path: config.json
 EOF
   exit 0
 fi
@@ -99,10 +108,19 @@ ${BUILD_ARG_LINE}
               mountPath: /workspace
               subPath: ${WORKSPACE_SUBPATH}
               readOnly: true
+            - name: docker-config
+              mountPath: /kaniko/.docker
+              readOnly: true
       volumes:
         - name: workspace
           persistentVolumeClaim:
             claimName: jenkins-home
+        - name: docker-config
+          secret:
+            secretName: zot-push
+            items:
+              - key: .dockerconfigjson
+                path: config.json
 EOF
 
 echo "Job ${JOB} creado; esperando a Kaniko..."

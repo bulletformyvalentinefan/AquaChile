@@ -1,0 +1,42 @@
+# Bloquea el escape de Jenkins al nodo: aunque su ServiceAccount pueda crear
+# Jobs, los pods no pueden ser privileged, montar hostPath ni usar hostPID/hostIPC.
+# hostNetwork queda solo para el executor de Kaniko, que lo necesita para el build.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: jenkins-deny-host-escape
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "!has(object.spec.hostPID) || !object.spec.hostPID"
+      message: "hostPID no permitido en jenkins"
+    - expression: "!has(object.spec.hostIPC) || !object.spec.hostIPC"
+      message: "hostIPC no permitido en jenkins"
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath))"
+      message: "hostPath no permitido en jenkins"
+    - expression: "object.spec.containers.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged)"
+      message: "contenedor privileged no permitido en jenkins"
+    - expression: "!has(object.spec.initContainers) || object.spec.initContainers.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged)"
+      message: "initContainer privileged no permitido en jenkins"
+    - expression: "object.spec.containers.all(c, !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0))"
+      message: "hostPort no permitido en jenkins"
+    - expression: "!has(object.spec.hostNetwork) || !object.spec.hostNetwork || object.spec.containers.all(c, c.image.startsWith('gcr.io/kaniko-project/executor') && (!has(c.command) || size(c.command) == 0))"
+      message: "hostNetwork solo para el executor de Kaniko sin command"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: jenkins-deny-host-escape
+spec:
+  policyName: jenkins-deny-host-escape
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: jenkins

@@ -53,8 +53,9 @@ completo está en [`infra/README.md`](../../infra/README.md).
 Zot conserva los 2 tags numéricos más recientes por imagen: la versión actual y
 la anterior. No se publica `latest`.
 
-El registry es privado y no usa autenticación: solo escucha en la IP privada del
-nodo. Flux y los pods descargan directamente de `10.20.0.8:30500`.
+El registry es privado: permite lectura anónima para que los pods y Flux
+descarguen, pero exige credenciales para publicar. Solo Jenkins tiene el
+Secret `zot-push`.
 
 ## 2. Crear el namespace y los secretos
 
@@ -108,8 +109,9 @@ sudo kubectl -n aquachile create secret generic aquachile-asistente-secrets \
 El backend toma solo `ASISTENTE_INTERNAL_TOKEN` de ese secreto; no recibe las
 API keys de los proveedores.
 
-El registry local no usa autenticación. Los deployments descargan directamente
-de `10.20.0.8:30500` y Flux lo usa sin `secretRef`.
+El registry permite lectura anónima. Los deployments descargan directamente
+de `10.20.0.8:30500` y Flux lo usa sin `secretRef`; solo Jenkins publica con
+credenciales.
 
 El `CORS_ORIGIN` y el resto de variables no sensibles están en
 `k8s/backend/configmap.yaml`.
