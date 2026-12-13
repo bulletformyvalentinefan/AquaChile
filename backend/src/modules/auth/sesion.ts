@@ -1,8 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '../../config.js';
 
-const HORAS_VALIDEZ = 12;
-
 function secreto(): string {
   // En desarrollo/test se permite un secreto fijo; producción lo exige en config.
   return config.sessionSecret || 'dev-session-secret';
@@ -15,7 +13,7 @@ function firmar(payload: string): string {
 export function firmarToken(usuarioId: string): string {
   const payload = Buffer.from(JSON.stringify({
     sub: usuarioId,
-    exp: Math.floor(Date.now() / 1000) + HORAS_VALIDEZ * 3600,
+    exp: Math.floor(Date.now() / 1000) + config.sessionHoras * 3600,
   })).toString('base64url');
   return `${payload}.${firmar(payload)}`;
 }
