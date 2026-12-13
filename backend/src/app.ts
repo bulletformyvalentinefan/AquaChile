@@ -108,6 +108,8 @@ export function rutaParaLog(ruta: string): string {
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Escapa <, > y & en las respuestas JSON para reducir el riesgo de XSS.
+  app.set('json escape', true);
 
   app.set('trust proxy', config.trustProxy.length ? config.trustProxy : false);
 
