@@ -76,4 +76,29 @@ describe('config del backend', () => {
     expect(config.azureTenantId).toBe('tenant');
     expect(config.azureClientId).toBe('client');
   });
+
+  it('usa valores por defecto de sesión y pool', async () => {
+    const { config } = await import('./config.js');
+    expect(config.sessionHoras).toBe(12);
+    expect(config.poolMax).toBe(5);
+  });
+
+  it('acepta SESSION_HORAS y PG_POOL_MAX dentro de rango', async () => {
+    vi.stubEnv('SESSION_HORAS', '4');
+    vi.stubEnv('PG_POOL_MAX', '10');
+
+    const { config } = await import('./config.js');
+    expect(config.sessionHoras).toBe(4);
+    expect(config.poolMax).toBe(10);
+  });
+
+  it.each([
+    ['SESSION_HORAS', '0'],
+    ['SESSION_HORAS', '200'],
+    ['PG_POOL_MAX', '0'],
+    ['PG_POOL_MAX', '100'],
+  ])('rechaza %s=%s fuera de rango', async (nombre, valor) => {
+    vi.stubEnv(nombre, valor);
+    await expect(import('./config.js')).rejects.toThrow(/Configuración inválida/);
+  });
 });
