@@ -33,6 +33,6 @@ export const manejarErrores: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido' });
     return;
   }
-  console.error(err);
+  console.error(`[${res.locals.requestId ?? '-'}]`, err);
   res.status(500).json({ error: 'Error interno del servidor' });
 };
