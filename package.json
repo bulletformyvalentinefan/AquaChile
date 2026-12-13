@@ -2,6 +2,10 @@
   "name": "aquachile-evaluaciones",
   "private": true,
   "version": "0.1.0",
+  "engines": {
+    "node": ">=22",
+    "bun": ">=1.4"
+  },
   "workspaces": [
     "frontend",
     "backend",
@@ -13,6 +17,7 @@
     "dev:backend": "bun --filter backend dev",
     "dev:asistente": "bun --filter asistente dev",
     "test": "bun --filter backend test && bun --filter frontend test && bun --filter asistente test",
+    "typecheck": "bun --filter '*' typecheck",
     "build": "bun --filter '*' build",
     "docs:check": "node scripts/check-docs.mjs",
     "monitor:flujo": "node scripts/monitor-flujo.mjs",
