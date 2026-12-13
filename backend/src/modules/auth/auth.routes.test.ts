@@ -36,4 +36,16 @@ describe('login', () => {
     expect(r.status).toBe(401);
     expect(r.body.error).toBe('Correo o contraseña incorrectos');
   });
+
+  it('rechaza un correo inexistente sin revelarlo', async () => {
+    const repos = reposEnMemoria();
+    repos.usuarios.obtenerCredencialesPorCorreo = async () => null;
+
+    const r = await request(crearApp(repos))
+      .post('/api/auth/login')
+      .send({ correo: 'nadie@demo.cl', password: 'loquesea' });
+
+    expect(r.status).toBe(401);
+    expect(r.body.error).toBe('Correo o contraseña incorrectos');
+  });
 });

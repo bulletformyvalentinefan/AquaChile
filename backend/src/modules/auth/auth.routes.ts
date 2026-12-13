@@ -3,8 +3,15 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../../errores.js';
 import type { RepoUsuarios } from '../usuarios/usuarios.repository.js';
-import { verificarPassword } from './password.js';
+import { hashPassword, verificarPassword } from './password.js';
 import { firmarToken } from './sesion.js';
+
+// Un correo inexistente debe tardar lo mismo que uno existente: se valida
+// contra un hash ficticio para no filtrar la existencia de la cuenta.
+let hashFicticio: Promise<string> | null = null;
+function hashDummy(): Promise<string> {
+  return (hashFicticio ??= hashPassword('contraseña-ficticia'));
+}
 
 const loginSchema = z.object({
   correo: z
@@ -21,7 +28,9 @@ export function rutasAuth(usuarios: RepoUsuarios): Router {
   r.post('/login', async (req, res) => {
     const { correo, password } = loginSchema.parse(req.body);
     const credenciales = await usuarios.obtenerCredencialesPorCorreo(correo);
-    if (!credenciales || !(await verificarPassword(password, credenciales.passwordHash))) {
+    const hash = credenciales?.passwordHash ?? (await hashDummy());
+    const valida = await verificarPassword(password, hash);
+    if (!credenciales || !valida) {
       throw new HttpError(401, 'Correo o contraseña incorrectos');
     }
     const { passwordHash: _passwordHash, ...usuario } = credenciales;
