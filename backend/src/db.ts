@@ -39,7 +39,7 @@ export function opcionesConexion(databaseUrl: string): pg.PoolConfig {
   return {
     connectionString: url.toString(),
     ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
-    max: 5,
+    max: config.poolMax,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
     application_name: 'aquachile-api',
