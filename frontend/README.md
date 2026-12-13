@@ -123,6 +123,7 @@ El seed es solo para `supabase db reset` local. En producción los usuarios se c
 bun --filter frontend test
 bun --filter frontend test:watch
 bun --filter frontend test:coverage
+bun --filter frontend typecheck
 bun --filter frontend build
 ```
 
