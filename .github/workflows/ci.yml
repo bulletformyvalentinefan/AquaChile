@@ -34,6 +34,9 @@ jobs:
       - name: Chequeo de tipos
         run: bun run typecheck
 
+      - name: Build del frontend
+        run: bun --filter frontend build
+
       - name: Pruebas de seguridad con cobertura
         run: |
           bun --filter backend test:coverage
