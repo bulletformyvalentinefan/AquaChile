@@ -203,6 +203,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     }),
     maxDiario: config.mailMaxDiario,
     solicitudes: repos.solicitudes,
+    plantillas: repos.plantillas,
     bloquearDominiosDePrueba: config.esProduccion,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
@@ -226,6 +227,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     cliente: clienteM365,
     asistente: clienteAsistente,
     notificaciones,
+    avisos,
     auditoria,
     usuarios: repos.usuarios,
     preguntasCargo: (cargo, familia) => repos.s1.preguntasAprobadas(cargo, familia),
