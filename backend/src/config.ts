@@ -60,6 +60,10 @@ const esquema = z.object({
   TURNSTILE_SECRET_KEY: z.string().trim().default(''),
   // Firma de la sesión interna. Obligatoria en producción.
   SESSION_SECRET: z.string().trim().default(''),
+  // Validez del token de sesión en horas.
+  SESSION_HORAS: z.coerce.number().int().min(1).max(168).default(12),
+  // Tamaño máximo del pool de conexiones a PostgreSQL.
+  PG_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
   GRAPH_WEBHOOK_URL: z.preprocess(
     (valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor),
     z.string().trim().url({ error: 'GRAPH_WEBHOOK_URL debe ser una URL' }).optional(),
@@ -156,5 +160,7 @@ export const config = {
   mailTimeoutMs: entorno.MAIL_TIMEOUT_MS,
   turnstileSecret: entorno.TURNSTILE_SECRET_KEY,
   sessionSecret: entorno.SESSION_SECRET,
+  sessionHoras: entorno.SESSION_HORAS,
+  poolMax: entorno.PG_POOL_MAX,
   appUrl: corsOrigenes[0] ?? '',
 };
