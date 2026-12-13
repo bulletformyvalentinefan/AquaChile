@@ -31,6 +31,9 @@ jobs:
       - name: Instalar dependencias
         run: bun install --frozen-lockfile
 
+      - name: Chequeo de tipos
+        run: bun run typecheck
+
       - name: Pruebas de seguridad con cobertura
         run: |
           bun --filter backend test:coverage
