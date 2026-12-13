@@ -20,6 +20,7 @@ describe('login', () => {
     expect(r.body.usuario).toMatchObject({ id: usuario.id, correo: usuario.correo, rol: usuario.rol });
     expect(typeof r.body.token).toBe('string');
     expect(r.body.usuario.passwordHash).toBeUndefined();
+    expect(r.headers['cache-control']).toContain('no-store');
   });
 
   it('rechaza una contraseña incorrecta sin revelar si el correo existe', async () => {

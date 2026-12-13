@@ -25,6 +25,8 @@ export function rutasAuth(usuarios: RepoUsuarios): Router {
       throw new HttpError(401, 'Correo o contraseña incorrectos');
     }
     const { passwordHash: _passwordHash, ...usuario } = credenciales;
+    // La respuesta incluye un token: no debe quedar en cachés intermedias.
+    res.set('Cache-Control', 'no-store');
     res.json({ usuario, token: firmarToken(usuario.id) });
   });
 
