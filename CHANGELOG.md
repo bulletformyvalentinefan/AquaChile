@@ -6,6 +6,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). T
 
 ---
 
+## [Endurecimiento y calidad interna] — 2026-12-13
+
+### Changed
+- La CI verifica tipos (`bun run typecheck`) y compila el frontend antes de las pruebas.
+- La validez de sesión (`SESSION_HORAS`) y el pool de PostgreSQL (`PG_POOL_MAX`) son configurables.
+- El cliente HTTP del frontend limpia la sesión y vuelve al login ante un 401 autenticado.
+- El módulo `crearApp` compone notificaciones y M365 igual que `server.ts` (plantillas y avisos).
+
+### Added
+- `.editorconfig`, `.nvmrc`, `.gitattributes` y Dependabot para npm y GitHub Actions.
+- Middleware `x-request-id` para correlacionar logs y el log de errores 500.
+- `startupProbe`, `PodDisruptionBudget` y dispersión de réplicas de la API en k3s.
+
+### Fixed
+- El login responde con `Cache-Control: no-store` e iguala tiempos para correos inexistentes.
+- Las respuestas JSON escapan `<`, `>` y `&` para reducir el riesgo de XSS.
+- `useCarga` evita recargas duplicadas al volver a la pestaña.
+
+---
+
 ## [Postulación por cargo, tipo de cargo y borrado de postulantes] — 2026-12-03
 
 ### Fixed
