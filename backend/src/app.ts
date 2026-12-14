@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { rutasDocs } from './docs.js';
 import { manejarErrores } from './errores.js';
 import { limitadorLogin, limitadorPublico } from './middleware/limitadores.js';
+import { idPeticion } from './middleware/peticion.js';
 import { cargarSesion, exigirRol, exigirSesion } from './middleware/sesion.js';
 import { crearClienteAsistente, type ClienteAsistente } from './modules/asistente/asistente.cliente.js';
 import { crearHerramientas } from './modules/asistente/asistente.herramientas.js';
@@ -107,10 +108,13 @@ export function rutaParaLog(ruta: string): string {
 export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Escapa <, > y & en las respuestas JSON para reducir el riesgo de XSS.
+  app.set('json escape', true);
 
   app.set('trust proxy', config.trustProxy.length ? config.trustProxy : false);
 
   app.use(helmet());
+  app.use(idPeticion);
 
   // Solo se habilita CORS si hay orígenes configurados. En producción el
   // frontend y la API comparten dominio, así que no se necesitan cabeceras CORS.
@@ -147,7 +151,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
       if (req.path.startsWith('/api/salud')) return next();
       const inicio = Date.now();
       res.on('finish', () => {
-        console.log(`${req.method} ${rutaParaLog(req.path)} ${res.statusCode} ${Date.now() - inicio}ms`);
+        console.log(`${req.method} ${rutaParaLog(req.path)} ${res.statusCode} ${Date.now() - inicio}ms ${res.locals.requestId}`);
       });
       next();
     });
@@ -199,6 +203,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     }),
     maxDiario: config.mailMaxDiario,
     solicitudes: repos.solicitudes,
+    plantillas: repos.plantillas,
     bloquearDominiosDePrueba: config.esProduccion,
   });
   const auditoria = crearServicioAuditoria(repos.auditoria);
@@ -222,6 +227,7 @@ export function crearApp(repos: Repositorios, opciones: OpcionesApp = {}) {
     cliente: clienteM365,
     asistente: clienteAsistente,
     notificaciones,
+    avisos,
     auditoria,
     usuarios: repos.usuarios,
     preguntasCargo: (cargo, familia) => repos.s1.preguntasAprobadas(cargo, familia),

@@ -190,7 +190,7 @@ La sesión usa correo + contraseña (scrypt) y un token firmado de 12 horas. El 
 - **Frontend:** 9 archivos y 61 pruebas con Vitest y Testing Library; **75,42% de líneas** en rutas, sesión y formularios.
 - **Backend:** 15 archivos y 145 pruebas con Vitest y Supertest; **81,1% de líneas** en módulos críticos.
 - **Asistente:** 3 archivos y 33 pruebas de PII, prompt injection y contrato.
-- **Integración continua:** GitHub Actions ejecuta tests, cobertura y `docs:check` en cada push/PR; los tests de correo usan proveedores falsos y no envían correos reales.
+- **Integración continua:** GitHub Actions verifica tipos con `bun run typecheck`, ejecuta tests, cobertura y `docs:check` en cada push/PR; los tests de correo usan proveedores falsos y no envían correos reales.
 - **Despliegue:** Jenkins construye y publica las imágenes en Zot; manifiestos de Kubernetes versionados en el repositorio.
 
 ## Estructura del repositorio

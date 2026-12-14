@@ -10,6 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "usuario:crear": "node scripts/crear-usuario.mjs",
     "demo:limpiar": "node scripts/limpiar-demo.mjs",
     "backfill:texto": "tsx scripts/backfill-cv-texto.ts",

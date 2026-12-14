@@ -88,6 +88,7 @@ Comandos útiles:
 
 ```bash
 bun --filter backend test
+bun --filter backend typecheck
 bun --filter backend build
 node scripts/limpiar-sharepoint.mjs          # dry-run + manifiesto
 node scripts/crear-usuario.mjs --correo admin@empresa.cl --nombre "Admin" --rol admin

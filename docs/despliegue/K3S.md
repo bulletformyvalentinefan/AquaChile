@@ -352,3 +352,12 @@ administrador y la política de acceso de aplicaciones sobre el organizador.
   gestor de secretos.
 - El token de Cloudflare Tunnel también es un secreto: si se expone, usa
   **Refresh token** y actualiza el Secret.
+
+## 10. Disponibilidad
+
+- La API corre con 2 réplicas, `topologySpreadConstraints` y `minAvailable: 1`
+  en su `PodDisruptionBudget`, para sobrevivir a drenajes de nodo.
+- `startupProbe` da hasta 150 s a la API y al asistente para arrancar sin
+  reinicios prematuros.
+- Los workers de M365, Planner, SharePoint y correo siguen dentro del proceso
+  de la API; con más de 2 réplicas hace falta un liderazgo o un pod dedicado.

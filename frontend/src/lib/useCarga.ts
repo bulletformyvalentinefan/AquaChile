@@ -43,8 +43,14 @@ export function useCarga<T>(cargar: () => Promise<T>, deps: unknown[]) {
 
   // Otra persona pudo cambiar el estado: al volver a la ventana se resincroniza.
   useEffect(() => {
+    let ultima = 0;
     const alVolver = () => {
-      if (document.visibilityState !== 'hidden') void recargar();
+      if (document.visibilityState === 'hidden') return;
+      // `focus` y `visibilitychange` suelen dispararse juntos: se evita duplicar.
+      const ahora = Date.now();
+      if (ahora - ultima < 1000) return;
+      ultima = ahora;
+      void recargar();
     };
     window.addEventListener('focus', alVolver);
     document.addEventListener('visibilitychange', alVolver);

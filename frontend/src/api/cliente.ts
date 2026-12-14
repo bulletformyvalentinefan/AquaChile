@@ -15,6 +15,14 @@ export class ErrorApi extends Error {
   }
 }
 
+// La sesión expira en el servidor: cualquier 401 autenticado avisa a la app
+// para que limpie el token y vuelva al login.
+let alExpirarSesion: (() => void) | null = null;
+
+export function registrarExpiracionSesion(manejador: (() => void) | null): void {
+  alExpirarSesion = manejador;
+}
+
 export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   let res: Response;
   const headers = new Headers(opciones.headers);
@@ -27,6 +35,7 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
     throw new ErrorApi(0, 'No se pudo conectar con el servidor.');
   }
   const cuerpo = res.status === 204 ? null : await res.json().catch(() => null);
+  if (res.status === 401 && !ruta.startsWith('/api/auth/') && token) alExpirarSesion?.();
   if (!res.ok) throw new ErrorApi(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo?.campos);
   return cuerpo as T;
 }

@@ -20,6 +20,7 @@ describe('login', () => {
     expect(r.body.usuario).toMatchObject({ id: usuario.id, correo: usuario.correo, rol: usuario.rol });
     expect(typeof r.body.token).toBe('string');
     expect(r.body.usuario.passwordHash).toBeUndefined();
+    expect(r.headers['cache-control']).toContain('no-store');
   });
 
   it('rechaza una contraseña incorrecta sin revelar si el correo existe', async () => {
@@ -31,6 +32,18 @@ describe('login', () => {
     const r = await request(crearApp(repos))
       .post('/api/auth/login')
       .send({ correo: usuario.correo, password: 'incorrecta' });
+
+    expect(r.status).toBe(401);
+    expect(r.body.error).toBe('Correo o contraseña incorrectos');
+  });
+
+  it('rechaza un correo inexistente sin revelarlo', async () => {
+    const repos = reposEnMemoria();
+    repos.usuarios.obtenerCredencialesPorCorreo = async () => null;
+
+    const r = await request(crearApp(repos))
+      .post('/api/auth/login')
+      .send({ correo: 'nadie@demo.cl', password: 'loquesea' });
 
     expect(r.status).toBe(401);
     expect(r.body.error).toBe('Correo o contraseña incorrectos');

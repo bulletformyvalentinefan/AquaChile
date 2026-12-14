@@ -1,7 +1,8 @@
 // Sesión del usuario (RF01). Acceso interno.
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiAuth } from '../api/auth';
+import { registrarExpiracionSesion } from '../api/cliente';
 import { borrarSesion, guardarSesion, leerSesion } from '../lib/sesion';
 import type { Rol, Usuario } from '../lib/types';
 
@@ -16,6 +17,16 @@ const Ctx = createContext<Sesion | null>(null);
 export function SesionProvider({ children, usuario: usuarioInicial }: { children: ReactNode; usuario?: Usuario }) {
   const [usuario, setUsuario] = useState<Usuario | null>(() => usuarioInicial ?? leerSesion());
   const navigate = useNavigate();
+
+  // Un 401 de una ruta autenticada cierra la sesión local y vuelve al login.
+  useEffect(() => {
+    registrarExpiracionSesion(() => {
+      setUsuario(null);
+      borrarSesion();
+      navigate('/login', { replace: true });
+    });
+    return () => registrarExpiracionSesion(null);
+  }, [navigate]);
 
   async function iniciarSesion(correo: string, password: string, destino = '/panel') {
     const { usuario: autenticado, token } = await apiAuth.login(correo, password);
