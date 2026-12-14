@@ -23,7 +23,7 @@ jobs:
       MAIL_ENVIAR_REAL: "false"
       BREVO_API_KEY: ""
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.5"
