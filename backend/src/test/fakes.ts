@@ -1,9 +1,11 @@
 // Repositorios en memoria para testear servicios y rutas sin base de datos.
+import { HttpError } from '../errores.js';
 import type { Repositorios } from '../app.js';
 import type { CambiosCandidato, Candidato } from '../modules/candidatos/candidatos.model.js';
 import type { CambiosEvaluacion, Evaluacion, NuevaEvaluacion } from '../modules/evaluaciones/evaluaciones.model.js';
 import type { NuevaPostulacion, Postulacion } from '../modules/postulaciones/postulaciones.model.js';
 import type { Solicitud } from '../modules/solicitudes/solicitudes.model.js';
+import type { Nota } from '../modules/notas/notas.model.js';
 import type { Usuario } from '../modules/usuarios/usuarios.repository.js';
 
 export const EVALUADORA: Usuario = { id: '00000000-0000-4000-8000-000000000003', nombre: 'Elena Evaluadora', correo: 'evaluador@demo.cl', rol: 'evaluador' };
@@ -21,6 +23,8 @@ export const CANDIDATO: Candidato = {
   creadoEn: '2026-10-01T00:00:00Z',
   actualizadoEn: '2026-10-01T00:00:00Z',
 };
+
+export const CLAVE_DEMO = 'demo1234';
 
 // Cabecera de sesión para las peticiones autenticadas en los tests.
 export function como(usuario: Usuario = ANALISTA) {
@@ -95,6 +99,10 @@ export function reposEnMemoria(
   const evaluacionesDatos: Evaluacion[] = [];
   const postulacionesDatos: Postulacion[] = [];
   const usuarios = [ADMIN, ANALISTA, EVALUADORA, JEFATURA];
+  const notasDatos: Nota[] = [];
+  let nNota = 0;
+  const intentos = new Map<string, number>();
+  const bloqueados = new Set<string>();
   let n = datos.length;
   let nCandidato = candidatosDatos.length;
   let nEvaluacion = evaluacionesDatos.length;
@@ -183,6 +191,18 @@ export function reposEnMemoria(
         postulacionesDatos.push(p);
         return p;
       },
+      async aceptarLote(familia) {
+        const pendientes = postulacionesDatos.filter((p) => p.estado === 'Pendiente' && (!familia || p.familia === familia));
+        let aceptadas = 0;
+        let omitidas = 0;
+        for (const p of pendientes) {
+          const existe = candidatosDatos.some((c) => c.correo.toLowerCase() === p.correo.toLowerCase());
+          p.estado = existe ? 'Rechazada' : 'Aceptada';
+          if (existe) omitidas += 1;
+          else aceptadas += 1;
+        }
+        return { aceptadas, omitidas };
+      },
       async actualizar(id, cambios) {
         const i = postulacionesDatos.findIndex((p) => p.id === id);
         if (i < 0) return null;
@@ -190,7 +210,61 @@ export function reposEnMemoria(
         return postulacionesDatos[i];
       },
     },
+    reportes: {
+      porFamilia: async () => [
+        { familia: 'Operativo', cargo: 'Operador de planta', candidatos: 1, evaluados: 0, puntajePromedio: null, nombres: ['Pedro Ficticio'] },
+      ],
+      async puntaje(candidatoId) {
+        const solicitudes = datos.filter((s) => s.candidatoId === candidatoId).map((s) => s.id);
+        const evals = evaluacionesDatos.filter((e) => e.estado === 'Completada' && solicitudes.includes(e.solicitudId));
+        if (!evals.length) throw new HttpError(404, 'El candidato no tiene evaluaciones completadas');
+        const valor = { Recomendado: 100, 'Recomendado con observaciones': 70, 'No recomendado': 30 } as const;
+        return evals.reduce((t, e) => t + valor[e.resultado], 0) / evals.length;
+      },
+    },
+    notas: {
+      listar: async (solicitudId) => notasDatos.filter((x) => x.solicitudId === solicitudId),
+      obtener: async (id) => notasDatos.find((x) => x.id === id) ?? null,
+      async crear(d) {
+        nNota += 1;
+        const nota: Nota = { ...d, id: nNota.toString(16).padStart(24, '0'), creadoEn: '2026-10-28T00:00:00Z', actualizadoEn: '2026-10-28T00:00:00Z' };
+        notasDatos.push(nota);
+        return nota;
+      },
+      async actualizar(id, cambios) {
+        const i = notasDatos.findIndex((x) => x.id === id);
+        if (i < 0) return null;
+        notasDatos[i] = { ...notasDatos[i], ...cambios };
+        return notasDatos[i];
+      },
+      async eliminar(id) {
+        const i = notasDatos.findIndex((x) => x.id === id);
+        if (i < 0) return false;
+        notasDatos.splice(i, 1);
+        return true;
+      },
+      cerrar: async () => {},
+    },
     usuarios: {
+      async iniciarSesion(correo, clave) {
+        const u = usuarios.find((x) => x.correo === correo.toLowerCase());
+        if (!u) return { estado: 'inexistente', usuario: null, intentosRestantes: 0 };
+        // Imita al trigger: al tercer intento fallido la cuenta queda bloqueada.
+        if (bloqueados.has(u.id)) return { estado: 'bloqueado', usuario: null, intentosRestantes: 0 };
+        if (clave !== CLAVE_DEMO) {
+          const n = (intentos.get(u.id) ?? 0) + 1;
+          intentos.set(u.id, n);
+          if (n >= 3) bloqueados.add(u.id);
+          return { estado: n >= 3 ? 'bloqueado' : 'clave_incorrecta', usuario: null, intentosRestantes: Math.max(3 - n, 0) };
+        }
+        intentos.set(u.id, 0);
+        return { estado: 'ok', usuario: u, intentosRestantes: 3 };
+      },
+      async desbloquear(id) {
+        if (!usuarios.some((u) => u.id === id)) throw new HttpError(404, 'Usuario no encontrado');
+        bloqueados.delete(id);
+        intentos.set(id, 0);
+      },
       listar: async (rol) => usuarios.filter((u) => !rol || u.rol === rol),
       obtener: async (id) => usuarios.find((u) => u.id === id) ?? null,
       obtenerPorCorreo: async (correo) => usuarios.find((u) => u.correo.toLowerCase() === correo.toLowerCase()) ?? null,

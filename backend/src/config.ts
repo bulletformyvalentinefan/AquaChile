@@ -30,6 +30,8 @@ const esquema = z.object({
     if (partes.length === 1) return true;
     return /^\d+$/.test(partes[1]) && Number(partes[1]) > 0 && Number(partes[1]) <= (version === 4 ? 32 : 128);
   }), { error: 'TRUST_PROXY requiere IP/CIDR explícitos separados por coma; no admite número de saltos ni redes /0' }),
+  MONGODB_URI: z.string().trim().default(''),
+  MONGODB_DB: z.string().trim().default('aquachile'),
   ASISTENTE_URL: urlOpcionalAsistente,
   ASISTENTE_INTERNAL_TOKEN: z.string().trim().default(''),
   ASISTENTE_TIMEOUT_MS: z.coerce.number().int().positive().max(60000).default(30000),
@@ -90,6 +92,8 @@ export const config = {
   databaseUrl: entorno.DATABASE_URL ?? '',
   corsOrigenes: leerOrigenes(entorno.CORS_ORIGIN),
   trustProxy: entorno.TRUST_PROXY,
+  mongodbUri: entorno.MONGODB_URI,
+  mongodbDb: entorno.MONGODB_DB,
   asistenteUrl: entorno.ASISTENTE_URL ?? '',
   asistenteToken: entorno.ASISTENTE_INTERNAL_TOKEN,
   asistenteTimeoutMs: entorno.ASISTENTE_TIMEOUT_MS,

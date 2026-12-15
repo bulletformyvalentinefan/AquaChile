@@ -7,6 +7,13 @@ export interface RepoPostulaciones {
   listar(estado?: EstadoPostulacion, paginacion?: Pick<FiltrosPostulacion, 'limit' | 'offset'>): Promise<Postulacion[]>;
   obtener(id: string): Promise<Postulacion | null>;
   actualizar(id: string, cambios: { estado: EstadoPostulacion }): Promise<Postulacion | null>;
+  /** Llama al procedimiento pkg_reclutamiento.aceptar_postulaciones_pendientes. */
+  aceptarLote(familia?: string): Promise<ResultadoLote>;
+}
+
+export interface ResultadoLote {
+  aceptadas: number;
+  omitidas: number;
 }
 
 const SELECT = `
@@ -45,6 +52,15 @@ export function crearRepoPostulaciones(consultar: Consultar): RepoPostulaciones 
         [cambios.estado, id],
       );
       return filas.length ? repo.obtener(id) : null;
+    },
+
+    async aceptarLote(familia) {
+      // CALL con parámetros INOUT devuelve una fila con los valores de salida.
+      const [f] = await consultar<{ p_aceptadas: number; p_omitidas: number }>(
+        'call pkg_reclutamiento.aceptar_postulaciones_pendientes($1::text, 0, 0)',
+        [familia ?? null],
+      );
+      return { aceptadas: f.p_aceptadas, omitidas: f.p_omitidas };
     },
   };
   return repo;

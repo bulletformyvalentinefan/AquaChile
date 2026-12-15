@@ -30,14 +30,16 @@ describe('LoginPage', () => {
   it('inicia sesión', async () => {
     api.login.mockResolvedValue(ADMIN);
     renderLogin();
+    await userEvent.type(screen.getByLabelText(/Clave/), 'demo1234');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Panel')).toBeInTheDocument();
-    expect(api.login).toHaveBeenCalledWith('admin@demo.cl');
+    expect(api.login).toHaveBeenCalledWith('admin@demo.cl', 'demo1234');
   });
 
   it('muestra el error de acceso', async () => {
     api.login.mockRejectedValue(new ErrorApi(401, 'No existe un usuario con ese correo'));
     renderLogin();
+    await userEvent.type(screen.getByLabelText(/Clave/), 'mala');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No existe un usuario');
   });

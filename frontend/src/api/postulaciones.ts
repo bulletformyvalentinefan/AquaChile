@@ -21,6 +21,8 @@ export const apiPostulaciones = {
     pedir<RespuestaPostulacion>('/api/public/postulaciones', { method: 'POST', body: JSON.stringify(aCuerpo(datos, website)) }),
   listar: (estado?: EstadoPostulacion, paginacion: { limit?: number; offset?: number } = {}) =>
     pedir<Postulacion[]>(`/api/postulaciones${query({ estado, ...paginacion })}`),
+  procesarLote: (familia?: string) =>
+    pedir<{ aceptadas: number; omitidas: number }>('/api/postulaciones/procesar-lote', { method: 'POST', body: JSON.stringify({ familia }) }),
   aceptar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/aceptar`, { method: 'PATCH' }),
   rechazar: (id: string) => pedir<Postulacion>(`/api/postulaciones/${id}/rechazar`, { method: 'PATCH' }),
 };

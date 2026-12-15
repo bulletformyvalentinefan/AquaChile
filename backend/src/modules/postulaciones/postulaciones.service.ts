@@ -39,6 +39,8 @@ export function crearServicioPostulaciones({ postulaciones, candidatos, solicitu
 
     listar: (filtros: FiltrosPostulacion) => postulaciones.listar(filtros.estado, filtros),
 
+    aceptarLote: (familia?: string) => postulaciones.aceptarLote(familia),
+
     async aceptar(id: string) {
       const postulacion = await obtener(id);
       if (postulacion.estado !== 'Pendiente') {

@@ -6,6 +6,7 @@ import { apiSolicitudes } from '../api/solicitudes';
 import { apiUsuarios } from '../api/usuarios';
 import { useAsistenteContexto } from '../components/asistente/AsistenteContexto';
 import { EvaluacionSeccion } from '../components/EvaluacionSeccion';
+import { NotasSeccion } from '../components/NotasSeccion';
 import { Alert, Button, Card, EstadoChip, Field, PageHeader, Select, Textarea } from '../components/ui';
 import { puede, useSesion } from '../context/SesionContext';
 import { ESTADOS_SOLICITUD } from '../lib/catalogos';
@@ -81,6 +82,9 @@ export function SolicitudDetallePage() {
         <PanelGestion key={s.actualizadoEn} solicitud={s} onCambio={setDatos} />
         <div className="lg:col-span-2">
           <EvaluacionSeccion solicitud={s} onCambio={recargar} />
+        </div>
+        <div className="lg:col-span-2">
+          <NotasSeccion solicitudId={s.id} />
         </div>
       </div>
     </>

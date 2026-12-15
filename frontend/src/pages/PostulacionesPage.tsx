@@ -35,6 +35,22 @@ function Contenido() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
+  // Llama al procedimiento almacenado que recorre las pendientes con cursores.
+  async function aceptarLote() {
+    setAccion('lote');
+    setAviso(null);
+    setErrorAccion(null);
+    try {
+      const r = await apiPostulaciones.procesarLote();
+      setAviso(`Lote procesado: ${r.aceptadas} aceptada(s), ${r.omitidas} omitida(s) por correo ya registrado.`);
+      await recargar();
+    } catch (err) {
+      setErrorAccion(mensajeError(err));
+    } finally {
+      setAccion(null);
+    }
+  }
+
   function cambiarPagina(nuevo: number) {
     const p = new URLSearchParams(params);
     p.set('offset', String(nuevo));
@@ -63,7 +79,12 @@ function Contenido() {
       <PageHeader
         title="Postulaciones"
         subtitle={!cargando && !error && datos ? `${datos.length} pendiente${datos.length === 1 ? '' : 's'} en esta página` : undefined}
-        actions={<Link to="/solicitudes" className="text-[13px] underline">Ver solicitudes</Link>}
+        actions={
+          <div className="flex items-center gap-3">
+            <Button sm disabled={accion !== null || !datos?.length} onClick={() => void aceptarLote()}>Aceptar todas (lote)</Button>
+            <Link to="/solicitudes" className="text-[13px] underline">Ver solicitudes</Link>
+          </div>
+        }
       />
       {aviso && <Alert>{aviso}</Alert>}
       {errorAccion && <Alert tone="err">{errorAccion}</Alert>}

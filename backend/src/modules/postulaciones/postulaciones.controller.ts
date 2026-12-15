@@ -26,5 +26,9 @@ export function crearControladorPostulaciones(servicio: ServicioPostulaciones) {
   const rechazar: RequestHandler = async (req, res) => {
     res.json(await servicio.rechazar(leerId(req.params.id)));
   };
-  return { crear, listar, aceptar, rechazar };
+  const procesarLote: RequestHandler = async (req, res) => {
+    const { familia } = z.object({ familia: z.string().trim().min(1).max(60).optional() }).parse(req.body ?? {});
+    res.json(await servicio.aceptarLote(familia));
+  };
+  return { crear, listar, aceptar, rechazar, procesarLote };
 }

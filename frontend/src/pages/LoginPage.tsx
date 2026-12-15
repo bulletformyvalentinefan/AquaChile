@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { mensajeError } from '../api/cliente';
-import { Alert, Button, Card, Field, Select } from '../components/ui';
+import { Alert, Button, Card, Field, Input, Select } from '../components/ui';
 import { useSesion } from '../context/SesionContext';
 
 const USUARIOS = [
@@ -15,6 +15,7 @@ const USUARIOS = [
 export function LoginPage() {
   const { usuario, iniciarSesion } = useSesion();
   const [correo, setCorreo] = useState<string>(USUARIOS[0].correo);
+  const [clave, setClave] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -25,7 +26,7 @@ export function LoginPage() {
     setError(null);
     setEnviando(true);
     try {
-      await iniciarSesion(correo);
+      await iniciarSesion(correo, clave);
     } catch (err) {
       setError(mensajeError(err));
       setEnviando(false);
@@ -41,7 +42,7 @@ export function LoginPage() {
         </Link>
         <Card className="w-full">
           <h1 className="text-2xl font-semibold text-ocean">Acceso interno</h1>
-          <p className="text-muted text-[13px] mt-1 mb-5">Selecciona una cuenta de prueba y utiliza solo datos ficticios.</p>
+          <p className="text-muted text-[13px] mt-1 mb-5">Selecciona una cuenta de prueba, ingresa su clave y utiliza solo datos ficticios.</p>
 
           {error && <Alert tone="err">{error}</Alert>}
 
@@ -55,6 +56,10 @@ export function LoginPage() {
                 ))}
               </Select>
             </Field>
+            <Field label="Clave" htmlFor="clave" required>
+              <Input id="clave" type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} required />
+            </Field>
+            <p className="text-xs text-muted -mt-2">Clave de las cuentas de prueba: demo1234. Tres intentos fallidos bloquean la cuenta.</p>
             <Button type="submit" disabled={enviando}>
               {enviando ? 'Ingresando…' : 'Ingresar'}
             </Button>

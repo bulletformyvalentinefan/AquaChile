@@ -4,9 +4,13 @@ import { cerrarPool, consultar, verificarBase } from './db.js';
 import { crearRepoCandidatos } from './modules/candidatos/candidatos.repository.js';
 import { crearRepoDashboard } from './modules/dashboard/dashboard.repository.js';
 import { crearRepoEvaluaciones } from './modules/evaluaciones/evaluaciones.repository.js';
+import { crearRepoNotas } from './modules/notas/notas.repository.js';
+import { crearRepoReportes } from './modules/reportes/reportes.repository.js';
 import { crearRepoPostulaciones } from './modules/postulaciones/postulaciones.repository.js';
 import { crearRepoSolicitudes } from './modules/solicitudes/solicitudes.repository.js';
 import { crearRepoUsuarios } from './modules/usuarios/usuarios.repository.js';
+
+const notas = crearRepoNotas(config.mongodbUri, config.mongodbDb);
 
 const app = crearApp(
   {
@@ -16,6 +20,8 @@ const app = crearApp(
     evaluaciones: crearRepoEvaluaciones(consultar),
     dashboard: crearRepoDashboard(consultar),
     postulaciones: crearRepoPostulaciones(consultar),
+    reportes: crearRepoReportes(consultar),
+    notas,
   },
   { verificarBase },
 );
@@ -43,6 +49,7 @@ async function cerrar(senal: string): Promise<void> {
   server.close(async () => {
     try {
       await cerrarPool();
+      await notas.cerrar();
     } catch (error) {
       console.error('Error cerrando el pool de PostgreSQL:', error);
     } finally {
