@@ -10,6 +10,7 @@ Guion de 10 minutos: cada acción de la app se muestra junto al objeto de base d
 | 4 | Postulaciones → «Aceptar todas (lote)» | Procedimiento `aceptar_postulaciones_pendientes`: cursor sin parámetros + cursor con parámetro anidado, `unique_violation` | mismo archivo |
 | 5 | Inicio → Reporte por familia | Función `reporte_por_familia`: cursores anidados, arreglos (`uuid[]`, `text[]`) y `puntaje_candidato` (excepción propia `AQ002`) | mismo archivo |
 | 6 | Completar una evaluación | Trigger `evaluaciones_finalizan_solicitud` | `20261031150517_esquema_inicial.sql` |
+| 6b | Postulaciones → «Aceptar todas (lote)» (auditoría) | Trigger de **sentencia** `postulaciones_auditoria_sentencia` (tabla de transición, una vez por `UPDATE`) | `20261215130000_trigger_sentencia_auditoria.sql` |
 | 7 | Solicitud → Notas de seguimiento | MongoDB: crear, leer, editar y eliminar | `backend/src/modules/notas/` |
 
 ## Equivalencias con Oracle PL/SQL
